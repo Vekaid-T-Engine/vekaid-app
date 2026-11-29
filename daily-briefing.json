@@ -34,7 +34,474 @@
           "heading": "À retenir",
           "body": "Pour VEKAID, vérifier les dépendances des agents qui administrent des serveurs. Ne pas assimiler une vulnérabilité publiée à une attaque confirmée."
         }
-      ]
+      ],
+      "translations": {
+        "en": {
+          "title": "AsyncSSH: validation of customer certificates",
+          "summary": "VulnCheck reports a failure to validate certificates in AsyncSSH, versions 1.13.1 to before 2.24.2. Login: CVE-2026-138377.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "SSH (Secure Shell) allows remote administration of machines. AsyncSSH is a Python library that implements this protocol. The opinion concerns the validation of client identities."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "A digital certificate combines an identity with a cryptographic key. Validation determines whether this identity is acceptable according to a confidence policy."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "Python services using this function may be affected. The gravity is high according to VulnCheck, but the opinion does not show a real intrusion."
+            },
+            {
+              "heading": "Professional example",
+              "body": "A technician can inventory Python applications using AsyncSSH, identify their version and transmit the results to their manager."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Upgrade to 2.24.2 or a later corrected version, check the confidence rules and test the permitted and refused connections in an isolated environment."
+            },
+            {
+              "heading": "To be retained",
+              "body": "For VEKAID, check the dependencies of agents administering servers. Do not assimilate a published vulnerability to a confirmed attack."
+            }
+          ]
+        },
+        "de": {
+          "title": "AsyncSSH: Validierung von Kundenzertifikaten",
+          "summary": "VulnCheck meldet einen Fehler bei der Validierung von Zertifikaten in AsyncSSH, Versionen 1.13.1 bis vor 2.24.2.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "SSH (Secure Shell) ermöglicht die Fernverwaltung von Maschinen. AsyncSSH ist eine Python-Bibliothek, die dieses Protokoll implementiert. Die Stellungnahme betrifft die Validierung von Kundenidentitäten."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "Ein digitales Zertifikat kombiniert eine Identität mit einem kryptographischen Schlüssel. Die Validierung bestimmt, ob diese Identität gemäß einer Konfidenzrichtlinie akzeptabel ist."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Python-Dienste, die diese Funktion verwenden, können betroffen sein. Die Schwerkraft ist laut VulnCheck hoch, aber die Meinung zeigt kein echtes Eindringen."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein Techniker kann Python-Anwendungen mit AsyncSSH inventarisieren, ihre Version identifizieren und die Ergebnisse an seinen Manager übermitteln."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Aktualisieren Sie auf 2.24.2 oder eine später korrigierte Version, überprüfen Sie die Vertrauensregeln und testen Sie die erlaubten und abgelehnten Verbindungen in einer isolierten Umgebung."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "Überprüfen Sie für VEKAID die Abhängigkeiten von Agenten, die Server verwalten. Assimilieren Sie eine veröffentlichte Schwachstelle nicht für einen bestätigten Angriff."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "AsyncSSH:验证客户证书",
+          "summary": "VulnCheck在AsyncSSH中报告验证失败,版本1.13.1至2.24.2. 登录:CVE-2026-13837.",
+          "category": "网络安全",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "SSH(Secure Shell)允许远程管理机器. AsyncSSH是一个执行这个协议的Python库. 意见涉及验证客户身份."
+            },
+            {
+              "heading": "技术术语",
+              "body": "数字证书将身份与密码密钥结合. 验证用于确定这种身份根据信任政策是否可以被接受."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "使用此函数的 Python 服务可能会受到影响 。 根据\"VulnCheck\"的说法,引力很高,但意见并没有显示真正的入侵."
+            },
+            {
+              "heading": "专业实例",
+              "body": "技师可以使用AsyncSSH来盘点Python应用程序,识别其版本并传送结果给他们的管理者."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "升级到2.24.2或后来修正的版本,检查信任规则并测试在孤立环境中允许和拒绝的连接."
+            },
+            {
+              "heading": "待保留",
+              "body": "对于VEKAID,检查管理服务器的代理的依赖性. 不要同化一个公开的易被证实的攻击。"
+            }
+          ]
+        },
+        "es": {
+          "title": "AsyncSSH: validación de certificados de cliente",
+          "summary": "VulnCheck reporta una falta de validar certificados en AsyncSSH, versiones 1.13.1 a antes de 2.24.2. Login: CVE-2026-138377.",
+          "category": "Ciberseguridad",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "SSH (Secure Shell) permite la administración remota de máquinas. AsyncSSH es una biblioteca Python que implementa este protocolo. La opinión se refiere a la validación de las identidades de los clientes."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "Un certificado digital combina una identidad con una clave criptográfica. La validación determina si esta identidad es aceptable según una política de confianza."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "Los servicios de Python usando esta función pueden verse afectados. La gravedad es alta según VulnCheck, pero la opinión no muestra una intrusión real."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un técnico puede inventar aplicaciones Python usando AsyncSSH, identificar su versión y transmitir los resultados a su administrador."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar a 2.24.2 o una versión posterior corregida, comprobar las reglas de confianza y probar las conexiones permitidas y rechazadas en un entorno aislado."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "Para VEKAID, compruebe las dependencias de los agentes que administran servidores. No asimilar una vulnerabilidad publicada a un ataque confirmado."
+            }
+          ]
+        },
+        "it": {
+          "title": "AsyncSSH: validazione dei certificati dei clienti",
+          "summary": "VulnCheck segnala un mancato convalida dei certificati in AsyncSSH, versioni 1.13.1 a prima 2.24.2. Login: CVE-2026-138377.",
+          "category": "Sicurezza informatica",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "SSH (Secure Shell) consente la gestione remota delle macchine. AsyncSSH è una libreria Python che implementa questo protocollo. L'opinione riguarda la convalida delle identità dei clienti."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "Un certificato digitale combina un'identità con una chiave crittografica. La convalida determina se questa identità è accettabile secondo una politica di fiducia."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "I servizi Python che utilizzano questa funzione possono essere colpiti. La gravità è alta secondo VulnCheck, ma l'opinione non mostra una vera intrusione."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un tecnico può inventare applicazioni Python utilizzando AsyncSSH, identificare la loro versione e trasmettere i risultati al loro manager."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiornamento a 2.24.2 o versione successiva corretta, controllare le regole di fiducia e testare le connessioni consentite e rifiutate in un ambiente isolato."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "Per VEKAID, controllare le dipendenze degli agenti che amministrano i server. Non assimilare una vulnerabilità pubblicata ad un attacco confermato."
+            }
+          ]
+        },
+        "pt": {
+          "title": "AssyncSSH: validação de certificados de clientes",
+          "summary": "VulnCheck relata uma falha em validar certificados em AsyncSSH, versões 1.13.1 a antes de 2.24.2. Login: CVE-2026-138377.",
+          "category": "Cibersegurança",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "SSH (Secure Shell) permite a administração remota de máquinas. AsyncSSH é uma biblioteca Python que implementa este protocolo. O parecer diz respeito à validação das identidades dos clientes."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "Um certificado digital combina uma identidade com uma chave criptográfica. A validação determina se essa identidade é aceitável de acordo com uma política de confiança."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "Os serviços Python usando esta função podem ser afetados. A gravidade é alta de acordo com VulnCheck, mas a opinião não mostra uma verdadeira intrusão."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Um técnico pode inventariar aplicativos Python usando o AsyncSSH, identificar sua versão e transmitir os resultados para seu gerente."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualize para 2.24.2 ou uma versão corrigida posteriormente, verifique as regras de confiança e teste as conexões permitidas e recusadas em um ambiente isolado."
+            },
+            {
+              "heading": "A manter",
+              "body": "Para VEKAID, verifique as dependências dos agentes que administram servidores. Não assimilar uma vulnerabilidade publicada a um ataque confirmado."
+            }
+          ]
+        },
+        "ja": {
+          "title": "AsyncSSH:顧客の証明書の検証",
+          "summary": "VulnCheck は、AsyncSSH の証明書検証の失敗を報告します。バージョン 1.13.1 から 2.24.2 へ。 ログイン: CVE-2026-138377.",
+          "category": "サイバーセキュリティ",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "SSH(Secure Shell)は、機械のリモート管理を可能にします。 AsyncSSHは、このプロトコルを実装するPythonライブラリです。 意見は、クライアントのアイデンティティの検証に懸念しています。"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "デジタル証明書は、アイデンティティを暗号鍵と結合します。 検証は、このアイデンティティが自信のポリシーに従って受け入れられているかどうかを決定するために使用されます。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "この関数を使用する Python サービスは影響を受ける可能性があります。 VulnCheck によると重力が高いが、意見は実際の侵入を示すものではありません。"
+            },
+            {
+              "heading": "専門例",
+              "body": "技術者は、AsyncSSH を使用して Python アプリケーションを調べ、バージョンを識別し、その結果を管理者に送信します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "2.24.2 以降にバージョンアップし、自信のルールを確認し、許可された接続を分離した環境でテストします。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "VEKAID の場合、サーバーを管理するエージェントの依存関係を確認してください。 確認された攻撃に対して公開された脆弱性を同化しないでください。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "AsyncSSH: 고객 인증서의 검증",
+          "summary": "VulnCheck는 AsyncSSH, 버전 1.13.1에서 2.24.2 이전에 인증서를 검증하는 실패를 보고합니다. 로그인: CVE-2026-138377.",
+          "category": "사이버 보안",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "SSH (Secure Shell)는 기계의 원격 관리 할 수 있습니다. AsyncSSH는 이 프로토콜을 구현하는 Python 라이브러리입니다. 고객 식별의 검증에 대한 의견."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "디지털 인증서는 암호화 키와 정체성을 결합합니다. 유효성 검사는 이 신원이 신뢰 정책에 따라 허용된다는 것을 결정합니다."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "이 기능을 사용하여 Python 서비스는 영향을 미칠 수 있습니다. 중력은 VulnCheck에 따라 높지만, 의견은 실제 침입을 표시하지 않습니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "기술자는 AsyncSSH를 사용하여 Python 애플리케이션을 재고할 수 있으며 버전을 확인하고 관리자에게 결과를 전달할 수 있습니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "2.24.2 또는 나중에 수정 된 버전으로 업그레이드하여 신뢰 규칙을 확인하고 격리 된 환경에서 허용 및 거부 된 연결을 테스트하십시오."
+            },
+            {
+              "heading": "계속하기",
+              "body": "VEKAID의 경우, 에이전트 관리 서버의 의존도를 확인합니다. 확인된 공격에 게시 취약점을 모방하지 마십시오."
+            }
+          ]
+        },
+        "ar": {
+          "title": "AsyncSSH: validation of client certificates",
+          "summary": "ويفيد &quot; فولنشيك &quot; بفشل في التصديق على الشهادة في &quot; أسينتش &quot; (SyncSSH)، والنسخ 1.13.1 إلى ما قبل 2-24.2.",
+          "category": "أمن الفضاء الإلكتروني",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "SSH (Secure Shell) allows remote administration of machines. أسينكس هي مكتبة فيثون التي تنفذ هذا البروتوكول ويتعلق الرأي بالتصديق على هوية العملاء."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "شهادة رقمية تجمع بين هوية ومفتاح كبد ويستخدم التقييم لتحديد ما إذا كانت هذه الهوية مقبولة وفقا لسياسة الثقة."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "وقد تتأثر خدمات بايتون التي تستخدم هذه المهمة. الجاذبية عالية وفقاً لـ (فولن تشيك) لكن الرأي لا يظهر تدخلاً حقيقياً"
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "يمكن للفنيين جرد تطبيقات (بايتون) باستخدام (أسينتش) وتحديد نسختها وإحالة النتائج إلى مديرها"
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "ترتفع إلى 2.24.2 أو نسخة مصحوبة فيما بعد، وتتحقق من قواعد الثقة وتختبر الاتصالات المسموح بها وترفض في بيئة معزولة."
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "بالنسبة لـ VEKAID، التحقق من معالي وكلاء إدارة الخواديم. لا تُخفّفْ a نُشرَ ضعف إلى a هجوم مؤكد."
+            }
+          ]
+        },
+        "ru": {
+          "title": "AsyncSSH: проверка сертификатов клиентов",
+          "summary": "VulnCheck сообщает о неподтверждении сертификатов в AsyncSSH, версии 1.13.1 до 2.24.2. Логин: CVE-2026-138377.",
+          "category": "Кибербезопасность",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "SSH (Secure Shell) позволяет удаленно управлять машинами. AsyncSSH - это библиотека Python, которая реализует этот протокол. Мнение касается проверки личности клиента."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "Цифровой сертификат объединяет личность с криптографическим ключом. Проверка определяет, является ли эта идентичность приемлемой в соответствии с политикой доверия."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Могут быть затронуты службы Python, использующие эту функцию. Гравитация высока, согласно VulnCheck, но мнение не показывает реального вторжения."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Техник может инвентаризировать приложения Python с помощью AsyncSSH, определить их версию и передать результаты своему менеджеру."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновление до 2.24.2 или более поздней исправленной версии, проверка правил доверия и тестирование разрешенных и отказанных соединений в изолированной среде."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "Для VEKAID проверьте зависимости агентов, управляющих серверами. Не ассимилируйте опубликованную уязвимость к подтвержденной атаке."
+            }
+          ]
+        },
+        "hi": {
+          "title": "AsyncSSH: ग्राहक प्रमाणपत्र का सत्यापन",
+          "summary": "VulnCheck ने AsyncSSH, संस्करण 1.13.1 से पहले 2.24.2 में प्रमाण पत्र मान्य करने में असफलता की रिपोर्ट की।",
+          "category": "साइबर सुरक्षा",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "SSH (Secure Shell) मशीनों के दूरस्थ प्रशासन की अनुमति देता है। AsyncSSH एक पायथन पुस्तकालय है जो इस प्रोटोकॉल को लागू करता है। राय ग्राहक पहचान के सत्यापन से संबंधित है।"
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "एक डिजिटल प्रमाणपत्र एक क्रिप्टोग्राफिक कुंजी के साथ एक पहचान को जोड़ती है। मान्यता यह निर्धारित करती है कि क्या यह पहचान विश्वास नीति के अनुसार स्वीकार्य है।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "इस कार्य का उपयोग करके पायथन सेवाएं प्रभावित हो सकती हैं। गुरुत्वाकर्षण VulnCheck के अनुसार उच्च है, लेकिन राय एक वास्तविक घुसपैठ नहीं दिखाती है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक तकनीशियन AsyncSSH का उपयोग करके पायथन अनुप्रयोगों को सूचीबद्ध कर सकता है, उनके संस्करण की पहचान कर सकता है और परिणामों को उनके प्रबंधक को प्रेषित कर सकता है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "2.24.2 या बाद में सही संस्करण में अपग्रेड करें, विश्वास नियमों की जांच करें और एक पृथक वातावरण में अनुमति और इनकार कनेक्शन का परीक्षण करें।"
+            },
+            {
+              "heading": "बनाए रखा जाना",
+              "body": "वीकेएआईडी के लिए, सर्वरों को प्रबंधित करने वाले एजेंटों की निर्भरता की जांच करें। एक निश्चित हमले के लिए एक प्रकाशित भेद्यता को आत्मसात न करें।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "AsyncSSH: müşteri sertifikalarının geçerliliği",
+          "summary": "VulnCheck, AsyncSSH'de sertifikaları doğrulamak için bir başarısızlık bildiriyor, 2.24.2'den önce 1.13.13.1 versiyon. Giriş: CVE-2026-138377.",
+          "category": "Siber güvenlik",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "SSH (Secure Shell) uzak makineler yönetimine izin verir. AsyncSSH bu protokolü uygulayan bir Python kütüphanesidir. Görüş, müşteri kimliklerinin geçerliliğini endişelendirir."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "Bir dijital sertifika bir kriptografik anahtarla bir kimlik birleştirir. Geçerlilik, bu kimliğin güven politikasına göre kabul edilebilir olup olmadığını belirler."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Bu işlevi kullanarak Python hizmetleri etkilenebilir. Ağırlık VulnCheck'e göre yüksektir, ancak görüş gerçek bir saldırı göstermez."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir teknisyen AsyncSSH kullanarak Python uygulamalarını envanter edebilir ve sonuçlarını yöneticilerine iletebilir."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "2.24.2 veya daha sonra düzeltilmiş bir sürüme yükseltme, güven kurallarını kontrol edin ve izole bir ortamda bağlantıları test edin."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "VEKAID için ajanların bağımlılıklarını kontrol edin. Onaylanmış bir saldırıya yayınlanan bir kırılganlığı ifade etmeyin."
+            }
+          ]
+        },
+        "vi": {
+          "title": "AsyncSSH: hợp lệ hóa chứng nhận khách hàng",
+          "summary": "VulnCheck báo cáo một chứng nhận bị lỗi trong AsyncSSH, phiên bản 1.13.1 đến trước 2.24.2. đăng nhập: CVE-26-138377.",
+          "category": "Bộ an ninh mạng",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "SSH (Secure Shell) cho phép quản lý máy móc từ xa. AsyncSSH là một thư viện Python có thể thực hiện giao thức này. Ý kiến liên quan đến việc xác nhận danh tính khách hàng."
+            },
+            {
+              "heading": "Name",
+              "body": "Một chứng nhận kỹ thuật số kết hợp một danh tính với một phím mật mã. Kiểm tra xem danh tính này được chấp nhận theo một chính sách tự tin hay không."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Dịch vụ Python dùng chức năng này có thể bị ảnh hưởng. Trọng lực là cao theo VulnCheck, nhưng ý kiến không cho thấy một sự xâm nhập thực sự."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một kỹ thuật viên có thể kiểm kê các ứng dụng Python sử dụng AsyncSH, xác định phiên bản của họ và gửi kết quả đến người quản lý."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Nâng cấp lên 2.24.2 hoặc một phiên bản được sửa chữa sau đó, kiểm tra các quy tắc tự tin và kiểm tra xem có được phép hay không và từ chối kết nối trong một môi trường hẻo lánh."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "Để tìm VEKAID, hãy kiểm tra các phụ thuộc của các đại lý đang quản lý máy phục vụ. Đừng đồng hóa một điểm dễ bị tấn công đã được công bố."
+            }
+          ]
+        },
+        "nl": {
+          "title": "AsyncSSH: validatie van klantcertificaten",
+          "summary": "VulnCheck meldt een fout bij het valideren van certificaten in AsyncSSH, versies 1.13.1 tot en met 2.24.2. Login: CVE-2026-138377.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "SSH (Secure Shell) maakt het op afstand toedienen van machines mogelijk. AsyncSSH is een Python bibliotheek die dit protocol implementeert. Het advies heeft betrekking op de validatie van identiteiten van cliënten."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "Een digitaal certificaat combineert een identiteit met een cryptografische sleutel. Validatie bepaalt of deze identiteit aanvaardbaar is volgens een vertrouwensbeleid."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Python-diensten die deze functie gebruiken kunnen worden beïnvloed. De zwaartekracht is hoog volgens VulnCheck, maar het advies laat geen echte inbraak zien."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een technicus kan Python-toepassingen inventariseren met behulp van AsyncSSH, hun versie identificeren en de resultaten doorgeven aan hun manager."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Upgrade naar 2.24.2 of een later gecorrigeerde versie, controleer de betrouwbaarheidsregels en test de toegestane en geweigerde verbindingen in een geïsoleerde omgeving."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "Controleer voor VEKAID de afhankelijkheden van agenten die servers beheren. assimileer geen gepubliceerde kwetsbaarheid voor een bevestigde aanval."
+            }
+          ]
+        },
+        "id": {
+          "title": "AsyncSSH: validasi sertifikat pelanggan",
+          "summary": "VulnCheck melaporkan kegagalan memvalidasi sertifikat di AsyncSSH, versi 1.13.1 ke sebelum 2.24.2. Log masuk: CVE-2026-138377.",
+          "category": "Keamanan cyber",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "SSH (Secure Shell) mengijinkan administrasi mesin jarak jauh. AsyncSSH adalah pustaka Python yang menerapkan protokol ini. Pendapat menyangkut validasi identitas klien."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "Sertifikat digital menggabungkan identitas dengan kunci kriptografi. Validasi menentukan apakah identitas ini dapat diterima menurut kebijakan kepercayaan diri."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Layanan Python menggunakan fungsi ini mungkin akan terpengaruh. Gravitasi tinggi menurut VulnCheck, tapi pendapat tidak menunjukkan gangguan nyata."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Seorang teknisi dapat menginventarisasi aplikasi Python menggunakan AsyncSSH, mengidentifikasi versi mereka dan mengirimkan hasilnya ke manajer mereka."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Upgrade ke 2.24.2 atau versi yang dikoreksi kemudian, memeriksa aturan kepercayaan diri dan menguji koneksi diperbolehkan dan menolak dalam lingkungan yang terisolasi."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "Untuk VEKAID, periksa ketergantungan agen mengelola server. Jangan berasimilasi kerentanan yang diterbitkan untuk serangan yang dikonfirmasi."
+            }
+          ]
+        }
+      }
     },
     {
       "title": "flare-redact : risque de fuite dans les journaux",
@@ -68,7 +535,474 @@
           "heading": "À retenir",
           "body": "Pour VEKAID, contrôler le masquage des données dans les journaux des agents. La couverture de cette édition est réduite à des avis vérifiés."
         }
-      ]
+      ],
+      "translations": {
+        "en": {
+          "title": "flare-redact: risk of leak in newspapers",
+          "summary": "VulnCheck reports that flare-redact before 1.13.1 may miss masking some sensitive non-textual values. Login: CVE-2026-138379.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Masking involves replacing sensitive information before it is stored or displayed. The defect concerns values whose type is not a string."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "An application journal is a history of events. Sensitive data may be an identifier, a numerical value or a structured object."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "Information that should have been hidden might appear in the newspapers. No actual incident is established by this notice."
+            },
+            {
+              "heading": "Professional example",
+              "body": "A technician can create a fictitious data set with numbers and objects and then check that logs do not contain the protected values."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Upgrade to 1.13.1 or a later corrected version and test the different data types. Limit the reading rights of newspapers."
+            },
+            {
+              "heading": "To be retained",
+              "body": "For VEKAID, monitor the masking of data in agents' logs. The coverage of this edition is reduced to verified reviews."
+            }
+          ]
+        },
+        "de": {
+          "title": "Flare-redact: Risiko von Leckagen in Zeitungen",
+          "summary": "VulnCheck berichtet, dass Flare-Redact vor 1.13.1 die Maskierung einiger sensibler nicht-textueller Werte verpassen kann. Anmeldung: CVE-2026-138379.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "Maskierung beinhaltet das Ersetzen sensibler Informationen, bevor sie gespeichert oder angezeigt werden. Der Fehler betrifft Werte, deren Typ kein String ist."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "Ein Anwendungsjournal ist eine Geschichte der Ereignisse. Sensible Daten können eine Kennung, ein Zahlenwert oder ein strukturiertes Objekt sein."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Informationen, die hätten versteckt werden sollen, könnten in den Zeitungen erscheinen. Mit dieser Mitteilung wird kein tatsächlicher Vorfall festgestellt."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein Techniker kann einen fiktiven Datensatz mit Zahlen und Objekten erstellen und dann überprüfen, ob Protokolle die geschützten Werte nicht enthalten."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Aktualisieren Sie auf 1.13.1 oder eine später korrigierte Version und testen Sie die verschiedenen Datentypen. Beschränken Sie die Leserechte von Zeitungen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "Überwachen Sie für VEKAID die Maskierung von Daten in den Protokollen der Agenten. Die Abdeckung dieser Ausgabe wird auf verifizierte Bewertungen reduziert."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "照明弹:报纸泄漏的风险",
+          "summary": "VulnCheck报告,1.13.1之前的耀斑可忽略一些敏感的非文字值. 登录时间:CVE-2026-138379.",
+          "category": "网络安全",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "遮盖是指在敏感信息被存储或显示之前替换. 缺陷涉及类型不是字符串的值 。"
+            },
+            {
+              "heading": "技术术语",
+              "body": "应用程序日记是事件的历史. 敏感数据可以是标识符,数值或结构对象."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "应该隐藏的信息可能会出现在报纸上。 本通知未确定实际事故."
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个技术员可以创建一个带有数字和对象的虚构数据集,然后检查日志是否不包含被保护的值."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "升级为1.13.1或后经更正的版本并测试不同的数据类型. 限制报纸的阅读权."
+            },
+            {
+              "heading": "待保留",
+              "body": "对于VEKAID,控制数据在特工日志中的遮掩. 本版的覆盖范围被缩减为已核实的审查."
+            }
+          ]
+        },
+        "es": {
+          "title": "flare-redact: riesgo de fuga en periódicos",
+          "summary": "VulnCheck reportes que flare-redact antes de 1.13.1 puede perder enmascarar algunos valores sensibles no textuales. Login: CVE-2026-138379.",
+          "category": "Ciberseguridad",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "Masking implica reemplazar información sensible antes de que se almacene o muestre. El defecto se refiere a valores cuyo tipo no es una cadena."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "Un diario de aplicación es un historial de eventos. Los datos sensibles pueden ser un identificador, un valor numérico o un objeto estructurado."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La información que debería haber sido ocultada podría aparecer en los periódicos. Este aviso no establece ningún incidente real."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un técnico puede crear un conjunto de datos ficticios con números y objetos y luego comprobar que los registros no contienen los valores protegidos."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar a 1.13.1 o una versión corregida posterior y probar los diferentes tipos de datos. Limitar los derechos de lectura de los periódicos."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "Para VEKAID, monitoree el enmascaramiento de datos en los registros de los agentes. La cobertura de esta edición se reduce a revisiones verificadas."
+            }
+          ]
+        },
+        "it": {
+          "title": "flare-redact: rischio di perdite nei giornali",
+          "summary": "VulnCheck riporta che il flare-redact prima del 1.13.1 può mancare di mascherare alcuni valori non testuali sensibili. Accedi: CVE-2026-138379.",
+          "category": "Sicurezza informatica",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "Masking comporta la sostituzione di informazioni sensibili prima che vengano memorizzate o visualizzate. Il difetto riguarda i valori il cui tipo non è una stringa."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "Una rivista di applicazione è una storia di eventi. I dati sensibili possono essere un identificatore, un valore numerico o un oggetto strutturato."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Le informazioni che avrebbero dovuto essere nascoste potrebbero apparire nei giornali. Nessun incidente effettivo è stabilito da questo avviso."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un tecnico può creare un set di dati fittizio con numeri e oggetti e quindi controllare che i registri non contengono i valori protetti."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiornamento a 1.13.1 o versione successiva corretta e testare i diversi tipi di dati. Limitare i diritti di lettura dei giornali."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "Per VEKAID, monitorare la mascheratura dei dati nei registri degli agenti. La copertura di questa edizione è ridotta a recensioni verificate."
+            }
+          ]
+        },
+        "pt": {
+          "title": "flare-redact: risco de fuga nos jornais",
+          "summary": "VulnCheck relata que flare-redact antes de 1.13.1 pode falhar mascarando alguns valores sensíveis não textuais. Login: CVE-2026-138379.",
+          "category": "Cibersegurança",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "Mascaramento envolve substituir informações sensíveis antes de ser armazenado ou exibido. O defeito diz respeito a valores cujo tipo não é uma string."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "Uma revista de aplicação é uma história de eventos. Dados sensíveis podem ser um identificador, um valor numérico ou um objeto estruturado."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "Informações que deveriam ter sido escondidas podem aparecer nos jornais. Nenhum incidente real é estabelecido por este aviso."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Um técnico pode criar um conjunto de dados fictícios com números e objetos e então verificar se os logs não contêm os valores protegidos."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualize para 1.13.1 ou uma versão corrigida posteriormente e teste os diferentes tipos de dados. Limitar os direitos de leitura dos jornais."
+            },
+            {
+              "heading": "A manter",
+              "body": "Para VEKAID, monitorize o mascaramento de dados nos registros dos agentes. A cobertura desta edição é reduzida a revisões verificadas."
+            }
+          ]
+        },
+        "ja": {
+          "title": "フレア事実:新聞の漏れの危険性",
+          "summary": "VulnCheck は 1.13.1 以前は、いくつかの機密非文脈値のマスクを見逃す可能性があることを報告します。 ログイン: CVE-2026-138379.",
+          "category": "サイバーセキュリティ",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "マスキングは、保存または表示される前に、機密情報を交換することを含みます。 型が文字列ではない欠陥の懸念値。"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "アプリケーションジャーナルはイベントの履歴です。 センシティブデータは、識別子、数値値、構造化されたオブジェクトにすることができます。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "隠されているべき情報は新聞に掲載される可能性があります。 実際の事故は、この通知により成立しません。"
+            },
+            {
+              "heading": "専門例",
+              "body": "技術者は、数字とオブジェクトでfictitiousデータセットを作成し、ログが保護された値が含まれていないことを確認します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "1.13.1 以降で修正されたバージョンにアップグレードし、異なるデータタイプをテストします。 新聞の読み込みの権利を制限します。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "VEKAIDでは、エージェントのログにデータのマスキングをコントロールします。 このエディションのカバレッジは、検証済みのレビューに縮小されます。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "flare-redact : 신문의 누출 위험",
+          "summary": "VulnCheck는 1.13.1 이전에 flare-redact가 어떤 과민한 non-textual 값을 매길 수 있다고보고합니다. 로그인: CVE-2026-138379.",
+          "category": "사이버 보안",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "Masking은 저장되거나 표시되기 전에 민감한 정보를 대체합니다. 타입이 문자열이 아니라는 결함이 있습니다."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "응용 저널은 사건의 역사입니다. 민감한 데이터는 식별자, 숫자 값 또는 구조화된 객체일 수 있습니다."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "숨겨진 정보가 신문에 나타날 수 있습니다. 이 통지에 의해 실제 사건이 설치되지 않습니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "기술자는 숫자와 물체로 fictitious dataset을 만들 수 있으며, 그 로그는 보호 된 값을 포함하지 않습니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "1.13.1 이상 수정된 버전으로 업그레이드하여 다른 데이터 유형을 테스트합니다. 신문의 독서 권리를 제한합니다."
+            },
+            {
+              "heading": "계속하기",
+              "body": "VEKAID의 경우, 에이전트 로그에 데이터의 마스킹을 모니터링합니다. 이 판의 적용은 검증된 리뷰로 감소됩니다."
+            }
+          ]
+        },
+        "ar": {
+          "title": "شعلة: خطر التسرب في الصحف",
+          "summary": "وقد لا تخفي تقارير فولنشيك التي تم حرقها قبل 1.13.1 بعض القيم الحساسة غير الجنسية. Login: CVE-2026-138379.",
+          "category": "أمن الفضاء الإلكتروني",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "ويشمل التزييف استبدال المعلومات الحساسة قبل تخزينها أو عرضها. العيوب تتعلق بقيم من نوعها ليست سلسلة"
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "مجلة الطلبات هي تاريخ الأحداث ويمكن أن تكون البيانات الحساسة محدِّداً، أو قيمة رقمية، أو موضوعاً منظماً."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "المعلومات التي كان يجب أن تكون مخفية يمكن أن تظهر في الصحف. ولا يحدد هذا الإشعار أي حادث فعلي."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "يمكن للفني أن يخلق مجموعة بيانات وهمية مع الأرقام والأشياء ثم يتأكد من أن السجلات لا تحتوي على القيم المحمية."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "رفع إلى 1.13.1 أو صيغة تصحيحية لاحقة واختبار مختلف أنواع البيانات. امنح حقوق قراءة الصحف"
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "لـ (فيكايد) ، يتحكم بإخفاء البيانات في سجلات العملاء وتخفض تغطية هذه الطبعة إلى استعراضات متحقق منها."
+            }
+          ]
+        },
+        "ru": {
+          "title": "Вспышка-реакция: риск утечки в газетах",
+          "summary": "VulnCheck сообщает, что вспышка-реакция до 1.13.1 может пропустить маскирование некоторых чувствительных нетекстовых значений. Логин: CVE-2026-138379.",
+          "category": "Кибербезопасность",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "Маскировка включает в себя замену конфиденциальной информации до ее хранения или отображения. Дефект касается значений, тип которых не является строкой."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "Журнал приложений - это история событий. Чувствительные данные могут быть идентификатором, числовым значением или структурированным объектом."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Информация, которая должна была быть скрыта, могла появиться в газетах. Настоящим уведомлением фактический инцидент не устанавливается."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Техник может создать фиктивный набор данных с числами и объектами, а затем проверить, что журналы не содержат защищенных значений."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновление до 1.13.1 или более поздней исправленной версии и тестирование различных типов данных. Ограничение прав на чтение газет."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "Для VEKAID следите за маскированием данных в журналах агентов. Освещение этого издания сводится к проверенным отзывам."
+            }
+          ]
+        },
+        "hi": {
+          "title": "समाचार पत्रों में रिसाव का जोखिम",
+          "summary": "VulnCheck रिपोर्ट है कि 1.13.1 से पहले flare-redact कुछ संवेदनशील गैर-पाठ्यात्मक मूल्यों को मास्क करना याद कर सकता है। लॉगिन: CVE-2026-138379.",
+          "category": "साइबर सुरक्षा",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "मास्किंग में संग्रहीत या प्रदर्शित होने से पहले संवेदनशील जानकारी को बदलना शामिल है। दोष उन मूल्यों से संबंधित है जिनका प्रकार स्ट्रिंग नहीं है।"
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "एक आवेदन पत्रिका घटनाओं का इतिहास है। संवेदनशील डेटा एक पहचानकर्ता, संख्यात्मक मान या एक संरचित वस्तु हो सकता है।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "सूचना जो समाचार पत्रों में छिपी हुई हो सकती है। इस सूचना से कोई वास्तविक घटना स्थापित नहीं है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक तकनीशियन संख्याओं और वस्तुओं के साथ एक काल्पनिक डेटा सेट बना सकता है और फिर चेक करता है कि लॉग में संरक्षित मान नहीं होते हैं।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "1.13.1 या बाद में सही संस्करण में अपग्रेड करें और विभिन्न डेटा प्रकारों का परीक्षण करें। समाचार पत्रों के पढ़ने के अधिकार को सीमित करें।"
+            },
+            {
+              "heading": "बनाए रखा जाना",
+              "body": "वीकेएआईडी के लिए, एजेंटों के लॉग में डेटा के मास्किंग की निगरानी करें। इस संस्करण का कवरेज सत्यापित समीक्षा के लिए कम हो जाता है।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "alevlendiren: gazetelerde sızıntı riski",
+          "summary": "VulnCheck, 1.13.1'den önce alevlenmenin bazı hassas olmayan değerleri maskelediğini bildiriyor. Giriş: CVE-2026-138379.",
+          "category": "Siber güvenlik",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Maskeleme, depolandığı veya görüntülenmeden önce hassas bilgileri değiştirmeyi içerir. Tür bir dize olmayan kusurları endişelendirir."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "Bir uygulama dergisi olayların tarihidir. Hassas veriler bir tanımlayıcı, sayısal bir değer veya yapılandırılmış bir nesne olabilir."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Gizli olması gereken bilgiler gazetelerde görünebilir. Bu fark tarafından gerçek bir olay oluşturulmuyor."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir teknisyen sayılar ve nesnelerle ayarlanan bir fictitious veri oluşturabilir ve o zaman logların korumalı değerleri içermediğini kontrol edebilir."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "1.13.1'e veya daha sonra düzeltilmiş bir versiyona yükseltin ve farklı veri türlerini test edin. Gazetelerin okuma haklarını sınırlayın."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "VEKAID için, ajanların loglarında verilerin maskelenmesini izleyin. Bu baskının kapsamı doğrulanmış incelemeler için azaltılır."
+            }
+          ]
+        },
+        "vi": {
+          "title": "Chính xác là: nguy cơ bị rò rỉ báo chí",
+          "summary": "VulnCheck báo cáo rằng bắn pháo sáng trước 1.13.1 có thể bỏ lỡ che giấu một số giá trị không ngữ cảnh nhạy cảm. Đăng nhập: CVE-26-138379.",
+          "category": "Bộ an ninh mạng",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "Che mặt bao hàm việc thay thế thông tin nhạy cảm trước khi cất giữ hoặc hiển thị. Các khiếm khuyết liên quan đến các giá trị mà loại không phải là một chuỗi."
+            },
+            {
+              "heading": "Name",
+              "body": "Nhật ký ứng dụng là lịch sử của các sự kiện. Dữ liệu nhạy cảm có thể là một bộ nhận diện, một giá trị số hoặc một đối tượng cấu trúc."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Thông tin đáng lẽ phải bị che giấu có thể xuất hiện trên báo. Không có sự cố thực sự nào được thiết lập bởi thông báo này."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một kỹ thuật viên có thể tạo một bộ dữ liệu giả lập với các số và đối tượng và kiểm tra rằng các bản ghi không chứa các giá trị được bảo vệ."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Nâng cấp lên 1.13.1 hoặc một phiên bản được sửa sau đó và kiểm tra các loại dữ liệu khác nhau. Giới hạn quyền đọc báo."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "Đối với VEKAID, điều khiển việc che giấu dữ liệu trong nhật ký đặc vụ. Việc in ấn bản này giảm xuống thành những bài phê bình được kiểm tra."
+            }
+          ]
+        },
+        "nl": {
+          "title": "flare-redact: risico van lekkage in kranten",
+          "summary": "VulnCheck meldt dat flare-redact voor 1.13.1 het maskeren van een aantal gevoelige niet-tekstuele waarden kan missen. Login: CVE-2026-138379.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "Masker omvat het vervangen van gevoelige informatie voordat het wordt opgeslagen of weergegeven. Het defect betreft waarden waarvan het type geen string is."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "Een applicatie journal is een geschiedenis van gebeurtenissen. Gevoelige gegevens kunnen een identificatiecode, een numerieke waarde of een gestructureerd object zijn."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Informatie die verborgen had moeten zijn, zou in de kranten kunnen verschijnen. In deze mededeling wordt geen enkel concreet incident vastgesteld."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een technicus kan een fictieve dataset maken met getallen en objecten en dan controleren of logs de beschermde waarden niet bevatten."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Upgrade tot 1.13.1 of een later gecorrigeerde versie en test de verschillende gegevenstypen. Beperk het leesrecht van kranten."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "Controleer voor VEKAID het maskeren van gegevens in de logboeken van agenten. De dekking van deze editie is beperkt tot geverifieerde beoordelingen."
+            }
+          ]
+        },
+        "id": {
+          "title": "Flore- redact: risiko kebocoran di koran",
+          "summary": "VulnCheck melaporkan bahwa flake- redact sebelum 1.13.1 mungkin kehilangan masking beberapa nilai non-tekstual sensitif. Log Masuk: CVE-2026- 138379.",
+          "category": "Keamanan cyber",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "Tugas melibatkan pengubahan informasi sensitif sebelum disimpan atau ditampilkan. Nilai keprihatinan cacat yang tipenya bukan string."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "Sebuah jurnal aplikasi adalah sejarah peristiwa. Data sensitif mungkin merupakan identifier, nilai numerik atau objek terstruktur."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Informasi yang seharusnya disembunyikan mungkin muncul di koran. Tidak ada insiden yang sebenarnya oleh pemberitahuan ini."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Seorang teknisi dapat membuat data fiktif dengan angka dan objek lalu memeriksa log tersebut tidak berisi nilai-nilai yang dilindungi."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Upgrade ke 1.13.1 atau versi yang dikoreksi kemudian dan menguji berbagai tipe data. Batasi hak baca surat kabar."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "Untuk VEKAID, monitor masking data dalam log agen '. cakupan edisi ini dikurangi untuk diverifikasi ulasan."
+            }
+          ]
+        }
+      }
     },
     {
       "title": "react-native-pure-jwt : contrôle des signatures",
@@ -102,7 +1036,474 @@
           "heading": "À retenir",
           "body": "Pour VEKAID, ne jamais confier l’autorisation au seul client mobile. Tester les refus d’accès autant que les accès légitimes."
         }
-      ]
+      ],
+      "translations": {
+        "en": {
+          "title": "react-native-pure-jwt : signature control",
+          "summary": "VulnCheck reports circumvention of signature verification in react-native-pure-jwt before 3.1.1. Login: CVE-2026-138378.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "The library is used to process JWT chips. Cryptographic verification helps establish their authenticity."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "JWT stands for JSON Web Token, a token format containing structured information. A signature ensures that this information has not been altered."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "Applications that use vulnerable validation could accept unreal tokens. VulnCheck classifies the defect as critical. No actual operations are confirmed here."
+            },
+            {
+              "heading": "Professional example",
+              "body": "A technician can identify the mobile applications that use this library and check the reported versions in their dependencies."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Upgrade to 3.1.1 or later corrected. Verify that invalid chips are refused and that the server applies its own access controls."
+            },
+            {
+              "heading": "To be retained",
+              "body": "For VEKAID, never entrust authorization to the mobile customer alone. Test denials of access as well as legitimate access."
+            }
+          ]
+        },
+        "de": {
+          "title": "react-native-pure-jwt : Signaturkontrolle",
+          "summary": "VulnCheck berichtet über die Umgehung der Signaturverifizierung in react-native-pure-jwt vor 3.1.1 Login: CVE-2026-138378.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "Die Bibliothek wird verwendet, um JWT-Chips zu verarbeiten. Die kryptographische Überprüfung hilft, ihre Authentizität festzustellen."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "JWT steht für JSON Web Token, ein Tokenformat, das strukturierte Informationen enthält. Eine Signatur stellt sicher, dass diese Informationen nicht verändert wurden."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Anwendungen, die anfällige Validierung verwenden, können unwirkliche Token akzeptieren. VulnCheck klassifiziert den Defekt als kritisch. Hier werden keine tatsächlichen Operationen bestätigt."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein Techniker kann die mobilen Anwendungen identifizieren, die diese Bibliothek verwenden, und die gemeldeten Versionen in ihren Abhängigkeiten überprüfen."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Upgrade auf 3.1.1 oder später korrigiert. Stellen Sie sicher, dass ungültige Chips abgelehnt werden und dass der Server seine eigenen Zugriffskontrollen anwendet."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "Für VEKAID niemals die Autorisierung dem mobilen Kunden allein anvertrauen. Testen Sie Zugangsverweigerungen sowie legitimen Zugang."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "反应-内生-纯-jwt:签名控制",
+          "summary": "VulnCheck报告在3.1.1前规避了反应-原生-纯-jwt中的签名验证. Login: CVE-2026-138378.",
+          "category": "网络安全",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "该库用于处理JWT芯片. 加密核查有助于确定其真实性。"
+            },
+            {
+              "heading": "技术术语",
+              "body": "JWT代表JSON Web Token,一种包含结构化信息的符号格式. 签字可确保这一信息没有被更改。"
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "使用\"脆弱验证\"的应用程序可以接受不真实的代币. VulnCheck将缺陷归类为关键. 这里没有确认实际操作情况。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "技术员可以识别使用此库的移动应用程序,并检查所报告版本的依赖性."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "升级为3.1.1或后经更正的版本. 请检查无效的芯片被拒绝,并且服务器应用自己的访问控制."
+            },
+            {
+              "heading": "待保留",
+              "body": "对于VEKAID,从不单独委托移动客户授权. 测试拒绝进入以及合法进入。"
+            }
+          ]
+        },
+        "es": {
+          "title": "reaccionar-native-pure-jwt : control de firma",
+          "summary": "VulnCheck reportes circumvention of signature verification in reaction-native-pure-jwt before 3.1.1. Login: CVE-2026-138378.",
+          "category": "Ciberseguridad",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "La biblioteca se utiliza para procesar chips JWT. La verificación críptográfica ayuda a establecer su autenticidad."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "JWT significa JSON Web Token, un formato token que contiene información estructurada. Una firma asegura que esta información no haya sido alterada."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "Las aplicaciones que utilizan validación vulnerable pueden aceptar tokens irreales. VulnCheck clasifica el defecto como crítico. No hay operaciones confirmadas aquí."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un técnico puede identificar las aplicaciones móviles que utilizan esta biblioteca y comprobar las versiones reportadas en sus dependencias."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar a 3.1.1 o más tarde corregido. Verifique que los chips inválidos son rechazados y que el servidor aplica sus propios controles de acceso."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "Para VEKAID, nunca confiar autorización al cliente móvil solo. Pruebas negaciones de acceso y acceso legítimo."
+            }
+          ]
+        },
+        "it": {
+          "title": "reazione native-pure-jwt : controllo della firma",
+          "summary": "VulnCheck riporta la circonferenza della verifica della firma in reazione-native-pure-jwt prima del 3.1.1. Login: CVE-2026-138378.",
+          "category": "Sicurezza informatica",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "La libreria viene utilizzata per elaborare chip JWT. La verifica crittografica aiuta a stabilire la loro autenticità."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "JWT significa JSON Web Token, un formato token contenente informazioni strutturate. Una firma assicura che queste informazioni non siano state modificate."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Le applicazioni che utilizzano la validazione vulnerabile potrebbero accettare token irreali. VulnCheck classifica il difetto come critico. Qui non sono confermate operazioni reali."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un tecnico può identificare le applicazioni mobili che utilizzano questa libreria e controllare le versioni riportate nelle loro dipendenze."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiornamento a 3.1.1 o successivamente corretto. Verificare che i chip non validi siano rifiutati e che il server applichi i propri controlli di accesso."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "Per VEKAID, non affidare mai l'autorizzazione al cliente mobile da solo. Prova negazioni di accesso e accesso legittimo."
+            }
+          ]
+        },
+        "pt": {
+          "title": "reactive-native-pure-jwt : controle de assinatura",
+          "summary": "VulnCheck relata evasão da verificação da assinatura em reactive-native-pure-jwt antes de 3.1.1. Login: CVE-2026-138378.",
+          "category": "Cibersegurança",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "A biblioteca é usada para processar chips JWT. A verificação criptográfica ajuda a estabelecer sua autenticidade."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "JWT significa JSON Web Token, um formato token contendo informações estruturadas. Uma assinatura garante que esta informação não foi alterada."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "Aplicações que usam validação vulnerável poderiam aceitar tokens irreal. VulnCheck classifica o defeito como crítico. Nenhuma operação real é confirmada aqui."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Um técnico pode identificar os aplicativos móveis que usam esta biblioteca e verificar as versões relatadas em suas dependências."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualize para 3.1.1 ou posterior corrigido. Verifique se os chips inválidos são recusados e se o servidor aplica seus próprios controles de acesso."
+            },
+            {
+              "heading": "A manter",
+              "body": "Para VEKAID, nunca confie autorização somente ao cliente móvel. Teste negações de acesso, bem como acesso legítimo."
+            }
+          ]
+        },
+        "ja": {
+          "title": "react-native-pure-jwt : 署名制御",
+          "summary": "VulnCheck は 3.1.1 前の反応ネイティブピュア jwt のシグニチャ検証の円周を報告します。 ログイン: CVE-2026-138378.",
+          "category": "サイバーセキュリティ",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "ライブラリはJWTチップを処理するために使用されます。 暗号化検証は、認証性を確立するのに役立ちます。"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "JWTは、構造化された情報を含むトークンフォーマットであるJSON Web Tokenの略です。 本情報が変更されていないことを特徴とする。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "Vulnerable Validation を使用するアプリケーションは、非現実的なトークンを受け入れることができます。 VulnCheck は、欠陥をクリティカルに分類します。 実際の操作は確認できません。"
+            },
+            {
+              "heading": "専門例",
+              "body": "技術者は、このライブラリを使用してモバイルアプリケーションを識別し、その依存関係の報告されたバージョンを確認することができます。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "3.1.1 以降に修正されたバージョンにアップグレードします。 無効なチップが拒否され、サーバーが独自のアクセス制御を適用していることを確認します。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "VEKAIDでは、モバイル顧客への許可を単独で委託することはありません。 アクセスや正当なアクセスの拒否をテストします。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "react-native-pure-jwt : 서명 제어",
+          "summary": "VulnCheck는 3.1.1 전에 react-native-pure-jwt의 서명 검증을 보고합니다. 로그인: CVE-2026-138378.",
+          "category": "사이버 보안",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "라이브러리는 JWT 칩을 처리하는 데 사용됩니다. Cryptographic 검증은 자신의 정체성을 수립합니다."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "JWT는 JSON Web Token, 구조화된 정보를 포함하는 토큰 형식을 의미합니다. 이 정보는 변경되지 않았습니다."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "취약한 검증을 사용하는 응용 프로그램은 신뢰할 수없는 토큰을 수용 할 수 있습니다. VulnCheck는 중요한 결함을 분류합니다. 실제 작업이 확인되지 않습니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "기술자는 이 라이브러리를 사용하는 모바일 응용 프로그램을 식별하고 자신의 종속에보고 된 버전을 확인합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "3.1.1 이상으로 업그레이드하십시오. 잘못된 칩이 거부되고 서버가 자신의 액세스 제어를 적용합니다."
+            },
+            {
+              "heading": "계속하기",
+              "body": "VEKAID의 경우, 혼자 모바일 고객에 대한 허가를받지 않습니다. 액세스의 denials뿐만 아니라 합법적 인 액세스."
+            }
+          ]
+        },
+        "ar": {
+          "title": "رد الفعل - فرض الجزاءات: مراقبة التوقيع",
+          "summary": "VulnCheck reports circumvention of signature verification in reaction-native-pure-jwt before 3.1.1. Login: CVE-2026-138378.",
+          "category": "أمن الفضاء الإلكتروني",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "المكتبة تُستخدم لتجهيز رقائق (يو ت) ويساعد التحقق التشفيري على إثبات صحتها."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "JWT stands for JSON Web Token, a token format containing structured information. ويضمن التوقيع عدم تغيير هذه المعلومات."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "ويمكن أن تقبل الطلبات التي تستخدم التقييم الضعيف بعلامات غير حقيقية. (فولن تشيك) يصنف العيب على أنه حرج لم يتم تأكيد أي عمليات فعلية هنا."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "ويمكن للفنيين تحديد التطبيقات المتنقلة التي تستخدم هذه المكتبة والتحقق من النسخ المبلغ عنها في مُعاليهم."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "ترقية إلى 3-1-1 أو نسخة مصوبة فيما بعد. تحقق من أن الرقائق الباطلة قد رُفضت وأن الخادم يطبق ضوابط الدخول الخاصة به"
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "بالنسبة لـ (فيكايد)، لا يعهد أبداً إلى العميل المتنقل وحده اختبار منع الوصول وكذلك الوصول المشروع"
+            }
+          ]
+        },
+        "ru": {
+          "title": "React-native-pure-jwt: контроль подписи",
+          "summary": "VulnCheck сообщает об обходе проверки подписи в реактивно-родно-чисто-jwt до 3.1.1. Логин: CVE-2026-138378.",
+          "category": "Кибербезопасность",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "Библиотека используется для обработки JWT-чипов. Криптографическая проверка помогает установить их подлинность."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "JWT расшифровывается как JSON Web Token, токен формат, содержащий структурированную информацию. Подпись гарантирует, что эта информация не была изменена."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Приложения, использующие уязвимую проверку, могут принимать нереальные токены. VulnCheck классифицирует дефект как критический. Никаких реальных операций здесь не подтверждено."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Техник может идентифицировать мобильные приложения, которые используют эту библиотеку, и проверить зарегистрированные версии в своих зависимостях."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновление до 3.1.1 или позже исправлено. Убедитесь, что в недействительных чипах отказано и что сервер применяет свои собственные средства контроля доступа."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "Для VEKAID никогда не доверяйте авторизацию только мобильному клиенту. Тестирование отказов в доступе, а также законный доступ."
+            }
+          ]
+        },
+        "hi": {
+          "title": "प्रतिक्रिया-मूल-pure-jwt: हस्ताक्षर नियंत्रण",
+          "summary": "VulnCheck ने 3.1.1 से पहले प्रतिक्रिया-मूल-pure-jwt में हस्ताक्षर सत्यापन की परिधि की रिपोर्ट की।",
+          "category": "साइबर सुरक्षा",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "पुस्तकालय JWT चिप्स प्रक्रिया करने के लिए प्रयोग किया जाता है। क्रिप्टोग्राफ़िक सत्यापन उनकी प्रामाणिकता को स्थापित करने में मदद करता है।"
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "JWT JSON Web Token, एक टोकन प्रारूप के लिए खड़ा है जिसमें संरचित जानकारी होती है। एक हस्ताक्षर यह सुनिश्चित करता है कि इस जानकारी को परिवर्तित नहीं किया गया है।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "आवेदन जो असुरक्षित सत्यापन का उपयोग करते हैं वे अवास्तविक टोकन स्वीकार कर सकते हैं। VulnCheck महत्वपूर्ण के रूप में दोष वर्गीकृत है। यहां वास्तविक संचालन की पुष्टि नहीं की जाती है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक तकनीशियन उन मोबाइल अनुप्रयोगों की पहचान कर सकता है जो इस पुस्तकालय का उपयोग करते हैं और उनकी निर्भरता में रिपोर्ट किए गए संस्करणों की जांच करते हैं।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "3.1.1 में अपग्रेड करें या बाद में सही किया गया। सत्यापित करें कि अमान्य चिप्स मना कर दिए गए हैं और सर्वर अपने स्वयं के एक्सेस कंट्रोल को लागू करता है।"
+            },
+            {
+              "heading": "बनाए रखा जाना",
+              "body": "VekaID के लिए, कभी भी अकेले मोबाइल ग्राहक को अधिकृत नहीं किया जाता है। अभिगम के परीक्षण के साथ-साथ वैध पहुँच।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "reaksiyon-native-pure-jwt: imza kontrolü",
+          "summary": "VulnCheck, 31.1'ten önce tepki-native-pure-jwt'da imza doğrulamanın yapılmasını bildiriyor. Login: CVE-2026-138378.",
+          "category": "Siber güvenlik",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Kütüphane JWT çiplerini işlemek için kullanılır. Kriptografik doğrulama onların gerçekliğini oluşturmaya yardımcı olur."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "JWT JSON Web Hediyesi için duruyor, yapılandırılmış bilgiler içeren bir token format. Bir imza, bu bilginin değiştirilmediğini sağlar."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Hassas geçerliliği kullanan uygulamalar gerçek olmayan jetonları kabul edebilir. VulnCheck, hataları kritik olarak sınıflandırır. Burada gerçek işlemler doğrulanmadı."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir teknisyen bu kütüphaneyi kullanan mobil uygulamaları tespit edebilir ve bildirilen versiyonları bağımlılıklarında kontrol edebilir."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "3.1.1'e yükseltme veya daha sonra düzeltme. Bu geçersiz cipsin reddedildiğini ve sunucu kendi erişim kontrollerini uygular."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "VEKAID için, tek başına mobil müşteriye asla güvenmeyin. erişimin ve meşru erişimin reddedilmelerini test edin."
+            }
+          ]
+        },
+        "vi": {
+          "title": "Phản ứng- thám hiểm-jwt: kiểm soát kí hiệu",
+          "summary": "VulnCheck báo cáo về sự xác nhận chữ ký trong môi trường phản động-jwt trước 3.1. đăng nhập: CVE-26-138378.",
+          "category": "Bộ an ninh mạng",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "Thư viện được dùng để xử lý thẻ JWT. Giải mã để xác minh tính xác thực của chúng."
+            },
+            {
+              "heading": "Name",
+              "body": "JWT viết tắt cho JSON Web Tken, một dạng tượng trưng chứa thông tin cấu trúc. Một chữ ký đảm bảo thông tin này không bị thay đổi."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Những chương trình dùng kiểm tra có thể chấp nhận những vật thể ảo. VulnCheck phân loại khuyết tật là quan trọng. Không có hoạt động thực sự được xác nhận ở đây."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một kỹ thuật viên có thể nhận diện ứng dụng di động dùng thư viện này và kiểm tra phiên bản đã báo cáo trong quan hệ phụ thuộc của chúng."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Nâng cấp lên 3.1.1 hoặc một phiên bản sửa sau này. Hãy kiểm tra xem thẻ không hợp lệ bị từ chối và máy phục vụ áp dụng điều khiển truy cập của nó."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "Với VEKAID, đừng bao giờ ủy quyền cho khách hàng di động một mình. Kiểm tra việc từ chối truy cập cũng như truy cập hợp pháp."
+            }
+          ]
+        },
+        "nl": {
+          "title": "reaction-native-pure-jwt: signature control",
+          "summary": "VulnCheck meldt ontduiking van handtekening verificatie in reactie-native-pure-jwt vóór 3.1.1. Login: CVE-2026-138378.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "De bibliotheek wordt gebruikt om JWT-chips te verwerken. Cryptografische verificatie helpt bij het vaststellen van hun authenticiteit."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "JWT betekent JSON Web Token, een tokenformaat met gestructureerde informatie. Een handtekening zorgt ervoor dat deze informatie niet is gewijzigd."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Toepassingen die kwetsbare validatie gebruiken, kunnen onwerkelijke tokens accepteren. VulnCheck classificeert het defect als kritiek. Hier worden geen concrete operaties bevestigd."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een technicus kan de mobiele applicaties identificeren die deze bibliotheek gebruiken en de gerapporteerde versies controleren in hun afhankelijkheden."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Upgrade tot 3.1.1 of later gecorrigeerd. Controleer of ongeldige chips worden geweigerd en dat de server zijn eigen toegangscontrole toepast."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "Vertrouw voor VEKAID nooit toestemming aan de mobiele klant alleen. Test weigeringen van toegang en legitieme toegang."
+            }
+          ]
+        },
+        "id": {
+          "title": "react- native- pure- jwt: kontrol tanda tangan",
+          "summary": "VulnCheck laporan penggambaran tanda tangan verifikasi dalam react- native- pure- jwt sebelum 3.1.1. Login: CVE-2026-138378.",
+          "category": "Keamanan cyber",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "Perpustakaan digunakan untuk memproses chip JWT. Kriptografi verifikasi membantu membangun keaslian mereka."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "JWT berarti JSON Web Token, format token yang berisi informasi terstruktur. Sebuah tanda tangan memastikan bahwa informasi ini belum diubah."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Aplikasi yang menggunakan validasi rentan dapat menerima token yang tidak nyata. VulnCheck mengklasifikasikan cacat sebagai kritis. Tidak ada operasi yang sebenarnya dikonfirmasi di sini."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Seorang teknisi dapat mengidentifikasi aplikasi seluler yang menggunakan pustaka ini dan memeriksa versi yang dilaporkan dalam ketergantungan mereka."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Upgrade ke 3.1,1 atau kemudian dikoreksi. Verifikasi bahwa chip tidak valid ditolak dan bahwa server menerapkan kontrol akses sendiri."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "Untuk VEKAID, jangan pernah mempercayakan otorisasi kepada pelanggan mobile saja. Tes penyangkalan akses serta akses yang sah."
+            }
+          ]
+        }
+      }
     }
   ]
 }
