@@ -27,3 +27,11 @@ Heavy local tools such as Unreal Engine, Ollama or Windows-only clients are repr
 ## Evolution target
 
 The legacy monolithic `index.html` will be reduced progressively. New features should live in dedicated modules rather than adding more inline code.
+
+## Navigation contract
+
+`navigation-history.js` mirrors the V23 panel stack (`body > .v23-layer`) into history state: opening a panel adds one entry, the system back gesture/button closes the top panel through its own close button, and closing in the UI consumes the entry. The URL never changes. New overlay types must either be `.v23-layer` panels or implement the same contract (covered by `tests/navigation-history.cjs`).
+
+## Early layout rules
+
+`<style id="vekaid-layout-early">` in `<head>` duplicates layout-only declarations whose originals live in late `<style>` blocks inside `<body>`, to avoid launch layout shift. The originals stay authoritative. When the late blocks are moved into a stylesheet loaded in `<head>`, delete the early copy.
