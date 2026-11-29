@@ -153,3 +153,20 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 @keyframes lift-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes open-image { from { clip-path: inset(6% 4% 6% 4%); opacity: .35; } to { clip-path: inset(0); opacity: 1; } }
 @keyframes settle-image { from { transform: scale(1.045); } to { transform: none; } }
+
+.house { padding-block: clamp(46px, 8vw, 112px); }
+.house-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: center;
+  gap: clamp(26px, 8vw, 130px);
+}
+.house-photo img { aspect-ratio: 4 / 3; object-fit: cover; object-position: center 55%; background: var(--linen); }
+.house-photo figcaption { padding-top: 8px; font-size: .83rem; color: var(--muted); }
+.house-copy { max-width: 38ch; }
+.house-copy p { margin-block: 18px 10px; color: var(--muted); }
+.house + .journal { border-top: 1px solid var(--line); }
+@media (max-width: 820px) {
+  .house-layout { grid-template-columns: minmax(0, 1fr); }
+  .house-copy { grid-row: 1; }
+}
