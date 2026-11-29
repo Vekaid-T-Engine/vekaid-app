@@ -45,3 +45,34 @@ body.premium .footer{padding-block:32px calc(96px + env(safe-area-inset-bottom))
 body.premium .footer .wrap{gap:16px}
 body.premium .footer .footlinks{width:100%}
 }
+
+/* Gallery controls follow the photograph without covering it. */
+body.premium #gallery-count { margin: 0 0 18px; color: var(--muted); font-size: .9rem; }
+body.premium #gallery-count:empty { display: none; }
+body.premium #lightbox { width: min(92vw, 820px); }
+body.premium #lightbox .photo-stage { display: grid; place-items: center; min-height: 96px; padding-inline: 16px; }
+body.premium #lightbox #large-photo { display: block; max-width: 100%; max-height: min(58vh, 58dvh); }
+body.premium #lightbox #large-photo[hidden] { display: none; }
+body.premium #photo-feedback { margin: 12px 0; }
+body.premium #photo-feedback:empty { display: none; }
+body.premium #lightbox #large-caption { padding-top: 0; font-weight: 600; }
+body.premium #lightbox .photo-navigation {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid #b8ad98;
+  margin-top: 12px;
+  text-align: center;
+}
+body.premium #lightbox .photo-navigation button {
+  min-height: 44px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #777c6d;
+  border-radius: 3px;
+}
+body.premium #lightbox .photo-navigation button:hover:not(:disabled) { background: #dcded3; }
+body.premium #lightbox .photo-navigation button:disabled { opacity: .45; }
+body.premium #lightbox #photo-position { margin: 0; font-size: .9rem; font-variant-numeric: tabular-nums; }

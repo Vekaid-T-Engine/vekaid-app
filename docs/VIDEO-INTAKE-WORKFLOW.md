@@ -14,3 +14,10 @@ Applies to VEKAID, Cosy Corner and future projects. Keep the existing Engineerin
 Eight distinct binary hashes within this batch; historical duplicate status unverified. Visual sampling only; audio transcription pending. Topics: 19 premium UI animation rules (stagger, anticipation, Hick, timing, secondary action); research certifications (ACRP, relevance unverified); natural writing (overlap Humanizer); website redesign and lead conversion; October multi-agent synchronization (cost/license unverified); defensive prelaunch security checks (two videos, consolidate); AI engineering habits (plan, fresh context, reduce redundant rules, review, proof). No third-party installation authorized by this document.
 
 Accessibility V23.44 is first priority; other product changes must remain isolated from the release until validated.
+
+## 29 novembre 2026 · VekAid et Like An Elephant Premium
+
+- Pour une recherche de commandes, indexer les libellés visibles dans la langue choisie et les synonymes utiles. Tester l’accès depuis l’accueil, la validation au clavier, le résultat vide et le retour du focus. Pour une PWA, refaire ce parcours après rechargement hors ligne.
+- Dans une galerie filtrable, limiter Précédent et Suivant à la sélection affichée. Garder une légende, une position et des boutons tactiles distincts de l’image. Tester le changement rapide d’image, un chargement échoué, la fermeture et le retour à la vignette.
+- Pour un effet tiré d’une référence, partir du composant déjà utilisable au clavier et au toucher. Vérifier qu’il reste lisible pendant le mouvement et complet avec la réduction des animations. Une dépendance graphique ou un mouvement lié au défilement requiert un bénéfice démontré sur le parcours.
+- Avant de supprimer du code signalé comme inutilisé, vérifier les entrées dynamiques, les variantes, les traductions et les anciens caches. Limiter le nettoyage au périmètre vérifié et contrôler les parcours qui pourraient encore s’appuyer sur le code.
