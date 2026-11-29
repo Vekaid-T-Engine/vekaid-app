@@ -34,4 +34,32 @@ await viewer.waitFor({state:'hidden'});
 await p.waitForFunction(()=>document.activeElement?.dataset.premiumEnlarge==='13');
 assert.deepEqual(errors,[]);
 console.log(name,width,'Premium gallery filtering, navigation and focus OK');
+
+await p.goto(url+'premium-preview.html');
+await p.locator('.photo-story.is-enhanced').waitFor();
+assert.equal(await p.locator('#home-title').textContent(),'Le végétal,à table.');
+assert.equal(await p.locator('.hero-copy .button').getAttribute('href'),'premium-reservation.html');
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Premium home horizontal overflow');
+if (width < 820){
+  const mobileMenu=p.locator('.mobile-menu');
+  await mobileMenu.locator('summary').click();
+  await mobileMenu.getByRole('link',{name:'Galerie',exact:true}).waitFor();
+  await p.keyboard.press('Escape');
+  assert.equal(await mobileMenu.evaluate(menu=>menu.open),false);
+}
+const photoStatus=p.locator('#photo-status');
+await poll(async()=>/1\/3$/.test(await photoStatus.textContent()));
+await p.getByRole('button',{name:'Photo suivante'}).click();
+await poll(async()=>/2\/3$/.test(await photoStatus.textContent()));
+await p.keyboard.press('ArrowLeft');
+await poll(async()=>/1\/3$/.test(await photoStatus.textContent()));
+await p.emulateMedia({reducedMotion:'reduce'});
+await p.getByRole('button',{name:'Photo suivante'}).click();
+await poll(async()=>/2\/3$/.test(await photoStatus.textContent()));
+assert.equal(await p.locator('[data-photo]:visible img').evaluate(image=>image.getAnimations().length),0);
+await p.getByRole('link',{name:/Dîner Mardi/}).click();
+await p.locator('#menu-1').waitFor();
+assert.equal(await p.locator('[data-menu="1"]').getAttribute('aria-pressed'),'true');
+assert.deepEqual(errors,[]);
+console.log(name,width,'Premium home, photo story, reduced motion and dinner link OK');
 await p.close()}}finally{await browser.close()}}}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
