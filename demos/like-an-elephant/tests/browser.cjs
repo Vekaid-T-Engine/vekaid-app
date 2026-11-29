@@ -79,7 +79,7 @@ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),
 assert.deepEqual(errors,[]);
 console.log(name,width,'Editorial contact, practical information and booking OK');
 await p.goto(url+'premium-preview.html');
-if (width < 820) {
+{
   const layout=await p.evaluate(()=>{
     const copy=document.querySelector('.hero-copy').getBoundingClientRect();
     const image=document.querySelector('.hero-image').getBoundingClientRect();
@@ -94,7 +94,17 @@ assert.equal(await p.locator('.universe .universe-image img').count(),28);
 assert.equal(await p.locator('#les-plats img').count(),9);
 assert.equal(await p.locator('#les-coulisses img').count(),6);
 assert((await p.locator('#animaux img').getAttribute('src')).includes('animaux-bienvenus'));
-assert.match(await p.locator('#animaux figure a').getAttribute('href'),/animaux-bienvenus/);
+const dogPhoto = p.locator('#animaux figure a');
+assert.match(await dogPhoto.getAttribute('href'), /animaux-bienvenus/);
+await dogPhoto.click();
+const album = p.locator('.album-dialog[open]');
+await album.waitFor();
+assert.match(await album.locator('figcaption').textContent(), /chien/);
+await p.keyboard.press('ArrowRight');
+assert.match(await album.locator('figcaption').textContent(), /braise/);
+await p.keyboard.press('Escape');
+await album.waitFor({state: 'hidden'});
+assert.equal(await dogPhoto.evaluate(link => link === document.activeElement), true);
 assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Universe horizontal overflow');
 assert.deepEqual(errors,[]);
 console.log(name,width,'Cover photograph, press reference, dog and 28 official photos OK');
