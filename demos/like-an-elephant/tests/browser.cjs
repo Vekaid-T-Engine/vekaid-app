@@ -78,4 +78,24 @@ assert.equal(await p.locator('.arrival-photo').evaluate(el=>el.getAnimations().l
 assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Reservation horizontal overflow');
 assert.deepEqual(errors,[]);
 console.log(name,width,'Editorial contact, practical information and booking OK');
+await p.goto(url+'premium-preview.html');
+if (width < 820) {
+  const layout=await p.evaluate(()=>{
+    const copy=document.querySelector('.hero-copy').getBoundingClientRect();
+    const image=document.querySelector('.hero-image').getBoundingClientRect();
+    return {copyTop:copy.top,copyBottom:copy.bottom,imageTop:image.top,imageBottom:image.bottom};
+  });
+  assert(layout.copyTop>=layout.imageTop-1 && layout.copyBottom<=layout.imageBottom+1,JSON.stringify(layout));
+}
+assert.match(await p.getByRole('link',{name:'Recommandé par le Petit Futé'}).getAttribute('href'),/^https:\/\/www\.petitfute\.com\//);
+await p.getByRole('link',{name:'Animaux bienvenus',exact:true}).click();
+await p.locator('#dog-title').waitFor();
+assert.equal(await p.locator('.universe .universe-image img').count(),28);
+assert.equal(await p.locator('#les-plats img').count(),9);
+assert.equal(await p.locator('#les-coulisses img').count(),6);
+assert((await p.locator('#animaux img').getAttribute('src')).includes('animaux-bienvenus'));
+assert.match(await p.locator('#animaux figure a').getAttribute('href'),/animaux-bienvenus/);
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Universe horizontal overflow');
+assert.deepEqual(errors,[]);
+console.log(name,width,'Cover photograph, press reference, dog and 28 official photos OK');
 await p.close()}}finally{await browser.close()}}}finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
