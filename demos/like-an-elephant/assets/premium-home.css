@@ -80,6 +80,15 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
 #photo-status { color: var(--muted); font-size: .88rem; }
 .photo-arrows { display: flex; gap: 8px; }
 .photo-arrows button { width: 46px; min-height: 46px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 1.25rem; }
+.photo-arrows button::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.photo-arrows button[data-photo-step="-1"]::before { transform: rotate(-135deg); }
 .photo-arrows button:hover { background: var(--linen); }
 
 .visit { background: var(--leaf); color: var(--paper); padding-block: clamp(36px, 6.8vw, 96px); }
