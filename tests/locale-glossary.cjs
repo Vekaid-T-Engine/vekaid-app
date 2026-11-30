@@ -10,6 +10,9 @@ assert.deepEqual(problems,[],'repository mistranslated as bank deposit:\n'+probl
 const brand=['Vekaid System','Vekaid System / CORE','Vekaid-T-Engine/Private Workspace','VEKAID / INTELLIGENCE','VEKAID','Vekaid CORE','VEKAID / 21','VEKAID INDEX','VEKAID /','VEKAID / CLAUDE VIEW V11'];
 for(const f of fs.readdirSync('locales').filter(x=>x.endsWith('.json'))){const p=JSON.parse(fs.readFileSync('locales/'+f,'utf8'));for(const k of brand)if(k in p.ui&&!/vekaid/i.test(p.ui[k]))problems.push(p.locale+': brand lost in '+k+' => '+p.ui[k])}
 assert.deepEqual(problems,[],'brand name lost:\n'+problems.join('\n'));
+// "Édition du <date>" is a briefing issue, not the verb "to edit" (machine translation had "Editing", 編集する, 编辑...).
+const editVerb={en:/edit(ing)?$/i,de:/bearbeit/i,'zh-Hans':/编辑/,es:/^edición$/i,it:/modifica/i,pt:/^edição$/i,ja:/編集/,ko:/관련 기사/,ar:/التحرير/,ru:/редактир/i,hi:/संपादन/,tr:/editing/i,vi:/^sửa$/i,nl:/bewerk/i,id:/menyunting/i};
+for(const f of fs.readdirSync('locales').filter(x=>x.endsWith('.json'))){const p=JSON.parse(fs.readFileSync('locales/'+f,'utf8'));const v=p.ui['Édition du'];if(!v||editVerb[p.locale].test(v))problems.push(p.locale+': "Édition du" => '+v)}
 // {n} templates: every translation keeps exactly the placeholders of its source, otherwise numbers vanish.
 const count=x=>(x.match(/\{n\}/g)||[]).length;for(const f of fs.readdirSync('locales').filter(x=>x.endsWith('.json'))){const p=JSON.parse(fs.readFileSync('locales/'+f,'utf8'));for(const [k,v] of Object.entries(p.ui))if(k.includes('{n}')&&count(k)!==count(v))problems.push(p.locale+': placeholder count '+k.slice(0,40)+' => '+v)}
 assert.deepEqual(problems,[],'template placeholders:\n'+problems.join('\n'));
