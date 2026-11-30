@@ -19,8 +19,9 @@ function fakeGitHub(ctx,scenario){
     if(S.limited)return json(route,{message:'API rate limit exceeded'},403,{'x-ratelimit-remaining':'0','x-ratelimit-reset':String(Math.floor(Date.now()/1000))});
     if(u.pathname.endsWith('/contents/daily-briefing.json'))return S.published?route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(liveEdition)}):json(route,{message:'Not Found'},404);
     if(u.pathname.endsWith('/contents/refresh-status.json'))return S.outcome?route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({outcome:S.outcome,runId:4242})}):json(route,{message:'Not Found'},404);
-    const run={id:4242,html_url:'https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/4242',created_at:new Date(S.runCreated).toISOString(),triggering_actor:{login:'Vekaid-T-Engine'}};
-    if(/\/workflows\/briefing-refresh\.yml\/runs$/.test(u.pathname))return json(route,{workflow_runs:S.phase==='none'?[]:[run]});
+    const run={id:4242,event:'issues',display_title:'[veille] Actualiser la veille mondiale',html_url:'https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/4242',created_at:new Date(S.runCreated).toISOString(),triggering_actor:{login:'Vekaid-T-Engine'}};
+    const other={...run,id:999,display_title:'Unrelated issue'};
+    if(/\/workflows\/briefing-refresh\.yml\/runs$/.test(u.pathname)){const body={workflow_runs:S.phase==='none'?[other]:[other,run]};const tag='"'+S.phase+'"';S.full=(S.full||0)+1;if(route.request().headers()['if-none-match']===tag){S.notModified=(S.notModified||0)+1;S.full--;return route.fulfill({status:304,headers:{'access-control-allow-origin':'*',etag:tag}})}return json(route,body,200,{etag:tag,'access-control-expose-headers':'etag,x-ratelimit-remaining,x-ratelimit-reset'})}
     if(/\/actions\/runs\/4242$/.test(u.pathname)){const st=S.phase==='queued'?'queued':S.phase==='done'?'completed':'in_progress';return json(route,{...run,status:st,conclusion:S.phase==='done'?S.conclusion:null})}
     if(/\/actions\/runs\/4242\/jobs/.test(u.pathname)){
       const jobs={queued:[],research:[{name:'Demande reçue',status:'completed',conclusion:'success'},{name:'Recherche et vérification',...status('in_progress'),steps:[{name:'research-sources',status:'in_progress'}]}],
@@ -53,6 +54,7 @@ try{b=await chromium.launch();
    await p.locator('#daily-feed .v23-briefing-refresh button').click();await p.waitForTimeout(300);
    assert.equal(popups.length,1,'GitHub opened once');const u=new URL(popups[0].url());assert.equal(u.pathname,'/Vekaid-T-Engine/vekaid-app/issues/new');assert(u.searchParams.get('title').startsWith('[veille]'));
    assert.equal(await msg(),'confirm');
+   await tick(1200);assert.equal(await msg(),'confirm','an unrelated issue run of the owner is ignored');assert((S.notModified||0)>0,'unchanged run list answered 304 (conditional request)');
    await p.locator('#daily-feed .v23-briefing-refresh button').click({force:true}).catch(()=>{});await p.waitForTimeout(200);assert.equal(popups.length,1,'double click: no second request');
    S.runCreated=Date.now();const seen=[];
    for(const ph of ['queued','research','verify','translate','publish']){S.phase=ph;await tick();seen.push(await msg())}

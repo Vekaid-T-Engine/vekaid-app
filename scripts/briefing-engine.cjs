@@ -50,11 +50,14 @@ function fromKev(kev,now,windowHours){
 function fromGhsa(list,now,windowHours){
   const since=now-windowHours*3600e3;
   return (Array.isArray(list)?list:[]).filter(a=>a&&/^GHSA-[\w-]+$/.test(a.ghsa_id||'')&&['critical','high'].includes(a.severity)&&!a.withdrawn_at&&Date.parse(a.published_at)>=since&&Date.parse(a.published_at)<=now&&httpsUrl(a.html_url)).map(a=>{
-    const pk=(a.vulnerabilities||[]).map(v=>v.package).filter(Boolean);const p=pk[0]||{};
-    const patched=(a.vulnerabilities||[]).map(v=>v.first_patched_version).filter(Boolean)[0]||null;
-    const range=(a.vulnerabilities||[]).map(v=>v.vulnerable_version_range).filter(Boolean)[0]||null;
-    const names=pk.map(x=>x.name).join(' ');
-    return {kind:'ghsa',ids:[a.ghsa_id,...(a.cve_id?[a.cve_id]:[])],package:clean(p.name),ecosystem:clean(p.ecosystem),date:iso(a.published_at),summary:cut(a.summary,300),description:cut(a.description,700),severity:a.severity,cwes:(a.cwes||[]).map(c=>c.cwe_id).filter(Boolean),patched,range,
+    // Package, affected range and fixed version always come from the same vulnerability entry.
+    const entries=(a.vulnerabilities||[]).filter(v=>v&&v.package&&v.package.name).map(v=>({name:clean(v.package.name),ecosystem:clean(v.package.ecosystem),range:clean(v.vulnerable_version_range)||null,patched:typeof v.first_patched_version==='string'?clean(v.first_patched_version):(v.first_patched_version?.identifier?clean(v.first_patched_version.identifier):null)}));
+    const p=entries[0]?{name:entries[0].name,ecosystem:entries[0].ecosystem}:{};
+    const same=entries.filter(x=>x.name===p.name);
+    const patched=same.length===1?same[0].patched:null,range=same.length===1?same[0].range:null;
+    const branches=same.length>1?same.slice(0,4).map(x=>(x.range||'?')+' → '+(x.patched||'aucun correctif indiqué')).join(' ; '):null;
+    const names=entries.map(x=>x.name).join(' ');
+    return {kind:'ghsa',ids:[a.ghsa_id,...(a.cve_id?[a.cve_id]:[])],package:clean(p.name),ecosystem:clean(p.ecosystem),date:iso(a.published_at),summary:cut(a.summary,300),description:cut(a.description,700),severity:a.severity,cwes:(a.cwes||[]).map(c=>c.cwe_id).filter(Boolean),patched,range,branches,
       urls:[a.html_url],source:'GitHub Advisory Database',domain:domainOf(names+' '+p.ecosystem,p.ecosystem==='actions'?'DevSecOps':'Informatique'),priority:a.severity==='critical'?2:3};
   });
 }
@@ -69,22 +72,23 @@ function buildItem(c){
     const title=cut(`${c.vendor} ${c.product} : ${what}`,140);
     const summary=`La CISA a ajouté le ${c.date} ${c.ids.length>1?'les vulnérabilités '+ids:'la vulnérabilité '+ids} (${c.vendor} ${c.product}) à son catalogue des vulnérabilités dont l’exploitation est confirmée.${c.due?' Date limite de correction fixée par la directive : '+c.due+'.':''}${c.ransomware?' Utilisation connue dans des campagnes de rançongiciel.':''}`;
     return {title,category:c.domain,source:c.source,date:c.date,summary,url:c.url,ids:c.ids,sections:[
-      {heading:'Contexte et fonctionnement',body:`${c.vendor} ${c.product} est concerné par ${c.ids.length>1?c.ids.length+' vulnérabilités':'une vulnérabilité'} que la CISA considère comme activement exploitée${c.ids.length>1?'s':''}. Description officielle (en anglais) : ${cut(c.descriptions[0],600)}`},
+      {heading:'Contexte et fonctionnement',body:`${c.vendor} ${c.product} est concerné par ${c.ids.length>1?c.ids.length+' vulnérabilités':'une vulnérabilité'} que la CISA considère comme activement exploitée${c.ids.length>1?'s':''}. Description officielle${c.ids.length>1?' de '+c.ids[0]:''} (en anglais) : ${cut(c.descriptions[0],600)}`},
       {heading:'Termes techniques expliqués',body:[TERMS.CVE,TERMS.KEV,...cweTerms(c.cwes)].join(' ')},
       {heading:'Impact mondial et en entreprise',body:`L’exploitation n’est pas théorique : elle est confirmée par la CISA. Toute organisation qui utilise ${c.vendor} ${c.product}, en particulier si le service est exposé sur Internet, doit traiter ce point en priorité.${c.ransomware?' Des groupes de rançongiciel l’utilisent : le risque inclut l’arrêt de l’activité.':' Aucune utilisation par des rançongiciels n’est connue à ce jour selon la CISA.'}`},
-      {heading:'Exemple professionnel',body:g?`Exemple du type de faiblesse (${first}) : ${g.ex} Une équipe d’exploitation commence par recenser les instances de ${c.product}, vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif de l’éditeur.`:`Une équipe d’exploitation recense les instances de ${c.product}, vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif de l’éditeur.`},
+      {heading:'Exemple professionnel',body:g?`Exemple du type de faiblesse (${first}) : ${g.ex} Une équipe d’exploitation commence par recenser les instances de ${c.product}, vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif ou les mesures d’atténuation de l’éditeur.`:`Une équipe d’exploitation recense les instances de ${c.product}, vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif ou les mesures d’atténuation de l’éditeur.`},
       {heading:'Prévention et actions',body:`Appliquer les mesures publiées par l’éditeur (lien source)${c.due?' avant le '+c.due:''}, ou retirer le service d’Internet si aucun correctif n’existe. ${g?g.prev:'Vérifier ensuite les journaux pour détecter une exploitation antérieure.'} ${TERMS.BOD}`},
       {heading:'À retenir',body:`${ids} : exploitation confirmée, correction prioritaire pour ${c.vendor} ${c.product}.`}]};
   }
   const what=g?g.name:'vulnérabilité de gravité '+sev[c.severity];
   const title=cut(`${c.package} (${c.ecosystem}) : ${what}`,140);
-  const summary=`GitHub a publié le ${c.date} l’avis ${ids} de gravité ${sev[c.severity]} pour le paquet ${c.package} (${c.ecosystem}).${c.range?' Versions concernées : '+c.range+'.':''}${c.patched?' Version corrigée : '+c.patched+'.':' Aucune version corrigée n’est indiquée dans l’avis.'}`;
+  const versions=c.branches?' Plusieurs branches sont concernées (versions → correctif) : '+c.branches+'.':(c.range?' Versions concernées : '+c.range+'.':'')+(c.patched?' Version corrigée : '+c.patched+'.':' Aucune version corrigée n’est indiquée dans l’avis.');
+  const summary=`GitHub a publié le ${c.date} l’avis ${ids} de gravité ${sev[c.severity]} pour le paquet ${c.package} (${c.ecosystem}).${versions}`;
   return {title,category:c.domain,source:c.source,date:c.date,summary,url:c.url,ids:c.ids,sections:[
     {heading:'Contexte et fonctionnement',body:`${c.package} est un paquet de l’écosystème ${c.ecosystem}, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : ${c.summary}${c.description&&c.description!==c.summary?' — '+cut(c.description,450):''}`},
     {heading:'Termes techniques expliqués',body:[TERMS.GHSA,TERMS.CVSS,...cweTerms(c.cwes)].join(' ')},
     {heading:'Impact mondial et en entreprise',body:`Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. La gravité ${sev[c.severity]} indiquée par l’avis justifie une vérification rapide des projets qui utilisent ${c.package}.`},
     {heading:'Exemple professionnel',body:g?`Exemple du type de faiblesse (${first}) : ${g.ex} Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests.`:`Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests.`},
-    {heading:'Prévention et actions',body:`${c.patched?'Mettre à jour '+c.package+' vers la version '+c.patched+' ou ultérieure.':'Aucune version corrigée n’est encore indiquée : limiter l’exposition et suivre l’avis.'} ${g?g.prev:'Surveiller les dépendances avec des alertes automatiques.'}`},
+    {heading:'Prévention et actions',body:`${c.branches?'Mettre à jour '+c.package+' vers la version corrigée de sa branche : '+c.branches+'.':c.patched?'Mettre à jour '+c.package+' vers la version '+c.patched+' ou ultérieure.':'Aucune version corrigée n’est encore indiquée : limiter l’exposition et suivre l’avis.'} ${g?g.prev:'Surveiller les dépendances avec des alertes automatiques.'}`},
     {heading:'À retenir',body:`${ids} : mettre à jour ${c.package} dans les projets ${c.ecosystem} concernés.`}]};
 }
 
@@ -103,10 +107,16 @@ function select(candidates,previousIds,previousUrls){
   }
   return {picked,dropped};
 }
+function carryForward(prev,now,windowHours){const live=(prev||[]).filter(p=>p&&p.engine&&p.engine.mode==='on-demand').sort((a,b)=>Date.parse(b.generatedAt)-Date.parse(a.generatedAt))[0];if(!live)return [];const since=now-windowHours*3600e3-864e5;return (live.items||[]).filter(i=>Array.isArray(i.ids)&&i.ids.length&&Date.parse(i.date+'T00:00:00Z')>=since)}
 function previousKeys(prev){const items=[].concat(...(prev||[]).map(p=>p?.items||[]));return {ids:items.flatMap(i=>Array.isArray(i.ids)?i.ids:[]).concat(items.flatMap(i=>String(i.summary||'').match(/\b(CVE-\d{4}-\d{4,}|GHSA-[\w-]+)\b/g)||[])),urls:items.map(i=>i.url).filter(Boolean)}}
-function buildEdition(picked,now,meta){
+// A new edition exists only when at least one new item is verified. Items of the previous on-demand edition
+// that are still inside the window are carried after the new ones (with their translations), so a second
+// refresh never replaces important items with lower-priority leftovers.
+function buildEdition(picked,now,meta,carried=[]){
   if(!picked.length)return null;
-  return {version:1,generatedAt:new Date(now).toISOString(),items:picked.map(buildItem),engine:{mode:'on-demand',sources:[KEV_PAGE,'https://github.com/advisories'],...meta}};
+  const fresh=picked.map(buildItem),ids=new Set(fresh.flatMap(i=>i.ids)),urls=new Set(fresh.map(i=>i.url));
+  const kept=carried.filter(i=>!i.ids.some(x=>ids.has(x))&&!urls.has(i.url)).slice(0,Math.max(0,MAX_ITEMS-fresh.length));
+  return {version:1,generatedAt:new Date(now).toISOString(),items:[...fresh,...kept],engine:{mode:'on-demand',sources:[KEV_PAGE,'https://github.com/advisories'],newItems:fresh.length,carriedItems:kept.length,...meta}};
 }
 function validEdition(d,now){
   if(!d||d.version!==1||!Array.isArray(d.items)||!d.items.length||d.items.length>MAX_ITEMS)return 'structure';
@@ -133,14 +143,14 @@ async function main(){
     let ghsa=[];try{ghsa=await getJson(GHSA_API+'?type=reviewed&per_page=100&sort=published&direction=desc',process.env.GITHUB_TOKEN?{Authorization:'Bearer '+process.env.GITHUB_TOKEN,'X-GitHub-Api-Version':'2022-11-28'}:{})}catch(e){console.log('::warning::GitHub Advisory Database unavailable: '+e.message)}
     if(!kev&&!ghsa.length)throw Error('No primary source reachable: nothing published, last valid edition kept');
     const candidates=[...fromKev(kev,now,windowHours),...fromGhsa(ghsa,now,windowHours)];
-    fs.writeFileSync(b,JSON.stringify({researchedAt:new Date(now).toISOString(),windowHours,kevFrom,ghsaCount:ghsa.length,previous:previousKeys(prev),candidates},null,1));
+    fs.writeFileSync(b,JSON.stringify({researchedAt:new Date(now).toISOString(),windowHours,kevFrom,ghsaCount:ghsa.length,previous:previousKeys(prev),carried:carryForward(prev,now,windowHours),candidates},null,1));
     console.log(`research: ${candidates.length} candidate(s) from ${kevFrom?'CISA KEV':'no KEV'} and ${ghsa.length} GitHub advisories (window ${windowHours} h)`);
   }else if(cmd==='verify'){
     const r=JSON.parse(fs.readFileSync(a,'utf8'));
     const checked=await verifyLinks(r.candidates,linkOk);
     const {picked,dropped}=select(checked,r.previous.ids,r.previous.urls);
     for(const c of r.candidates)if(!checked.some(x=>x.ids[0]===c.ids[0]))dropped.push([c.ids[0],'no reachable primary link']);
-    const edition=buildEdition(picked,now,{windowHours:r.windowHours,researchedAt:r.researchedAt,kevFrom:r.kevFrom,dropped:dropped.length});
+    const edition=buildEdition(picked,now,{windowHours:r.windowHours,researchedAt:r.researchedAt,kevFrom:r.kevFrom,dropped:dropped.length},r.carried||[]);
     for(const [id,why] of dropped)console.log('dropped '+id+': '+why);
     if(!edition){fs.writeFileSync(b,'null');console.log('verify: no new verified item; nothing will be published');return}
     const bad=validEdition(edition,now);if(bad)throw Error('edition invalid: '+bad);
@@ -148,4 +158,4 @@ async function main(){
   }else{console.error('usage: briefing-engine.cjs research|verify <in> <out>');process.exitCode=2}
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={fromKev,fromGhsa,buildItem,verifyLinks,select,previousKeys,buildEdition,validEdition,domainOf};
+module.exports={fromKev,fromGhsa,buildItem,verifyLinks,select,previousKeys,carryForward,buildEdition,validEdition,domainOf};

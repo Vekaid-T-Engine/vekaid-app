@@ -66,3 +66,28 @@ test('previous keys come from both stored ids and identifiers in older summaries
   const k=E.previousKeys([{items:[{url:'https://a',summary:'… CVE-2026-138377 …'}]},{items:[{url:'https://b',ids:['GHSA-x-y-z']}]}]);
   assert(k.ids.includes('CVE-2026-138377')&&k.ids.includes('GHSA-x-y-z'));assert.deepEqual(k.urls,['https://a','https://b']);
 });
+
+test('advisory versions: range and fix always from the same entry, per branch when several',()=>{
+  const adv={ghsa_id:'GHSA-test-0005-eeee',severity:'high',published_at:'2026-11-29T08:00:00Z',html_url:'https://github.com/advisories/GHSA-test-0005-eeee',summary:'Two branches',cwes:[],
+    vulnerabilities:[{package:{ecosystem:'pip',name:'foo'},vulnerable_version_range:'>= 2.0, < 2.4.1',first_patched_version:null},{package:{ecosystem:'pip',name:'foo'},vulnerable_version_range:'< 1.9.7',first_patched_version:'1.9.7'}]};
+  const c=E.fromGhsa([adv],NOW,96)[0];const i=E.buildItem({...c,url:adv.html_url});
+  assert(!/Version corrigée : 1\.9\.7/.test(i.summary),'no single fixed version claimed for all branches');
+  assert.match(i.summary,/>= 2\.0, < 2\.4\.1 → aucun correctif indiqué ; < 1\.9\.7 → 1\.9\.7/);
+  assert.match(i.sections[4].body,/version corrigée de sa branche/);
+  const one=E.fromGhsa([{...adv,vulnerabilities:[adv.vulnerabilities[1]]}],NOW,96)[0];
+  assert.equal(one.range,'< 1.9.7');assert.equal(one.patched,'1.9.7');
+});
+
+test('a second refresh keeps the previous important items after the new ones',()=>{
+  const c=all().map(x=>({...x,url:x.urls[0]}));
+  const first=E.buildEdition(E.select(c,[],[]).picked.slice(0,2),NOW,{});
+  const carried=E.carryForward([{items:[{url:'https://old',ids:['X'],date:'2026-11-29'}]},first],NOW+3600e3,96);
+  assert.equal(carried.length,first.items.length,'only the on-demand edition is carried, not the daily one');
+  const rest=E.select(c,first.items.flatMap(i=>i.ids),first.items.map(i=>i.url)).picked;
+  const second=E.buildEdition(rest.slice(0,1),NOW+3600e3,{},carried);
+  assert.equal(second.items[0].ids[0],rest[0].ids[0],'new item first');
+  assert.deepEqual(second.items.slice(1).map(i=>i.ids[0]),first.items.map(i=>i.ids[0]),'previous items kept after it');
+  assert.equal(second.engine.newItems,1);assert.equal(E.validEdition(second,NOW+3600e3),null);
+  assert.equal(E.buildEdition([],NOW,{},carried),null,'carried items alone never make a new edition');
+  assert.equal(E.carryForward([first],NOW+10*864e5,96).length,0,'items outside the window are not carried');
+});

@@ -13,19 +13,25 @@
   const API='https://api.github.com/repos/'+REPO;
   const KEY='vekaid.briefing.refresh.v1',LIVE_KEY='vekaid.briefing.live.v1';
   // Delays (ms). Tests may shorten them through window.VEKAID_BRIEFING_TIMING; production never sets it.
-  const T=Object.assign({poll:20000,confirm:15*60000,max:45*60000,retry:60000,liveTtl:3*60000},window.VEKAID_BRIEFING_TIMING||{});
+  const T=Object.assign({poll:45000,confirm:15*60000,max:45*60000,retry:60000,liveTtl:3*60000},window.VEKAID_BRIEFING_TIMING||{});
   const POLL_MS=T.poll,WAIT_CONFIRM_MS=T.confirm,TRACK_MAX_MS=T.max,LIVE_TTL_MS=T.liveTtl;
   const t=s=>(window.VEKAID_TRANSLATE||(x=>x))(s);
   const store={get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}},set(v){try{v?localStorage.setItem(KEY,JSON.stringify(v)):localStorage.removeItem(KEY)}catch{}}};
 
   function timeout(ms){if(typeof AbortSignal!=='undefined'&&AbortSignal.timeout)return AbortSignal.timeout(ms);const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal}
   class RateLimited extends Error{constructor(reset){super('rate limited');this.reset=reset}}
+  // Conditional requests: GitHub answers 304 (not counted in the 60 requests/hour quota) when unchanged.
+  const etags=new Map();
   async function gh(path,accept='application/vnd.github+json'){
-    const res=await fetch(API+path,{headers:{Accept:accept},cache:'no-store',signal:timeout(10000)});
+    const key=accept+' '+path,known=etags.get(key),headers={Accept:accept};if(known)headers['If-None-Match']=known.etag;
+    const res=await fetch(API+path,{headers,cache:'no-store',signal:timeout(8000)});
+    if(res.status===304&&known)return known.body;
     if((res.status===403||res.status===429)&&res.headers.get('x-ratelimit-remaining')==='0')throw new RateLimited(Number(res.headers.get('x-ratelimit-reset'))*1000||Date.now()+300000);
     if(res.status===404)return null;
     if(!res.ok)throw Error('GitHub HTTP '+res.status);
-    return accept.includes('raw')?res.text():res.json();
+    const body=accept.includes('raw')?await res.text():await res.json();
+    const etag=res.headers.get('etag');if(etag)etags.set(key,{etag,body});
+    return body;
   }
   async function liveFile(name){const txt=await gh('/contents/'+name+'?ref='+BRANCH,'application/vnd.github.raw+json');if(txt==null)return null;if(txt.length>8e6)throw Error('size');return JSON.parse(txt)}
 
@@ -33,7 +39,7 @@
   async function live(force){
     if(!force){try{const c=JSON.parse(sessionStorage.getItem(LIVE_KEY)||'null');if(c&&Date.now()-c.at<LIVE_TTL_MS)return c.data}catch{}}
     if(typeof navigator!=='undefined'&&navigator.onLine===false)return null;
-    try{const data=await liveFile('daily-briefing.json');try{sessionStorage.setItem(LIVE_KEY,JSON.stringify({at:Date.now(),data}))}catch{}return data}catch{return null}
+    try{const data=await Promise.race([liveFile('daily-briefing.json'),new Promise((_,ko)=>setTimeout(()=>ko(Error('slow')),4000))]);try{sessionStorage.setItem(LIVE_KEY,JSON.stringify({at:Date.now(),data}))}catch{}return data}catch{return null}
   }
 
   // ---------- tracking state machine (one per page) ----------
@@ -72,10 +78,10 @@
     if(document.hidden){schedule();return}
     if(navigator.onLine===false){set('offline');return}
     try{
-      if(Date.now()-req.at>TRACK_MAX_MS){store.set(null);set('failed');return}
+      if(Date.now()-req.at>TRACK_MAX_MS){store.set(null);set(req.runId?'failed':'idle');return}
       if(!req.runId){
         const list=await gh('/actions/workflows/'+WORKFLOW+'/runs?per_page=10');
-        const run=(list?.workflow_runs||[]).filter(r=>Date.parse(r.created_at)>=req.at-60000&&(r.triggering_actor?.login||r.actor?.login)===OWNER).sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at))[0];
+        const run=(list?.workflow_runs||[]).filter(r=>Date.parse(r.created_at)>=req.at-300000&&(r.triggering_actor?.login||r.actor?.login)===OWNER&&(r.event==='workflow_dispatch'||(r.event==='issues'&&/^\[veille\]/i.test(r.display_title||'')))).sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at))[0];
         if(!run){if(Date.now()-req.at>WAIT_CONFIRM_MS){store.set(null);set('noreq');return}set('confirm');schedule();return}
         req.runId=run.id;store.set(req);state.runUrl=run.html_url;
       }
@@ -104,14 +110,15 @@
   }
   // Current stage from the real job/step statuses of the run.
   function stage(jobs){
-    const running=j=>j.status==='in_progress'||j.status==='queued';
-    if(jobs.some(j=>j.name==='Publication'&&running(j)))return 'publish';
-    if(jobs.some(j=>/^Traduction/.test(j.name)&&running(j)))return 'translate';
+    const started=j=>j.status==='in_progress'||j.status==='completed';
+    if(jobs.some(j=>j.name==='Publication'&&started(j)))return 'publish';
+    if(jobs.some(j=>/^Traduction/.test(j.name)&&j.status==='in_progress'))return 'translate';
     const r=jobs.find(j=>j.name==='Recherche et vérification');
-    if(r&&running(r)){const s=(r.steps||[]).find(x=>x.status==='in_progress');return s&&s.name==='verify-sources'?'verify':'research'}
-    if(r&&r.conclusion==='success'&&jobs.some(j=>/^Traduction/.test(j.name)))return 'translate';
+    if(r&&r.status==='in_progress'){const s=(r.steps||[]).find(x=>x.status==='in_progress');return s&&s.name==='verify-sources'?'verify':'research'}
+    if(r&&r.conclusion==='success')return jobs.some(j=>/^Traduction/.test(j.name)&&j.status!=='completed')?'translate':'publish';
     return 'received';
   }
+
 
   function request(){
     const pending=store.get();if(pending&&ACTIVE.has(state.key)){set(state.key);return}
@@ -129,7 +136,7 @@
     const msg=document.createElement('p');msg.className='v23-note';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');
     const link=document.createElement('a');link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;link.className='v23-note';
     box.append(btn,msg,link);status.after(box);ui.nodes.add(box);render();
-    if(store.get()&&!timer)poll();
+    const pending=store.get();if(pending&&Date.now()-pending.at>TRACK_MAX_MS)store.set(null);else if(pending&&!timer)poll();
   }
   addEventListener('online',()=>{if(store.get())poll()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&store.get())poll()});

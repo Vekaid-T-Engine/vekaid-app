@@ -158,7 +158,7 @@ jobs:
           node --check navigation-history.js
           node --check briefing-refresh.js
           node --check scripts/briefing-engine.cjs
-          node --test tests/briefing-engine.test.cjs
+          node --test tests/briefing-engine.test.cjs tests/briefing-stage.test.cjs
           bash -n scripts/briefing-live-push.sh
           test -s QUALITY_GATE.md
           test -s SECURITY.md

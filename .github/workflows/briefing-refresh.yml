@@ -10,8 +10,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Only gated requests share the queue: an issue opened by someone else gets its own throw-away group, so it
+# can never cancel the owner's pending request.
 concurrency:
-  group: briefing-refresh
+  group: ${{ (github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, '[veille]') && github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER')) && 'briefing-refresh' || format('briefing-ignored-{0}', github.run_id) }}
   cancel-in-progress: false
 env:
   COOLDOWN_MINUTES: '20'

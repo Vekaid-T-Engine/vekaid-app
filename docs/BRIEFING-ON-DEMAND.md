@@ -28,9 +28,10 @@ VEKAID button ──opens──▶ GitHub "new issue" form, prefilled "[veille] 
 - Domains: Cybersécurité, IA, Cloud, DevSecOps, Infrastructures and Informatique are classified from the vendor/product/package of each record. At most 2 items per domain and 5 per edition.
 
 ### Verification
-- Window: records published in the last 96 h; a KEV entry's primary link is the vendor advisory (falling back to the NVD page); a GitHub advisory links to its own page.
+- Window: GitHub advisories published in the last 96 h; KEV entries added in the last 96 h plus one day of tolerance (the catalogue is dated by day). A KEV entry's primary link is the vendor advisory (falling back to the NVD page); a GitHub advisory links to its own page.
 - Each link is fetched (HEAD/GET); an item without a reachable primary link is dropped.
-- No identifier or source URL already published (Pages or live edition) is repeated.
+- No identifier or source URL already published (Pages or live edition) is repeated. A new edition exists only if at least one new item is verified; still-valid items of the previous on-demand edition are then kept after the new ones, so a second refresh never replaces important items with lower-priority leftovers.
+- For a GitHub advisory, the affected range and the fixed version always come from the same vulnerability entry; when several branches are affected, each branch is listed with its own fix.
 - Validation before publication: structure, https, unique URLs, dates, 6 pedagogical sections, identifiers, 15 complete translations, no HTML entity left by machine translation.
 
 ### Pedagogical content
@@ -53,7 +54,8 @@ Six sections per item: context, technical terms (CVE/KEV/GHSA/CWE/CVSS), global 
 | Aucune demande reçue sur GitHub. | no run 15 min after the click |
 
 ## Safeguards
-- Only issues opened by the repository owner (`author_association == OWNER`) and titled `[veille] …` start a search. Issue text is never interpolated into shell commands.
+- Only issues opened by the repository owner (`author_association == OWNER`) and titled `[veille] …` start a search. Issue text is never interpolated into shell commands. Manual `workflow_dispatch` is also possible for anyone with write access to the repository (today: the owner only).
+- Only gated requests share the concurrency queue, so an issue opened by someone else can never cancel the owner's pending request.
 - One search at a time (`concurrency`), a 20-minute cooldown after a completed search, and a disabled button while a search is tracked. Actions minutes are free for public repositories; no paid API is called.
 - If research, translation or validation fails, nothing is published and the last valid edition stays in place, both on the branch and in the app.
 - The daily publication on `main` (the 7 h automation, run outside this repository) is not modified. The app always shows the newest valid edition of the two sources.
@@ -62,9 +64,10 @@ Six sections per item: context, technical terms (CVE/KEV/GHSA/CWE/CVSS), global 
 - **One confirmation tap on GitHub is required.** A true one-tap trigger needs a server that holds a token. That would mean a new external service and account (for example a free Cloudflare Worker with a fine-grained token stored as a secret). It is the owner's decision and is not done here.
 - The sources are security-centric: AI, cloud and DevSecOps news appears as advisories affecting those ecosystems, not as general industry news. No free primary feed of general news with a stable licence was available without a paid API.
 - Machine translation (argostranslate) quality varies by language; the French text is the reference.
-- Tracking uses the unauthenticated GitHub API (60 requests/h per IP). Under the limit the app says so and retries.
+- Tracking uses the unauthenticated GitHub API (60 requests/h per IP, shared with the Guardian panel). The app polls every 45 s, asks for job details only while the run is in progress and sends conditional requests (ETag), whose 304 answers do not count against the quota. If the limit is still reached, the app says so and retries after the reset.
+- If the publication push fails, the publish job fails (the script checks that the branch really points at the new commit), the result is recorded as a failure and the last valid edition stays.
 
 ## Operations
 - Manual run: Actions → "Veille mondiale à la demande" → Run workflow.
 - Rollback: revert the PR that added the button; delete the `briefing-live` branch to stop serving on-demand editions (the Pages edition remains).
-- Tests: `node --test tests/briefing-engine.test.cjs` (engine, real KEV fixtures) and `node tests/briefing-refresh.cjs` (button, scripted GitHub API: every state, failure, rate limit, outage, double click, no reload).
+- Tests: `node --test tests/briefing-engine.test.cjs tests/briefing-stage.test.cjs` (engine on real KEV fixtures; stage mapping) and `node tests/briefing-refresh.cjs` (button, scripted GitHub API: every state, failure, rate limit, outage, double click, no reload).

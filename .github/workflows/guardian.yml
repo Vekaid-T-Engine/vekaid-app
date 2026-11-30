@@ -66,7 +66,7 @@ jobs:
       - name: Critical - translation glossary and briefing freshness rule
         run: node tests/locale-glossary.cjs && node tests/briefing-freshness.cjs
       - name: Critical - on-demand briefing engine and button (real states, failures, no reload)
-        run: node --test tests/briefing-engine.test.cjs && node tests/briefing-refresh.cjs
+        run: node --test tests/briefing-engine.test.cjs tests/briefing-stage.test.cjs && node tests/briefing-refresh.cjs
       # Warnings: reported as annotations, never turned into a pass/fail by themselves.
       - name: Warnings - daily briefing age and source specificity
         if: always()
