@@ -24,6 +24,9 @@ on:
       - locales/**
       - daily-briefing.json
       - assets/**
+      - briefing-refresh.js
+      - scripts/briefing-*
+      - .github/workflows/briefing-refresh.yml
       - tests/**
       - .github/workflows/guardian.yml
 permissions:
@@ -62,6 +65,8 @@ jobs:
         run: node tests/animations.cjs
       - name: Critical - translation glossary and briefing freshness rule
         run: node tests/locale-glossary.cjs && node tests/briefing-freshness.cjs
+      - name: Critical - on-demand briefing engine and button (real states, failures, no reload)
+        run: node --test tests/briefing-engine.test.cjs && node tests/briefing-refresh.cjs
       # Warnings: reported as annotations, never turned into a pass/fail by themselves.
       - name: Warnings - daily briefing age and source specificity
         if: always()
@@ -84,6 +89,15 @@ jobs:
           if generic:
               print(f"::warning title=Briefing sources::{len(generic)} item(s) link to a listing page, not to the primary source of the item.")
           print(f"Briefing age {age_h:.1f} h; {len(d.get('items', []))} items; {len(generic)} generic source link(s)")
+          import subprocess
+          try:
+              subprocess.run(['git','fetch','--depth=1','origin','briefing-live'],check=True,capture_output=True)
+              st = json.loads(subprocess.check_output(['git','show','FETCH_HEAD:refresh-status.json']))
+              print(f"On-demand briefing: last outcome {st.get('outcome')} at {st.get('at')}")
+              if st.get('outcome') == 'failed':
+                  print(f"::warning title=On-demand briefing::last on-demand search failed ({st.get('runUrl','')}); the last valid edition is kept.")
+          except Exception:
+              print('On-demand briefing: no briefing-live branch yet')
       # Post-deployment: the public site must serve exactly what main contains.
       - name: Critical - public deployment matches the checked-out commit
         if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

@@ -1,0 +1,68 @@
+// Unit tests for scripts/briefing-engine.cjs. KEV records are real (tests/fixtures/kev-sample.json);
+// the GitHub advisory below is a parser fixture shaped like the public API (never published).
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
+const E=require('../scripts/briefing-engine.cjs');
+const kev=JSON.parse(fs.readFileSync(__dirname+'/fixtures/kev-sample.json','utf8'));
+const NOW=Date.parse('2026-11-30T12:00:00Z');
+const ghsa=[
+  {ghsa_id:'GHSA-test-0001-aaaa',cve_id:'CVE-2026-990001',summary:'Path traversal in example-ai-loader',description:'A crafted archive can write outside the model directory.',severity:'critical',published_at:'2026-11-29T08:00:00Z',html_url:'https://github.com/advisories/GHSA-test-0001-aaaa',cwes:[{cwe_id:'CWE-22'}],vulnerabilities:[{package:{ecosystem:'pip',name:'transformers'},vulnerable_version_range:'< 4.99.1',first_patched_version:'4.99.1'}]},
+  {ghsa_id:'GHSA-test-0002-bbbb',cve_id:null,summary:'Low issue',description:'',severity:'low',published_at:'2026-11-29T08:00:00Z',html_url:'https://github.com/advisories/GHSA-test-0002-bbbb',cwes:[],vulnerabilities:[{package:{ecosystem:'npm',name:'x'}}]},
+  {ghsa_id:'GHSA-test-0003-cccc',summary:'Old',severity:'high',published_at:'2026-10-01T08:00:00Z',html_url:'https://github.com/advisories/GHSA-test-0003-cccc',vulnerabilities:[]},
+  {ghsa_id:'GHSA-test-0004-dddd',summary:'Withdrawn',severity:'critical',withdrawn_at:'2026-11-29T09:00:00Z',published_at:'2026-11-29T08:00:00Z',html_url:'https://github.com/advisories/GHSA-test-0004-dddd',vulnerabilities:[]}
+];
+const all=()=>[...E.fromKev(kev,NOW,96),...E.fromGhsa(ghsa,NOW,96)];
+
+test('research keeps only recent, primary, well-formed records',()=>{
+  const k=E.fromKev(kev,NOW,96);
+  assert(k.every(c=>c.date>='2026-11-25'),'old KEV entries excluded');
+  assert(!k.some(c=>c.ids.includes('CVE-2026-59310')),'August entry outside the window');
+  const geo=k.find(c=>c.product==='GeoServer');assert(geo.ids.length>=2,'same vendor/product/day grouped');
+  assert(geo.urls[0].startsWith('https://geoserver.org/'),'vendor advisory first, NVD as fallback');
+  const g=E.fromGhsa(ghsa,NOW,96);
+  assert.deepEqual(g.map(c=>c.ids[0]),['GHSA-test-0001-aaaa'],'low severity, old and withdrawn advisories excluded');
+  assert.equal(g[0].domain,'IA','AI package classified as IA');
+});
+
+test('every item is factual, pedagogical and complete',()=>{
+  for(const c of all()){const i=E.buildItem({...c,url:c.urls[0]});
+    assert.equal(i.sections.length,6);
+    assert.deepEqual(i.sections.map(s=>s.heading),['Contexte et fonctionnement','Termes techniques expliqués','Impact mondial et en entreprise','Exemple professionnel','Prévention et actions','À retenir']);
+    for(const id of c.ids)assert(i.summary.includes(id),'identifier quoted in the summary');
+    assert(i.summary.includes(c.date),'publication date quoted');
+    assert(!/undefined|null|NaN/.test(JSON.stringify(i)),'no empty field leaks into the text');
+    assert(i.title.length<=140&&i.summary.length<=6000);
+  }
+  const g=E.buildItem({...E.fromGhsa(ghsa,NOW,96)[0],url:'https://github.com/advisories/GHSA-test-0001-aaaa'});
+  assert.match(g.sections[4].body,/4\.99\.1/,'patched version from the advisory');
+  assert.match(g.sections[1].body,/CWE-22 — Traversée de répertoire/,'CWE explained only because the source lists it');
+});
+
+test('verification drops unreachable links and falls back to the next primary URL',async()=>{
+  const c=all();const reachable=new Set(['https://nvd.nist.gov/vuln/detail/CVE-2026-136716','https://github.com/advisories/GHSA-test-0001-aaaa']);
+  const v=await E.verifyLinks(c,async u=>reachable.has(u));
+  assert.deepEqual(v.map(x=>x.url).sort(),[...reachable].sort());
+});
+
+test('selection: no repeat, unique sources, at most 2 per domain and 5 items',()=>{
+  const c=all().map(x=>({...x,url:x.urls[0]}));
+  const {picked}=E.select(c,['CVE-2026-136716'],[]);
+  assert(!picked.some(x=>x.ids.includes('CVE-2026-136716')),'already published id skipped');
+  assert(picked.length<=5&&new Set(picked.map(x=>x.url)).size===picked.length);
+  const per={};for(const p of picked)per[p.domain]=(per[p.domain]||0)+1;assert(Object.values(per).every(n=>n<=2));
+  assert.equal(E.select(c,c.flatMap(x=>x.ids),[]).picked.length,0,'nothing new => nothing selected');
+  assert.equal(E.buildEdition([],NOW,{}),null,'no edition is produced from nothing');
+});
+
+test('edition validation rejects incomplete or stale editions',()=>{
+  const c=all().map(x=>({...x,url:x.urls[0]}));const ed=E.buildEdition(E.select(c,[],[]).picked,NOW,{});
+  assert.equal(E.validEdition(ed,NOW),null);
+  assert.equal(E.validEdition({...ed,generatedAt:'2026-11-27T00:00:00Z'},NOW),'generatedAt');
+  const dup={...ed,items:[ed.items[0],{...ed.items[1]||ed.items[0],url:ed.items[0].url}]};assert.equal(E.validEdition(dup,NOW),'url');
+  const thin={...ed,items:[{...ed.items[0],sections:ed.items[0].sections.slice(0,3)}]};assert.equal(E.validEdition(thin,NOW),'sections');
+  const http={...ed,items:[{...ed.items[0],url:'http://example.com'}]};assert.equal(E.validEdition(http,NOW),'url');
+});
+
+test('previous keys come from both stored ids and identifiers in older summaries',()=>{
+  const k=E.previousKeys([{items:[{url:'https://a',summary:'… CVE-2026-138377 …'}]},{items:[{url:'https://b',ids:['GHSA-x-y-z']}]}]);
+  assert(k.ids.includes('CVE-2026-138377')&&k.ids.includes('GHSA-x-y-z'));assert.deepEqual(k.urls,['https://a','https://b']);
+});

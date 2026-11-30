@@ -1,0 +1,200 @@
+name: Veille mondiale à la demande
+# Triggered from VEKAID's "Actualiser la veille mondiale" button, which opens a prefilled GitHub issue that
+# the repository owner confirms (GitHub authenticates the owner; no token ever lives in the app), or by
+# workflow_dispatch. Researches primary sources, verifies, translates, then publishes to the `briefing-live`
+# data branch, which the app reads through the public GitHub API. The 7 h daily publication on main is not
+# touched. Job and step names are read by the app to display real progress: keep them stable.
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: briefing-refresh
+  cancel-in-progress: false
+env:
+  COOLDOWN_MINUTES: '20'
+  LIVE_BRANCH: briefing-live
+jobs:
+  request:
+    name: Demande reçue
+    # Only the repository owner, and only issues titled "[veille] ...". Other issues never start a search.
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, '[veille]') && github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      proceed: ${{ steps.gate.outputs.proceed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: cooldown-check
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          proceed=true
+          if git fetch --depth=1 origin "$LIVE_BRANCH" 2>/dev/null && git show "FETCH_HEAD:refresh-status.json" > /tmp/status.json 2>/dev/null; then
+            last=$(python3 -c "import json;d=json.load(open('/tmp/status.json'));print(d.get('at','') if d.get('outcome') in ('published','no-new-items') else '')")
+            if [ -n "$last" ]; then
+              age=$(( ( $(date -u +%s) - $(date -u -d "$last" +%s) ) / 60 ))
+              if [ "$age" -lt "$COOLDOWN_MINUTES" ]; then proceed=false; echo "Last search $age min ago (< $COOLDOWN_MINUTES min): refused"; fi
+            fi
+          fi
+          echo "proceed=$proceed" >> "$GITHUB_OUTPUT"
+          if [ "$proceed" = false ] && [ -n "${ISSUE:-}" ]; then
+            gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Demande refusée : une recherche a déjà abouti il y a moins de $COOLDOWN_MINUTES minutes. La dernière édition reste publiée."
+            gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" --reason "not planned"
+          fi
+
+  research:
+    name: Recherche et vérification
+    needs: request
+    if: needs.request.outputs.proceed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      has_edition: ${{ steps.verify.outputs.has_edition }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: previous-editions
+        run: |
+          set -euo pipefail
+          echo null > /tmp/live.json
+          if git fetch --depth=1 origin "$LIVE_BRANCH" 2>/dev/null; then git show FETCH_HEAD:daily-briefing.json > /tmp/live.json 2>/dev/null || echo null > /tmp/live.json; fi
+          node -e 'const fs=require("fs");const r=f=>{try{return JSON.parse(fs.readFileSync(f,"utf8"))}catch{return null}};fs.writeFileSync("/tmp/previous.json",JSON.stringify([r("daily-briefing.json"),r("/tmp/live.json")].filter(Boolean)))'
+      - name: research-sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/briefing-engine.cjs research /tmp/previous.json /tmp/candidates.json
+      - name: verify-sources
+        id: verify
+        run: |
+          set -euo pipefail
+          node scripts/briefing-engine.cjs verify /tmp/candidates.json /tmp/edition.json
+          if [ "$(cat /tmp/edition.json)" = "null" ]; then echo "has_edition=false" >> "$GITHUB_OUTPUT"; else echo "has_edition=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edition
+          path: /tmp/edition.json
+          retention-days: 3
+
+  translate:
+    name: Traduction (${{ matrix.locale }})
+    needs: research
+    if: needs.research.outputs.has_edition == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      max-parallel: 8
+      matrix:
+        locale: [en, de, zh-Hans, es, it, pt, ja, ko, ar, ru, hi, tr, vi, nl, id]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: edition
+          path: /tmp/edition
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      # Same toolchain as translate-news.yml (offline, free machine translation).
+      - run: pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install --quiet argostranslate==1.11.0
+      - name: translate-edition
+        run: |
+          set -euo pipefail
+          cp /tmp/edition/edition.json daily-briefing.json
+          python scripts/translate-news.py "${{ matrix.locale }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: news-${{ matrix.locale }}
+          path: news-${{ matrix.locale }}.json
+          retention-days: 3
+
+  publish:
+    name: Publication
+    needs: [request, research, translate]
+    if: needs.research.outputs.has_edition == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/artifacts
+      - name: validate-edition
+        run: |
+          set -euo pipefail
+          cp /tmp/artifacts/edition/edition.json daily-briefing.json
+          cp /tmp/artifacts/news-*/news-*.json .
+          node scripts/merge-news.cjs
+          node -e '
+            const e=require("./scripts/briefing-engine.cjs"),d=require("./daily-briefing.json");
+            const bad=e.validEdition(d,Date.now());if(bad)throw Error("invalid edition: "+bad);
+            const L=["en","de","zh-Hans","es","it","pt","ja","ko","ar","ru","hi","tr","vi","nl","id"];
+            for(const i of d.items)for(const l of L){const t=i.translations?.[l];if(!t||!t.title||!t.summary||!Array.isArray(t.sections)||t.sections.length!==i.sections.length)throw Error("missing translation "+l);if(/&(quot|#39|amp|lt|gt|apos);/.test(JSON.stringify(t)))throw Error("HTML entity left in "+l+" translation")}
+            console.log("edition valid:",d.items.length,"items, 15 translations each")'
+      - name: publish-edition
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/live && cp daily-briefing.json /tmp/live/
+          node -e 'const d=require("/tmp/live/daily-briefing.json");require("fs").writeFileSync("/tmp/live/refresh-status.json",JSON.stringify({outcome:"published",at:new Date().toISOString(),generatedAt:d.generatedAt,items:d.items.length,runId:Number(process.env.GITHUB_RUN_ID),runUrl:process.env.RUN_URL},null,2)+"\n")'
+          bash scripts/briefing-live-push.sh /tmp/live "Publish on-demand briefing (run $GITHUB_RUN_ID)"
+
+  report:
+    name: Résultat
+    needs: [request, research, translate, publish]
+    if: always() && needs.request.outputs.proceed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: record-outcome
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          RESEARCH: ${{ needs.research.result }}
+          HAS_EDITION: ${{ needs.research.outputs.has_edition }}
+          PUBLISH: ${{ needs.publish.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$PUBLISH" = success ]; then outcome=published; msg="Nouvelle édition vérifiée publiée."
+          elif [ "$RESEARCH" = success ] && [ "$HAS_EDITION" = false ]; then outcome=no-new-items; msg="Recherche terminée : aucune nouvelle information vérifiée. La dernière édition reste publiée."
+          else outcome=failed; msg="Échec de la recherche ou de la publication. La dernière édition valide reste publiée."; fi
+          if [ "$outcome" != published ]; then
+            mkdir -p /tmp/live
+            if git fetch --depth=1 origin "$LIVE_BRANCH" 2>/dev/null; then git show FETCH_HEAD:daily-briefing.json > /tmp/live/daily-briefing.json 2>/dev/null || rm -f /tmp/live/daily-briefing.json; fi
+            node -e 'require("fs").writeFileSync("/tmp/live/refresh-status.json",JSON.stringify({outcome:process.argv[1],at:new Date().toISOString(),runId:Number(process.env.GITHUB_RUN_ID),runUrl:process.env.RUN_URL},null,2)+"\n")' "$outcome"
+            bash scripts/briefing-live-push.sh /tmp/live "Record on-demand briefing outcome: $outcome (run $GITHUB_RUN_ID)"
+          fi
+          if [ -n "${ISSUE:-}" ]; then
+            gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$msg Détails : $RUN_URL"
+            gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY"
+          fi
+          echo "$msg"
