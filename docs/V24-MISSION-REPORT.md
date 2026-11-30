@@ -186,3 +186,7 @@ A regression was caught before shipping: externalising the inline scripts *synch
 ## 18. Post-deployment finding (round 2)
 
 The live check of #123 showed "Édition ancienne" in French in ja and ar. The runtime crawl had missed it because the status line contains a localised date, so it never equals the French rendering. A static inventory of every literal `translateLabel('…')` key (21 keys) found 2 real gaps in all 15 locales ("Édition ancienne", "Aucune commande trouvée"); both added, and `tests/translate-literals.cjs` now fails the Quality Gate on any such gap. Lesson for the Workflow Universel: combine the runtime crawl with a static key inventory; neither alone is complete.
+
+## 19. Root cause of the intermittent offline-start failure
+
+The diagnostic added to `tests/pwa-migration.cjs` reported the only pending request when CI hung: the navigation itself. The service worker served navigations and app assets network-first **without a timeout**; when the network hangs instead of failing (Chromium 141 offline emulation in CI, and real "lie-fi" connections on phones), the app never started. Fix: network-first with a 4 s timeout, then the cached copy, while the request keeps refreshing the cache. A deterministic lie-fi test (navigation intercepted and never answered) fails with the previous worker (timeout) and passes with the fix (cached shell in ≈4.2 s).

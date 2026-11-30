@@ -40,5 +40,11 @@ try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:8
   catch(e){console.error('offline start pending requests:',[...pending]);throw e}
   assert.equal(await p.evaluate(()=>typeof window.VEKAID_NAVIGATION),'object','updated shell works offline');
   await ctx.setOffline(false);
-  console.log('PASS service-worker update keeps localStorage, IndexedDB and preferences; previous cache retired; offline start OK');
+  // Lie-fi: the network accepts the navigation but never answers. The worker must serve the cached
+  // shell after its timeout instead of leaving a blank page.
+  let hung=0;await ctx.route(u=>u.pathname==='/vekaid-app/'||u.pathname==='/vekaid-app/index.html',()=>{hung++});
+  const t0=Date.now();await p.reload({waitUntil:'domcontentloaded',timeout:15000});await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000});
+  const liefiMs=Date.now()-t0;assert(hung>0,'the navigation request reached the hanging network ('+hung+')');assert(liefiMs<12000,'cached shell served after the network timeout ('+liefiMs+' ms)');
+  await ctx.unrouteAll({behavior:'ignoreErrors'});
+  console.log('PASS service-worker update keeps localStorage, IndexedDB and preferences; previous cache retired; offline start OK; lie-fi start '+liefiMs+' ms');
 }finally{await ctx?.close();server.close();fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
