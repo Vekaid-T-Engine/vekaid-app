@@ -199,3 +199,33 @@ The diagnostic added to `tests/pwa-migration.cjs` reported the only pending requ
 - Merged in round 2: #122, #123, #124, #125 — each with CI green on the exact merged SHA, an independent review for every code change, and a post-deployment check.
 - Each post-deployment check found something the pre-merge checks had not (untranslated status labels, "edition" translated as "to edit", an intermittent offline hang whose root cause was a missing network timeout). Lesson: keep verifying the live site after every merge; it is a test layer of its own.
 - Score 88/100 (self-assessed). Remaining gaps are those of §17; none can be closed honestly without the physical iPhone run or a native-speaker review.
+
+---
+
+# Cycle 3 (2026-11-30) — world briefing on demand
+
+Owner validation of cycle 2 (#122–#126, 88/100). Reference read: `docs/engineering/PROJECT-APPLICATION-PROTOCOLS.md` (Vekaid-AI-Ecosystem, branch `engineering/universal-knowledge-intake`). Rules applied: resilience tests (network failure, timeout, 503/403, double submission, recovery); real loading/error/offline/stale states; no simulated data; Guardian without duplicates; independent review before merge.
+
+## 21. Audit before change
+- Publication so far: PRs from an agent session (#113, 29/11) plus `translate-news.yml` on push. No 7 h automation exists in this repository or in this account's scheduled tasks; it runs elsewhere and is left untouched.
+- `main` unprotected, public user-owned repository, Actions free. A GitHub token cannot live in the frontend, so a server-side token exists only inside Actions.
+- The 29/11 edition used one generic listing URL for its three items (fails `briefing-integrity.yml`'s unique-URL rule); Arabic translations contained `&quot;`.
+
+## 22. Delivered (PR #128, merged `a150d7e`)
+Gateway: button → prefilled GitHub issue confirmed by the owner → `briefing-refresh.yml` (owner gate, gated concurrency, 20-min cooldown) → research (CISA KEV, GitHub Advisory Database) → link verification → 6 pedagogical sections from source fields and a CWE glossary → 15 translations → validation → `briefing-live` data branch → the app follows the real job/step states and renders the new edition without reload. Details and limits: `docs/BRIEFING-ON-DEMAND.md`.
+
+Independent review: no blocking finding; 4 confirmed bugs fixed before merge (push script could report success without publishing; tracking exceeded the 60/h API quota; another user's issue could cancel the owner's queued request; wrong fixed version for multi-branch advisories) plus a design fix (a second refresh keeps the previous important items).
+
+## 23. Real end-to-end test (evidence in `docs/evidence/v24-mission/`)
+- Issue #130 (owner) → run 46509596409: request → research (17 KEV candidates, 100 GitHub advisories, 96 h window) → verification (5 items kept, 5 dropped for domain balance) → 15 translation jobs → publication → result. **≈ 5 min, success.** Issue commented and closed automatically. `refresh-status.json`: `published`, 5 items.
+- Public site: all served files identical to `main`; Chromium on the live URL shows « Édition du 30/11/2026 20:46:17 · Synchronisée », the button and the 5 new items, in French and Japanese, without error or CSP violation.
+- The live check found machine-translation errors in the new items (« gravité » → ja 重力 "gravity", « composer » → 作曲 "music composition") and a repeated vendor (« TYPO3 TYPO3 CMS »). Fixed at the source in the follow-up PR, guarded by a test.
+
+## 24. Score after cycle 3 (self-assessed, same grid)
+| Criterion | Max | Cycle 2 | Cycle 3 | Basis |
+|---|---|---|---|---|
+| Features | 20 | 17 | 18 | Real on-demand research, verified end to end in production |
+| Others | 80 | 71 | 71 | Unchanged |
+| **Total** | 100 | **88** | **89** | 95 not reached; still requires the iPhone run, native-speaker review and inline-CSS removal |
+
+Version still 23.50.1 (owner decision).

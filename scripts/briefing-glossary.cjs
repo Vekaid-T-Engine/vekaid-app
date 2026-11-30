@@ -46,7 +46,7 @@ const TERMS={
   KEV:'KEV (Known Exploited Vulnerabilities) : catalogue de l’agence américaine CISA qui liste les vulnérabilités dont l’exploitation réelle est confirmée.',
   GHSA:'GHSA (GitHub Security Advisory) : avis de sécurité relu par GitHub pour un paquet logiciel (npm, PyPI, Maven, etc.).',
   CWE:'CWE (Common Weakness Enumeration) : classification des types de faiblesses à l’origine des vulnérabilités.',
-  CVSS:'CVSS : score de gravité de 0 à 10 qui estime l’impact technique d’une vulnérabilité.',
+  CVSS:'CVSS : score de sévérité de 0 à 10 qui estime l’impact technique d’une vulnérabilité.',
   BOD:'BOD (Binding Operational Directive) : directive obligatoire de la CISA pour les agences fédérales américaines, souvent reprise comme référence par les entreprises.'
 };
 module.exports={CWE,TERMS};
