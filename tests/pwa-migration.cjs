@@ -40,15 +40,21 @@ try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:8
   const pending=new Set;p.on('request',r=>pending.add(r.url()));p.on('requestfinished',r=>pending.delete(r.url()));p.on('requestfailed',r=>pending.delete(r.url()));
   // Server-side offline rather than ctx.setOffline: Playwright 1.56 / Chromium 141 offline emulation
   // intermittently stalled the navigation before the worker answered (seen in CI, not reproducible locally).
-  phase='down';
-  try{await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000})}
+  // Cold start in a new tab, as when the installed app is opened offline. CI diagnosis showed that a
+  // page.reload() could reach the network directly (one server hit, worker alive with the shell cached)
+  // and never commit in headless shell 141; the cold start must be answered by the worker.
+  phase='down';let cold;
+  try{cold=await ctx.newPage();cold.on('request',r=>pending.add(r.url()));cold.on('requestfinished',r=>pending.delete(r.url()));cold.on('requestfailed',r=>pending.delete(r.url()));
+    const res=await cold.goto(base,{waitUntil:'domcontentloaded',timeout:20000});
+    assert(res&&res.fromServiceWorker(),'offline start served by the service worker');
+    await cold.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000})}
   catch(e){
     // Diagnosis for the intermittent CI stall: is the worker alive, can it reach its caches, what hit the server?
     console.error('offline start pending requests:',[...pending]);console.error('server hits during the outage:',downHits);
     const workers=ctx.serviceWorkers();console.error('service workers:',workers.map(w=>w.url()));
     for(const w of workers){const probe=await Promise.race([w.evaluate(async()=>({caches:await caches.keys(),index:!!(await caches.match('./index.html')),root:!!(await caches.match(new Request(self.registration.scope)))})).catch(x=>'evaluate failed: '+x.message),new Promise(r=>setTimeout(()=>r('worker did not answer within 5 s'),5000))]);console.error('worker probe:',JSON.stringify(probe))}
     throw e}
-  assert.equal(await p.evaluate(()=>typeof window.VEKAID_NAVIGATION),'object','updated shell works offline');
+  assert.equal(await cold.evaluate(()=>typeof window.VEKAID_NAVIGATION),'object','updated shell works offline');await cold.close();
   phase='new';
   // Lie-fi: the network accepts the navigation but never answers. The worker must serve the cached
   // shell after its timeout instead of leaving a blank page.
