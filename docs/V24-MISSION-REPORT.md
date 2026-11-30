@@ -19,7 +19,7 @@ Date: 2026-11-29 · Branch: `claude/vekaid-v24-autonomous-engineering-qn3ffn` ·
 | # | Defect (evidence before) | Fix | Test (fails on `a1ffb67`, passes after) |
 |---|---|---|---|
 | 1 | **Back navigation leaves the app.** With Learn + Academy open on mobile, one browser/system back went to `about:blank` (no `pushState`/`popstate` anywhere in the code). | New `navigation-history.js`: each `.v23-layer` panel gets a history entry (state only, URL unchanged). Back closes the top panel through its own close button (focus restoration unchanged); closing in the UI/Escape consumes the entry; dock switches never pile up entries. Kept outside `v23-core.js` (at budget). | `tests/navigation-history.cjs` §1–3 — fails "first back stays in VEKAID" on `a1ffb67`. |
-| 2 | **Silent data replacement on mission import.** Importing a valid missions JSON replaced all existing missions without confirmation or backup. | Confirmation when missions exist; previous list saved to `localStorage['vekaid.atlas.v5.offline.before-import']` before replacing; if the backup cannot be written, the import is refused and nothing changes. | `tests/navigation-history.cjs` §4 — fails "dismissed confirmation keeps existing missions" on `a1ffb67`. |
+| 2 | **Silent data replacement on mission import.** Importing a valid missions JSON replaced all existing missions without confirmation or backup. | Confirmation when missions exist; the replaced list is kept in `localStorage['vekaid.atlas.v5.offline.before-import'].backups` (3 most recent distinct lists); an identical re-import is a no-op; if the backup or the save cannot be written, the import is refused and the current missions are kept. No restore button yet (recovery via the stored key) — backlog. | `tests/navigation-history.cjs` §4 — fails "dismissed confirmation keeps existing missions" on `a1ffb67`. |
 | 3 | **Mobile launch layout shift CLS 1.27** (Chromium 390×844). Cause: the shell's layout rules (`.v20-field` canvas geometry, header buttons) live in `<style>` blocks deep in `<body>` and are parsed after first paint. | Early copy of the layout-only declarations in `<head>` (`#vekaid-layout-early`). Late originals untouched and still last in the cascade ⇒ final rendering unchanged: **11/11 screenshots byte-identical** (390, 320, 1366 px; all dock tabs). | `tests/navigation-history.cjs` §5 (guard < 0.2) — fails with 1.275 on `a1ffb67`. Measured after: 0.07–0.13 (varies per run). Remaining shift: the `motion-switch` button injected into the header by script — not fixed (would require changing that script; occurs under the launch overlay). |
 | 4 | **French residue "Veille · Actualités mondiales"** in 12 locales (es, it, pt, ja, ko, ar, ru, hi, tr, vi, nl, id). Cause: key drift — the label was renamed but packs still keyed the old "Daily Briefing · Actualités mondiales". | Each pack gets the new key with **its own existing translation** of the old key (no new translation invented). Key added to `localization-required.json` so future drift fails `tests/coverage-required.cjs`. | `tests/coverage-required.cjs` now requires 92 keys (was 91). Runtime residue after fix: only native language names in the language picker (intentional). |
 
@@ -58,6 +58,17 @@ Distinction kept: **Chromium automated** = tested. **WebKit** = not runnable in 
 ## 5. Tests and CI
 
 All local suites green after the change: 20 Node regression scripts, 28 `node --test` cases, Python bridge tests, `accessibility-browser.cjs`, and the two new browser tests. CI wiring: both new browser tests run in `accessibility.yml` (push + PR on main); `quality-gate.yml` syntax-checks the new module.
+
+## 5b. Independent review (Phase 15)
+
+Reviewer: a separate Claude subagent with no part in writing the change, given only the diff and context. Limits: same model family, same container (Chromium only); it is not Codex and not a human reviewer. Result: **no blocking finding**. Confirmed and fixed in a follow-up commit:
+- compiled `__pycache__/*.pyc` files had been committed by accident → removed, `.gitignore` added;
+- after a reload (or a non-bfcache return / forward button), stale panel entries made some back presses do nothing → the module now steps back to the base entry on load and skips panel entries without a panel (new test case);
+- single-slot import backup could lose the original list after two imports, and `persist()` failure was ignored → 3 distinct backups, identical imports are no-ops, failed save is refused (new test cases);
+- precache could store a stale HTTP-cached copy (GitHub Pages `max-age=600`) → install now fetches with `cache:'reload'`.
+Accepted as residual: new import messages are French-only (legacy desktop view); `ignorePops` is a counter (no misbehaviour reproduced); tests use fixed waits; CLS guard is 0.2, measured values 0.07–0.13 are not all below the 0.1 "good" mark.
+
+Pixel identity re-check after the follow-up: 9/11 screens byte-identical; the 2 home screens differ by 11 px in the header, and a control run of the original against itself differs by 14 px in the same area (non-deterministic content), so the difference is not caused by this change.
 
 ## 6. Scores (same grid, self-assessed — not an independent rating)
 

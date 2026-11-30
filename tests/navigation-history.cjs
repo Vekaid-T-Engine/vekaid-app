@@ -33,8 +33,17 @@ try{b=await chromium.launch();
    assert.equal(await layers(p),1);assert.equal(await p.evaluate(()=>window.VEKAID_NAVIGATION.depth()),1,'dock switches keep a single panel entry');
    await p.goBack();await p.waitForTimeout(250);assert.equal(await layers(p),0);assert(p.url().startsWith(base));
    results.push('dock switches do not pile up entries');
+   // 4. Reload with panels open, then forward: no back press is wasted.
+   await dock.nth(2).click();await p.locator('#academy-open').click();await p.locator('#aclist').waitFor();
+   await p.reload();await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);await p.waitForTimeout(400);
+   assert.equal(await p.evaluate(()=>history.state?.vekaidLayer||0),0,'reload returns to the base entry');
+   await p.locator('.v23-dock button').nth(2).click();await p.waitForTimeout(200);assert.equal(await layers(p),1);
+   await p.goBack();await p.waitForTimeout(300);assert.equal(await layers(p),0,'one back closes the panel after reload');
+   await p.goForward().catch(()=>{});await p.waitForTimeout(400);
+   assert.equal(await p.evaluate(()=>history.state?.vekaidLayer||0),0,'forward onto a panel entry without panel is skipped');
+   results.push('reload and forward leave no dead back presses');
    assert.deepEqual(errors,[],'no page errors');await p.close()}
-  // 4. Importing missions asks before replacing and keeps a local backup.
+  // 5. Importing missions asks before replacing and keeps a local backup.
   {const p=await b.newPage({viewport:{width:1280,height:900},reducedMotion:'reduce'});await p.goto(base);await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);
    await p.evaluate(()=>document.querySelector('[data-tab="missions"]').click());
    await p.fill('#taskTitle','Mission existante de test');await p.locator('#taskTitle').press('Enter');
@@ -47,9 +56,13 @@ try{b=await chromium.launch();
    p.once('dialog',d=>d.accept());await p.setInputFiles('#importTasks',file);await p.waitForTimeout(300);
    const after=await stored();assert.equal(after.length,1);assert.equal(after[0].title,'Mission importée');
    const backup=await p.evaluate(()=>JSON.parse(localStorage.getItem('vekaid.atlas.v5.offline.before-import')));
-   assert.deepEqual(backup.tasks,before,'previous missions kept as backup');
+   assert.deepEqual(backup.backups[0].tasks,before,'previous missions kept as backup');
+   for(let i=0;i<3;i++){p.once('dialog',d=>d.accept());await p.setInputFiles('#importTasks',file);await p.waitForTimeout(250)}
+   const rotated=await p.evaluate(()=>JSON.parse(localStorage.getItem('vekaid.atlas.v5.offline.before-import')).backups);
+   assert.equal(rotated.length,1,'identical re-imports create no extra backup');assert.deepEqual(rotated[0].tasks,before,'original list still recoverable after repeated imports');
+   assert.match(await p.textContent('#taskMessage'),/identique/);
    results.push('mission import confirms and keeps a backup');await p.close()}
-  // 5. Launch layout stability: late body styles must not shift the shell (was CLS 1.27 on mobile).
+  // 6. Launch layout stability: late body styles must not shift the shell (was CLS 1.27 on mobile).
   {const p=await b.newPage({viewport:{width:390,height:844}});await p.addInitScript(()=>{window.__cls=0;new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__cls+=e.value}).observe({type:'layout-shift',buffered:true})});
    await p.goto(base);await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);await p.waitForTimeout(1500);
    const cls=await p.evaluate(()=>window.__cls);assert(cls<0.2,'mobile launch CLS '+cls.toFixed(3)+' must stay below 0.2');

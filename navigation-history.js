@@ -22,13 +22,15 @@
 
   const openLayers=()=>[...document.querySelectorAll('body > .v23-layer')].filter(l=>l.isConnected);
 
-  // A reload or bfcache restore never brings panels back: start from a clean base entry.
-  try{if(history.state&&history.state[KEY])history.replaceState(Object.assign({},history.state,{[KEY]:0}),'')}catch{}
+  // A fresh load (reload, or a return that the bfcache did not keep) never brings panels
+  // back. If the current entry is a panel entry, step back over the stale panel entries to
+  // the base entry so that every later back press does something visible.
+  try{const stale=Number(history.state&&history.state[KEY])||0;if(stale>0){history.replaceState(Object.assign({},history.state,{[KEY]:0}),'');ignorePops++;history.go(-stale)}}catch{}
 
   function sync(){
     const count=openLayers().length;
     if(count>depth){
-      for(let i=depth+1;i<=count;i++){try{history.pushState(Object.assign({},history.state,{[KEY]:i}),'')}catch{return}}
+      for(let i=depth+1;i<=count;i++){try{history.pushState(Object.assign({},history.state,{[KEY]:i}),'')}catch{depth=i-1;return}}
       depth=count;
     }else if(count<depth){
       const steps=depth-count;depth=count;ignorePops++;
@@ -48,6 +50,9 @@
       if(close)close.click();else top?.remove();
     }
     depth=openLayers().length;
+    // Landing on a panel entry without its panel (forward button, entries left by an older
+    // page load): skip it so the user never has to press back for nothing.
+    if(depth<target)history.go(depth-target);
   });
 
   const start=()=>{new MutationObserver(sync).observe(document.body,{childList:true});sync()};
