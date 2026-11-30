@@ -169,6 +169,7 @@ jobs:
           node tests/legacy-lab.cjs
           node tests/coverage-required.cjs
           node tests/locale-glossary.cjs
+          node tests/translate-literals.cjs
           node tests/briefing-freshness.cjs
 
       - name: Quality gate summary

@@ -130,8 +130,8 @@ Owner validation of round 1: PR #121 (`6d91bfd`) accepted subject to the physica
 | PR | Content | Independent review | Deployment check |
 |---|---|---|---|
 | #122 | `v23-data.js` (core 99,958 → 49,908 B); 10 inline scripts → `shell/*.js` (deferred, original order); CSP `script-src 'self'`; Quality Gate forbids inline scripts | Separate agent: byte-identical move, order preserved, ~30 Chromium flows identical, 0 CSP violation; 2 findings → fixed in PR C | Public files byte-identical to `fb06b7d`; live CSP `script-src 'self'`; 0 error |
-| #123 | `{n}` templates + per-segment fallback in `translateLabel`; 12 keys × 15 locales; "dépôt" glossary (85 values); brand restoration (28); glossary/placeholder guard | Separate agent: 0 blocking; 2 should-fix (ko particle, vi wording, placeholder test) → fixed | see PR |
-| PR C | Every-action sweep, animation test, form labels, contrast, calendar-day briefing freshness, Guardian critical/warning split + post-deployment drift check, inline-check hardening, background image extracted (`index.html` 239 → 96 KB), `vekaid-verify` skill | see PR | see PR |
+| #123 (merged as `b42a444`, with PR C) | `{n}` templates + per-segment fallback in `translateLabel`; 12 keys × 15 locales; "dépôt" glossary (85 values); brand restoration (28); glossary/placeholder guard | Separate agent: 0 blocking; 2 should-fix (ko particle, vi wording, placeholder test) → fixed | Public files byte-identical to `b42a444` (21 files); live Chromium fr/ja/ar: 0 error, 0 CSP violation, back navigation OK, RTL OK, new cache only |
+| PR C (in #123) | Every-action sweep, animation test, form labels, contrast, calendar-day briefing freshness, Guardian critical/warning split + post-deployment drift check, inline-check hardening, background image extracted (`index.html` 239 → 96 KB), `vekaid-verify` skill | see PR | see PR |
 
 A regression was caught before shipping: externalising the inline scripts *synchronously* raised mobile CLS to 0.32–0.44; deferring them in the original order brought it to 0.036–0.09.
 
@@ -152,7 +152,7 @@ A regression was caught before shipping: externalising the inline scripts *synch
 ## 14. Agents and skills
 
 - `vekaid-app` contained no `.claude/` agents or skills. A session opened at this repository's root does **not** see the six `lab-*` agents (they live in `claude-codex-lab`, not accessible from this session): the limitation is still present.
-- Not duplicated here. Added one repository skill, `.claude/skills/vekaid-verify`, which runs the exact verification battery of this mission. Its detection and invocation can only be proven in a **new** session opened on this repository: not yet verified.
+- Not duplicated here. Added one repository skill, `.claude/skills/vekaid-verify`, which runs the exact verification battery of this mission. **Detection verified:** after this session's worker restarted on the merged code, `vekaid-verify` appeared in the session's list of available skills. Invocation by another agent not yet observed.
 
 ## 15. Daily briefing
 
@@ -182,3 +182,7 @@ A regression was caught before shipping: externalising the inline scripts *synch
 3. Move the 17 inline `<style>` blocks into stylesheets, then drop `style-src 'unsafe-inline'` and the early-layout copy (security, code quality).
 4. Split `shell/legacy-workspace.js` by view (code quality).
 5. Per-item primary sources in the daily briefing automation (features, owned by the briefing workflow).
+
+## 18. Post-deployment finding (round 2)
+
+The live check of #123 showed "Édition ancienne" in French in ja and ar. The runtime crawl had missed it because the status line contains a localised date, so it never equals the French rendering. A static inventory of every literal `translateLabel('…')` key (21 keys) found 2 real gaps in all 15 locales ("Édition ancienne", "Aucune commande trouvée"); both added, and `tests/translate-literals.cjs` now fails the Quality Gate on any such gap. Lesson for the Workflow Universel: combine the runtime crawl with a static key inventory; neither alone is complete.
