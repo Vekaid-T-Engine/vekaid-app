@@ -23,6 +23,7 @@ on:
       - service-worker.js
       - locales/**
       - daily-briefing.json
+      - assets/**
       - tests/**
       - .github/workflows/guardian.yml
 permissions:
@@ -68,21 +69,27 @@ jobs:
         run: |
           import json
           from datetime import datetime, timezone
-          d = json.load(open('daily-briefing.json', encoding='utf-8'))
-          stamp = datetime.fromisoformat(d['generatedAt'].replace('Z', '+00:00'))
+          from zoneinfo import ZoneInfo
+          try:
+              d = json.load(open('daily-briefing.json', encoding='utf-8'))
+              stamp = datetime.fromisoformat(str(d['generatedAt']).replace('Z', '+00:00'))
+          except Exception as e:
+              print(f"::warning title=Briefing unreadable::{e}"); raise SystemExit(0)
+          paris = ZoneInfo('Europe/Paris')
           age_h = (datetime.now(timezone.utc) - stamp).total_seconds() / 3600
-          if age_h > 24:
-              print(f"::warning title=Briefing age::Edition is {age_h:.0f} h old; the app labels it 'Édition ancienne'.")
+          # Same rule as the app (security-center.js current()): Europe/Paris publication day and <= 24 h.
+          if age_h > 24 or stamp.astimezone(paris).date() != datetime.now(paris).date():
+              print(f"::warning title=Briefing age::Edition is {age_h:.0f} h old or from a previous Paris day; the app labels it 'Édition ancienne'.")
           generic = [i.get('title') for i in d.get('items', []) if str(i.get('url', '')).rstrip('/').endswith(('/advisories', '/news', '/blog'))]
           if generic:
               print(f"::warning title=Briefing sources::{len(generic)} item(s) link to a listing page, not to the primary source of the item.")
           print(f"Briefing age {age_h:.1f} h; {len(d.get('items', []))} items; {len(generic)} generic source link(s)")
       # Post-deployment: the public site must serve exactly what main contains.
       - name: Critical - public deployment matches the checked-out commit
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          for f in index.html service-worker.js release.json v23-core.js v23-data.js navigation-history.js; do
-            curl -fsS "https://vekaid-t-engine.github.io/vekaid-app/$f?guardian=$GITHUB_RUN_ID" -o "/tmp/live-$(basename $f)"
-            if cmp -s "$f" "/tmp/live-$(basename $f)"; then echo "OK $f"; else echo "::error title=Deployment drift::$f served by GitHub Pages differs from $GITHUB_SHA"; exit 1; fi
+          for f in index.html service-worker.js release.json v23-core.js v23-data.js v23.css navigation-history.js security-center.js assets/v20-field.jpg locales/ja.json shell/*.js; do
+            curl -fsS "https://vekaid-t-engine.github.io/vekaid-app/$f?guardian=$GITHUB_RUN_ID" -o /tmp/live-file
+            if cmp -s "$f" /tmp/live-file; then echo "OK $f"; else echo "::error title=Deployment drift::$f served by GitHub Pages differs from $GITHUB_SHA"; exit 1; fi
           done

@@ -3,7 +3,7 @@
 // serious/critical axe-core violations in any reached state. Chromium only (Playwright).
 const {chromium}=require('playwright'),axe=require('axe-core'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
 const root=process.cwd();
-const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.md':'text/markdown','.pdf':'application/pdf','.webmanifest':'application/manifest+json'};
+const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.md':'text/markdown','.pdf':'application/pdf','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL(req.url,'http://localhost').pathname.replace(/^\/vekaid-app/,'').replace(/\/$/,'/index.html'));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end()}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.end(fs.readFileSync(p))});
 const AXE_TAGS=['wcag2a','wcag2aa','wcag21aa','wcag22aa'];
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/vekaid-app/';let b;const problems=[];let states=0,actions=0;

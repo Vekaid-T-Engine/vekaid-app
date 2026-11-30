@@ -156,7 +156,7 @@ A regression was caught before shipping: externalising the inline scripts *synch
 
 ## 15. Daily briefing
 
-- Freshness: an edition is current only on its publication day (device local) and ≤ 24 h; the "new edition" button follows the same rule (unit-tested). Before: yesterday's edition showed "Synchronisée" until 24 h had passed.
+- Freshness: an edition is current only on its publication day in Europe/Paris (the reference day of `briefing-freshness.yml`) and for at most 24 h, so every viewer gets the same verdict whatever their time zone; the "new edition" button and Guardian's warning use the same rule (unit-tested in 5 time zones). Before: yesterday's edition showed "Synchronisée" until 24 h had passed.
 - Sources: the 3 items of the 29/11 edition link to the VulnCheck listing page, not to each advisory. Guardian now reports this as a **warning**. Not corrected: no verified per-advisory URL was available from this session, and none was invented. Owner of the daily automation should emit per-item primary URLs.
 
 ## 16. Scores after round 2 (same grid, self-assessed)
@@ -168,7 +168,7 @@ A regression was caught before shipping: externalising the inline scripts *synch
 | Features | 20 | 16 | 17 | 17 | 44 actions error-free; no backend features added |
 | Security | 15 | 12 | 13 | 14 | Inline scripts forbidden and gated; `style-src 'unsafe-inline'`, no `frame-ancestors`, no pentest remain |
 | Performance | 10 | 7 | 8 | 9 | CLS < 0.1, HTML −72 %; no field data / Lighthouse |
-| Code quality | 10 | 6 | 7 | 8 | Core halved, scripts extracted; `shell/legacy-workspace.js` (82 KB) and 200 KB of inline CSS remain |
+| Code quality | 10 | 6 | 7 | 8 | Core halved, scripts extracted; `shell/legacy-workspace.js` (82 KB) and ≈68 KB of inline CSS in 17 `<style>` blocks remain |
 | A11y & l10n | 5 | 4 | 4 | 4 | 48 states clean; 142 + 45 machine-translation defects measured, not fixed |
 | Traceability | 5 | 4 | 5 | 5 | Failing-first tests, evidence files, reviews |
 | Autonomy | 5 | 4 | 4 | 4 | Ecosystem repos, Codex and iPhone not reachable |
