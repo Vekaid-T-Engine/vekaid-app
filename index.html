@@ -317,4 +317,23 @@ html.vek-keyboard .app,html.vek-keyboard #intel,html.vek-keyboard #pro,html.vek-
 #pro .wrap{padding-bottom:16px!important}
 .app .signal-progress-text{color:#eee!important}
 }
-</style><style id="vek-a11y-contrast-fix">html body #dateLabel{color:#f4f4f4!important;background:#151515!important}html body #intel #inav button:not(.on){color:#eee!important;background:#171717!important}html body #intel #inav button.on,html body #intel #iview button.on{color:#111!important;background:#eee!important}html body #vekaid-accessibility label,html body #vekaid-accessibility label span{color:#f4f4f4!important;background:#151515!important}html body #vekaid-accessibility{background:#151515!important}</style></body></html>
+</style><style id="vek-a11y-contrast-fix">html body #dateLabel{color:#f4f4f4!important;background:#151515!important}html body #intel #inav button:not(.on){color:#eee!important;background:#171717!important}html body #intel #inav button.on,html body #intel #iview button.on{color:#111!important;background:#eee!important}html body #vekaid-accessibility label,html body #vekaid-accessibility label span{color:#f4f4f4!important;background:#151515!important}html body #vekaid-accessibility{background:#151515!important}</style><style id="vek-native-experience-foundation">
+/* Native Experience: scoped visual and motion tokens; no navigation or data changes. */
+:root{--vek-native-ease:cubic-bezier(.22,1,.36,1);--vek-native-fast:140ms;--vek-native-enter:420ms;--vek-native-stroke:#ffffff20}
+@media(max-width:1024px){
+.v23-dock{background:linear-gradient(180deg,#222222f5,#101010f5);border-color:#ffffff26;box-shadow:0 12px 32px #0008,inset 0 1px 0 #ffffff12}
+.v23-dock button.active{box-shadow:inset 0 1px 0 #fff,0 3px 12px #0004}
+.v23-panel .v23-card:not(.wide),.v23-panel .v23-group{background-image:linear-gradient(145deg,#ffffff06,transparent 65%);border-color:var(--vek-native-stroke)}
+}
+@keyframes vekNativeReveal{from{opacity:.82;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes vekNativeIcon{from{transform:translateY(2px) scale(.92)}to{transform:none}}
+@media(prefers-reduced-motion:no-preference){
+html:not(.motion-off):not(.a11y-motion) body:not(.a11y-motion):not(.motion-off) .v23-layer:not([hidden]) .v23-body>.v23-section{animation:vekNativeReveal var(--vek-native-enter) var(--vek-native-ease) both}
+html:not(.motion-off):not(.a11y-motion) body:not(.a11y-motion):not(.motion-off) .v23-layer:not([hidden]) .v23-body>.v23-section:nth-child(2){animation-delay:45ms}
+html:not(.motion-off):not(.a11y-motion) body:not(.a11y-motion):not(.motion-off) .v23-layer:not([hidden]) .v23-body>.v23-section:nth-child(3){animation-delay:90ms}
+html:not(.motion-off):not(.a11y-motion) body:not(.a11y-motion):not(.motion-off) .v23-dock button.active .v23-icon{animation:vekNativeIcon 280ms var(--vek-native-ease) both}
+html:not(.motion-off):not(.a11y-motion) body:not(.a11y-motion):not(.motion-off) :is(.v23-btn,.v23-dock button,.v23-close){transition:transform var(--vek-native-fast) var(--vek-native-ease),background-color 180ms ease,color 180ms ease}
+}
+@media(prefers-reduced-motion:reduce){.v23-dock .v23-icon,.v23-layer .v23-body>.v23-section{animation:none!important;transition:none!important}}
+:is(html,body):is(.motion-off,.a11y-motion) :is(.v23-dock .v23-icon,.v23-layer .v23-body>.v23-section){animation:none!important;transition:none!important}
+</style></body></html>
