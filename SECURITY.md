@@ -14,8 +14,9 @@ VEKAID is a client-side PWA hosted on GitHub Pages. It has no application backen
 - The public repository must contain application code, not personal secrets.
 
 ### Current limitations
-- The legacy HTML still contains substantial inline CSS/JavaScript.
-- The current CSP is transitional and still permits inline code.
+- The legacy HTML still contains substantial inline CSS; its JavaScript now lives in `shell/*.js`.
+- The CSP forbids inline scripts (`script-src 'self'`, enforced by the Quality Gate since 2026-11-30); it still permits inline styles (`style-src 'unsafe-inline'`), which remains a transitional exception.
+- A meta CSP cannot set `frame-ancestors`; GitHub Pages does not allow custom headers, so clickjacking protection by header is not available.
 - Browser storage is not encrypted at rest by VEKAID.
 - There is no user authentication layer because VEKAID is currently a personal single-user PWA.
 - No formal third-party penetration test has been performed.

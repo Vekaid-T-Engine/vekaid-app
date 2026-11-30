@@ -3,8 +3,8 @@ import argostranslate.package as pkg
 import argostranslate.translate as tr
 from bs4 import BeautifulSoup
 root=pathlib.Path('.')
-js=(root/'v23-core.js').read_text()
-page=(root/'index.html').read_text()
+js=(root/'v23-core.js').read_text()+'\n'+(root/'v23-data.js').read_text()
+page=(root/'index.html').read_text()+'\n'.join(p.read_text() for p in sorted((root/'shell').glob('*.js')))
 rows=json.loads(re.search(r'const localeRows=(\[[\s\S]*?\]);',js)[1])
 keys=json.loads(re.search(r'const extraKeys=(\[[\s\S]*?\]);',js)[1])
 lessons=json.loads(re.search(r'const academyLessons=(\[[\s\S]*?\]);',js)[1])

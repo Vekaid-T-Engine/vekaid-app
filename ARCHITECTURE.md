@@ -35,3 +35,9 @@ The legacy monolithic `index.html` will be reduced progressively. New features s
 ## Early layout rules
 
 `<style id="vekaid-layout-early">` in `<head>` duplicates layout-only declarations whose originals live in late `<style>` blocks inside `<body>`, to avoid launch layout shift. The originals stay authoritative. When the late blocks are moved into a stylesheet loaded in `<head>`, delete the early copy.
+
+## Script layout (since 2026-11-30)
+
+- `shell/*.js` — legacy behaviour formerly inlined in `index.html`, extracted verbatim and loaded with `defer` in the original execution order (they all run before the other deferred modules, as the inline blocks did). No inline `<script>` and no inline event-handler attribute may be added: the CSP is `script-src 'self'` and the Quality Gate fails otherwise.
+- `v23-data.js` — static tables (interface translations, Academy lessons, career paths) exposed as `window.VEKAID_V23_DATA`; loaded immediately before `v23-core.js`. Tables keep the `const name=<JSON>;` form for `scripts/expand-locales.py`.
+- `v23-core.js` — V23 runtime (≈50 KB of its 100 KB budget after the extraction).
