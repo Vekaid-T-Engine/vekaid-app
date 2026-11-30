@@ -141,6 +141,7 @@ jobs:
           node --check playbook.js
           node tests/playbook.cjs
           node --check service-worker.js
+          node --check navigation-history.js
           test -s QUALITY_GATE.md
           test -s SECURITY.md
 

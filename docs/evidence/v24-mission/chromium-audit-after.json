@@ -1,0 +1,92 @@
+{
+  "errors": [],
+  "failed": [],
+  "perf": {
+    "mobile": {
+      "domContentLoaded": 196,
+      "load": 202,
+      "lcp": 200,
+      "cls": 0.1252,
+      "requests": 17,
+      "transferKB": 665,
+      "decodedKB": 660,
+      "heapMB": 10,
+      "longTasks": null,
+      "wallLoadMs": 208
+    },
+    "desktop": {
+      "domContentLoaded": 114,
+      "load": 116,
+      "lcp": 316,
+      "cls": 0.0128,
+      "requests": 17,
+      "transferKB": 665,
+      "decodedKB": 660,
+      "heapMB": 10,
+      "longTasks": null,
+      "wallLoadMs": 119
+    }
+  },
+  "screens": [
+    {
+      "vp": "mobile",
+      "dockVisible": true
+    },
+    {
+      "vp": "mobile",
+      "dock": 0,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Aujourd’hui",
+      "buttons": 4
+    },
+    {
+      "vp": "mobile",
+      "dock": 1,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Work",
+      "buttons": 6
+    },
+    {
+      "vp": "mobile",
+      "dock": 2,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Learn",
+      "buttons": 12
+    },
+    {
+      "vp": "mobile",
+      "dock": 3,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Veille",
+      "buttons": 13
+    },
+    {
+      "vp": "mobile",
+      "dock": 4,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Paramètres",
+      "buttons": 6
+    },
+    {
+      "vp": "desktop",
+      "dockVisible": false
+    }
+  ],
+  "back_mobile": {
+    "before": {
+      "layers": 2,
+      "len": 4
+    },
+    "after": {
+      "url": "http://127.0.0.1:41261/vekaid-app/",
+      "layers": 1,
+      "len": 4,
+      "dock": true
+    }
+  }
+}

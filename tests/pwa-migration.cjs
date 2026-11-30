@@ -1,0 +1,38 @@
+// Browser regression: a service-worker update must keep user data and retire the previous shell cache.
+// Simulates the installed "previous release" by serving the same tree with the previous cache name,
+// then serves the current service worker to the same persistent profile (Chromium only).
+const {chromium}=require('playwright'),fs=require('node:fs'),os=require('node:os'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
+const root=process.cwd();const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
+const current=sw.match(/const CACHE='([^']+)'/)[1];const previous='vekaid-shell-v23-migration-previous';
+let phase='old';
+const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.md':'text/markdown','.webmanifest':'application/manifest+json'};
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');const p=path.resolve(root,'.'+u.pathname.replace(/^\/vekaid-app/,'').replace(/\/$/,'/index.html'));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end()}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');
+  if(path.basename(p)==='service-worker.js'&&phase==='old')return res.end(sw.replace(current,previous));res.end(fs.readFileSync(p))});
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/vekaid-app/';const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vekaid-pwa-'));let ctx;
+try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:844},reducedMotion:'reduce'});let p=ctx.pages()[0]||await ctx.newPage();
+  await p.goto(base);await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);
+  await p.evaluate(()=>navigator.serviceWorker.ready);await p.reload();await p.waitForFunction(()=>navigator.serviceWorker.controller);
+  assert(await p.evaluate(k=>caches.has(k),previous),'previous shell cache installed');
+  // User data written under the previous release.
+  await p.evaluate(()=>{localStorage.setItem('vekaid.atlas.v5.offline',JSON.stringify({version:5,tasks:[{id:'mig-1',title:'Mission avant mise à jour',status:'todo',created:'2026-11-29T00:00:00.000Z'}],cooldowns:{}}));localStorage.setItem('vekaid.locale','ja')});
+  await p.evaluate(()=>new Promise((ok,ko)=>{const r=indexedDB.open('vekaid-v23',2);r.onsuccess=()=>{const db=r.result;if(!db.objectStoreNames.contains('meta')){db.close();return ko(Error('meta store missing'))}const tx=db.transaction('meta','readwrite');tx.objectStore('meta').put({id:'migration-probe',data:{ok:true}});tx.oncomplete=()=>{db.close();ok()};tx.onerror=()=>ko(tx.error)};r.onerror=()=>ko(r.error)}));
+  await p.close();
+  // Release update.
+  phase='new';p=await ctx.newPage();await p.goto(base);await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);
+  await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()});
+  await p.waitForFunction(k=>caches.keys().then(x=>x.includes(k)),current,{timeout:20000});
+  await p.waitForFunction(k=>caches.keys().then(x=>!x.includes(k)),previous,{timeout:20000});
+  await p.reload();await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);
+  const tasks=await p.evaluate(()=>JSON.parse(localStorage.getItem('vekaid.atlas.v5.offline')).tasks);
+  assert.equal(tasks[0].title,'Mission avant mise à jour','localStorage missions survive the update');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('vekaid.locale')),'ja','language preference survives');
+  const probe=await p.evaluate(()=>new Promise((ok,ko)=>{const r=indexedDB.open('vekaid-v23',2);r.onsuccess=()=>{const g=r.result.transaction('meta').objectStore('meta').get('migration-probe');g.onsuccess=()=>{r.result.close();ok(g.result)};g.onerror=()=>ko(g.error)}}));
+  assert.deepEqual(probe?.data,{ok:true},'IndexedDB records survive the update');
+  const shell=await p.evaluate(k=>caches.open(k).then(c=>c.keys()).then(k=>k.map(r=>new URL(r.url).pathname+new URL(r.url).search)),current);
+  assert(shell.some(u=>u.includes('navigation-history.js')),'new module precached');
+  // Offline start from the updated shell.
+  await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000});
+  assert.equal(await p.evaluate(()=>typeof window.VEKAID_NAVIGATION),'object','updated shell works offline');
+  await ctx.setOffline(false);
+  console.log('PASS service-worker update keeps localStorage, IndexedDB and preferences; previous cache retired; offline start OK');
+}finally{await ctx?.close();server.close();fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

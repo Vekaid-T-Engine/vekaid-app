@@ -1,0 +1,92 @@
+{
+  "errors": [],
+  "failed": [],
+  "perf": {
+    "mobile": {
+      "domContentLoaded": 215,
+      "load": 217,
+      "lcp": 232,
+      "cls": 1.2748,
+      "requests": 16,
+      "transferKB": 660,
+      "decodedKB": 656,
+      "heapMB": 10,
+      "longTasks": null,
+      "wallLoadMs": 221
+    },
+    "desktop": {
+      "domContentLoaded": 187,
+      "load": 189,
+      "lcp": 300,
+      "cls": 0.0098,
+      "requests": 16,
+      "transferKB": 660,
+      "decodedKB": 656,
+      "heapMB": 10,
+      "longTasks": null,
+      "wallLoadMs": 195
+    }
+  },
+  "screens": [
+    {
+      "vp": "mobile",
+      "dockVisible": true
+    },
+    {
+      "vp": "mobile",
+      "dock": 0,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Aujourd’hui",
+      "buttons": 4
+    },
+    {
+      "vp": "mobile",
+      "dock": 1,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Work",
+      "buttons": 6
+    },
+    {
+      "vp": "mobile",
+      "dock": 2,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Learn",
+      "buttons": 12
+    },
+    {
+      "vp": "mobile",
+      "dock": 3,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Veille",
+      "buttons": 13
+    },
+    {
+      "vp": "mobile",
+      "dock": 4,
+      "layers": 1,
+      "overflow": 0,
+      "title": "Paramètres",
+      "buttons": 6
+    },
+    {
+      "vp": "desktop",
+      "dockVisible": false
+    }
+  ],
+  "back_mobile": {
+    "before": {
+      "layers": 2,
+      "len": 2
+    },
+    "after": {
+      "url": "about:blank",
+      "layers": 0,
+      "len": 2,
+      "dock": false
+    }
+  }
+}

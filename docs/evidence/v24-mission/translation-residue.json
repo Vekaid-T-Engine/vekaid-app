@@ -1,0 +1,259 @@
+{
+ "method": "Chromium 390x844, 5 dock root screens, visible text + aria-label/placeholder/title, French-marker heuristic vs French rendering. Latin-script strings only; sub-panels not covered.",
+ "before": {
+  "en": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "de": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "zh-Hans": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "es": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "it": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "pt": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "ja": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "ko": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "ar": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "ru": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "hi": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "tr": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "vi": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "nl": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "id": {
+   "frenchResidual": 5,
+   "examples": [
+    "Veille · Actualités mondiales",
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  }
+ },
+ "after": {
+  "en": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "de": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "zh-Hans": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "es": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "it": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "pt": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "ja": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "ko": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "ar": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "ru": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "hi": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "tr": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "vi": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "nl": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  },
+  "id": {
+   "frenchResidual": 3,
+   "examples": [
+    "français · original",
+    "português · machine translation / traduction automatique",
+    "Türkçe · machine translation / traduction automatique"
+   ]
+  }
+ }
+}

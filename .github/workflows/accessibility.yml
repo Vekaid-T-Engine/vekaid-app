@@ -19,6 +19,10 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.11.0
       - run: npx playwright install --with-deps chromium
       - run: node tests/accessibility-browser.cjs
+      - name: Back navigation, import protection and launch layout stability
+        run: node tests/navigation-history.cjs
+      - name: PWA update keeps user data
+        run: node tests/pwa-migration.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
