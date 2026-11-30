@@ -21,6 +21,11 @@ VEKAID is a client-side PWA hosted on GitHub Pages. It has no application backen
 - There is no user authentication layer because VEKAID is currently a personal single-user PWA.
 - No formal third-party penetration test has been performed.
 
+## On-demand briefing gateway (2026-11-30)
+- The app holds no token. The "Actualiser la veille mondiale" button opens a prefilled GitHub issue; GitHub authenticates the owner.
+- `briefing-refresh.yml` runs only for issues opened by the repository owner (`author_association == OWNER`) titled `[veille]`. Issue text is never interpolated into commands. Permissions are per job (contents: write only to publish to the `briefing-live` data branch; issues: write only to comment and close).
+- Concurrency 1, a 20-minute cooldown, validation before publication, and the last valid edition kept on failure. See docs/BRIEFING-ON-DEMAND.md.
+
 ## Security rules
 
 Never commit:

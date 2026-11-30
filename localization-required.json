@@ -104,5 +104,20 @@
   "Exporter la synthèse Markdown",
   "Rechercher un chapitre",
   "Édition ancienne",
-  "Aucune commande trouvée"
+  "Aucune commande trouvée",
+  "Actualiser la veille mondiale",
+  "Confirmez la demande sur GitHub (onglet ouvert).",
+  "Demande reçue",
+  "Recherche internationale en cours",
+  "Vérification des sources",
+  "Traduction en cours",
+  "Publication",
+  "Nouvelle édition publiée",
+  "Aucune nouvelle information vérifiée : la dernière édition est conservée.",
+  "Échec : la dernière édition valide est conservée.",
+  "Demande refusée : une recherche récente a déjà abouti.",
+  "Suivi interrompu : connexion perdue. La dernière édition reste affichée.",
+  "Suivi limité par GitHub : nouvel essai dans quelques minutes.",
+  "Aucune demande reçue sur GitHub.",
+  "Voir le détail sur GitHub"
 ]

@@ -1,4 +1,4 @@
-import json,sys,pathlib
+import html,json,sys,pathlib
 import argostranslate.package as pkg
 import argostranslate.translate as tr
 code=sys.argv[1]
@@ -15,7 +15,8 @@ if not install('fr',target):
 langs={x.code:x for x in tr.get_installed_languages()}
 engine=langs['fr'].get_translation(langs[target])
 def translate(s):
-    out=engine.translate(s).strip()
+    # The MT engine can emit HTML entities (&quot;, &#39;); the app renders text, so decode them.
+    out=html.unescape(engine.translate(s)).strip()
     assert out and len(out)<=6000
     return out
 rows=[]

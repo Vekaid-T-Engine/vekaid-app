@@ -27,6 +27,8 @@ jobs:
         run: node tests/functional-sweep.cjs
       - name: Animations really run and respect reduced motion
         run: node tests/animations.cjs
+      - name: On-demand briefing button - real states, failures, no reload
+        run: node tests/briefing-refresh.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
