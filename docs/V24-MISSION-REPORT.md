@@ -132,6 +132,8 @@ Owner validation of round 1: PR #121 (`6d91bfd`) accepted subject to the physica
 | #122 | `v23-data.js` (core 99,958 → 49,908 B); 10 inline scripts → `shell/*.js` (deferred, original order); CSP `script-src 'self'`; Quality Gate forbids inline scripts | Separate agent: byte-identical move, order preserved, ~30 Chromium flows identical, 0 CSP violation; 2 findings → fixed in PR C | Public files byte-identical to `fb06b7d`; live CSP `script-src 'self'`; 0 error |
 | #123 (merged as `b42a444`, with PR C) | `{n}` templates + per-segment fallback in `translateLabel`; 12 keys × 15 locales; "dépôt" glossary (85 values); brand restoration (28); glossary/placeholder guard | Separate agent: 0 blocking; 2 should-fix (ko particle, vi wording, placeholder test) → fixed | Public files byte-identical to `b42a444` (21 files); live Chromium fr/ja/ar: 0 error, 0 CSP violation, back navigation OK, RTL OK, new cache only |
 | PR C (in #123) | Every-action sweep, animation test, form labels, contrast, calendar-day briefing freshness, Guardian critical/warning split + post-deployment drift check, inline-check hardening, background image extracted (`index.html` 239 → 96 KB), `vekaid-verify` skill | see PR | see PR |
+| #124 | 2 labels untranslated in all 15 locales + `tests/translate-literals.cjs`; service worker serves the cache when the network hangs or stalls (4 s, full body), with lie-fi tests | Separate agent: 0 blocking; stalled-body hang reproduced → fixed before merge | 19 public files identical to `f3a1af7`; live fr/ja/ar 0 error |
+| #125 | "Édition du" (briefing issue) machine-translated as "to edit" in 13 locales → fixed + glossary guard; offline-start test uses a server-side outage | — (translation-only + test) | 30 public files identical to `e017510`; live ja "発行日 … · 過去の号" |
 
 A regression was caught before shipping: externalising the inline scripts *synchronously* raised mobile CLS to 0.32–0.44; deferring them in the original order brought it to 0.036–0.09.
 
@@ -164,7 +166,7 @@ A regression was caught before shipping: externalising the inline scripts *synch
 | Criterion | Max | Start | Round 1 | Round 2 | Basis |
 |---|---|---|---|---|---|
 | Design | 15 | 13 | 13 | 13 | Identity unchanged (pixel checks); contrast fix only |
-| UX | 15 | 11 | 13 | 13 | CLS now "good"; honest freshness |
+| UX | 15 | 11 | 13 | 14 | CLS now "good"; honest freshness; app starts from cache on a hanging network (lie-fi tests, CI-measured ≈4.1 s) |
 | Features | 20 | 16 | 17 | 17 | 44 actions error-free; no backend features added |
 | Security | 15 | 12 | 13 | 14 | Inline scripts forbidden and gated; `style-src 'unsafe-inline'`, no `frame-ancestors`, no pentest remain |
 | Performance | 10 | 7 | 8 | 9 | CLS < 0.1, HTML −72 %; no field data / Lighthouse |
@@ -172,7 +174,7 @@ A regression was caught before shipping: externalising the inline scripts *synch
 | A11y & l10n | 5 | 4 | 4 | 4 | 48 states clean; 142 + 45 machine-translation defects measured, not fixed |
 | Traceability | 5 | 4 | 5 | 5 | Failing-first tests, evidence files, reviews |
 | Autonomy | 5 | 4 | 4 | 4 | Ecosystem repos, Codex and iPhone not reachable |
-| **Total** | 100 | **77** | **84** | **87** | **95 not reached** |
+| **Total** | 100 | **77** | **84** | **88** | **95 not reached** |
 
 **Version:** still 23.50.1. The changes are substantial for security and maintainability but the grid does not support a "major" V24.0 claim; a minor bump (23.51.0) is the owner's decision.
 
@@ -190,3 +192,10 @@ The live check of #123 showed "Édition ancienne" in French in ja and ar. The ru
 ## 19. Root cause of the intermittent offline-start failure
 
 The diagnostic added to `tests/pwa-migration.cjs` reported the only pending request when CI hung: the navigation itself. The service worker served navigations and app assets network-first **without a timeout**; when the network hangs instead of failing (Chromium 141 offline emulation in CI, and real "lie-fi" connections on phones), the app never started. Fix: network-first with a 4 s timeout, then the cached copy, while the request keeps refreshing the cache. The timer covers the whole body (independent review found that headers followed by a stalled body still hung). Two deterministic lie-fi cases in the test server — no answer at all, and headers then a stalled body — fail with the previous worker (timeout) and pass with the fix (cached shell in ≈4.1 s, also measured in CI with Chromium 141).
+
+## 20. Status at the end of round 2 (2026-11-30)
+
+- `main` = `e017510`, deployed and verified (30 files byte-identical, live Chromium fr/ja/ar without error or CSP violation). Version still 23.50.1.
+- Merged in round 2: #122, #123, #124, #125 — each with CI green on the exact merged SHA, an independent review for every code change, and a post-deployment check.
+- Each post-deployment check found something the pre-merge checks had not (untranslated status labels, "edition" translated as "to edit", an intermittent offline hang whose root cause was a missing network timeout). Lesson: keep verifying the live site after every merge; it is a test layer of its own.
+- Score 88/100 (self-assessed). Remaining gaps are those of §17; none can be closed honestly without the physical iPhone run or a native-speaker review.
