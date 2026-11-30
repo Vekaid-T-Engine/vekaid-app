@@ -1,0 +1,2542 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-30T20:46:17.158Z",
+  "items": [
+    {
+      "title": "TYPO3 TYPO3 CMS : vulnérabilité activement exploitée",
+      "category": "Cybersécurité",
+      "source": "CISA KEV",
+      "date": "2026-11-30",
+      "summary": "La CISA a ajouté le 2026-11-30 la vulnérabilité CVE-2026-125160 (TYPO3 TYPO3 CMS) à son catalogue des vulnérabilités dont l’exploitation est confirmée. Date limite de correction fixée par la directive : 2026-12-14.",
+      "url": "https://news.typo3.com/security/advisory/typo3-core-sa-2026-029",
+      "ids": [
+        "CVE-2026-125160"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "TYPO3 TYPO3 CMS est concerné par une vulnérabilité que la CISA considère comme activement exploitée. Description officielle (en anglais) : TYPO3 CMS contains a generation of error message containing sensitive information vulnerability that could allow an unauthenticated remote attacker to disclose upload storage paths and determine the public URL of attacker-uploaded files, potentially enabling cross-site scripting under affected configurations."
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "CVE (Common Vulnerabilities and Exposures) : identifiant public unique attribué à une vulnérabilité, par exemple CVE-2026-12345. KEV (Known Exploited Vulnerabilities) : catalogue de l’agence américaine CISA qui liste les vulnérabilités dont l’exploitation réelle est confirmée."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "L’exploitation n’est pas théorique : elle est confirmée par la CISA. Toute organisation qui utilise TYPO3 TYPO3 CMS, en particulier si le service est exposé sur Internet, doit traiter ce point en priorité. Aucune utilisation par des rançongiciels n’est connue à ce jour selon la CISA."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Une équipe d’exploitation recense les instances de TYPO3 CMS, vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif ou les mesures d’atténuation de l’éditeur."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Appliquer les mesures publiées par l’éditeur (lien source) avant le 2026-12-14, ou retirer le service d’Internet si aucun correctif n’existe. Vérifier ensuite les journaux pour détecter une exploitation antérieure. BOD (Binding Operational Directive) : directive obligatoire de la CISA pour les agences fédérales américaines, souvent reprise comme référence par les entreprises."
+        },
+        {
+          "heading": "À retenir",
+          "body": "CVE-2026-125160 : exploitation confirmée, correction prioritaire pour TYPO3 TYPO3 CMS."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "TYPO3 TYPO3 CMS: actively exploited vulnerability",
+          "summary": "CISA added on 2026-11-30 the vulnerability CVE-2026-125160 (TYPO3 TYPO3 CMS) to its catalogue of confirmed vulnerabilities. Directive correction deadline: 2026-12-14.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "TYPO3 TYPO3 CMS is affected by a vulnerability that CISA considers to be actively exploited. Official description: TYPO3 CMS contains a generation of error message containing sensitive information vulnerability that could allow an unauthenticated remote attacker to disclose upload storage path and determine the public URL of attacker-uploaded files, potentially enabling cross-site scripting under affected configurations."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "CVE (Common Vulnerabilities and Exposures): a unique public identifier assigned to a vulnerability, e.g. CVE-2026-12345. KEV (Known Operated Vulnerabilities): A catalogue of the US agency CISA which lists the vulnerabilities whose actual exploitation is confirmed."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "The exploitation is not theoretical: it is confirmed by CISA. Any organization that uses TYPO3 TYPO3 CMS, especially if the service is displayed on the Internet, must address this as a priority. No ransomware use is known to date according to CISA."
+            },
+            {
+              "heading": "Professional example",
+              "body": "An operating team identifies the instances of TYPO3 CMS, checks which are accessible from the Internet, and then applies the patch or mitigation measures of the publisher."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Apply the measures published by the publisher (source link) before 2026-12-14, or withdraw the Internet service if no patch exists. Then check the logs to detect a previous operation. BOD (Binding Operational Directive): CISA's mandatory directive for U.S. federal agencies, often taken as a reference by companies."
+            },
+            {
+              "heading": "To be retained",
+              "body": "CVE-2026-125160: operation confirmed, priority correction for TYPO3 TYPO3 CMS."
+            }
+          ]
+        },
+        "de": {
+          "title": "TYPO3 TYPO3 CMS: aktiv genutzte Vulnerabilität",
+          "summary": "CISA hat 2026-11-30 die Sicherheitslücke CVE-2026-125160 (TYPO3 TYPO3 CMS) in seinen Katalog der bestätigten Sicherheitslücken aufgenommen. Frist für die Berichtigung der Richtlinie: 2026-12-14.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "TYPO3 TYPO3 CMS ist von einer Schwachstelle betroffen, die CISA als aktiv ausgenutzt ansieht. Offizielle Beschreibung: TYPO3 CMS enthält eine Generation von Fehlermeldungen, die eine Sicherheitslücke für sensible Informationen enthalten, die es einem nicht authentifizierten Remote-Angreifer ermöglichen könnte, den Upload-Speicherpfad offenzulegen und die öffentliche URL von vom Angreifer hochgeladenen Dateien zu bestimmen, was möglicherweise eine standortübergreifende Skriptierung unter den betroffenen Konfigurationen ermöglicht."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "CVE (Common Vulnerabilities and Exposures): eine eindeutige öffentliche Kennung, die einer Sicherheitsanfälligkeit zugeordnet ist, z. B. CVE-2026-12345. KEV (Known Operated Vulnerabilities): Ein Katalog der US-Agentur CISA, der die Schwachstellen auflistet, deren tatsächliche Nutzung bestätigt wird."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Die Nutzung ist nicht theoretisch: Sie wird von CISA bestätigt. Jede Organisation, die TYPO3 TYPO3 CMS verwendet, insbesondere wenn der Dienst im Internet angezeigt wird, muss sich vorrangig damit befassen. Bisher ist laut CISA keine Ransomware-Nutzung bekannt."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein Betriebsteam identifiziert die Instanzen des TYPO3 CMS, prüft, welche über das Internet zugänglich sind, und wendet dann den Patch oder die Minderungsmaßnahmen des Publishers an."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Wenden Sie die vom Herausgeber (Quelllink) vor 2026-12-14 veröffentlichten Maßnahmen an oder ziehen Sie den Internetdienst zurück, wenn kein Patch vorhanden ist. Überprüfen Sie dann die Protokolle, um eine vorherige Operation zu erkennen. BOD (Binding Operational Directive): CISA obligatorische Richtlinie für US-Bundesbehörden, oft als Referenz von Unternehmen genommen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "CVE-2026-125160: Operation bestätigt, Prioritätskorrektur für TYPO3 TYPO3 CMS."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "TYPO3 TYPO3 CMS:积极开发脆弱性",
+          "summary": "CISA于2026-11-30将CVE-2026-125160(TYPO3 TYPO3 CMS)加入到已确认的脆弱性目录中. 指令规定的更正截止日期:2026-12-14.",
+          "category": "网络安全",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "TYPO3 TYPO3 CMS受到CISA认为被积极开发的脆弱性的影响. 官方描述:TYPO3 CMS包含有敏感信息脆弱性的一代错误信息,可以让未经认证的远程攻击者披露上传存储路径并确定攻击者上载文件的公用URL,有可能在受影响的配置下允许跨站点脚本."
+            },
+            {
+              "heading": "技术术语",
+              "body": "CVE (Common Vulnerabilitys and Expositions):一种独特的公共标识符,指定用于一种脆弱性,例如CVE-2026-12345. KEV (Kown Operated Vulnerabilitys):美国CISA机构目录,其中列出了实际开采得到证实的弱点."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "开采不是理论上的:它得到国际空间局的确认。 任何使用TYPO3 TYPO3 CMS的组织,特别是如果该服务在互联网上显示,都应当优先处理. 据CISA称,迄今为止尚未知道赎金软件的使用。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个操作小组确定TYPO3 CMS的例子,从互联网上可以访问检查,然后应用出版商的补丁或缓解措施。"
+            },
+            {
+              "heading": "预防和行动",
+              "body": "在2026-12-14之前应用出版商所公布的措施(出处链接),如果没有补丁,则撤销互联网服务. 然后检查日志以检测先前的操作. BOD (Binding Operations Direction):CISA对美国联邦机构的强制性指令,常被公司作为参考."
+            },
+            {
+              "heading": "待保留",
+              "body": "CVE-2026-125160:运营确认,TYPO3 TYPO3 CMS优先更正."
+            }
+          ]
+        },
+        "es": {
+          "title": "CMS TYPO3 TYPO3: vulnerabilidad activada",
+          "summary": "CISA agregó el 2026-11-30 la vulnerabilidad CVE-2026-125160 (TYPO3 TYPO3 CMS) a su catálogo de vulnerabilidades confirmadas. Plazo de corrección de directiva: 2026-12-14.",
+          "category": "Ciberseguridad",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "TYPO3 TYPO3 CMS se ve afectada por una vulnerabilidad que el CISA considera ser explotado activamente. Descripción oficial: TYPO3 CMS contiene una generación de mensaje de error que contiene vulnerabilidad de información sensible que podría permitir que un atacante remoto no secuestrado divulgue la ruta de almacenamiento de carga y determine la URL pública de archivos descargados por atacantes, potencialmente permitiendo scripting cross-site bajo configuraciones afectadas."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "CVE (Vulnerabilidades comunes y exposiciones): un identificador público único asignado a una vulnerabilidad, por ejemplo CVE-2026-12345. KEV (Vulnerabilidades Operadas Conocidas): Un catálogo de la agencia estadounidense CISA que enumera las vulnerabilidades cuya explotación real es confirmada."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La explotación no es teórica: es confirmada por el CISA. Cualquier organización que utilice TYPO3 TYPO3 CMS, especialmente si el servicio se muestra en Internet, debe abordar esto como una prioridad. No se conoce ningún uso de ransomware hasta la fecha según CISA."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un equipo operativo identifica las instancias de TYPO3 CMS, cheques que son accesibles desde Internet, y luego aplica las medidas de parche o mitigación del editor."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Aplicar las medidas publicadas por el editor (lazo de fuente) antes del 2026-12-14, o retirar el servicio de Internet si no existe un parche. Luego revise los registros para detectar una operación anterior. BOD (Directiva Operativa de Inversión): Directiva obligatoria de CISA para las agencias federales estadounidenses, a menudo tomada como referencia por las empresas."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "CVE-2026-125160: operación confirmada, corrección prioritaria para TYPO3 TYPO3 CMS."
+            }
+          ]
+        },
+        "it": {
+          "title": "TYPO3 TYPO3 CMS: vulnerabilità attivamente sfruttata",
+          "summary": "CISA ha aggiunto il 2026-11-30 la vulnerabilità CVE-2026-125160 (TYPO3 TYPO3 CMS) al suo catalogo di vulnerabilità confermate. Termine di correzione della direttiva: 2026-12-14.",
+          "category": "Sicurezza informatica",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "TYPO3 TYPO3 CMS è influenzato da una vulnerabilità che CISA considera essere attivamente sfruttato. Descrizione ufficiale: TYPO3 CMS contiene una generazione di messaggi di errore contenenti vulnerabilità di informazioni sensibili che potrebbero consentire ad un aggressore remoto non autorizzato di rivelare il percorso di archiviazione di upload e determinare l'URL pubblico dei file caricati da un utente, potenzialmente abilitando lo script cross-site sotto le configurazioni interessate."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "CVE (Common Vulnerabilities and Exposures): un identificatore pubblico unico assegnato ad una vulnerabilità, ad esempio CVE-2026-12345. KEV (Known Operated Vulnerabilities): un catalogo dell'agenzia statunitense CISA che elenca le vulnerabilità di cui lo sfruttamento effettivo è confermato."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Lo sfruttamento non è teorico: è confermato da CISA. Qualsiasi organizzazione che utilizzi TYPO3 TYPO3 CMS, soprattutto se il servizio viene visualizzato su Internet, deve affrontarlo come una priorità. Nessun uso ransomware è noto fino ad oggi secondo CISA."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un team operativo identifica le istanze di TYPO3 CMS, controlli accessibili da Internet, e quindi applica le misure di patch o mitigazione dell'editore."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Applicare le misure pubblicate dall'editore (collegamento sorgente) prima del 2026-12-14, o ritirare il servizio Internet se non esiste alcuna patch. Quindi controllare i registri per rilevare un'operazione precedente. BOD (Binding Operational Directive): la direttiva obbligatoria della CISA per le agenzie federali degli Stati Uniti, spesso presa come riferimento dalle aziende."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "CVE-2026-125160: operazione confermata, correzione prioritaria per TYPO3 TYPO3 CMS."
+            }
+          ]
+        },
+        "pt": {
+          "title": "TYPO3 TYPO3 CMS: vulnerabilidade explorada ativamente",
+          "summary": "CISA acrescentou em 2026-11-30 a vulnerabilidade CVE-2026-15160 (TYPO3 TYPO3 CMS) ao seu catálogo de vulnerabilidades confirmadas. Prazo de correção da diretiva: 2026-12-14.",
+          "category": "Cibersegurança",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "TYPO3 TYPO3 CMS é afetado por uma vulnerabilidade que a CISA considera ser explorada ativamente. Descrição oficial: TYPO3 CMS contém uma geração de mensagem de erro contendo vulnerabilidade de informação sensível que pode permitir que um atacante remoto não autenticado divulgue o caminho de armazenamento de upload e determine a URL pública de arquivos carregados por atacantes, potencialmente permitindo scripts cross-site sob configurações afetadas."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "CVE (vulnerabilidades e exposições comuns): um identificador público único atribuído a uma vulnerabilidade, por exemplo, CVE-2026-12345. KEV (Vulnerabilidades Operadas Conhecidas): Um catálogo da agência dos EUA CISA que lista as vulnerabilidades cuja exploração real é confirmada."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A exploração não é teórica: é confirmada pela CISA. Qualquer organização que utilize o TYPO3 TYPO3 CMS, especialmente se o serviço for exibido na Internet, deve abordar isso como uma prioridade. Nenhum uso de ransomware é conhecido até à data de acordo com CISA."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Uma equipe operacional identifica as instâncias de TYPO3 CMS, verifica que são acessíveis a partir da Internet, e então aplica o patch ou medidas de mitigação do editor."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Aplicar as medidas publicadas pelo editor (link fonte) antes de 2026-12-14, ou retirar o serviço de Internet se não existir nenhum patch. Em seguida, verifique os registros para detectar uma operação anterior. BOD (Diretiva Operacional de Conexão): A diretiva obrigatória da CISA para agências federais dos EUA, muitas vezes tomada como referência pelas empresas."
+            },
+            {
+              "heading": "A manter",
+              "body": "CVE-2026-15160: operação confirmada, correção prioritária para TYPO3 TYPO3 CMS."
+            }
+          ]
+        },
+        "ja": {
+          "title": "TYPO3 TYPO3 CMS:積極的に脆弱性を悪用",
+          "summary": "CISAは、確認された脆弱性のカタログに2026-11-30に脆弱性CVE-2026-125160(TYPO3 TYPO3 CMS)を追加しました。 直接補正期限:2026-12-14.",
+          "category": "サイバーセキュリティ",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "TYPO3 TYPO3 CMSは、CISAが積極的に活用されることを検討する脆弱性の影響を受けています。 公式の説明:TYPO3 CMSには、未認証のリモート攻撃者がアップロードストレージパスを開示し、攻撃者のアップロードされたファイルの公開URLを決定することを可能にする、機密情報脆弱性を含むエラーメッセージの生成が含まれています。"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "CVE(Common Vulnerabilities and Exposures): 脆弱性に割り当てられたユニークなパブリック識別子 CVE-2026-12345. KEV(Known Operated Vulnerabilities):実際の搾取が確認された脆弱性をリストする米国代理店CISAのカタログ。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "悪用は理論的ではありません:CISAによって確認されます。 TYPO3 TYPO3 CMSを使用する組織は、特にインターネット上でサービスが表示された場合、優先的にこれを対処しなければなりません。 ransomwareの使用はCISAに従って日付に知られていません。"
+            },
+            {
+              "heading": "専門例",
+              "body": "運用チームは、TYPO3 CMSのインスタンスを識別し、インターネットからアクセス可能なチェックを行い、パブリッシャーのパッチまたは緩和策を適用します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "2026-12-14以前のパブリッシャー(ソースリンク)が公表した措置を適用するか、パッチが存在しない場合はインターネットサービスを撤回してください。 前の操作を検知するログを確認します。 BOD(Binding Operational Directive):CISAの米国連邦機関の必須命令は、多くの場合、企業が参照として取られた。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "CVE-2026-125160:TYPO3 TYPO3 CMSの動作確認、優先補正。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "TYPO3 TYPO3 CMS : 적극적으로 취약점",
+          "summary": "CISA는 2026-11-30에 추가된 취약점 CVE-2026-125160 (TYPO3 TYPO3 CMS)는 확인된 취약점의 카탈로그에. 직접적인 개정 마감: 2026-12-14.",
+          "category": "사이버 보안",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "TYPO3 TYPO3 CMS는 CISA가 적극적으로 악용되도록 고려하는 취약점에 의해 영향을받습니다. 공식 설명: TYPO3 CMS에는 저장 경로를 공개하고 공격자의 공개 URL을 결정할 수 없는 원격 공격자를 허용할 수 있는 민감한 정보 취약점을 포함하는 오류 메시지의 발생을 포함하고, 잠재적으로 영향 받은 구성에서 크로스 사이트 스크립트를 가능하게 합니다."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "CVE (Common Vulnerabilities and Exposures) : 취약점에 할당 된 고유의 공공 식별자, 예를 들어 CVE-2026-12345. KEV (Known Operating Vulnerabilities) : 실제 악용이 확인 된 취약점을 나열하는 미국 기관 CISA의 카탈로그."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "악용은 이론이 아닙니다: CISA에 의해 확인됩니다. TYPO3 TYPO3 CMS를 사용하는 모든 조직은 특히 인터넷에 표시되면 우선 순위로이를 지정해야합니다. ransomware 사용은 CISA에 따라 날짜로 알려져 있습니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "운영 팀은 TYPO3 CMS의 인스턴스를 식별하고 인터넷에서 액세스 할 수있는 검사를 확인하고 게시자의 패치 또는 완화 조치를 적용합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "게시자 (출처 링크)에 의해 게시 된 조치를 적용 2026-12-14, 또는 패치가 존재하지 않는 경우 인터넷 서비스를 철회. 그런 다음 이전 작업을 감지 할 로그를 확인합니다. BOD (Binding Operational Directive) : 미국 연방 대행사에 대한 CISA의 필수 지침, 종종 회사에 의해 참조로 촬영."
+            },
+            {
+              "heading": "계속하기",
+              "body": "CVE-2026-125160: 가동은, TYPO3 TYPO3 CMS를 위한 우선권 개정을 확인했습니다."
+            }
+          ]
+        },
+        "ar": {
+          "title": "TYPO3 TYPO3 CMS: actively exploited vulnerability",
+          "summary": "وأضافت الرابطة في عام 2026-11-30 مؤشر الضعف CVE-2026-125160 (TYPO3 CMS) إلى فهرس الضعف الذي أكدته. Dateline for correction set by the Directive: 2026-12-14.",
+          "category": "أمن الفضاء الإلكتروني",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "TYPO3 TYPO3 CMS is affected by a vulnerability that CISA considers to be actively exploited. Official description: TYPO3 CMS contains a generation of error message containing sensitive information vulnerability that could allow an unauthenticated remote attacker to disclose upload storage path and determine the public URL of attacker-uploaded files, potentially enabling cross-site scripting under affected formations."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "CVE (Common Vulnerabilities and Exposures): a unique public identifier assigned to a vulnerability, e.g. CVE-2026-12345. KEV (Kown Operated Vulnerabilities): A catalogue of the US agency CISA which lists the vulnerabilities whose actual exploitation is confirmed."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "The exploitation is not theoretical: it is confirmed by CISA. وينبغي لأي منظمة تستخدم TYPO3 TYPO3 CMS، ولا سيما إذا كانت الخدمة معروضة على شبكة الإنترنت، أن تعالج ذلك على سبيل الأولوية. No ransomware use is known to date according to CISA."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "ويحدد فريق عامل حالات نظام إدارة المواد الكيميائية (YPO3)، وعمليات التفتيش التي يمكن الوصول إليها من شبكة الإنترنت، ويطبق بعد ذلك تدابير الناشر المتعلقة بالتغطية أو التخفيف."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Apply the measures published by the publisher (source link) before 2026-12-14, or withdraw the Internet service if no patch exists. ثم تحقق من السجلات لكشف عملية سابقة. BOD (Binding Operational Directive): CISA mandatory directive for U.S. federal agencies, often taken as a reference by companies."
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "CVE-2026-125160: تأكدت العملية، وأعطيت الأولوية للتصويب على TYPO3 CMS."
+            }
+          ]
+        },
+        "ru": {
+          "title": "TYPO3 TYPO3 CMS: активная уязвимость",
+          "summary": "К каталогу подтвержденных уязвимостей CISA добавила 2026-11-30 уязвимость CVE-2026-125160 (TYPO3 TYPO3 CMS). Крайний срок исправления директивы: 2026-12-14.",
+          "category": "Кибербезопасность",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "TYPO3 TYPO3 CMS подвержен уязвимости, которую CISA считает активно эксплуатируемой. Официальное описание: TYPO3 CMS содержит генерацию сообщения об ошибке, содержащего уязвимость конфиденциальной информации, которая может позволить неаутентифицированному удаленному злоумышленнику раскрыть путь хранения загрузки и определить публичный URL-адрес файлов, загруженных злоумышленником, что потенциально позволяет выполнять межсайтовые скрипты в затронутых конфигурациях."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "CVE (Common Vulnerabilities and Exposures): уникальный публичный идентификатор, присвоенный уязвимости, например CVE-2026-12345. KEV (Known Operated Vulnerabilities) - каталог американского агентства CISA, в котором перечислены уязвимости, фактическая эксплуатация которых подтверждена."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Эксплуатация не является теоретической: ее подтверждает CISA. Любая организация, использующая CMS TYPO3 TYPO3, особенно если сервис отображается в Интернете, должна рассматривать это в качестве приоритета. На сегодняшний день не известно использование вымогателей в соответствии с CISA."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Операционная группа идентифицирует экземпляры TYPO3 CMS, проверяет, доступные из Интернета, а затем применяет патч или меры по смягчению последствий издателя."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Применять меры, опубликованные издателем (ссылка на источник) до 2026-12-14, или отозвать интернет-сервис, если нет патча. Затем проверьте журналы, чтобы обнаружить предыдущую операцию. Обязательная директива CISA для федеральных агентств США, часто принимаемая в качестве ссылки компаниями."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "CVE-2026-125160: подтверждена работа, коррекция приоритета для CMS TYPO3 TYPO3."
+            }
+          ]
+        },
+        "hi": {
+          "title": "TYPO3 TYPO3 CMS: सक्रिय रूप से उपयोग किए जाने वाले vulnerability",
+          "summary": "CISA ने 2026-11-30 को पुष्टि की गई vulnerability CVE-2026-125160 (TYPO3 TYPO3 CMS) को इसकी पुष्टि की गई vulnerability की सूची में जोड़ा। निर्देशक सुधार की समय सीमा: 2026-12-14।",
+          "category": "साइबर सुरक्षा",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "TYPO3 TYPO3 CMS एक vulnerability से प्रभावित है कि CISA सक्रिय रूप से शोषण करने पर विचार करता है। आधिकारिक विवरण: TYPO3 CMS में त्रुटि संदेश की एक पीढ़ी होती है जिसमें संवेदनशील सूचना vulnerability होती है जो अपलोड स्टोरेज पथ को उजागर करने और हमलावर-अपलोडेड फ़ाइलों के सार्वजनिक URL को निर्धारित करने के लिए एक अनधिकृत रिमोट हमलावर की अनुमति दे सकती है, संभावित रूप से प्रभावित विन्यासों के तहत क्रॉस-साइट स्क्रिप्टिंग को सक्षम करती है।"
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "CVE (Common Vulnerability and Exposures): एक अद्वितीय सार्वजनिक पहचानकर्ता जिसे एक vulnerability सौंपा गया है, उदाहरण के लिए CVE-2026-12345। Known संचालित Vulnerability."
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "शोषण सैद्धांतिक नहीं है: इसकी पुष्टि सीआईएसए द्वारा की जाती है। कोई भी संगठन जो TYPO3 TYPO3 CMS का उपयोग करता है, खासकर अगर इंटरनेट पर सेवा प्रदर्शित की जाती है, तो उसे प्राथमिकता के रूप में संबोधित करना चाहिए। CISA के अनुसार कोई ransomware उपयोग तारीख के लिए जाना जाता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक ऑपरेटिंग टीम TYPO3 CMS के उदाहरणों की पहचान करती है, चेक जो इंटरनेट से सुलभ हैं, और फिर प्रकाशक के पैच या शमन उपायों को लागू करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "2026-12-14 से पहले प्रकाशक (सोर्स लिंक) द्वारा प्रकाशित उपायों को लागू करें, या यदि कोई पैच मौजूद नहीं है तो इंटरनेट सेवा वापस ले लें। फिर पिछले ऑपरेशन का पता लगाने के लिए लॉग की जांच करें। BOD (Binding Operation Directive): अमेरिकी संघीय एजेंसियों के लिए CISA का अनिवार्य निर्देश अक्सर कंपनियों द्वारा एक संदर्भ के रूप में लिया जाता है।"
+            },
+            {
+              "heading": "बनाए रखने के लिए",
+              "body": "CVE-2026-125160: ऑपरेशन की पुष्टि हुई, TYPO3 TYPO3 CMS के लिए प्राथमिकता सुधार।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "TYPO3 TYPO3 CMS: aktif olarak kırılgan kırılganlık",
+          "summary": "CISA 2026-11-30 kırılganlıklarını ekledi CVE-2026-125160 (TYPO3 TYPO3 CMS) doğrulanmış açıkların kataloguna. Yönerge düzeltme süresi: 2026-12-14.",
+          "category": "Siber güvenlik",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "TYPO3 TYPO3 CMS, CISA'nın aktif olarak sömürüleceğini düşündüğü bir kırılgan tarafından etkilenir. Resmi açıklama: TYPO3 CMS, etkilenen yapılandırmalara izin veren hassas bilgi kırılganlığı içeren bir nesil hata mesajı içeriyor."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "CVE (Common Vulner yükümlülükleri ve Exposures): kırılganlık, e.g. CVE-2026-12345'e verilen eşsiz bir kamu tanımlayıcısı. KEV (Bilgi Vulner yükümlülükleri): Gerçek sömürünün doğrulanmış olan kırılganları listeleyen ABD ajansı CISA'nın bir kataloğu."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "sömürü teorik değildir: CISA tarafından onaylanmıştır. TYPO3 TYPO3 CMS kullanan herhangi bir organizasyon, özellikle internet üzerinde hizmet gösteriliyorsa, bunu öncelikli olarak ele almalıdır. Hiçbir yazılım kullanımı CISA'ya göre güncel olarak bilinmemektedir."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir işletim ekibi, TYPO3 CMS vakalarını, internetten erişilebilir olan kontrolleri tanımlar ve sonra yayıncının yama veya mitigation önlemleri uygular."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "2026-12-14'den önce yayımcı (kaynak bağlantı) tarafından yayınlanan önlemleri uygulayın veya hiçbir yama yoksa İnternet hizmetini geri yükleyin. Sonra önceki bir operasyonu tespit etmek için logları kontrol edin. BOD (Operasyonel Yönergesi): CISA'nın ABD federal ajansları için zorunlu yönergesi, genellikle şirketler tarafından referans olarak alınır."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "CVE-2026-125160: Operasyon onaylandı, TYPO3 TYPO3 CMS için öncelik düzeltmesi."
+            }
+          ]
+        },
+        "vi": {
+          "title": "TYPO3 TYPO3 CMS: tích cực khai thác tổn thương",
+          "summary": "CISA thêm vào năm 2026-11-30 CVE-26-5160 (TYPO3 TYPO3 CMS) vào danh mục dễ bị tổn thương. Kết thúc để sửa chữa bởi Chỉ thị: 2026-12-14.",
+          "category": "Bộ an ninh mạng",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "TYPO3 TYPO3 bị ảnh hưởng bởi một tổn thương mà CISA xem là bị khai thác tích cực. Mô tả chính thức: TYPO3 CNS chứa một thế hệ thông điệp lỗi chứa thông tin nhạy cảm dễ bị tổn thương mà có thể cho phép một kẻ tấn công từ xa tiết lộ đường dẫn lưu trữ và xác định địa chỉ Mạng công cộng của tập tin bị tấn công có khả năng bị ảnh hưởng."
+            },
+            {
+              "heading": "Name",
+              "body": "CVE (Sự thiếu hụt và phơi nắng): một bộ nhận diện công cộng độc đáo được giao cho một người dễ bị tổn thương, e.g. CVE-26-12345. KEV (Kure Operaed Vulneradis: Một danh mục của CIA Hoa Kỳ liệt kê các lỗ hổng thực sự được khai thác."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Việc khai thác không phải là lý thuyết: nó được CIA xác nhận. Bất kỳ tổ chức nào sử dụng TYPO3 TYPO3 CNMS, đặc biệt là khi dịch vụ được hiển thị trên Internet, nên gọi nó là ưu tiên. Theo CISA, không dùng tiền chuộc."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một nhóm hoạt động cho biết trường hợp của TYPO3 CNMS, kiểm tra những gì có thể truy cập được từ Internet, rồi áp dụng các biện pháp vá hoặc giảm nhẹ của người công bố."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Áp dụng các biện pháp được xuất bản bởi nhà xuất bản trước 2026-12-14, hoặc rút lại dịch vụ Internet nếu không có mạng. Sau đó kiểm tra các bản ghi để phát hiện một thao tác trước đó. Bobby (Binding Operaal Directive): Chỉ thị bắt buộc của CIA cho các cơ quan liên bang Hoa Kỳ, thường được các công ty xem là tham khảo."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "CVE-26-125160: thao tác xác nhận, điều chỉnh ưu tiên cho TYPO3 TYPO3 CMS."
+            }
+          ]
+        },
+        "nl": {
+          "title": "TYPO3 TYPO3 CMS: actief benut kwetsbaarheid",
+          "summary": "CISA toegevoegd op 2026-11-30 de kwetsbaarheid CVE-2026-125160 (TYPO3 TYPO3 CMS) aan de catalogus van bevestigde kwetsbaarheden. Deadline voor de correctie van de richtlijn: 2026-12-14.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "TYPO3 TYPO3 CMS wordt beïnvloed door een kwetsbaarheid die CISA beschouwt als actief worden geëxploiteerd. Officiële beschrijving: TYPO3 CMS bevat een generatie van foutmeldingen met gevoelige informatie kwetsbaarheid die een niet-geauthenticeerde remote aanvaller in staat zou kunnen stellen om upload opslagpad te onthullen en de openbare URL van aanvaller-uploaded bestanden te bepalen, mogelijk cross-site scripting onder getroffen configuraties."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "CVE (Gemeenschappelijke kwetsbaarheden en blootstellingen): een unieke openbare identificatiecode die is toegekend aan een kwetsbaarheid, bijvoorbeeld CVE-2026-12345. KEV (Known Operated Vulnerabilities): Een catalogus van het Amerikaanse agentschap CISA waarin de kwetsbaarheden worden vermeld waarvan de werkelijke exploitatie wordt bevestigd."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "De exploitatie is niet theoretisch: het wordt bevestigd door CISA. Elke organisatie die gebruik maakt van TYPO3 TYPO3 CMS, vooral als de dienst wordt weergegeven op het internet, moet dit als een prioriteit. Geen ransomware gebruik is bekend om datum volgens CISA."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een operationeel team identificeert de gevallen van TYPO3 CMS, controles die toegankelijk zijn vanaf het internet, en past vervolgens de patch of mitigatiemaatregelen van de uitgever toe."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Pas de door de uitgever gepubliceerde maatregelen (bronlink) vóór 2026-12-14 toe, of trek de internetdienst in als er geen patch bestaat. Controleer dan de logs om een eerdere operatie te detecteren. BOD (Binding Operational Directive): CISA's verplichte richtlijn voor Amerikaanse federale agentschappen, vaak genomen als een verwijzing door bedrijven."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "CVE-2026-125160: operatie bevestigd, prioritaire correctie voor TYPO3 TYPO3 CMS."
+            }
+          ]
+        },
+        "id": {
+          "title": "TYPO3 TYPO3 CMS: aktif mengeksploitasi kerentanan",
+          "summary": "CISA ditambahkan pada 2026- 11- 30 kelemahan CVE- 2026-125160 (TYPO3 TYPO3 CMS) ke katalog kerentanan yang dikonfirmasi. Deadline untuk koreksi ditetapkan oleh Direktif: 2026- 12- 14.",
+          "category": "Keamanan cyber",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "TYPO3 TYPO3 CMS terpengaruh oleh kerentanan yang ClSA pertimbangkan untuk dieksploitasi secara aktif. Deskripsi resmi: TYPO3 CMS berisi pesan galat generasi yang mengandung kerentanan informasi sensitif yang dapat memungkinkan penyerang jarak jauh yang tidak terotentikasi untuk mengungkapkan unggah lokasi penyimpanan dan menentukan URL publik dari berkas penyerang-terunggah, yang berpotensi memungkinkan penyeberangan-situs skrip di bawah konfigurasi yang terpengaruh."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "CVE (Vulnerabilities dan Expostures): identifier publik yang unik ditugaskan untuk kerentanan, misalnya CVE-2026- 12345. KEV (kown Operated Vulnerabilities): Sebuah katalog dari agensi AS CISA yang daftar kerentanan yang mana eksploitasi yang sebenarnya dikonfirmasi."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Eksplotasi ini tidak teoritis: itu dikonfirmasi oleh CISA. Setiap organisasi yang menggunakan TYPO3 TYPO3 CMS, terutama jika layanan ditampilkan di Internet, harus mengatasi ini sebagai prioritas. Tidak ada penggunaan ransomware yang diketahui tanggal menurut CISA."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Sebuah tim operasi mengidentifikasi contoh TYPO3 CMS, cek yang dapat diakses dari Internet, dan kemudian menerapkan patch atau mitigasi langkah-langkah penerbit."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Terapkan langkah-langkah yang diterbitkan oleh penerbit (source link) sebelum 2026- 12- 14, atau tarik layanan Internet jika tidak ada patch yang ada. Kemudian periksa log untuk mendeteksi operasi sebelumnya. BOD (Pengaitan Direktif Operasional): Perintah wajib CISA untuk lembaga federal AS, seringkali diambil sebagai referensi oleh perusahaan."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "CVE-2026-1125160: operasi dikonfirmasi, koreksi prioritas untuk TYPO3 TYPO3 CMS."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Rejetto HTTP File Server (HFS) : vulnérabilité activement exploitée",
+      "category": "Cybersécurité",
+      "source": "CISA KEV",
+      "date": "2026-11-30",
+      "summary": "La CISA a ajouté le 2026-11-30 la vulnérabilité CVE-2026-61500 (Rejetto HTTP File Server (HFS)) à son catalogue des vulnérabilités dont l’exploitation est confirmée. Date limite de correction fixée par la directive : 2026-12-03.",
+      "url": "https://github.com/rejetto/hfs/releases/tag/v3.2.1",
+      "ids": [
+        "CVE-2026-61500"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "Rejetto HTTP File Server (HFS) est concerné par une vulnérabilité que la CISA considère comme activement exploitée. Description officielle (en anglais) : Rejetto HTTP File Server (HFS) contains a use of cryptographically weak pseudo-random number generator vulnerability that allows an unauthenticated remote attacker to recover the session-cookie signing key from predictable values in login responses, forge an administrator session cookie, and execute arbitrary code via the server_code configuration feature."
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "CVE (Common Vulnerabilities and Exposures) : identifiant public unique attribué à une vulnérabilité, par exemple CVE-2026-12345. KEV (Known Exploited Vulnerabilities) : catalogue de l’agence américaine CISA qui liste les vulnérabilités dont l’exploitation réelle est confirmée."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "L’exploitation n’est pas théorique : elle est confirmée par la CISA. Toute organisation qui utilise Rejetto HTTP File Server (HFS), en particulier si le service est exposé sur Internet, doit traiter ce point en priorité. Aucune utilisation par des rançongiciels n’est connue à ce jour selon la CISA."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Une équipe d’exploitation recense les instances de HTTP File Server (HFS), vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif ou les mesures d’atténuation de l’éditeur."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Appliquer les mesures publiées par l’éditeur (lien source) avant le 2026-12-03, ou retirer le service d’Internet si aucun correctif n’existe. Vérifier ensuite les journaux pour détecter une exploitation antérieure. BOD (Binding Operational Directive) : directive obligatoire de la CISA pour les agences fédérales américaines, souvent reprise comme référence par les entreprises."
+        },
+        {
+          "heading": "À retenir",
+          "body": "CVE-2026-61500 : exploitation confirmée, correction prioritaire pour Rejetto HTTP File Server (HFS)."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "Rejectto HTTP File Server (HFS): actively exploited vulnerability",
+          "summary": "CISA added on 2026-11-30 the CVE-2026-61500 (Rejetto HTTP File Server (HFS)) vulnerability to its confirmed vulnerability catalogue. Directive correction deadline: 2026-12-03.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Rejectto HTTP File Server (HFS) is affected by a vulnerability that CISA considers to be actively exploited. Official description: Rejectto HTTP File Server (HFS) contains a use of cryptographically weak pseudo-random number generator vulnerability that allows an unauthenticated remote attacker to recover the session-cookie signing key from predictable values in login responses, forge an administrator session cookie, and execute arbitrary code via the server code configuration feature."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "CVE (Common Vulnerabilities and Exposures): a unique public identifier assigned to a vulnerability, e.g. CVE-2026-12345. KEV (Known Operated Vulnerabilities): A catalogue of the US agency CISA which lists the vulnerabilities whose actual exploitation is confirmed."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "The exploitation is not theoretical: it is confirmed by CISA. Any organization that uses Rejectto HTTP File Server (HFS), especially if the service is exposed on the Internet, should address this as a priority. No ransomware use is known to date according to CISA."
+            },
+            {
+              "heading": "Professional example",
+              "body": "An operating team identifies instances of HTTP File Server (HFS), checks which ones are accessible from the Internet, and then applies the patch or mitigation measures of the editor."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Apply the measures published by the publisher (source link) before 2026-12-03, or withdraw the Internet service if no patch exists. Then check the logs to detect a previous operation. BOD (Binding Operational Directive): CISA's mandatory directive for U.S. federal agencies, often taken as a reference by companies."
+            },
+            {
+              "heading": "To be retained",
+              "body": "CVE-2026-61500: operation confirmed, priority correction for Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "de": {
+          "title": "Rejectto HTTP File Server (HFS): aktiv ausgenutzte Schwachstelle",
+          "summary": "CISA hat am 2026-11-30 die Sicherheitsanfälligkeit CVE-2026-61500 (Rejetto HTTP File Server (HFS)) in seinen bestätigten Schwachstellenkatalog aufgenommen. Frist für die Berichtigung der Richtlinie: 2026-12-03.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "Rejectto HTTP File Server (HFS) ist von einer Schwachstelle betroffen, die CISA als aktiv ausgenutzt ansieht. Offizielle Beschreibung: Rejectto HTTP File Server (HFS) enthält eine Verwendung einer kryptografisch schwachen Pseudo-Zufallszahlengenerator-Schwachstelle, die es einem nicht authentifizierten Remote-Angreifer ermöglicht, den Session-Cookie-Signierungsschlüssel aus vorhersagbaren Werten in Anmeldeantworten wiederherzustellen, ein Administrator-Sitzungscookie zu fälschen und willkürlichen Code über die Servercode-Konfigurationsfunktion auszuführen."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "CVE (Common Vulnerabilities and Exposures): eine eindeutige öffentliche Kennung, die einer Sicherheitsanfälligkeit zugeordnet ist, z. B. CVE-2026-12345. KEV (Known Operated Vulnerabilities): Ein Katalog der US-Agentur CISA, der die Schwachstellen auflistet, deren tatsächliche Nutzung bestätigt wird."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Die Nutzung ist nicht theoretisch: Sie wird von CISA bestätigt. Jede Organisation, die Rejectto HTTP File Server (HFS) verwendet, insbesondere wenn der Dienst im Internet ausgesetzt ist, sollte dies als Priorität behandeln. Bisher ist laut CISA keine Ransomware-Nutzung bekannt."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein Betriebsteam identifiziert Instanzen von HTTP File Server (HFS), prüft, welche über das Internet zugänglich sind, und wendet dann den Patch oder die Minderungsmaßnahmen des Editors an."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Wenden Sie die vom Herausgeber veröffentlichten Maßnahmen (Quelllink) vor 2026-12-03 an oder ziehen Sie den Internetdienst zurück, wenn kein Patch vorhanden ist. Überprüfen Sie dann die Protokolle, um eine vorherige Operation zu erkennen. BOD (Binding Operational Directive): CISA obligatorische Richtlinie für US-Bundesbehörden, oft als Referenz von Unternehmen genommen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "CVE-2026-61500: Operation bestätigt, Prioritätskorrektur für Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "拒绝使用 HTTP 文件服务器( HFS ): 积极开发的弱点",
+          "summary": "CISA在2026-11-30上增加了CVE-2026-61500(Rejetto HTTP File Server (HFS))对其被确认的脆弱性目录的脆弱性. 指令规定的更正截止日期:2026-12-03.",
+          "category": "网络安全",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "拒绝HTTP文件服务器(HFS)受到CISA认为被积极利用的脆弱性的影响. 官方描述: Dutto HTTP File Server(HFS)包含一种使用加密弱伪随机数生成器脆弱性的功能,可以让一个未经认证的远程攻击者从登录响应中的可预见值中恢复会话-cookie签名密钥,伪造管理员会话 cookie,并通过服务器代码配置特性执行任意代码."
+            },
+            {
+              "heading": "技术术语",
+              "body": "CVE (Common Vulnerabilitys and Expositions):一种独特的公共标识符,指定用于一种脆弱性,例如CVE-2026-12345. KEV (Kown Operated Vulnerabilitys):美国CISA机构目录,其中列出了实际开采得到证实的弱点."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "开采不是理论上的:它得到国际空间局的确认。 任何使用 Dreatto HTTP 文件服务器(HFS)的组织,特别是如果服务在互联网上显示,都应该优先处理. 据CISA称,迄今为止尚未知道赎金软件的使用。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个操作团队识别了HTTP文件服务器(HFS)的例子,这些检查可以从互联网上访问,然后应用编辑器的补丁或缓解措施."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "2026-12-03前应用出版商所公布的措施(出处链接),如果没有补丁,则撤销互联网服务. 然后检查日志以检测先前的操作. BOD (Binding Operations Direction):CISA对美国联邦机构的强制性指令,常被公司作为参考."
+            },
+            {
+              "heading": "待保留",
+              "body": "CVE-2026-61500:操作确认,优先更正为\"拒绝\"HTTP文件服务器(HFS)."
+            }
+          ]
+        },
+        "es": {
+          "title": "Rejectto HTTP File Server (HFS): vulnerabilidad activada",
+          "summary": "CISA agregó en 2026-11-30 la vulnerabilidad CVE-2026-61500 (Rejetto HTTP File Server (HFS)) a su catálogo de vulnerabilidad confirmado. Plazo de corrección de directiva: 2026-12-03.",
+          "category": "Ciberseguridad",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "Rejectto HTTP File Server (HFS) se ve afectada por una vulnerabilidad que CISA considera ser explotada activamente. Descripción oficial: Rejectto HTTP File Server (HFS) contiene un uso de la vulnerabilidad del generador de números pseudo-aleatorios criptográficamente débil que permite a un atacante remoto no identificado recuperar la clave de firma de sesión-cookie de valores predecibles en las respuestas de inicio de sesión, forjar una cookie de sesión de administrador y ejecutar código arbitrario a través de la función de configuración del código servidor."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "CVE (Vulnerabilidades comunes y exposiciones): un identificador público único asignado a una vulnerabilidad, por ejemplo CVE-2026-12345. KEV (Vulnerabilidades Operadas Conocidas): Un catálogo de la agencia estadounidense CISA que enumera las vulnerabilidades cuya explotación real es confirmada."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La explotación no es teórica: es confirmada por el CISA. Cualquier organización que use Rejectto HTTP File Server (HFS), especialmente si el servicio está expuesto en Internet, debe abordar esto como una prioridad. No se conoce ningún uso de ransomware hasta la fecha según CISA."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un equipo operativo identifica casos de HTTP File Server (HFS), comprueba cuáles son accesibles desde Internet, y luego aplica las medidas de parche o mitigación del editor."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Aplicar las medidas publicadas por el editor (lazo de fuente) antes de 2026-12-03, o retirar el servicio de Internet si no existe parche. Luego revise los registros para detectar una operación anterior. BOD (Directiva Operativa de Inversión): Directiva obligatoria de CISA para las agencias federales estadounidenses, a menudo tomada como referencia por las empresas."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "CVE-2026-61500: operación confirmada, corrección prioritaria para Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "it": {
+          "title": "Rejectto HTTP File Server (HFS): vulnerabilità attivamente sfruttate",
+          "summary": "CISA ha aggiunto il 2026-11-30 il CVE-2026-61500 (Rejetto HTTP File Server (HFS)) vulnerabilità al suo catalogo di vulnerabilità confermato. Termine di correzione della direttiva: 2026-12-03.",
+          "category": "Sicurezza informatica",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "Rejectto HTTP File Server (HFS) è influenzato da una vulnerabilità che CISA considera essere attivamente sfruttato. Descrizione ufficiale: Rejectto HTTP File Server (HFS) contiene un uso di vulnerabilità del generatore di numeri pseudo-random crittograficamente deboli che consente ad un aggressore remoto non autenticato di recuperare il tasto di firma dei cookie di sessione dai valori prevedibili nelle risposte di login, forgiare un cookie di sessione di amministratore ed eseguire codice arbitrario tramite la funzione di configurazione del codice server."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "CVE (Common Vulnerabilities and Exposures): un identificatore pubblico unico assegnato ad una vulnerabilità, ad esempio CVE-2026-12345. KEV (Known Operated Vulnerabilities): un catalogo dell'agenzia statunitense CISA che elenca le vulnerabilità di cui lo sfruttamento effettivo è confermato."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Lo sfruttamento non è teorico: è confermato da CISA. Qualsiasi organizzazione che utilizzi Rejectto HTTP File Server (HFS), soprattutto se il servizio è esposto su Internet, dovrebbe affrontarlo come una priorità. Nessun uso ransomware è noto fino ad oggi secondo CISA."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un team operativo identifica le istanze di HTTP File Server (HFS), controlla quali sono accessibili da Internet e quindi applica le misure di patch o mitigazione dell'editor."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Applicare le misure pubblicate dall'editore (collegamento sorgente) prima del 2026-12-03, o ritirare il servizio Internet se non esiste alcuna patch. Quindi controllare i registri per rilevare un'operazione precedente. BOD (Binding Operational Directive): la direttiva obbligatoria della CISA per le agenzie federali degli Stati Uniti, spesso presa come riferimento dalle aziende."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "CVE-2026-61500: operazione confermata, correzione prioritaria per Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "pt": {
+          "title": "Rejeitar o Servidor de Ficheiros HTTP (HFS): vulnerabilidade explorada ativamente",
+          "summary": "CISA adicionou em 2026-11-30 a vulnerabilidade CVE-2026-61500 (Rejetto HTTP File Server (HFS)) ao seu catálogo de vulnerabilidade confirmado. Prazo de correção da diretiva: 2026-12-03.",
+          "category": "Cibersegurança",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "Rejeitar HTTP File Server (HFS) é afetado por uma vulnerabilidade que CISA considera ser explorada ativamente. Descrição oficial: Rejeito HTTP File Server (HFS) contém um uso de vulnerabilidade gerador de números pseudo-random criptograficamente fraco que permite a um atacante remoto não autenticado recuperar a chave de assinatura de sessão-cookie de valores previsíveis em respostas de login, forjar um cookie de sessão de administrador e executar código arbitrário através do recurso de configuração de código do servidor."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "CVE (vulnerabilidades e exposições comuns): um identificador público único atribuído a uma vulnerabilidade, por exemplo, CVE-2026-12345. KEV (Vulnerabilidades Operadas Conhecidas): Um catálogo da agência dos EUA CISA que lista as vulnerabilidades cuja exploração real é confirmada."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A exploração não é teórica: é confirmada pela CISA. Qualquer organização que use o Rejeto HTTP File Server (HFS), especialmente se o serviço for exposto na Internet, deve abordar isso como uma prioridade. Nenhum uso de ransomware é conhecido até à data de acordo com CISA."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Uma equipe operacional identifica instâncias do HTTP File Server (HFS), verifica quais são acessíveis a partir da Internet, e então aplica o patch ou medidas de mitigação do editor."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Aplicar as medidas publicadas pela editora (ligação de origem) antes de 2026-12-03, ou retirar o serviço de Internet se não existir nenhum patch. Em seguida, verifique os registros para detectar uma operação anterior. BOD (Diretiva Operacional de Conexão): A diretiva obrigatória da CISA para agências federais dos EUA, muitas vezes tomada como referência pelas empresas."
+            },
+            {
+              "heading": "A manter",
+              "body": "CVE-2026-61500: operação confirmada, correção de prioridade para Rejeto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "ja": {
+          "title": "HTTPファイルサーバー(HFS):積極的に脆弱性を悪用",
+          "summary": "CISAは2026-11-30に、CVE-2026-61500(Rejetto HTTP File Server(HFS))の脆弱性を検証した脆弱性カタログに追加しました。 直接補正期限:2026-12-03。",
+          "category": "サイバーセキュリティ",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "Rejectto HTTP ファイルサーバ (HFS) は、CISA が積極的に利用する脆弱性の影響を受けています。 公式の説明: Rejectto HTTP File Server (HFS) には、暗号化された弱い擬似ランダムな数ジェネレータの脆弱性が含まれているため、不正なリモート攻撃者が、ログイン応答の予測可能な値からセッションクッキー署名キーを回復させ、管理者セッションクッキーを強制し、サーバーコード構成機能を介して任意のコードを実行できます。"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "CVE(Common Vulnerabilities and Exposures): 脆弱性に割り当てられたユニークなパブリック識別子 CVE-2026-12345. KEV(Known Operated Vulnerabilities):実際の搾取が確認された脆弱性をリストする米国代理店CISAのカタログ。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "悪用は理論的ではありません:CISAによって確認されます。 特にインターネット上でサービスが公開されている場合は、Rejectto HTTP File Server (HFS) を使用する組織は、優先的にこれを対処する必要があります。 ransomwareの使用はCISAに従って日付に知られていません。"
+            },
+            {
+              "heading": "専門例",
+              "body": "運用チームは、HTTPファイルサーバー(HFS)のインスタンスを識別し、インターネットからアクセス可能なものを確認し、エディタのパッチまたは緩和措置を適用します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "2026-12-03 前のパブリッシャー(ソースリンク)が公表した措置を適用するか、パッチが存在しない場合はインターネットサービスを撤回してください。 前の操作を検知するログを確認します。 BOD(Binding Operational Directive):CISAの米国連邦機関の必須命令は、多くの場合、企業が参照として取られた。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "CVE-2026-61500:Rejectto HTTPファイルサーバー(HFS)の動作確認、優先補正。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "Rejectto HTTP 파일 서버 (HFS) : 적극적으로 취약점",
+          "summary": "CISA는 2026-11-30에 CVE-2026-61500 (Rejetto HTTP File Server (HFS)) 취약점에 추가되었습니다. 직접적인 개정 마감: 2026-12-03.",
+          "category": "사이버 보안",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "Rejectto HTTP File Server (HFS)는 CISA가 적극적으로 악용되도록 고려하는 취약점에 의해 영향을받습니다. 공식 설명: Rejectto HTTP File Server (HFS)는 암호화 된 약한 가짜 랜덤 번호 생성기 취약점의 사용을 포함하여 무해한 원격 공격자가 로그인 응답의 예측 가능한 값에서 세션 코오키 서명 키를 복구하고 관리자 세션 쿠키를 강제하고 서버 코드 구성 기능을 통해 중재 코드를 실행합니다."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "CVE (Common Vulnerabilities and Exposures) : 취약점에 할당 된 고유의 공공 식별자, 예를 들어 CVE-2026-12345. KEV (Known Operating Vulnerabilities) : 실제 악용이 확인 된 취약점을 나열하는 미국 기관 CISA의 카탈로그."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "악용은 이론이 아닙니다: CISA에 의해 확인됩니다. Rejectto HTTP File Server (HFS)를 사용하는 모든 조직은 인터넷에 노출되면 우선 순위로이를 지정해야합니다. ransomware 사용은 CISA에 따라 날짜로 알려져 있습니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "운영 팀은 HTTP 파일 서버 (HFS)의 인스턴스를 식별하고 인터넷에서 액세스 할 수있는 검사를 확인하고 편집기의 패치 또는 완화 조치를 적용합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "게시자 (출처 링크)에 의해 게시 된 조치를 적용 2026-12-03, 또는 패치가 존재하지 않는 경우 인터넷 서비스를 철회. 그런 다음 이전 작업을 감지 할 로그를 확인합니다. BOD (Binding Operational Directive) : 미국 연방 대행사에 대한 CISA의 필수 지침, 종종 회사에 의해 참조로 촬영."
+            },
+            {
+              "heading": "계속하기",
+              "body": "CVE-2026-61500 : Rejectto HTTP 파일 서버 (HFS)의 우선 보정."
+            }
+          ]
+        },
+        "ar": {
+          "title": "Rejectto HTTP File Server (HFS): actively exploited vulnerability",
+          "summary": "وقد أضافت الرابطة في الفترة 2026-11-30 إلى قائمة الضعف التي أكدت وجودها (Rejetto HTTP File Server (HFS). Dateline for correction set by the Directive: 2026-12-03.",
+          "category": "أمن الفضاء الإلكتروني",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "وتتأثر شركة Rejectto HTTP File Server (HFS) بضعف تعتبره رابطة الدول المستقلة مستغلاً فعلياً. الوصف الرسمي: يتضمّن نظام \" Rejectto HTTP File Server \" (HFS) استخداماً للضعف المبدئي في عدد المولدات المبردة، مما يتيح لمهاجم عن بُعد أن يسترد مفتاح التوقيع على الدورة - كوكي من القيم التي يمكن التنبؤ بها في استجابات قطع الأشجار، وأن يزوّد بسكويت دورة إدارية، وينفّذ رمزاً تعسفياًاًاًاًاًاًاًاًا عن طريق سمة رموز الخا."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "CVE (Common Vulnerabilities and Exposures): a unique public identifier assigned to a vulnerability, e.g. CVE-2026-12345. KEV (Kown Operated Vulnerabilities): A catalogue of the US agency CISA which lists the vulnerabilities whose actual exploitation is confirmed."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "The exploitation is not theoretical: it is confirmed by CISA. وينبغي لأي منظمة تستخدم شركة Rejectto HTTP File Server (HFS)، ولا سيما إذا عرضت الخدمة على شبكة الإنترنت، أن تعالج هذا الأمر على سبيل الأولوية. No ransomware use is known to date according to CISA."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "ويحدّد فريق عامل حالات خط سيرفر هول (HTTP) (HFS)، الشيكات التي يمكن الحصول عليها من شبكة الإنترنت، ثم يطبق تدابير الترقيع أو التخفيف التي يتخذها رئيس التحرير."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Apply the measures published by the publisher (source link) before 2026-12-03, or withdraw the Internet service if no patch exists. ثم تحقق من السجلات لكشف عملية سابقة. BOD (Binding Operational Directive): CISA mandatory directive for U.S. federal agencies, often taken as a reference by companies."
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "CVE-2026-61500: تأكدت العملية، وأعطيت الأولوية للتصويب بالنسبة لساحل شركة Rejectto HTTP (HFS)."
+            }
+          ]
+        },
+        "ru": {
+          "title": "Rejectto HTTP File Server (HFS): уязвимость",
+          "summary": "CISA добавила на 2026-11-30 уязвимость CVE-2026-61500 (Rejetto HTTP File Server (HFS)) к своему подтвержденному каталогу уязвимостей. Крайний срок корректировки директивы: 2026-12-03.",
+          "category": "Кибербезопасность",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "Rejectto HTTP File Server (HFS) подвержен уязвимости, которую CISA считает активно используемой. Официальное описание: Rejectto HTTP File Server (HFS) содержит использование криптографически слабой уязвимости генератора псевдослучайных чисел, которая позволяет неаутентифицированному удаленному злоумышленнику восстановить ключ подписи файла cookie сеанса из предсказуемых значений в ответах входа в систему, подделать файл cookie сеанса администратора и выполнить произвольный код через функцию конфигурации кода сервера."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "CVE (Common Vulnerabilities and Exposures): уникальный публичный идентификатор, присвоенный уязвимости, например CVE-2026-12345. KEV (Known Operated Vulnerabilities) - каталог американского агентства CISA, в котором перечислены уязвимости, фактическая эксплуатация которых подтверждена."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Эксплуатация не является теоретической: ее подтверждает CISA. Любая организация, использующая Rejectto HTTP File Server (HFS), особенно если служба размещается в Интернете, должна рассматривать это в качестве приоритета. На сегодняшний день не известно использование вымогателей в соответствии с CISA."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Операционная команда идентифицирует экземпляры HTTP File Server (HFS), проверяет, какие из них доступны из Интернета, а затем применяет исправление или меры по смягчению редактора."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Применять меры, опубликованные издателем (ссылка на источник) до 2026-12-03, или отозвать интернет-сервис, если нет патча. Затем проверьте журналы, чтобы обнаружить предыдущую операцию. Обязательная директива CISA для федеральных агентств США, часто принимаемая в качестве ссылки компаниями."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "CVE-2026-61500: подтвержденная работа, исправление приоритета для Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "hi": {
+          "title": "Rejectto File Server (HFS): सक्रिय रूप से उपयोग किए जाने वाले vulnerability",
+          "summary": "CISA ने 2026-11-30 को CVE-2026-61500 (Rejetto HTTP File Server (HFS)) को अपनी पुष्टि की गई vulnerability catalogue के लिए vulnerability. निर्देशक सुधार की समय सीमा: 2026-12-03।",
+          "category": "साइबर सुरक्षा",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "Rejectto File Server (HFS) एक vulnerability से प्रभावित है कि CISA सक्रिय रूप से शोषण करने पर विचार करता है। आधिकारिक विवरण: Rejectto HTTP फ़ाइल सर्वर (HFS) में क्रिप्टोग्राफिक रूप से कमजोर छद्म-random संख्या जनरेटर vulnerability का उपयोग होता है जो सत्र-cookie साइनिंग कुंजी को लॉगिन प्रतिक्रियाओं में पूर्वानुमान मूल्यों से ठीक करने की अनुमति देता है, एक प्रशासक सत्र कुकी फोर्ज करता है, और सर्वर कोड कॉन्फ़िगरेशन सुविधा के माध्यम से मनमाने ढंग से कोड को निष्पादित करता है।"
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "CVE (Common Vulnerability and Exposures): एक अद्वितीय सार्वजनिक पहचानकर्ता जिसे एक vulnerability सौंपा गया है, उदाहरण के लिए CVE-2026-12345। Known संचालित Vulnerability."
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "शोषण सैद्धांतिक नहीं है: इसकी पुष्टि सीआईएसए द्वारा की जाती है। किसी भी संगठन जो Rejectto HTTP फ़ाइल सर्वर (HFS) का उपयोग करता है, विशेष रूप से अगर सेवा इंटरनेट पर उजागर होती है, तो इसे प्राथमिकता के रूप में संबोधित करना चाहिए। CISA के अनुसार कोई ransomware उपयोग तारीख के लिए जाना जाता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक ऑपरेटिंग टीम HTTP फ़ाइल सर्वर (HFS) के उदाहरणों की पहचान करती है, जो इंटरनेट से सुलभ हैं और फिर संपादक के पैच या शमन उपायों को लागू करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "2026-12-03 से पहले प्रकाशक (सोर्स लिंक) द्वारा प्रकाशित उपायों को लागू करें, या यदि कोई पैच मौजूद नहीं है तो इंटरनेट सेवा वापस ले लें। फिर पिछले ऑपरेशन का पता लगाने के लिए लॉग की जांच करें। BOD (Binding Operation Directive): अमेरिकी संघीय एजेंसियों के लिए CISA का अनिवार्य निर्देश अक्सर कंपनियों द्वारा एक संदर्भ के रूप में लिया जाता है।"
+            },
+            {
+              "heading": "बनाए रखने के लिए",
+              "body": "CVE-2026-61500: ऑपरेशन की पुष्टि हुई, Rejectto HTTP फ़ाइल सर्वर (HFS) के लिए प्राथमिकता सुधार।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "Rejectto HTTP File Server (HFS): aktif olarak kırılgan kırılganlığı istismar etti",
+          "summary": "CISA, 2026-11-30'da CVE-2026-61500 (Rejetto HTTP File Server (HFS) doğru kırılgan kataloguna kırılganlığı ekledi. Yönerge düzeltme süresi: 2026-12-03.",
+          "category": "Siber güvenlik",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Rejectto HTTP File Server (HFS) CISA'nın aktif olarak sömürüleceğini düşündüğü bir kırılgan tarafından etkilenir. Resmi açıklama: Rejectto HTTP File Server (HFS), sunucu kodu yapılandırma özelliği aracılığıyla kriptografik olarak zayıf bir pnömatik numara jeneratör kırılganlığı kullanımı içerir."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "CVE (Common Vulner yükümlülükleri ve Exposures): kırılganlık, e.g. CVE-2026-12345'e verilen eşsiz bir kamu tanımlayıcısı. KEV (Bilgi Vulner yükümlülükleri): Gerçek sömürünün doğrulanmış olan kırılganları listeleyen ABD ajansı CISA'nın bir kataloğu."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "sömürü teorik değildir: CISA tarafından onaylanmıştır. Rejectto HTTP File Server (HFS) kullanan herhangi bir organizasyon, özellikle internete maruz kalırsa, bunu öncelikli olarak ele almalıdır. Hiçbir yazılım kullanımı CISA'ya göre güncel olarak bilinmemektedir."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir işletim ekibi, HTTP File Server (HFS) örneklerini tanımlar ve hangilerinin İnternetten erişilebilir olduğunu kontrol eder ve sonra editörün yama veya mitigation önlemleri uygular."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "2026-12-03'den önce yayımcı (kaynak bağlantı) tarafından yayınlanan önlemleri uygulayın veya hiçbir yama yoksa İnternet hizmetini geri yükleyin. Sonra önceki bir operasyonu tespit etmek için logları kontrol edin. BOD (Operasyonel Yönergesi): CISA'nın ABD federal ajansları için zorunlu yönergesi, genellikle şirketler tarafından referans olarak alınır."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "CVE-2026-61500: Operasyon Onaylandı, Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "vi": {
+          "title": "Từ chối trình phục vụ tập tin HTTP (HFS): đang sử dụng khả năng dễ bị tổn thương",
+          "summary": "CISA thêm vào mục danh mục dễ bị tổn thương. Kết thúc để sửa chữa bởi Chỉ thị: 2026-12-03.",
+          "category": "Bộ an ninh mạng",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "Từ chối trình phục vụ tập tin HTTP (HFS) bị ảnh hưởng bởi một sự dễ bị CISA xem là bị khai thác tích cực. Mô tả chính thức: Từ chối trình phục vụ tập tin HTTP (HFS) chứa một việc sử dụng khả năng tạo mã hóa số giả yếu ẩn, cho phép một máy phát điện từ xa không xác thực để phục hồi khóa ký kết phiên chạy từ các giá trị có thể đoán trước trong trả lời đăng nhập, giả lập một cookie phiên chạy quản trị, và thực hiện mã tùy ý thông qua tính năng cấu hình máy phục vụ."
+            },
+            {
+              "heading": "Name",
+              "body": "CVE (Sự thiếu hụt và phơi nắng): một bộ nhận diện công cộng độc đáo được giao cho một người dễ bị tổn thương, e.g. CVE-26-12345. KEV (Kure Operaed Vulneradis: Một danh mục của CIA Hoa Kỳ liệt kê các lỗ hổng thực sự được khai thác."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Việc khai thác không phải là lý thuyết: nó được CIA xác nhận. Bất kỳ tổ chức nào dùng máy phục vụ tập tin HTTP từ chối (HFS), nhất là khi dịch vụ được hiển thị trên Mạng, nên gọi nó là ưu tiên. Theo CISA, không dùng tiền chuộc."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một nhóm hoạt động xác định những trường hợp của máy phục vụ tập tin HTTP (HFS), kiểm tra những gì có thể truy cập từ Internet, rồi áp dụng các biện pháp vá hoặc giảm tốc của trình soạn thảo."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Áp dụng các biện pháp được xuất bản bởi nhà xuất bản (liên kết nguồn) trước 2026-12-03, hoặc rút lại dịch vụ Internet nếu không có mạng. Sau đó kiểm tra các bản ghi để phát hiện một thao tác trước đó. Bobby (Binding Operaal Directive): Chỉ thị bắt buộc của CIA cho các cơ quan liên bang Hoa Kỳ, thường được các công ty xem là tham khảo."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "CVE-26-61500: thao tác xác nhận, sửa chữa ưu tiên cho máy phục vụ tập tin HTTP (HFS)."
+            }
+          ]
+        },
+        "nl": {
+          "title": "Weigeren naar HTTP File Server (HFS): actief benut kwetsbaarheid",
+          "summary": "CISA toegevoegd op 2026-11-30 de CVE-2026-61500 (Rejetto HTTP File Server (HFS)) kwetsbaarheid voor de bevestigde kwetsbaarheid catalogus. Einddatum voor de correctie van de richtlijn: 2026-12-03.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "Afwijzing naar HTTP File Server (HFS) wordt beïnvloed door een kwetsbaarheid die CISA beschouwt als actief worden geëxploiteerd. Officiële beschrijving: Rejectto HTTP File Server (HFS) bevat een gebruik van cryptografische zwakke pseudo-willekeurige nummergenerator kwetsbaarheid die het mogelijk maakt een niet-geauthenticeerde remote aanvaller om de sessie-cookie ondertekening sleutel te herstellen van voorspelbare waarden in login antwoorden, smeden een beheerder sessie cookie, en uitvoeren willekeurige code via de server code configuratie functie."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "CVE (Gemeenschappelijke kwetsbaarheden en blootstellingen): een unieke openbare identificatiecode die is toegekend aan een kwetsbaarheid, bijvoorbeeld CVE-2026-12345. KEV (Known Operated Vulnerabilities): Een catalogus van het Amerikaanse agentschap CISA waarin de kwetsbaarheden worden vermeld waarvan de werkelijke exploitatie wordt bevestigd."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "De exploitatie is niet theoretisch: het wordt bevestigd door CISA. Elke organisatie die gebruik maakt van Rejectto HTTP File Server (HFS), vooral als de dienst wordt blootgesteld op het internet, moet dit als een prioriteit. Geen ransomware gebruik is bekend om datum volgens CISA."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een operationeel team identificeert gevallen van HTTP File Server (HFS), controleert welke toegankelijk zijn vanaf het internet, en past vervolgens de patch of mitigatiemaatregelen van de editor toe."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Pas de door de uitgever gepubliceerde maatregelen (bronlink) vóór 2026-12-03 toe of trek de internetdienst in als er geen patch bestaat. Controleer dan de logs om een eerdere operatie te detecteren. BOD (Binding Operational Directive): CISA's verplichte richtlijn voor Amerikaanse federale agentschappen, vaak genomen als een verwijzing door bedrijven."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "CVE-2026-61500: operatie bevestigd, prioriteitscorrectie voor Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "id": {
+          "title": "Ditolak Server Berkas HTTP (HFS): aktif dieksploitasi kerentanan",
+          "summary": "CISA ditambahkan pada 2026-11- 30 yang telah dikonfirmasi katalog kerentanan nya. Deadline untuk koreksi ditetapkan oleh Direktif: 2026- 12- 03.",
+          "category": "Keamanan cyber",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "Ditolak terhadap Server Berkas HTTP (HFS) terpengaruh oleh kerentanan yang CIA pertimbangkan untuk dieksploitasi secara aktif. Deskripsi resmi: Ditolak terhadap Server Berkas HTTP (HFS) berisi penggunaan dari pseudofig-lemah pseudo- nomor acak kerapuhan yang memungkinkan sebuah remote yang tidak dikonfirmasi untuk memulihkan kunci sesi sementara-cookie yang telah diprediksi dalam respon log masuk, membuat sebuah sesi cookie, dan jalankan kode acak melalui fitur konfigurasi kode server."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "CVE (Vulnerabilities dan Expostures): identifier publik yang unik ditugaskan untuk kerentanan, misalnya CVE-2026- 12345. KEV (kown Operated Vulnerabilities): Sebuah katalog dari agensi AS CISA yang daftar kerentanan yang mana eksploitasi yang sebenarnya dikonfirmasi."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Eksplotasi ini tidak teoritis: itu dikonfirmasi oleh CISA. Setiap organisasi yang menggunakan Rejectto HTTP File Server (HFS), terutama jika layanan ditampilkan di Internet, harus alamat ini sebagai prioritas. Tidak ada penggunaan ransomware yang diketahui tanggal menurut CISA."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Sebuah tim operasi mengidentifikasi instance dari HTTP File Server (HFS), pemeriksaan yang dapat diakses dari Internet, dan kemudian menerapkan ukuran patch atau mitigasi dari penyunting."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Terapkan langkah-langkah yang diterbitkan oleh penerbit (source link) sebelum 2026-12-03, atau tarik layanan Internet jika tidak ada patch ada. Kemudian periksa log untuk mendeteksi operasi sebelumnya. BOD (Pengaitan Direktif Operasional): Perintah wajib CISA untuk lembaga federal AS, seringkali diambil sebagai referensi oleh perusahaan."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "CVE-2026-61500: operasi dikonfirmasi, prioritas koreksi untuk Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "jupyter-mcp-server (pip) : vulnérabilité de gravité critique",
+      "category": "Informatique",
+      "source": "GitHub Advisory Database",
+      "date": "2026-11-30",
+      "summary": "GitHub a publié le 2026-11-30 l’avis GHSA-f8rf-rcrx-h6r9, CVE-2026-137189 de gravité critique pour le paquet jupyter-mcp-server (pip). Versions concernées : < 2.1.3. Version corrigée : 2.1.3.",
+      "url": "https://github.com/advisories/GHSA-f8rf-rcrx-h6r9",
+      "ids": [
+        "GHSA-f8rf-rcrx-h6r9",
+        "CVE-2026-137189"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "jupyter-mcp-server est un paquet de l’écosystème pip, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : Jupyter MCP Server: Host-header spoof bypasses the CVE-2026-77359/GHSA-9x8x-crjq-g64h fix — ## Summary The fix for CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h) added a middleware that checks whether `request.url.hostname` is `localhost`/`127.0.0.1`/`::1` before allowing access to the `/api/connect`, `/api/stop`, and `/api/healthz` management routes. That check reads Starlette's parsed URL, which is built from the client-supplied `Host` header whenever one is present - not from the actual TCP peer address. A single request with…"
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "GHSA (GitHub Security Advisory) : avis de sécurité relu par GitHub pour un paquet logiciel (npm, PyPI, Maven, etc.). CVSS : score de gravité de 0 à 10 qui estime l’impact technique d’une vulnérabilité."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. La gravité critique indiquée par l’avis justifie une vérification rapide des projets qui utilisent jupyter-mcp-server."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Mettre à jour jupyter-mcp-server vers la version 2.1.3 ou ultérieure. Surveiller les dépendances avec des alertes automatiques."
+        },
+        {
+          "heading": "À retenir",
+          "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189 : mettre à jour jupyter-mcp-server dans les projets pip concernés."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "jupyter-mcp-server (pip): critical gravity vulnerability",
+          "summary": "GitHub published the 2026-11-30 GHSA-f8rf-rcrx-h6r9, critical gravity CVE-2026-137189 for the jupyter-mcp-server (pip) package. Versions concerned: < 2.1.3. Corrected version: 2.1.3.",
+          "category": "Information technology",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "jupyter-mcp-server is a package of the pip ecosystem, used as dependency by other software. Official summary: Jupyter MCP Server: Host-header spoof bypasses the CVE-2026-77359/GHSA-9x8x-crjq-g64h fix — ## Summary The fix for CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h) added a middleware that checks when `request.url.hostname` is `localhost`/`127.0.0.1`/`::1` before allending access to the `/api/connect`, `/api/stop`, and `/api/healthz` management routes. That check reads Starlette's parsed URL, which is built from the client-supplied `Host` header when one is present - not from the current TCP peer address. A single request with..."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: Gravity score of 0 to 10 which estimates the technical impact of a vulnerability."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "Vulnerable dependency affects all applications that integrate, often without their teams knowing it. The critical gravity indicated by the opinion warrants a rapid verification of projects using jupyter-mcp-server."
+            },
+            {
+              "heading": "Professional example",
+              "body": "A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Update jupyter-mcp-server to version 2.1.3 or later. Monitor dependencies with automatic alerts."
+            },
+            {
+              "heading": "To be retained",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: update jupyter-mcp-server in the relevant pip projects."
+            }
+          ]
+        },
+        "de": {
+          "title": "Jupyter-mcp-Server (Pip): Kritische Gravitationsanfälligkeit",
+          "summary": "GitHub veröffentlichte das 2026-11-30 GHSA-f8rf-rcrx-h6r9, kritische Schwerkraft CVE-2026-137189 für das Paket Jupyter-mcp-Server (Pip). Betroffene Fassungen: < 2.1.3.",
+          "category": "Informationstechnologie",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "Jupyter-mcp-server ist ein Paket des Pip-Ökosystems, das als Abhängigkeit von anderer Software verwendet wird. Offizielle Zusammenfassung: Jupyter MCP Server: Host-Header Spoof umgeht die CVE-2026-77359/GHSA-9x8x-crjq-g64h-Fix — ## Zusammenfassung Der Fix für CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h) fügte eine Middleware hinzu, die überprüft, wann `request.url.hostname`/`127.0.0.1`/`::1` ist, bevor Zugriff auf die `/api/connect`, `/api/stop` und `/api/healthz`-Verwaltungsrouten gewährt wird. Dieser Check liest Starlettes analysierte URL, die aus dem vom Client bereitgestellten \"Host\"-Header erstellt wird, wenn einer vorhanden ist - nicht aus der aktuellen TCP-Peer-Adresse. Eine einzige Anfrage mit..."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "GHSA (GitHub Security Advisory): GitHub liest erneut Sicherheitshinweise für ein Softwarepaket (npm, PyPI, Maven usw.). CVSS: Gravitationswert von 0 bis 10, der die technischen Auswirkungen einer Schwachstelle abschätzt."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Anfällige Abhängigkeit betrifft alle Anwendungen, die integrieren, oft ohne dass ihre Teams es wissen. Die in der Stellungnahme angegebene kritische Schwere erfordert eine schnelle Überprüfung von Projekten mit Jupyter-mcp-Server."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein DevSecOps-Team erkennt Abhängigkeiten mit seinem Analysetool (SCA), aktualisiert die Version und startet die Tests neu."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Aktualisieren Sie den Jupyter-mcp-Server auf Version 2.1.3 oder höher. Überwachen Sie Abhängigkeiten mit automatischen Warnungen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: Aktualisieren Sie den Jupyter-mcp-Server in den entsprechenden Pip-Projekten."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "jupyter-mcp-server (pip): 重力临界脆弱性",
+          "summary": "GitHub发布了2026-11-30 GHSA-f8rf-rcrx-h6r9,CVE-2026-137189 Jupyter-mcp-server (pip)包的临界重力. 有关版本: < 2.1.3. 更正后版本:2.1.3.",
+          "category": "信息技术",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "jupyter-mcp-server是pip生态系统的一个包,被其他软件用作依赖. 官方摘要:Jupyter MCP Server:主机主机Spoof绕过CVE-2026-77359/GHSA-9x8x-crjq-g64h固定线——□ CVE-2026-77359/CVE-2026-77318(GHSA-9x8x-crjq-g64h)的固定线,增加了一个中间软件,在`request.url.hostname'为`localhost'/`127.0.0.1'/`:1' 最终进入`/api/接通'、`/api/stop'和`/api/健康'管理路线之前检查。 该检查读取了 Starlette 解析的 URL, 它是从客户端提供的“ Host” 页眉中创建的, 而不是从当前 TCP 的对等地址。 一个请求..."
+            },
+            {
+              "heading": "技术术语",
+              "body": "GHSA(GitHub安全咨询):GitHub重读软件包(npm,PyPI,Maven等)的安全通知. CVSS:重力分数为0-10,估计了脆弱性的技术影响."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "脆弱的依赖影响所有整合的应用程序,往往在团队不知情的情况下。 通知显示的临界重力要求迅速核查使用jupyter-mcp-server的项目。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个DevSecOps团队以其分析工具(SCA)来检测依赖性,更新版本并重启测试."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "将jupyter-mcp-server更新到2.1.3版本或更后. 有自动警报的监视器依赖性 。"
+            },
+            {
+              "heading": "待保留",
+              "body": "GHSA-f8rf-rcrx-h6r9,CVE-2026-137189:更新相关pip项目中的jupyter-mcp服务器."
+            }
+          ]
+        },
+        "es": {
+          "title": "jupyter-mcp-servidor (pip): vulnerabilidad de gravedad crítica",
+          "summary": "GitHub publicó el 2026-11-30 GHSA-f8rf-rcrx-h6r9, gravedad crítica CVE-2026-137189 para el paquete jupyter-mcp-servidor (pip). Versión corregida: 2.1.3.",
+          "category": "Tecnología de la información",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "jupyter-mcp-servidor es un paquete del ecosistema de pip, utilizado como dependencia por otro software. Resumen oficial: Jupyter MCP Server: Host-header spoof bypasses the CVE-2026-77359/GHSA-9x8x-crjq-g64h fix — ## Summary The fix for CVE-2026-77359/CVEhost ' (GHSA-9x8x-crjq-g64h) added a middleware that checkends when `request.url. Ese cheque lee la URL parsed de Starlette, que se construye desde la cabecera «Host» suministrada por el cliente cuando uno está presente - no desde la dirección actual de pares TCP. Una sola solicitud con..."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "GHSA (GitHub Security Advisory): GitHub relee avisos de seguridad para un paquete de software (npm, PyPI, Maven, etc.). CVSS: Gravity score of 0 to 10 which estimates the technical impact of a vulnerability."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La dependencia vulnerable afecta a todas las aplicaciones que se integran, a menudo sin que sus equipos lo conozcan. La gravedad crítica indicada por la opinión justifica una rápida verificación de los proyectos utilizando el servicio jupyter-mcp."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un equipo de DevSecOps detecta dependencia con su herramienta de análisis (SCA), actualiza la versión y reinicia las pruebas."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar jupyter-mcp-servidor a la versión 2.1.3 o posterior. Supervisar las dependencias con alertas automáticas."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: actualización jupyter-mcp-servidor en los proyectos de pip pertinentes."
+            }
+          ]
+        },
+        "it": {
+          "title": "jupyter-mcp-server (pip): vulnerabilità di gravità critica",
+          "summary": "GitHub ha pubblicato il 2026-11-30 GHSA-f8rf-rcrx-h6r9, gravità critica CVE-2026-137189 per il pacchetto jupyter-mcp-server (pip). Versioni interessate: < 2.1.3. Versione corretta: 2.1.3.",
+          "category": "Tecnologia dell'informazione",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "jupyter-mcp-server è un pacchetto dell'ecosistema pip, utilizzato come dipendenza da altri software. Riepilogo ufficiale: Jupyter MCP Server: Host-header spoof bypassa il CVE-2026-77359/GHSA-9x8x-crjq-g64h fix — # Riepilogo La correzione per CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h) ha aggiunto un middleware che controlla quando `request.urlhost. Questo controllo legge l'URL parsed di Starlette, che è costruito dall'intestazione `Host` fornita dal client quando uno è presente - non dall'indirizzo TCP corrente. Una sola richiesta con..."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "GHSA (GitHub Security Advisory): GitHub rilegge le notifiche di sicurezza per un pacchetto software (npm, PyPI, Maven, ecc.). CVSS: punteggio di gravità da 0 a 10 che stima l'impatto tecnico di una vulnerabilità."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Vulnerable dipendenza colpisce tutte le applicazioni che si integrano, spesso senza che i loro team lo sappiano. La gravità critica indicata dal parere garantisce una rapida verifica dei progetti utilizzando jupyter-mcp-server."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un team DevSecOps rileva la dipendenza con il suo strumento di analisi (SCA), aggiorna la versione e riavvia i test."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiorna jupyter-mcp-server alla versione 2.1.3 o successiva. Monitorare le dipendenze con avvisi automatici."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: aggiornamento jupyter-mcp-server nei progetti di pip rilevanti."
+            }
+          ]
+        },
+        "pt": {
+          "title": "jupyter-mcp-server (pip): vulnerabilidade à gravidade crítica",
+          "summary": "GitHub publicou o 2026-11-30 GHSA-f8rf-rcrx-h6r9, gravidade crítica CVE-2026-137189 para o pacote jupyter-mcp-server (pip). Versão em causa: < 2.1.3. Versão corrigida: 2.1.3.",
+          "category": "Tecnologias da informação",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "jupyter-mcp-server é um pacote do ecossistema pip, utilizado como dependência por outros softwares. Resumo oficial: Jupyter MCP Server: Host-header spoof bypass the CVE-2026-77359/GHSA-9x8x-crjq-g64h fix - ## Resumo A correção para CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h) adicionou um middleware que verifica quando `request.url.hostname` é `localhost`/`127.0.0.1`/`:1` antes de abrir o acesso às rotas de gerenciamento `/api/connect`, `/api/stop` e `/api/healthz`. Essa verificação lê o URL analisado por Starlette, que é construído a partir do cabeçalho `Host' fornecido pelo cliente quando se está presente - não do endereço de pares TCP atual. Um único pedido com..."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "GHSA (GitHub Security Advisory): GitHub reler avisos de segurança para um pacote de software (npm, PyPI, Maven, etc.). CVSS: Gravidade de 0 a 10 que estima o impacto técnico de uma vulnerabilidade."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A dependência vulnerável afeta todas as aplicações que se integram, muitas vezes sem que suas equipes saibam disso. A gravidade crítica indicada pelo parecer garante uma rápida verificação dos projetos utilizando o servidor jupyter-mcp."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Uma equipe DevSecOps detecta dependência com sua ferramenta de análise (SCA), atualiza a versão e reinicia os testes."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualizar o servidor jupyter-mcp para a versão 2.1.3 ou posterior. Monitorar dependências com alertas automáticos."
+            },
+            {
+              "heading": "A manter",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: atualização jupyter-mcp-server nos projetos relevantes do pip."
+            }
+          ]
+        },
+        "ja": {
+          "title": "jupyter-mcp-server(pip): 重力脆弱性",
+          "summary": "GitHubは2026-11-30 GHSA-f8rf-rcrx-h6r9、重力CVE-2026-137189をJuppyter-mcp-server(pip)パッケージ用に公開しました。 関連するバージョン: < 2.1.3. 修正バージョン: 2.1.3.",
+          "category": "情報技術",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "jupyter-mcp-serverは、他のソフトウェアによる依存として使用されるピップエコシステムのパッケージです。 正式な概要:Juppyter MCP Server:Host-header spoofは、CVE-2026-77359/GHSA-9x8x-crjq-g64hの修正をバイパスします。 ## 概要 CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h)は、`request.url.hostname`が`localhost`/`127.0`````````````````````````````````````````````````````````````````````````/api/api/api/````````````````````````````/````````````````````````````````````````` そのチェックは、現在のTCPピアアドレスからではなく、クライアントが指定した `Host` ヘッダーからビルドされる Starlette のパースされた URL を読み込みます。 シングルリクエスト"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "GHSA(GitHub Security Advisory): GitHubは、ソフトウェアパッケージ(npm、PyPI、Mavenなど)のセキュリティ通知を再読み込みます。 CVSS:脆弱性の技術的影響を推定する0～10の重力スコア。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "脆弱な依存性は、多くの場合、そのチームが知っていることなく、統合するすべてのアプリケーションに影響を与えます。 意見によって示された重要な重力は、ジュピューター-mcp-server を使用してプロジェクトの迅速な検証を保証します。"
+            },
+            {
+              "heading": "専門例",
+              "body": "DevSecOps チームは分析ツール (SCA) の依存性を検知し、バージョンを更新し、テストを再起動します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "jupyter-mcp-server をバージョン 2.1.3 以降にアップデートします。 自動アラートで依存関係を監視します。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "GHSA-f8rf-rcrx-h6r9、CVE-2026-137189:関連するピッププロジェクトでjupyter-mcp-serverを更新します。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "jupyter-mcp-server (pip) : 중요한 중력 취약점",
+          "summary": "GitHub는 jupyter-mcp-server (pip) 패키지에 대한 2026-11-30 GHSA-f8rf-rcrx-h6r9, 중요한 중력 CVE-2026-137189를 발표했습니다. 관련 버전 : < 2.1.3. 수정 된 버전 : 2.1.3.",
+          "category": "정보 기술",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "jupyter-mcp-server는 다른 소프트웨어에 의해 의존성으로 사용되는 pip 생태계의 패키지입니다. 공식 요약: Jupyter MCP 서버: Host-header Spoof는 CVE-2026-77359/GHSA-9x8x-crjq-g64h 수정을 우회합니다. ## Summary CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h)는 CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h)에 대한 수정을 추가했습니다. 이 체크는 Starlette의 파싱 URL을 읽습니다. 클라이언트가 제공하는 `Host` 헤더는 현재 TCP 피어 주소가 아닙니다. 단일 요청 ..."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "GHSA (GitHub Security Advisory) : 소프트웨어 패키지 (npm, PyPI, Maven 등)에 대한 GitHub 리레드 보안 공지. CVSS: 취약점의 기술적인 영향을 추정하는 0에서 10의 중력 점수."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "Vulnerable Dependency는 모든 응용 프로그램에 영향을 미칩니다. 의견에 의해 표시된 중요한 중력은 jupyter-mcp-server를 사용하여 프로젝트의 신속한 검증을 보장합니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "DevSecOps 팀은 분석 도구 (SCA)와 의존성을 감지하고 버전 업데이트를 업데이트하고 테스트를 다시 시작합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "jupyter-mcp-server를 2.1.3 이상 버전으로 업데이트하십시오. 자동 경고로 의존성을 모니터링합니다."
+            },
+            {
+              "heading": "계속하기",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: 관련 pip 프로젝트에서 jupyter-mcp-server 업데이트."
+            }
+          ]
+        },
+        "ar": {
+          "title": "جهاز حاسب الجوبيتر (pip): ضعف خطير",
+          "summary": "ونشرت شركة GitHub \" The 2026-11-30 GHSA-f8rf-rcrx-h6r9, CVE-2026-137189 \" \" \" \" \" \" \" \" \" \" \" (Pip) \" . الإصدارات المعنية: الفقرة ٢-١-٣، النسخة المنقحة: ٢-١-٣.",
+          "category": "تكنولوجيا المعلومات",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "حاسب الجوبيتر هو حزمة من نظام بيب الايكولوجي الذي يستخدم كتبعية لبرمجيات أخرى. Official summary: Jupyter MCP Server: Host-header spoof bypasses the CVE-2026-77359/GHSA-9x8x-crjq-g64h fix - ## Summary The fix for CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h) added a middle 'topconnects when `re027 ذلك الشيكِ يَقْرأُ ستارليت مَطْلُوقُ، الذي يُبنّى مِنْ العُمَلِ - مُصَدَّمَة \"رئيسة الحَسَتِ عندما يَكُونُ حاضراً - لَيسَ مِنْ عنوانِ النظراءِ الحاليِ. طلب واحد مع..."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: درجة الجاذبية 0-10 التي تقدر الأثر التقني للضعف."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "ويؤثر التبعية الضعيفة على جميع التطبيقات التي تتكامل في كثير من الأحيان دون معرفة فرقها بذلك. وتقتضي الجاذبية البالغة التي يشير إليها الإشعار إجراء تحقق سريع من المشاريع التي تستخدم جهاز رصد الجوبيتر."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Update jupyter-mcp-server to version 2.1.3 or later. رصد المعالين بالتنبيهات التلقائية"
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: Update jupyter-mcp-server in the relevant pip projects."
+            }
+          ]
+        },
+        "ru": {
+          "title": "Jupyter-mcp-сервер (pip): уязвимость критической гравитации",
+          "summary": "GitHub опубликовал 2026-11-30 GHSA-f8rf-rcrx-h6r9, критическая гравитация CVE-2026-137189 для пакета Jupyter-mcp-server (pip). Соответствующие версии: < 2.1.3 Исправленный вариант: 2.1.3.",
+          "category": "Информационные технологии",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "Jupyter-mcp-сервер - это пакет экосистемы pip, используемый в качестве зависимого программного обеспечения. Официальное резюме: Jupyter MCP Server: Host-header spoof обходит исправление CVE-2026-77359/GHSA-9x8x-crjq-g64h — ## Summary В исправление для исправления CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h) добавлено промежуточное программное обеспечение, которое проверяет, когда «request.url.hostname» является «localhost»/«127.0.0.1»/»::1» до предоставления доступа к маршрутам управления «/api/connect», «/api/stop» и «/api/healthz». Этот чек читает парсированный URL-адрес Starlette, который построен из заголовка «Host», предоставленного клиентом, когда он присутствует, а не из текущего адреса однорангового узла TCP. Один запрос с..."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "GHSA (GitHub Security Advisory): GitHub перечитывает уведомления о безопасности для пакета программного обеспечения (npm, PyPI, Maven и т. Д.). CVSS: оценка гравитации от 0 до 10, которая оценивает техническое воздействие уязвимости."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Уязвимая зависимость влияет на все приложения, которые интегрируются, часто без ведома команды. Критическая сила тяжести, указанная в заключении, требует быстрой проверки проектов с использованием Jupyter-mcp-сервера."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Команда DevSecOps обнаруживает зависимость с помощью инструмента анализа (SCA), обновляет версию и перезапускает тесты."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновить Jupyter-mcp-сервер до версии 2.1.3 или более поздней. Мониторинг зависимостей с автоматическими оповещениями."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: обновление jupyter-mcp-сервера в соответствующих pip-проектах."
+            }
+          ]
+        },
+        "hi": {
+          "title": "jupyter-mcp-server (pip): महत्वपूर्ण गुरुत्वाकर्षण भेद्यता",
+          "summary": "गिटहब ने 2026-11-30 जीएचएसए-एफ 8rf-rcrx-h6r9 प्रकाशित किया, ज्यूपिटर-mcp-server (pip) पैकेज के लिए महत्वपूर्ण गुरुत्वाकर्षण CVE-2026-137189। संबंधित संस्करण: < 2.1.3. सही संस्करण: 2.1.3.",
+          "category": "सूचना प्रौद्योगिकी",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "jupyter-mcp-server pip पारिस्थितिक तंत्र का एक पैकेज है, जो अन्य सॉफ्टवेयर द्वारा निर्भरता के रूप में उपयोग किया जाता है। आधिकारिक सारांश: Jupyter MCP सर्वर: होस्ट-हेडर स्पोफ CVE-2026-77359/GHSA-9x8x-crjq-g64h फिक्स - ## Summary The fix for CVE-2026-77359/CVE-2026-77318 (GHSA-9x8x-crjq-g64h) ने एक मिडलवेयर जोड़ा जो चेक करता है जब `request.url.hostname` is `localhost`/`127.0.0.1`/`: 1` से पहले `/api/connect`, `/api/stop`, and `/api/health प्रबंधन`. यह चेक स्टारलेट के पार्स्ड URL को पढ़ता है, जो क्लाइंट-supplied `Host` header से बनाया गया है जब कोई मौजूद हो - वर्तमान टीसीपी सहकर्मी पते से नहीं। एक अनुरोध के साथ ..."
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "जीएचएसए (GitHub सुरक्षा सलाहकार): GitHub एक सॉफ्टवेयर पैकेज (npm, Pypi, Maven, आदि) के लिए सुरक्षा नोटिस को फिर से पढ़ें। CVSS: 0 से 10 का ग्रेविटी स्कोर जो एक भेद्यता के तकनीकी प्रभाव का अनुमान लगाता है।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "Vulnerable निर्भरता उन सभी अनुप्रयोगों को प्रभावित करती है जो अक्सर अपनी टीमों को यह जानने के बिना एकीकृत होते हैं। राय द्वारा संकेतित महत्वपूर्ण गुरुत्व ने जुपीटर-mcp-server का उपयोग करके परियोजनाओं का तेजी से सत्यापन की गारंटी दी।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक DevSecOps टीम अपने विश्लेषण उपकरण (SCA) के साथ निर्भरता का पता लगाती है, संस्करण को अपडेट करती है और परीक्षण को पुनरारंभ करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "संस्करण 2.1.3 या बाद में jupyter-mcp-server अद्यतन करें। स्वचालित अलर्ट के साथ निगरानी निर्भरता।"
+            },
+            {
+              "heading": "बनाए रखने के लिए",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: प्रासंगिक पाइप परियोजनाओं में अद्यतन jupyter-mcp-server।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "jupyter-mcp-server (pip): kritik yerçekimi kırılganlığı kırılganlığı",
+          "summary": "GitHub 2026-11-30 GHSA-f8rf-rcrx-h6r9, jupyter-mcp-server (pip) paketi için 2026-189 yayınladı. İlgili sürümler: < 2.1.3. Doğrulanmış sürüm: 2.1.3.",
+          "category": "Bilgi teknolojisi",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "jupyter-mcp-server, diğer yazılımlara bağımlılık olarak kullanılan boru ekosisteminin bir paketidir. Resmi özet: Jupyter MCP Server: Host-header spoof, CVE-2026-77359/GHSA-9x8x-crjq-g64h düzeltmesi - # # # Özet CVE-2026-77359 / CVE-2026-77-77 (GHSA-9x8x-crjq-g64h) 'in ne zaman 'u/sağlığı/sağlık' olduğunu kontrol eden bir orta dikkat ekledi. Bu kontrol, Starlette'in parsed URL'sini okur, bu da müşteri tarafından oluşturulan \"Host'un başlığından mevcut olduğunda - mevcut TCP akranından değil. Tek bir istek..."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "GHSA (GitHub Security Advisory): GitHub bir yazılım paketi için güvenlik uyarılarını geri döndürür (npm, PyPI, Maven, vs.). CVSS: Bir kırılganlığın teknik etkisini tahmin eden 0 ila 10 arasında düşüş puanı."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Vulnerable bağımlılık, çoğu zaman takımlarını bilmeden bütün uygulamaları etkiler. Düşünce tarafından belirtilen kritik yerçekimi, jupyter-mcp-server kullanarak projelerin hızlı bir doğrulamasını garanti eder."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "A DevSecOps ekibi analiz aracı (SCA) ile bağımlılığı tespit eder, sürümü günceller ve testleri yeniden başlatır."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "Update jupyter-mcp-server to version 2.1.3 or later. Monitor otomatik uyarılarla bağımlılıklara bağlı."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: İlgili boru projelerinde jupyter-mcp-server."
+            }
+          ]
+        },
+        "vi": {
+          "title": "Trình phục vụ kích hoạt Mmcp (pip): trọng lực dễ bị tổn thương",
+          "summary": "GitHub đã xuất bản chiếc xe 2026-11-30 GHSA-F8rf-rcx-h6r9, CVE-26-137189 trọng lực quan trọng cho gói jupyter-mcp. Các phiên bản liên quan: < 2.1.3.",
+          "category": "Công nghệ thông tin",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "jupyter-mcp- Server là một gói của hệ sinh thái ống, được sử dụng như phụ thuộc của các phần mềm khác. Tóm tắt chính thức: Jupyter MCP máy phục vụ: Host-header lừa gạt bỏ qua CVE-26-773/GHSA-9x8x-c8-g64h) thêm một phần giữa khi « thư mục. grest. grul ». Tên máy là « di chuyển » sang « di chuyển ».0- 59-26-26-18: trước khi tất cả truy cập <HA-9x8x8x-cq-g64h], < p\\ t\\ t lần kiểm tra/g > và</i> Tấm đánh dấu này đọc địa chỉ URL phân tích của Starlette, được xây dựng từ tiêu đề 'Host' khách khi có mặt - không phải từ địa chỉ ngang hàng hiện thời của TCP. Một yêu cầu đơn với..."
+            },
+            {
+              "heading": "Name",
+              "body": "GHSA (GitHub Security Advisory): GitHub đọc thông báo an ninh cho một gói phần mềm (npm, PyPI, Miven, etc.). Điểm trọng lực 0-10 ước tính ảnh hưởng kỹ thuật của một điểm dễ bị tổn thương."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Một phụ thuộc dễ bị tổn thương ảnh hưởng đến tất cả các ứng dụng tích hợp, thường mà đội của họ không biết. Trọng lực chỉ ra bởi lệnh kiểm tra nhanh các dự án sử dụng máy chủ jupyter."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một nhóm DevSecops phát hiện phụ thuộc vào công cụ phân tích của nó, cập nhật phiên bản và khởi động lại các bài kiểm tra."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Cập nhật jupyter-mcp-máy chủ tới phiên bản 2.1.3 hoặc sau này. Theo dõi phụ thuộc với báo động tự động."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "GHSA-F8rf-rcx-h6r9, CVE-26-137189: cập nhật jupyter-mcp-máy chủ trong các dự án ống dẫn thích hợp."
+            }
+          ]
+        },
+        "nl": {
+          "title": "jupyter-mcp-server (pip): kwetsbaarheid van kritieke zwaartekracht",
+          "summary": "GitHub publiceerde de 2026-11-30 GHSA-f8rf-rcrx-h6r9, kritische zwaartekracht CVE-2026-137189 voor het jupyter-mcp-server (pip) pakket. Betrokken versies: < 2.1.3. gerectificeerde versie: 2.1.3.",
+          "category": "Informatietechnologie",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "jupyter-mcp-server is een pakket van het pip ecosysteem, gebruikt als afhankelijkheid door andere software. Officiële samenvatting: Jupyter MCP Server: Host-header spoof omzeilt de CVE-2026-77359/GHSA-9x8x-crjq-g64h fix ## Samenvatting De fix voor CVE-2026-77359/CVE-2026-77319 (GHSA-9x8x-crjq-g64h) toegevoegd een middleware die controleert wanneer . .url.hostname. is .localhost Die check leest Starlette's ontleed URL, die is gebouwd vanuit de klant-toegepaste  Eén verzoek met..."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "GHSA (GitHub Security Advisory): GitHub herlezen beveiligingsberichten voor een softwarepakket (npm, PyPI, Maven, enz.). CVSS: Zwaartekrachtscore van 0 tot 10 wat de technische impact van een kwetsbaarheid schat."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Kwetsbare afhankelijkheid beïnvloedt alle toepassingen die integreren, vaak zonder dat hun teams het weten. De in het advies aangegeven kritische ernst rechtvaardigt een snelle verificatie van projecten met behulp van jupyter-mcp-server."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een DevSecOps team detecteert afhankelijkheid met zijn analysetool (SCA), update de versie en herstart de tests."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Update jupyter-mcp-server naar versie 2.1.3 of later. Controleer afhankelijkheden met automatische waarschuwingen."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "GHSA-f8rf-rcrx-h6r9, CVE-2026-137189: update jupyter-mcp-server in de relevante pip-projecten."
+            }
+          ]
+        },
+        "id": {
+          "title": "yupter-mcp-server (pip): kerentanan gravitasi kritis",
+          "summary": "GitHub menerbitkan 2026-11- 30 GHSA-f8rf rcrx-h6r9, CVE-2026-137189 kritis gravitasi untuk jupyter-mcp-server (pip) paket. Versi yang bersangkutan: < 2.1.3. Diperbaiki versi: 2.1.3.",
+          "category": "Teknologi informasi",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "jupyter-mcp-server adalah paket dari ekosistem pip, digunakan sebagai ketergantungan oleh perangkat lunak lain. Ringkasan resmi: Server MCP Jumpyter-gj6h: sposet header bypass CVE-2026-7359 / GHSA-9x8x-kj-g6h - # Ringkasan Perbaikan untuk CVE-2026-7359 / CV -77359 / GHSA-9x8x---g64h Cek itu tertulis Starlette 's parsed URL, yang dibangun dari header client- supplied' Host 'ketika ada satu - bukan dari alamat peer TCP saat ini. Satu permintaan dengan..."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "GHSA (Penasehat Keamanan GitHub): Pemberitahuan keamanan ulang GitHub untuk paket perangkat lunak (npm, PyPI, Maven, dsb.). CVSS: nilai gravitasi 0-10 yang memperkirakan dampak teknis dari kerentanan."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Ketergantungan yang rentan mempengaruhi semua aplikasi yang terintegrasi, seringkali tanpa tim mereka mengetahuinya. Gravitasi kritis yang ditunjukkan oleh pemberitahuan menjamin verifikasi cepat proyek menggunakan jupyter-mcp-server."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Tim DevSecOps mendeteksi ketergantungan dengan alat analisisnya (SCA), perbarui versi dan memulai ulang tes."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Mutakhirkan jupyter-mcp-server ke versi 2.1.3 atau kemudian. Monitor ketergantungan dengan peringatan otomatis."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "GHSA- f8rf -rcrx-h6r9, CVE-2026-137189: perbarui jupyter-mcp-server dalam proyek pip yang relevan."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "nukeviet/nukeviet (composer) : Script intersite (XSS)",
+      "category": "Informatique",
+      "source": "GitHub Advisory Database",
+      "date": "2026-11-30",
+      "summary": "GitHub a publié le 2026-11-30 l’avis GHSA-662q-v5rm-78gm, CVE-2026-94565 de gravité critique pour le paquet nukeviet/nukeviet (composer). Versions concernées : >= 3.0.0, < 4.6.01. Version corrigée : 4.6.01.",
+      "url": "https://github.com/advisories/GHSA-662q-v5rm-78gm",
+      "ids": [
+        "GHSA-662q-v5rm-78gm",
+        "CVE-2026-94565"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "nukeviet/nukeviet est un paquet de l’écosystème composer, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : NukeViet CMS: Unauthenticated Stored XSS in the Contact Module — ### Summary A stored-XSS vulnerability in the Contact module allows any unauthenticated user to inject malicious Javascript. ### Details NukeViet's central input filter (`NukeViet\\Core\\Request::filterTags`), applied to virtually all `POST` data, is a denylist HTML sanitizer. Its most important rule strips any attribute whose name matches `/^on/i` (event handlers). This rule is bypassable through an **HTML parser differential**: the filter…"
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "GHSA (GitHub Security Advisory) : avis de sécurité relu par GitHub pour un paquet logiciel (npm, PyPI, Maven, etc.). CVSS : score de gravité de 0 à 10 qui estime l’impact technique d’une vulnérabilité. CWE-79 — Script intersite (XSS) : Du code JavaScript injecté par un attaquant s’exécute dans le navigateur d’une autre personne."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. La gravité critique indiquée par l’avis justifie une vérification rapide des projets qui utilisent nukeviet/nukeviet."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Exemple du type de faiblesse (CWE-79) : Un commentaire contenant une balise script vole la session des administrateurs qui le consultent. Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Mettre à jour nukeviet/nukeviet vers la version 4.6.01 ou ultérieure. Échapper les données selon le contexte d’affichage et appliquer une politique CSP stricte."
+        },
+        {
+          "heading": "À retenir",
+          "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565 : mettre à jour nukeviet/nukeviet dans les projets composer concernés."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "nukeviet/nukeviet (compose): Script intersite (XSS)",
+          "summary": "GitHub published the 2026-11-30 opinion GHSA-662q-v5rm-78gm, CVE-2026-94565 critical gravity for the nukeviet/nukeviet package (compose). Versions concerned: >= 3.0.0, < 4.6.01. Corrected version: 4.6.01.",
+          "category": "Information technology",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "nukeviet/nukeviet is a package of the composing ecosystem, used as dependency by other software. Official Summary: NukeViet CMS: Unauthenticated Stored XSS in the Contact Module — ### Summary A stored-XSS vulnerability in the Contact module allows any unauthenticated user to inject malicious Javascript. ### Details NukeViet's central input filter (`NukeViet\\Core\\Request::filterTags`), applied to virtually all `POST` data, is a emptylist HTML sanitizer. Its most important rule stripes any attribute which name matches `/^on/i` (event handlers). This rule is bypassable through an **HTML parser differential**: the filter..."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: Gravity score of 0 to 10 which estimates the technical impact of a vulnerability. CWE-79 — Intersite Script (XSS): JavaScript code injected by an attacker running in another person's browser."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "Vulnerable dependency affects all applications that integrate, often without their teams knowing it. The critical gravity indicated in the opinion warrants rapid verification of projects using nukeviet/nukeviet."
+            },
+            {
+              "heading": "Professional example",
+              "body": "Example of type of weakness (CWE-79): A comment containing a script tag steals the session of the administrators who consult it. A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Update nukeviet/nukeviet to version 4.6.01 or later. Escape the data according to the display context and apply a strict CSP policy."
+            },
+            {
+              "heading": "To be retained",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: update nukeviet/nukeviet in the relevant compose projects."
+            }
+          ]
+        },
+        "de": {
+          "title": "nukeviet/nukeviet (zusammengesetzt): Script intersite (XSS)",
+          "summary": "GitHub veröffentlichte die 2026-11-30 Stellungnahme GHSA-662q-v5rm-78gm, CVE-2026-94565 kritische Schwerkraft für das nukeviet / nukeviet Paket (Zusammensetzung). Betroffene Fassungen: >= 3.0.0, < 4.6.01.",
+          "category": "Informationstechnologie",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "nukeviet/nukeviet ist ein Paket des zusammengesetzten Ökosystems, das als Abhängigkeit von anderer Software verwendet wird. Offizielle Zusammenfassung: NukeViet CMS: Unauthenticated Stored XSS im Kontaktmodul - ### Zusammenfassung Eine Speicher-XSS-Schwachstelle im Kontaktmodul ermöglicht es jedem nicht authentifizierten Benutzer, bösartiges Javascript zu injizieren. ### Details NukeViets zentraler Eingangsfilter (`NukeViet\\Core\\Request::filterTags`), der auf praktisch alle `POST`-Daten angewendet wird, ist ein HTML-Desinfektionsmittel mit leerer Liste. Seine wichtigste Regel streift jedes Attribut, dessen Name mit `/^on/i` (Event-Handler) übereinstimmt. Diese Regel ist über ein **HTML-Parser-Differential ** überbrückbar: der Filter..."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "GHSA (GitHub Security Advisory): GitHub liest erneut Sicherheitshinweise für ein Softwarepaket (npm, PyPI, Maven usw.). CVSS: Gravitationswert von 0 bis 10, der die technischen Auswirkungen einer Schwachstelle abschätzt. CWE-79 — Intersite Script (XSS): JavaScript-Code, der von einem Angreifer in den Browser einer anderen Person eingegeben wird."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Anfällige Abhängigkeit betrifft alle Anwendungen, die integrieren, oft ohne dass ihre Teams es wissen. Die in der Stellungnahme angegebene kritische Schwere rechtfertigt eine schnelle Überprüfung von Projekten, die nukeviet/nukeviet verwenden."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Beispiel für die Art der Schwäche (CWE-79): Ein Kommentar mit einem Skript-Tag stiehlt die Sitzung der Administratoren, die ihn konsultieren. Ein DevSecOps-Team erkennt Abhängigkeiten mit seinem Analysetool (SCA), aktualisiert die Version und startet die Tests neu."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Aktualisieren Sie nukeviet/nukeviet auf Version 4.6.01 oder höher. Entfliehen Sie den Daten entsprechend dem Anzeigekontext und wenden Sie eine strenge CSP-Richtlinie an."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: Aktualisieren Sie nukeviet/nukeviet in den relevanten Compose-Projekten."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "核武/核武(编):脚本相通(XSS)",
+          "summary": "GitHub发布了2026-11-30号意见 GHSA-662q-v5rm-78gm,CVE-2026-94565 为核子/核子包件(组成)的关键重力. 有关版本: >= 3.0.0, < 4.6.01. 更正后版本: 4.6.01.",
+          "category": "信息技术",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "核子/核子是构成生态系统的一包,被其他软件用作依赖。 官方摘要:Nuke Viet CMS: 联系单元中未经认证的存储XSS——           在 Contact 模块中存储-XSS 漏洞允许任何未经认证的用户注入恶意Javascript. 用于几乎所有“POST”数据的Nuke Viet中央输入过滤器(“Nuke Vietin\\ Core\\ request: filter Tags”)是一个空列表 HTML sanitiers。 它最重要的规则是剥去与`/^on/i'(事件处理者)相匹配的任何属性。 此规则可以通过**HTML分解差**:滤波器."
+            },
+            {
+              "heading": "技术术语",
+              "body": "GHSA(GitHub安全咨询):GitHub重读软件包(npm,PyPI,Maven等)的安全通知. CVSS:重力分数为0-10,估计了脆弱性的技术影响. CWE-79 — Intersite Script (XSS):JavaScript代码由运行在他人浏览器中的攻击者所注入."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "脆弱的依赖影响所有整合的应用程序,往往在团队不知情的情况下。 意见表明,对使用核武器/核武器的项目必须迅速进行核查。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "弱点类型的示例(CWE-79):包含脚本标记的评论会窃取咨询它的管理员的会话. 一个DevSecOps团队以其分析工具(SCA)来检测依赖性,更新版本并重启测试."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "将核武/核武更新到4.6.01版本或稍后。 根据显示上下文逃避数据,并实行严格的CSP政策."
+            },
+            {
+              "heading": "待保留",
+              "body": "GHSA-662q-v5rm-78gm,CVE-2026-94565:更新相关作曲项目中的核子viet/nukiviet."
+            }
+          ]
+        },
+        "es": {
+          "title": "nukeviet/nukeviet (compose): Script intersite (XSS)",
+          "summary": "GitHub publicó la opinión 2026-11-30 GHSA-662q-v5rm-78gm, CVE-2026-94565 crítica gravedad para el paquete nukeviet/nukeviet (compos). Versiones relacionadas: √≥= 3,0, 0,061. Versión corregida: 4.6.01.",
+          "category": "Tecnología de la información",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "nukeviet/nukeviet es un paquete del ecosistema compuesto, utilizado como dependencia por otro software. Resumen oficial: NukeViet CMS: Nouthenticated Stored XSS en el módulo de contacto — ## Resumen Una vulnerabilidad almacenada-XSS en el módulo de contacto permite a cualquier usuario no identificado inyectar Javascript malicioso. ## Details NukeViet's central input filter (`NukeViet\\Core\\Request::filterTags`), aplicado a prácticamente todos los datos de 'POST', es un desinfectante HTML vacíolista. Su regla más importante despoja cualquier atributo que nombre coincida con `/^on/i` (manejadores delevento). Esta regla es prescindible a través de un diferencial de parser **HTML**: el filtro..."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "GHSA (GitHub Security Advisory): GitHub relee avisos de seguridad para un paquete de software (npm, PyPI, Maven, etc.). CVSS: Gravity score of 0 to 10 which estimates the technical impact of a vulnerability. CWE-79 — Intersite Script (XSS): Código de JavaScript inyectado por un atacante corriendo en el navegador de otra persona."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La dependencia vulnerable afecta a todas las aplicaciones que se integran, a menudo sin que sus equipos lo conozcan. The critical gravity indicated in the opinion warrants rapid verification of projects using nukeviet/nukeviet."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Ejemplo de tipo de debilidad (CWE-79): Un comentario que contiene una etiqueta de script roba la sesión de los administradores que la consultan. Un equipo de DevSecOps detecta dependencia con su herramienta de análisis (SCA), actualiza la versión y reinicia las pruebas."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar nukeviet/nukeviet a la versión 4.6.01 o posterior. Escapar los datos según el contexto de visualización y aplicar una estricta política CSP."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: actualización nukeviet/nukeviet en los proyectos de compostura correspondientes."
+            }
+          ]
+        },
+        "it": {
+          "title": "nukeviet/nukeviet (compose): Script intersite (XSS)",
+          "summary": "GitHub ha pubblicato il 2026-11-30 parere GHSA-662q-v5rm-78gm, CVE-2026-94565 gravità critica per il pacchetto nukeviet/nukeviet (compose). Versione corretta: 4.6.01.",
+          "category": "Tecnologia dell'informazione",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "nukeviet/nukeviet è un pacchetto dell'ecosistema di composizione, utilizzato come dipendenza da altri software. Riepilogo ufficiale: NukeViet CMS: Unauthenticated Stored XSS nel modulo di contatto — ## Riepilogo Una vulnerabilità memorizzata-XSS nel modulo di contatto consente a qualsiasi utente non autorizzato di iniettare Javascript dannoso. ## Dettagli Il filtro di ingresso centrale di NukeViet (`NukeViet\\Core\\Request::filterTags`), applicato praticamente a tutti i dati `POST`, è un sanitizzatore HTML di lista vuota. La sua regola più importante esclude qualsiasi attributo che il nome corrisponde a `/^on/i` (handler dell'evento). Questa regola è bypassabile attraverso un differenziale **HTML parser**: il filtro..."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "GHSA (GitHub Security Advisory): GitHub rilegge le notifiche di sicurezza per un pacchetto software (npm, PyPI, Maven, ecc.). CVSS: punteggio di gravità da 0 a 10 che stima l'impatto tecnico di una vulnerabilità. CWE-79 — Intersite Script (XSS): codice JavaScript iniettato da un aggressore in esecuzione nel browser di un'altra persona."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Vulnerable dipendenza colpisce tutte le applicazioni che si integrano, spesso senza che i loro team lo sappiano. La gravità critica indicata nel parere garantisce una rapida verifica dei progetti utilizzando nukeviet/nukeviet."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Esempio di tipo di debolezza (CWE-79): Un commento contenente un tag script ruba la sessione degli amministratori che lo consultano. Un team DevSecOps rileva la dipendenza con il suo strumento di analisi (SCA), aggiorna la versione e riavvia i test."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiorna nukeviet/nukeviet alla versione 4.6.01 o successiva. Fuggire i dati in base al contesto del display e applicare una rigorosa politica CSP."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: aggiornamento nukeviet/nukeviet nei relativi progetti di composizione."
+            }
+          ]
+        },
+        "pt": {
+          "title": "nukeviet/nukeviet (composto): Intersite do script (XSS)",
+          "summary": "GitHub publicou o parecer 2026-11-30 GHSA-662q-v5rm-78gm, CVE-2026-94565 gravidade crítica para o pacote nuclear (composto). Versões em questão: >= 3,0.0; < 4.6.01. Versão corrigida: 4.6.01.",
+          "category": "Tecnologias da informação",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "nukeviet/nukeviet é um pacote do ecossistema composto, utilizado como dependência por outros softwares. Resumo oficial: NukeViet CMS: Sem autenticação Armazenada XSS no Módulo de Contato — ### Resumo Uma vulnerabilidade de XSS armazenada no módulo Contato permite que qualquer usuário não autenticado injete Javascript malicioso. ### Detalhes NukeViet's central input filter (`NukeViet\\Core\\Request::filterTags`), aplicado a praticamente todos os dados `POST`, é um higienizador HTML em lista vazia. Sua regra mais importante listras qualquer atributo que nome corresponde `/^on/i` (handlers evento). Esta regra é contornável através de um diferencial de analisador **HTML**: o filtro..."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "GHSA (GitHub Security Advisory): GitHub reler avisos de segurança para um pacote de software (npm, PyPI, Maven, etc.). CVSS: Gravidade de 0 a 10 que estima o impacto técnico de uma vulnerabilidade. CWE-79 — Script Intersite (XSS): Código JavaScript injetado por um atacante rodando no navegador de outra pessoa."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A dependência vulnerável afeta todas as aplicações que se integram, muitas vezes sem que suas equipes saibam disso. A gravidade crítica indicada no parecer justifica uma rápida verificação dos projectos que utilizam a nukeviet/nukeviet."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Exemplo de tipo de fraqueza (CWE-79): Um comentário contendo uma tag de script rouba a sessão dos administradores que a consultam. Uma equipe DevSecOps detecta dependência com sua ferramenta de análise (SCA), atualiza a versão e reinicia os testes."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualizar o nukeviet/nukeviet para a versão 4.6.01 ou posterior. Escapar dos dados de acordo com o contexto de exibição e aplicar uma política CSP rigorosa."
+            },
+            {
+              "heading": "A manter",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: atualização nuclear/nukeviet nos projetos de composição relevantes."
+            }
+          ]
+        },
+        "ja": {
+          "title": "nukeviet/nukeviet (作曲): スクリプトのインターサイト (XSS)",
+          "summary": "GitHubは2026-11-30の意見GHSA-662q-v5rm-78gm、Nukeviet/nukevietパッケージ(作曲)のCVE-2026-94565の重要な重力を発表しました。 関連するバージョン: >= 3.0.0、<4.6.01。 修正バージョン:4.6.01。",
+          "category": "情報技術",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "nukeviet/nukevietは、他のソフトウェアによる依存性として使用される、作曲エコシステムのパッケージです。 公式サマリー:NukeViet CMS:コンタクトモジュールのXSS未認証保存 - ## 概要 コンタクトモジュールに格納されているXSS脆弱性は、悪意のあるJavascriptを注入する不正なユーザーを可能にします。 ## 詳細情報 NukeViet の中央入力フィルタ (`NukeViet\\Core\\Request::filterTags`) は、ほぼすべての `POST` のデータに適用され、空のリスト HTML sanitizer です。 最も重要なルールは `/^on/i` (event ハンドラ) にマッチする任意の属性を除去します。 このルールは、**HTMLパーザーの差分を介してバイパス可能です**:フィルタ..."
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "GHSA(GitHub Security Advisory): GitHubは、ソフトウェアパッケージ(npm、PyPI、Mavenなど)のセキュリティ通知を再読み込みます。 CVSS:脆弱性の技術的影響を推定する0～10の重力スコア。 CWE-79 — インターサイトスクリプト(XSS): 別の人のブラウザで実行されている攻撃者によって注入される JavaScript コード。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "脆弱な依存性は、多くの場合、そのチームが知っていることなく、統合するすべてのアプリケーションに影響を与えます。 意見で示された重力は、nukeviet/nukevietを使用してプロジェクトの迅速な検証を保証します。"
+            },
+            {
+              "heading": "専門例",
+              "body": "弱点(CWE-79)の種類の例: スクリプトタグを含むコメントは、それを相談する管理者のセッションを盗む。 DevSecOps チームは分析ツール (SCA) の依存性を検知し、バージョンを更新し、テストを再起動します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "nukeviet/nukevietをバージョン4.6.01以降にアップデートします。 表示コンテキストに従ってデータをエスケープし、厳密なCSPポリシーを適用します。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "GHSA-662q-v5rm-78gm、CVE-2026-94565:関連するコンポーズプロジェクトでnukeviet/nukevietを更新します。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "nukeviet/nukeviet (compose): 스크립트 인터 사이트 (XSS)",
+          "summary": "GitHub는 2026-11-30의 의견 GHSA-662q-v5rm-78gm, Nukeviet/nukeviet 패키지에 대한 CVE-2026-94565의 중요한 중력을 발표했다 (주). 관련 버전: >= 3.0.0, < 4.6.01. 수정된 버전: 4.6.01.",
+          "category": "정보 기술",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "nukeviet/nukeviet는 다른 소프트웨어에 의해 의존성으로 사용되는 작곡 생태계의 패키지입니다. 공식 요약: NukeViet CMS: 연락처 모듈의 Unauthenticated Stored XSS — ## 요약 접촉 단위에 있는 저장 XSS 취약점은 어떤 unauthenticated 사용자든지 악의적인 Javascript를 주사하는 것을 허용합니다. ### 세부 사항 NukeViet의 중앙 입력 필터 (`NukeViet\\Core\\Request::filterTags`), 거의 모든 `POST` 데이터에 적용, 빈 목록 HTML 소독기입니다. 가장 중요한 규칙은 이름이 `/^on/i`(event Handlers)와 일치하는 모든 속성을 스트립합니다. 이 규칙은 **HTML 파서 미분을 통과 할 수 있습니다 ** : 필터 ..."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "GHSA (GitHub Security Advisory) : 소프트웨어 패키지 (npm, PyPI, Maven 등)에 대한 GitHub 리레드 보안 공지. CVSS: 취약점의 기술적인 영향을 추정하는 0에서 10의 중력 점수. CWE-79 - Intersite Script (XSS) : 다른 사람의 브라우저에서 실행되는 공격자에 의한 JavaScript 코드."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "Vulnerable Dependency는 모든 응용 프로그램에 영향을 미칩니다. 의견에 의해 표시된 중요한 중력은 nukeviet/nukeviet를 사용하여 프로젝트의 신속한 검증을 보장합니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "약점 유형의 예 (CWE-79) : 스크립트 태그가 포함 된 의견은 상담 관리자의 세션을 훔칩니다. DevSecOps 팀은 분석 도구 (SCA)와 의존성을 감지하고 버전 업데이트를 업데이트하고 테스트를 다시 시작합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "버전 4.6.01 이상으로 nukeviet/nukeviet을 업데이트하십시오. 디스플레이 컨텍스트에 따라 데이터를 탈출하고 엄격한 CSP 정책을 적용합니다."
+            },
+            {
+              "heading": "계속하기",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: 관련 작곡 프로젝트에서 nukeviet/nukeviet 업데이트."
+            }
+          ]
+        },
+        "ar": {
+          "title": "جوز الهند",
+          "summary": "ونشرت \" جيت هوب \" الفتوى 2026-11-30 GHSA-662q-v5rm-78gm, CVE-2026-94565 ذات الجاذبية الحاسمة لحزمة النواة/نوكيفيت (compose). Versions concerned: .= 3.0.0, 第4.6.01.",
+          "category": "تكنولوجيا المعلومات",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "والنوكيفيت هو حزمة من النظام الإيكولوجي المركب، يستخدم كتبعية من برامجيات أخرى. Summary: NukeViet CMS: Unauthenticated Stored XSS in the Contact Module — ## Summary A stored-XSS vulnerability in the Contact module allows any unauthenticated user to inject malicious Javascript. مرشّح (نوكيفيت) المُدخّل المركزي (NukeViet) : وتجرد أكثر قواعدها أهمية من أي عزو يطابق الاسم `/on/i` (أحد المتعاملين). هذه القاعدة يمكن تجاوزها من خلال فرق صالون حامض حامض نووي**"
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: درجة الجاذبية 0-10 التي تقدر الأثر التقني للضعف. شفرة (جافاسكريبت) تم حقنها بواسطة مهاجم يركض في مسبح شخص آخر"
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "ويؤثر التبعية الضعيفة على جميع التطبيقات التي تتكامل في كثير من الأحيان دون معرفة فرقها بذلك. وتستلزم الجاذبية البالغة التي أشار إليها الرأي إجراء تحقق سريع من المشاريع التي تستخدم النيوفيت/نوكيفيت."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "مثال لنوع الضعف (CWE-79): يسرق تعليق يتضمن علامة مكتوبة دورة المديرين الذين يتشاورون معها. A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Update nukeviet/nukeviet to version 4.6.01 or later. الهروب من البيانات وفقاً لسياق العرض وتطبيق سياسة صارمة في نظام الأفضليات المعمم."
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: Update nukeviet/nukeviet in the relevant compose projects."
+            }
+          ]
+        },
+        "ru": {
+          "title": "Nukeviet/nukeviet (композиция): Script intersite (XSS)",
+          "summary": "GitHub опубликовал мнение 2026-11-30 GHSA-662q-v5rm-78gm, CVE-2026-94565 критическая гравитация для ядерного/ядерного пакета (состав). Соответствующие версии: >= 3.0.0, < 4.6.01. Исправленная версия: 4.6.01.",
+          "category": "Информационные технологии",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "nukeviet/nukeviet - это пакет композитной экосистемы, используемый в качестве зависимого программного обеспечения. NukeViet CMS: Unauthenticated Stored XSS in the Contact Module (недоступная ссылка — история). Хранимая уязвимость XSS в модуле Contact позволяет любому неавторизованному пользователю вводить вредоносный Javascript. Центральный фильтр ввода NukeViet («NukeViet\\Core\\Request::filterTags»), применяемый практически ко всем данным «POST», является дезинфицирующим средством HTML с пустым списком. Его наиболее важное правило определяет любой атрибут, имя которого соответствует '/^on/i' (обработчики событий). Это правило можно обойти через **HTML-парсерный дифференциал **: фильтр."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "GHSA (GitHub Security Advisory): GitHub перечитывает уведомления о безопасности для пакета программного обеспечения (npm, PyPI, Maven и т. Д.). CVSS: оценка гравитации от 0 до 10, которая оценивает техническое воздействие уязвимости. CWE-79 — Intersite Script (XSS): код JavaScript, введенный злоумышленником, работающим в браузере другого человека."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Уязвимая зависимость влияет на все приложения, которые интегрируются, часто без ведома команды. Критическая гравитация, указанная в заключении, требует быстрой проверки проектов с использованием ядерного оружия."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Пример слабости (CWE-79): комментарий, содержащий тег сценария, крадет сеанс администраторов, которые консультируются с ним. Команда DevSecOps обнаруживает зависимость с помощью инструмента анализа (SCA), обновляет версию и перезапускает тесты."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновление до версии 4.6.01 или более поздней. Избегайте данных в соответствии с контекстом дисплея и применяйте строгую политику CSP."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: обновление ядерного оружия/ядерного оружия в соответствующих проектах."
+            }
+          ]
+        },
+        "hi": {
+          "title": "Nukeviet/nukeviet (compose): स्क्रिप्ट इंटरसाइट (XSS)",
+          "summary": "गिटहब ने 2026-11-30 राय जीएचएसए-662q-v5rm-78gm प्रकाशित किया, CVE-2026-94565 न्यूकेवेट / न्युकेवेट पैकेज (compose) के लिए महत्वपूर्ण गुरुत्वाकर्षण। संबंधित संस्करण:>= 3.0.0, < 4.6.01. Corrected version: 4.6.01.",
+          "category": "सूचना प्रौद्योगिकी",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "Nukeviet/nukeviet एक ऐसा पैकेज है जिसका उपयोग अन्य सॉफ्टवेयर द्वारा निर्भरता के रूप में किया जाता है। आधिकारिक सारांश: NukeViet CMS: Unauthenticated स्टोर XSS in contact Module — ### Summary संपर्क मॉड्यूल में एक संग्रहीत XSS vulnerability किसी भी unauthenticated उपयोगकर्ता को दुर्भावनापूर्ण जावास्क्रिप्ट इंजेक्षन करने की अनुमति देता है। ## Details NukeViet के केंद्रीय इनपुट फिल्टर (`NukeViet\\Core\\Request:filterTags`), लगभग सभी `POST` डेटा पर लागू, एक खाली सूची एचटीएमएल sanitizer है। इसका सबसे महत्वपूर्ण नियम किसी भी विशेषता को छीनता है जिसका नाम `/^on/i` (event handlers) से मेल खाता है। यह नियम एक **HTML पार्सर अंतर* के माध्यम से बायपास करने योग्य है: फिल्टर ..."
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "जीएचएसए (GitHub सुरक्षा सलाहकार): GitHub एक सॉफ्टवेयर पैकेज (npm, Pypi, Maven, आदि) के लिए सुरक्षा नोटिस को फिर से पढ़ें। CVSS: 0 से 10 का ग्रेविटी स्कोर जो एक भेद्यता के तकनीकी प्रभाव का अनुमान लगाता है। CWE-79 - इंटरसाइट स्क्रिप्ट (XSS): जावास्क्रिप्ट कोड किसी अन्य व्यक्ति के ब्राउज़र में चल रहे हमलावर द्वारा इंजेक्ट किया गया।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "Vulnerable निर्भरता उन सभी अनुप्रयोगों को प्रभावित करती है जो अक्सर अपनी टीमों को यह जानने के बिना एकीकृत होते हैं। महत्वपूर्ण गुरुत्व ने राय द्वारा संकेत दिया है कि न्यूकेवेट/nukeviet का उपयोग करके परियोजनाओं के तेजी से सत्यापन की गारंटी देता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "कमजोरी के प्रकार (CWE-79) के उदाहरण: एक टिप्पणी जिसमें एक स्क्रिप्ट टैग शामिल है, प्रशासकों का सत्र चुरा लेता है जो इसे परामर्श करते हैं। एक DevSecOps टीम अपने विश्लेषण उपकरण (SCA) के साथ निर्भरता का पता लगाती है, संस्करण को अपडेट करती है और परीक्षण को पुनरारंभ करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "संस्करण 4.6.01 या बाद में nukeviet अद्यतन करें। प्रदर्शन संदर्भ के अनुसार डेटा को छोड़ दें और एक सख्त सीएसपी नीति लागू करें।"
+            },
+            {
+              "heading": "बनाए रखने के लिए",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: प्रासंगिक रचना परियोजनाओं में अद्यतन nukeviet/nukeviet।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "nukeviet/nukeviet (compose): script Intersite (XSS)",
+          "summary": "GitHub 2026-11-30 görüş GHSA-662q-v5rm-78gm, CVE-2026-94565 nukeviet/nukeviet paketi için kritik bir yerçekimi yayınladı (compose). İlgili sürümler: >= 3.0.0, < 4.6.01. Doğrulanmış versiyon: 4.6.01.",
+          "category": "Bilgi teknolojisi",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "nukeviet/nukeviet, diğer yazılımlara bağımlılık olarak kullanılan hesaplama ekosisteminin bir paketidir. Resmi Özet: NukeViet CMS: İletişim Modülde Unauthenticated Stored XSS - # # # # Özet İletişim modülünde depolanmış bir-XSS kırılganlığı, kötü niyetli Javascript enjekte etmek için herhangi bir istenmeyen kullanıcının izin vermesine izin verir. # ## Details NukeViet'in merkezi giriş filtresi (NukeViet\\Core\\Request:::filterTags'), neredeyse tüm “POST’ verileri, boş bir liste HTML sanitizer. En önemli kural, adın “/^on/i’ (event handlers) eşleşen herhangi bir özelliktir. Bu kural bir **HTML  the diferansiyel**: filtre..."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "GHSA (GitHub Security Advisory): GitHub bir yazılım paketi için güvenlik uyarılarını geri döndürür (npm, PyPI, Maven, vs.). CVSS: Bir kırılganlığın teknik etkisini tahmin eden 0 ila 10 arasında düşüş puanı. CWE-79 - Intersite script (XSS): JavaScript kodu başka bir kişinin tarayıcısında çalışan bir saldırgan tarafından enjekte edildi."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Vulnerable bağımlılık, çoğu zaman takımlarını bilmeden bütün uygulamaları etkiler. Görüşte belirtilen kritik yerçekimi, nukeviet/nukeviet kullanarak projelerin hızlı doğrulamasını garanti eder."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir tür zayıflık örneği (CWE-79): Bir senaryo etiketi içeren bir yorum, danışan yöneticilerin seansını çalıyor. A DevSecOps ekibi analiz aracı (SCA) ile bağımlılığı tespit eder, sürümü günceller ve testleri yeniden başlatır."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "Update nukeviet /nukeviet sürüm 4.6.01 veya daha sonra. Ekran bağlamına göre verileri Kaçış ve sıkı bir CSP politikası uygulayın."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: İlgili form projelerinde nukeviet /nukeviet."
+            }
+          ]
+        },
+        "vi": {
+          "title": "Nguyên tử",
+          "summary": "GitHub xuất bản quan điểm 2026-11-30 GHSA-662q-v5r-78gm, CVE-26-94565 trọng lực cho gói vũ khí hạt nhân/nukeviet (compos). Phiên bản liên quan: > = 3.0. 0, < 4.6.01. Đã sửa đổi phiên bản: 4.6.01.",
+          "category": "Công nghệ thông tin",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "Bầy hạt nhân/nukeviet là một gói của hệ sinh thái sáng tạo, được dùng làm phụ thuộc của các phần mềm khác. Tóm tắt chính thức: NukeViet CMS: Chưa chứng thực XSS trong môđun liên lạc — ## Tóm tắt Một sự dễ bị tổn thương XSS được lưu trữ trong mô- đun liên lạc cho phép bất kỳ người dùng chưa xác thực nào tiêm Javascript độc hại. ## Chi tiết về bộ lọc nhập trung tâm của NukeViet (NukeViet\\ Request::: trags`, được áp dụng cho hầu hết dữ liệu của`POST`, là một bộ tạo HTML rỗng. Nguyên tắc quan trọng nhất của nó là chuỗi bất kỳ thuộc tính nào trùng với « /xon / i » (bộ quản lý ban đêm). Quy tắc này có thể bỏ qua thông qua một phân tích HTML phân tích**: bộ lọc..."
+            },
+            {
+              "heading": "Name",
+              "body": "GHSA (GitHub Security Advisory): GitHub đọc thông báo an ninh cho một gói phần mềm (npm, PyPI, Miven, etc.). Điểm trọng lực 0-10 ước tính ảnh hưởng kỹ thuật của một điểm dễ bị tổn thương. CEE-79 — Văn lệnh can thiệp (XSS): mã JavaScript được tiêm bởi một kẻ tấn công chạy trong trình duyệt của người khác."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Một phụ thuộc dễ bị tổn thương ảnh hưởng đến tất cả các ứng dụng tích hợp, thường mà đội của họ không biết. Trọng lực được chỉ ra bởi ý kiến bảo đảm các dự án được kiểm tra nhanh bằng cách sử dụng bom hạt nhân/nukeviet."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Ví dụ về loại điểm yếu (CEE-79): lời bình luận chứa một thẻ văn lệnh ăn cắp phiên chạy của các nhà quản trị tham khảo nó. Một nhóm DevSecops phát hiện phụ thuộc vào công cụ phân tích của nó, cập nhật phiên bản và khởi động lại các bài kiểm tra."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Cập nhật vũ khí hạt nhân/nukeviet cho phiên bản 4.6.01 hoặc sau này. Thoát khỏi dữ liệu theo ngữ cảnh hiển thị và áp dụng chính sách CNP chặt chẽ."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "GHSA-662q-v5rm-78gm, CVE-26-94565: cập nhật hạt nhânviet/nukeviet trong các dự án soạn thảo có liên quan."
+            }
+          ]
+        },
+        "nl": {
+          "title": "Nukeviet/nukeviet (compose): Script intersite (XSS)",
+          "summary": "GitHub publiceerde de 2026-11-30 advies GHSA-662q-v5rm-78gm, CVE-2026-94565 kritische zwaartekracht voor het kernviet/nukeviet pakket (compose). niet-gecodificeerde versie",
+          "category": "Informatietechnologie",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "Nukeviet/nukeviet is een pakket van het samenstellende ecosysteem, gebruikt als afhankelijkheid door andere software. Officiële samenvatting: NukeViet CMS: Unauthenticated stored XSS in the Contact Module  Een opgeslagen-XSS kwetsbaarheid in de Contact module laat elke ongeauthenticeerde gebruiker toe om kwaadaardige Javascript te injecteren. ### Details NukeViet's centrale invoerfilter ( De belangrijkste regel stript een attribuut die naam overeenkomt met  Deze regel is te omzeilen door een **HTML parser differentiaal**: het filter..."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "GHSA (GitHub Security Advisory): GitHub herlezen beveiligingsberichten voor een softwarepakket (npm, PyPI, Maven, enz.). CVSS: Zwaartekrachtscore van 0 tot 10 wat de technische impact van een kwetsbaarheid schat. CWE-79"
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Kwetsbare afhankelijkheid beïnvloedt alle toepassingen die integreren, vaak zonder dat hun teams het weten. De kritische ernst die in het advies wordt aangegeven, rechtvaardigt een snelle verificatie van projecten waarbij gebruik wordt gemaakt van kernviet/kernviet."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Voorbeeld van type zwakte (CWE-79): Een commentaar met een scripttag steelt de sessie van de beheerders die het raadplegen. Een DevSecOps team detecteert afhankelijkheid met zijn analysetool (SCA), update de versie en herstart de tests."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Update nukeviet/nukeviet naar versie 4.6.01 of later. Ontsnappen van de gegevens volgens de weergave-context en een streng CSP-beleid toepassen."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "GHSA-662q-v5rm-78gm, CVE-2026-94565: update nukeviet/nukeviet in de desbetreffende projecten."
+            }
+          ]
+        },
+        "id": {
+          "title": "nukeviet / nukeviet (compose): Script intersite (XSS)",
+          "summary": "GitHub menerbitkan 2026-11- 30 opini GHSA-62q-v5rm-78gma, CVE-2026-94565 gravitasi kritis untuk paket nukeviet / nukeviet (compose). Versi yang bersangkutan: > = 3.0.0, < 4.6.01. Diperbaiki versi: 4.6.01.",
+          "category": "Teknologi informasi",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "nukeviet / nukeviet adalah paket dari ekosistem penggubah, digunakan sebagai ketergantungan oleh perangkat lunak lain. Ringkasan Resmi: NureViet CMS: Unauthenticated Disimpan XSS dalam Modul Kontak - # # # Ringkasan A stored- XSS kerentanan dalam modul Kontak memungkinkan setiap pengguna tidak dikonfirmasi untuk menyuntikkan berbahaya Javascispt. # # # Detail NukeViet 's central input filter (' NukeViet\\ Core\\ Request:: filterTags '), diterapkan ke hampir semua data' POST ', adalah sebuah emptylist HTML sanitizer. Aturan yang paling penting strip atribut apapun yang nama cocok' / ^ pada / i '(penanganan acara). Aturan ini dapat dilewati melalui sebuah diferensial untuk HTML"
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "GHSA (Penasehat Keamanan GitHub): Pemberitahuan keamanan ulang GitHub untuk paket perangkat lunak (npm, PyPI, Maven, dsb.). CVSS: nilai gravitasi 0-10 yang memperkirakan dampak teknis dari kerentanan. CWE-79 - Skrip Intersite (XSS): Kode JavaScript disuntikkan oleh penyerang yang berjalan di peramban orang lain."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Ketergantungan yang rentan mempengaruhi semua aplikasi yang terintegrasi, seringkali tanpa tim mereka mengetahuinya. Gravitasi kritis ditunjukkan oleh pendapat menjamin verifikasi cepat proyek menggunakan nukeviet / nukeviet."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Contoh dari tipe kelemahan (CWE-79): Komentar yang berisi tag skrip mencuri sesi administrator yang berkonsultasi dengannya. Tim DevSecOps mendeteksi ketergantungan dengan alat analisisnya (SCA), perbarui versi dan memulai ulang tes."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Update nukeviet / nukeviet ke versi 4.6.01 atau nanti. Escape data menurut konteks tampilan dan menerapkan kebijakan CSP ketat."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "GHSA-62q-v5rm-78gma, CVE-2026-94565: perbarui nukeviet / nukeviet dalam proyek compose yang relevan."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "github.com/tinyauthapp/tinyauth (go) : vulnérabilité de gravité critique",
+      "category": "DevSecOps",
+      "source": "GitHub Advisory Database",
+      "date": "2026-11-30",
+      "summary": "GitHub a publié le 2026-11-30 l’avis GHSA-vx8c-f5hh-c8pf, CVE-2026-137182 de gravité critique pour le paquet github.com/tinyauthapp/tinyauth (go). Versions concernées : >= 1.0.1-0.20260314175615-dc3fa58d2187, < 1.0.1-0.20260825140756-847d8325c70b. Version corrigée : 1.0.1-0.20260825140756-847d8325c70b.",
+      "url": "https://github.com/advisories/GHSA-vx8c-f5hh-c8pf",
+      "ids": [
+        "GHSA-vx8c-f5hh-c8pf",
+        "CVE-2026-137182"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "github.com/tinyauthapp/tinyauth est un paquet de l’écosystème go, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : Tinyauth: Nginx authentication bypass via spoofed X-Original-URL header — **Summary** Tinyauth's Nginx forward-auth endpoint trusts the client-supplied `X-Original-URL` header when determining which application's access controls to enforce. This allows an attacker to bypass authentication by referencing another application's public path or bypass application-specific access restrictions by referencing an application they are authorized to access. **Who is impacted** Instances using Tinyauth's `/api/auth/nginx`…"
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "GHSA (GitHub Security Advisory) : avis de sécurité relu par GitHub pour un paquet logiciel (npm, PyPI, Maven, etc.). CVSS : score de gravité de 0 à 10 qui estime l’impact technique d’une vulnérabilité."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. La gravité critique indiquée par l’avis justifie une vérification rapide des projets qui utilisent github.com/tinyauthapp/tinyauth."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Mettre à jour github.com/tinyauthapp/tinyauth vers la version 1.0.1-0.20260825140756-847d8325c70b ou ultérieure. Surveiller les dépendances avec des alertes automatiques."
+        },
+        {
+          "heading": "À retenir",
+          "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182 : mettre à jour github.com/tinyauthapp/tinyauth dans les projets go concernés."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "github.com/tinyauthapp/tinyauth (go): critical gravity vulnerability",
+          "summary": "GitHub published the 2026-11-30 GHSA-vx8c-f5h-c8pf, critical gravity CVE-2026-137182 for the github.com/tinyauthapp/tinyauth (go) package. Versions concerned: >= 1.0.1-2.20260314175615-dc3fa58d2187, < 1.0.1-2.20260825140756-847d8325c70b. Corrected version: 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "github.com/tinyauthapp/tinyauth is a package of the go ecosystem, used as dependency by other software. Official summary: Tinyauth: Nginx authentication bypass via spoofed X-Original-URL header — **Summary** Tinyauth's Nginx forward-auth endpoint trusts the client-supplied `X-Original-URL` header when determining which application's access controls to force. This allows an attachment to bypass authentication by referring another application's public path or bypass application-specific access restrictions by referring an application they are authorized to access. **Who is impacted** instances using Tinyauth's `/api/auth/nginx`..."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: Gravity score of 0 to 10 which estimates the technical impact of a vulnerability."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "Vulnerable dependency affects all applications that integrate, often without their teams knowing it. The critical gravity indicated by the opinion warrants rapid verification of projects using github.com/tinyauthapp/tinyauth."
+            },
+            {
+              "heading": "Professional example",
+              "body": "A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Update github.com/tinyauthapp/tinyauth to version 1.0.1-0.202608252140756-847d8325c70b or later. Monitor dependencies with automatic alerts."
+            },
+            {
+              "heading": "To be retained",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182: update github.com/tinyauthapp/tinyauth in the relevant go projects."
+            }
+          ]
+        },
+        "de": {
+          "title": "github.com/tinyauthapp/tinyauth (go): Anfälligkeit der kritischen Schwerkraft",
+          "summary": "GitHub veröffentlichte das 2026-11-30 GHSA-vx8c-f5h-c8pf, CVE-2026-137182 Critical Gravidity Package github.com/tinyauthapp/tinyauth (go). Betroffene Fassungen: >= 1.0.1-2.20260314175615-dc3fa58d2187, < 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "github.com/tinyauthapp/tinyauth ist ein Paket des go-Ökosystems, das als Abhängigkeit von anderer Software verwendet wird. Offizielle Zusammenfassung: Tinyauth: Nginx Authentication Bypass via gefälschter X-Original-URL Header — **Summary** Der Nginx Forward-Auth-Endpunkt von Tinyauth vertraut dem vom Client bereitgestellten `X-Original-URL`-Header, wenn er bestimmt, welche Zugriffskontrollen der Anwendung erzwungen werden sollen. Dies ermöglicht es einem Anhang, die Authentifizierung zu umgehen, indem er auf den öffentlichen Pfad einer anderen Anwendung verweist, oder anwendungsspezifische Zugriffsbeschränkungen zu umgehen, indem er auf eine Anwendung verweist, zu der er berechtigt ist. **Wer ist betroffen** Instanzen mit Tinyauths `/api/auth/nginx`..."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "GHSA (GitHub Security Advisory): GitHub liest erneut Sicherheitshinweise für ein Softwarepaket (npm, PyPI, Maven usw.). CVSS: Gravitationswert von 0 bis 10, der die technischen Auswirkungen einer Schwachstelle abschätzt."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Anfällige Abhängigkeit betrifft alle Anwendungen, die integrieren, oft ohne dass ihre Teams es wissen. Die in der Stellungnahme angegebene kritische Schwere rechtfertigt eine schnelle Überprüfung von Projekten mit github.com/tinyauthapp/tinyauth."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein DevSecOps-Team erkennt Abhängigkeiten mit seinem Analysetool (SCA), aktualisiert die Version und startet die Tests neu."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Aktualisieren Sie github.com/tinyauthapp/tinyauth auf Version 1.0.1-0.202608252140756-847d8325c70b oder höher. Überwachen Sie Abhängigkeiten mit automatischen Warnungen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182: Aktualisieren github.com/tinyauthapp/tinyauth in den entsprechenden go-Projekten."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "github.com/tinyauthapp/tinyauth (go):严重重力脆弱性",
+          "summary": "GitHub发布了2026-11-30 GHSA-vx8c-f5h-c8pf,CVE-2026-137182关键重力包 github.com/tinyauthapp/tinyauth (go). 有关版本: ^ 1.0.1-2.20260314175615-dc3fa58d2187, < 1.0.1-2.20260825140756-847d8325c70b. 更正后版本: 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "函数",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "github.com/tinyauthapp/tinyauth是一包去生态系统,被其他软件用作依赖. 官方摘要:Tinyauth:Nginx认证绕行通过被spoofed X-原件-URL头条——**摘要** Tinyauth 的 Nginx 前向- auth 端点信任客户端提供的\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ 这允许攻击者通过转引另一个应用程序的公用路径来绕过认证,或通过转引他们被授权访问的应用程序来绕过应用程序特定的访问限制. ** 谁受到影响** 使用Tinyauth的`/api/auth/nginx'..."
+            },
+            {
+              "heading": "技术术语",
+              "body": "GHSA(GitHub安全咨询):GitHub重读软件包(npm,PyPI,Maven等)的安全通知. CVSS:重力分数为0-10,估计了脆弱性的技术影响."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "脆弱的依赖影响所有整合的应用程序,往往在团队不知情的情况下。 意见显示的严峻严重性要求使用github.com/tinyauthapp/tinyauth快速核查项目。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个DevSecOps团队以其分析工具(SCA)来检测依赖性,更新版本并重启测试."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "将github.com/tinyauthapp/tinyauth更新为1.0.202608252140756-847d8325c70b或更后版本. 有自动警报的监视器依赖性 。"
+            },
+            {
+              "heading": "待保留",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182:更新了相干项目中的github.com/tinyauthapp/tinyauth."
+            }
+          ]
+        },
+        "es": {
+          "title": "github.com/tinyauthapp/tinyauth (go): critical gravity vulnerability",
+          "summary": "GitHub publicó el 2026-11-30 GHSA-vx8c-f5h-c8pf, gravedad crítica CVE-2026-137182 para el paquete github.com/tinyauthapp/tinyauth (go). Versiones relacionadas: √≥= 1,0.1-2.20260314175615-dc3fa58d2187, י 1,0.1-2.20260825140756-847d8325c70b. Versión corregida: 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "github.com/tinyauthapp/tinyauth es un paquete del ecosistema go, utilizado como dependencia por otro software. Resumen oficial: Tinyauth: Nginx autentication bypass via spoofed X-Original-URL header — **Summary** Tinyauth's Nginx hacia adelante-auth endpoint confía en el cliente-supplied `X-Original-URL` header al determinar qué controles de acceso de la aplicación a la fuerza. Esto permite un apego a la autenticación de bypass haciendo referencia a la ruta pública de otra aplicación o superando restricciones de acceso específicas para la aplicación haciendo referencia a una aplicación que están autorizados a acceder. **Quién es impactado** instancias usando el `/api/auth/nginx' de Tinyauth..."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "GHSA (GitHub Security Advisory): GitHub relee avisos de seguridad para un paquete de software (npm, PyPI, Maven, etc.). CVSS: Gravity score of 0 to 10 which estimates the technical impact of a vulnerability."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La dependencia vulnerable afecta a todas las aplicaciones que se integran, a menudo sin que sus equipos lo conozcan. La gravedad crítica indicada por la opinión justifica la rápida verificación de los proyectos utilizando github.com/tinyauthapp/tinyauth."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un equipo de DevSecOps detecta dependencia con su herramienta de análisis (SCA), actualiza la versión y reinicia las pruebas."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar github.com/tinyauthapp/tinyauth a la versión 1.0.1-0.202608252140756-847d8325c70b o posterior. Supervisar las dependencias con alertas automáticas."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182: update github.com/tinyauthapp/tinyauth in the relevant go projects."
+            }
+          ]
+        },
+        "it": {
+          "title": "github.com/tinyauthapp/tinyauth (go): vulnerabilità di gravità critica",
+          "summary": "GitHub ha pubblicato il 2026-11-30 GHSA-vx8c-f5h-c8pf, gravità critica CVE-2026-137182 per il pacchetto github.com/tinyauthapp/tinyauth (go). Versioni interessate: >= 1.0.1-2.20260314175615-dc3fa58d2187, < 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "github.com/tinyauthapp/tinyauth è un pacchetto dell'ecosistema Go, utilizzato come dipendenza da altri software. Riepilogo ufficiale: Tinyauth: bypass di autenticazione Nginx tramite intestazione X-Original-URL spoofed — **Summary** L'endpoint avanti-auth di Tinyauth si affida all'intestazione `X-Original-URL` fornita dal cliente per determinare i controlli di accesso alla forza dell'applicazione. Questo permette un allegato di bypassare l'autenticazione facendo riferimento al percorso pubblico di un'altra applicazione o bypassare le restrizioni di accesso specifiche dell'applicazione facendo riferimento a un'applicazione che sono autorizzati ad accedere. **Chi ha un impatto** istanze che utilizzano il `/api/auth/nginx` di Tinyauth..."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "GHSA (GitHub Security Advisory): GitHub rilegge le notifiche di sicurezza per un pacchetto software (npm, PyPI, Maven, ecc.). CVSS: punteggio di gravità da 0 a 10 che stima l'impatto tecnico di una vulnerabilità."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Vulnerable dipendenza colpisce tutte le applicazioni che si integrano, spesso senza che i loro team lo sappiano. La gravità critica indicata dal parere garantisce una rapida verifica dei progetti utilizzando github.com/tinyauthapp/tinyauth."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un team DevSecOps rileva la dipendenza con il suo strumento di analisi (SCA), aggiorna la versione e riavvia i test."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiornare github.com/tinyauthapp/tinyauth alla versione 1.0.1-0.202608252140756-847d8325c70b o più tardi. Monitorare le dipendenze con avvisi automatici."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182: aggiornare github.com/tinyauthapp/tinyauthapp/tinyauth nei relativi progetti di go."
+            }
+          ]
+        },
+        "pt": {
+          "title": "github.com/tinyauthapp/tinyauth (go): vulnerabilidade à gravidade crítica",
+          "summary": "GitHub publicou o pacote 2026-11-30 GHSA-vx8c-f5h-c8pf, gravidade crítica CVE-2026-137182 para o pacote github.com/tinyauthapp/tinyauth (go). Versões em causa: >= 1.0.1-2.20260314175615-dc3fa58d2187, < 1.0.1-2.20260825140756-847d8325c70b. Versão corrigida: 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "github.com/tinyauthapp/tinyauth é um pacote do ecossistema go, utilizado como dependência por outros softwares. Resumo oficial: Tinyauth: bypass de autenticação Nginx via cabeçalho X-Original-URL spoofed — **Resumo** O endpoint do Nginx forward-auth de Tinyauth confia no cabeçalho `X-Original-URL` fornecido pelo cliente ao determinar quais os controles de acesso da aplicação para forçar. Isso permite um anexo para ignorar a autenticação, referindo o caminho público de outra aplicação ou ignorar restrições de acesso específicas da aplicação, referindo uma aplicação que eles estão autorizados a acessar. **Quem é impactado** instâncias usando `/api/auth/nginx` de Tinyauth..."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "GHSA (GitHub Security Advisory): GitHub reler avisos de segurança para um pacote de software (npm, PyPI, Maven, etc.). CVSS: Gravidade de 0 a 10 que estima o impacto técnico de uma vulnerabilidade."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A dependência vulnerável afeta todas as aplicações que se integram, muitas vezes sem que suas equipes saibam disso. A gravidade crítica indicada pelo parecer garante uma rápida verificação dos projectos utilizando github.com/tinyauthapp/tinyauth."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Uma equipe DevSecOps detecta dependência com sua ferramenta de análise (SCA), atualiza a versão e reinicia os testes."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualizar github.com/tinyauthapp/tinyauth para a versão 1.0.1-0.202608252140756-847d8325c70b ou posterior. Monitorar dependências com alertas automáticos."
+            },
+            {
+              "heading": "A manter",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182: atualizar github.com/tinyauthapp/tinyauth nos projetos de go relevantes."
+            }
+          ]
+        },
+        "ja": {
+          "title": "github.com/tinyauthapp/tinyauth (go): 重力脆弱性",
+          "summary": "GitHub は 2026-11-30 GHSA-vx8c-f5h-c8pf、重力 CVE-2026-137182 を github.com/tinyauthapp/tinyauth (go) パッケージで公開しました。 関連するバージョン: > = 1.0.1-2.20260314175615-dc3fa58d2187、< 1.0.1-2.20260825140756-847d8325c70b。 修正バージョン: 1.0.1-2.20260825140756-847d8325c70b。",
+          "category": "DevSecオプス",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "github.com/tinyauthapp/tinyauth は、他のソフトウェアによる依存性として使用される、ゴーエコシステムのパッケージです。 公式の要約: Tinyauth: Nginx 認証は、スプーフィッド X-Original-URL ヘッダを介してバイパス — **概要** TinyauthのNginxのフォワードユースエンドポイントは、アプリケーションのアクセス制御を強制的に決定する際に、クライアントが指定した`X-Original-URL`ヘッダーを信頼しています。 これにより、他のアプリケーションのパブリックパスまたはバイパスのアプリケーション固有のアクセス制限を参照することで、認証をバイパスする添付ファイルが可能になります。 **Tinyauth's `/api/auth/nginx` を使用した場合の影響を受ける **"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "GHSA(GitHub Security Advisory): GitHubは、ソフトウェアパッケージ(npm、PyPI、Mavenなど)のセキュリティ通知を再読み込みます。 CVSS:脆弱性の技術的影響を推定する0～10の重力スコア。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "脆弱な依存性は、多くの場合、そのチームが知っていることなく、統合するすべてのアプリケーションに影響を与えます。 意見によって示される重大な重力はgithub.com/tinyauthapp/tinyauthを使用してプロジェクトの急速な確認を保証します。"
+            },
+            {
+              "heading": "専門例",
+              "body": "DevSecOps チームは分析ツール (SCA) の依存性を検知し、バージョンを更新し、テストを再起動します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "github.com/tinyauthapp/tinyauthをバージョン1.0.1-0.202608252140756-847d8325c70b以降に更新してください。 自動アラートで依存関係を監視します。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "GHSA-vx8c-f5h-c8pf、CVE-2026-137182:関連するプロジェクトでgithub.com/tinyauthapp/tinyauthを更新します。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "github.com/tinyauthapp/tinyauth (go): 중요한 중력 취약점",
+          "summary": "GitHub는 2026-11-30 GHSA-vx8c-f5h-c8pf, CVE-2026-137182 중요한 중력 패키지 github.com/tinyauthapp/tinyauth (go)를 출판했습니다. 관련 버전: >= 1.0.1-2.20260314175615-dc3fa58d2187, < 1.0.1-2.20260825140756-847d8325c70b. 수정된 버전: 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "다운로드",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "github.com/tinyauthapp/tinyauth는 다른 소프트웨어에 의해 의존성으로 사용되는 이동 생태계의 패키지입니다. 공식 요약: Tinyauth: spoofed X-Original-URL 헤더를 통해 Nginx 인증 바이패스 —**Summary** Tinyauth의 Nginx forward-auth 엔드포인트는 클라이언트 공급하는 `X-Original-URL` 헤더를 신뢰합니다. 이로 인해 다른 응용 프로그램의 공공 경로 또는 우회 응용 프로그램 별 액세스 제한을 참조하여 인증으로 첨부 파일을 우회 할 수 있습니다. **WHO는 Tinyauth의 `/api/auth/nginx`를 사용하여 ** 인스턴스에 영향을 주었습니다."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "GHSA (GitHub Security Advisory) : 소프트웨어 패키지 (npm, PyPI, Maven 등)에 대한 GitHub 리레드 보안 공지. CVSS: 취약점의 기술적인 영향을 추정하는 0에서 10의 중력 점수."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "Vulnerable Dependency는 모든 응용 프로그램에 영향을 미칩니다. 의견에 의해 표시된 중요한 중력은 github.com/tinyauthapp/tinyauth를 사용하여 프로젝트의 급속한 검증을 보증합니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "DevSecOps 팀은 분석 도구 (SCA)와 의존성을 감지하고 버전 업데이트를 업데이트하고 테스트를 다시 시작합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "버전 1.0.1-0.202608252140756-847d8325c70b 또는 나중에에 github.com/tinyauthapp/tinyauth를 업데이트하십시오. 자동 경고로 의존성을 모니터링합니다."
+            },
+            {
+              "heading": "계속하기",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182: 관련 프로젝트에서 github.com/tinyauthapp/tinyauth 업데이트."
+            }
+          ]
+        },
+        "ar": {
+          "title": "github.com/tinyauthapp/tinyauth (go): critical gravity vulnerability",
+          "summary": "ونشرت شركة GitHub \" The 2026-11-30 GHSA-vx8c-f5h-c8pf, CVE-2026-137182 \" (Github.com/tinyauthapp/tinyauth) (go). Versions concerned: .= 1.0.1-2.202603175615-dc3fa58d2187, .1.0.1-2.202608250756-847d8325c70b. Corrected version: 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "Github.com/tinyauthapp/tinyauth is a package of the go ecosystem, used as a dependency by other software. موجز رسمي: تينياوث: ممر توثيق نجينكس عن طريق رئيس من طراز X-الأصل-URL - **Summary** (تينياوث) يثق برأس العميل (X-الأصل-يورل) عند تحديد أيّ تطبيق يتحكم في القوة هذا يُمكّن المُهاجم من تجاوز التوثيق عن طريق الإشارة إلى ممر عام لطلب آخر أو تجاوز قيود الدخول الخاصة بتطبيقات محددة مَنْ يَتأثّرُ** حالات تَستعملُ تيناوت '/api/auth/nginx..."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: درجة الجاذبية 0-10 التي تقدر الأثر التقني للضعف."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "ويؤثر التبعية الضعيفة على جميع التطبيقات التي تتكامل في كثير من الأحيان دون معرفة فرقها بذلك. وتستدعي الجاذبية البالغة التي أشار إليها الرأي التحقق السريع من المشاريع باستخدام الغيثوب.com/tinyauthapp/tinyauth."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Update github.com/tinyauthapp/tinyauth to version 1.0.1-0.202608252140756-847d8325c70b or later. رصد المعالين بالتنبيهات التلقائية"
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "GHSA-vx8c-f5h-c8pf, CVE-2026-137182: Update github.com/tinyauthapp/tinyauth in the relevant go projects."
+            }
+          ]
+        },
+        "ru": {
+          "title": "github.com/tinyauthapp/tinyauth (go): критическая гравитационная уязвимость",
+          "summary": "GitHub опубликовал 2026-11-30 GHSA-vx8c-f5h-c8pf, критическая гравитация CVE-2026-137182 для пакета github.com/tinyauthapp/tinyauth (go). Соответствующие версии: >= 1.0.1-2.20260314175615-dc3fa58d2187, < 1.0.1-2.20260825140756-847d8325c70b. Исправленная версия: 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "github.com/tinyauthapp/tinyauth - это пакет экосистемы Go, используемый в качестве зависимости от другого программного обеспечения. Оригинальное название: Tinyauth: Nginx authentication bypass via spoofed X-Original-URL header Конечная точка Nginx Nginx доверяет заголовок X-Original-URL, поставляемый клиентом, при определении того, какое приложение контролирует доступ к силе. Это позволяет прикреплению обходить аутентификацию, ссылаясь на публичный путь другого приложения или обходить ограничения доступа, характерные для приложения, ссылаясь на приложение, к которому они имеют право доступа. ** Кто подвергается воздействию**, используя «/api/auth/nginx» Tinyauth?"
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "GHSA (GitHub Security Advisory): GitHub перечитывает уведомления о безопасности для пакета программного обеспечения (npm, PyPI, Maven и т. Д.). CVSS: оценка гравитации от 0 до 10, которая оценивает техническое воздействие уязвимости."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Уязвимая зависимость влияет на все приложения, которые интегрируются, часто без ведома команды. Критическая тяжесть, указанная в заключении, требует быстрой проверки проектов с использованием github.com/tinyauthapp/tinyauth."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Команда DevSecOps обнаруживает зависимость с помощью инструмента анализа (SCA), обновляет версию и перезапускает тесты."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновление github.com/tinyauthapp/tinyauth до версии 1.0.1-0.202608252140756-847d8325c70b или более поздней. Мониторинг зависимостей с автоматическими оповещениями."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182: обновление github.com/tinyauthapp/tinyauth в соответствующих проектах Go."
+            }
+          ]
+        },
+        "hi": {
+          "title": "github.com/tinyauthapp/tinyauth (go): गंभीर गुरुत्वाकर्षण भेद्यता",
+          "summary": "गिटहब ने 2026-11-30 जीएचएसए-vx8c-f5h-c8pf, CVE-2026-137182 आलोचनात्मक गुरुत्व पैकेज github.com/tinyauthapp/tinyauth (go). संबंधित संस्करण:> = 1.0.1-2.20260314175615-dc3fa58d2187, <1.0.1-2.20260825140756-847d8325c70b. Corrected version: 1.0.1-2.20260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "Github.com/tinyauthapp/tinyauth Go पारिस्थितिकी तंत्र का एक पैकेज है, जिसका उपयोग अन्य सॉफ्टवेयर द्वारा निर्भरता के रूप में किया जाता है। आधिकारिक सारांश: Tinyauth: Spoofed X-Original-URL हेडर के माध्यम से Nginx प्रमाणीकरण बाईपास - ** सारांश ** Tinyauth के Nginx फ़ॉरवर्ड-auth समापन बिंदु क्लाइंट-supplied `X-Original-URL` हेडर पर भरोसा करता है, जब यह निर्धारित करता है कि कौन से एप्लिकेशन के एक्सेस कंट्रोल को मजबूर करता है। यह किसी अन्य एप्लिकेशन के सार्वजनिक पथ या बायपास एप्लिकेशन-विशिष्ट एक्सेस प्रतिबंधों का जिक्र करके प्रमाणीकरण को बायपास करने के लिए एक लगाव की अनुमति देता है। ** कौन प्रभावित है* उदाहरणों का उपयोग करते हुए Tinyauth `/api/auth/nginx`."
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "जीएचएसए (GitHub सुरक्षा सलाहकार): GitHub एक सॉफ्टवेयर पैकेज (npm, Pypi, Maven, आदि) के लिए सुरक्षा नोटिस को फिर से पढ़ें। CVSS: 0 से 10 का ग्रेविटी स्कोर जो एक भेद्यता के तकनीकी प्रभाव का अनुमान लगाता है।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "Vulnerable निर्भरता उन सभी अनुप्रयोगों को प्रभावित करती है जो अक्सर अपनी टीमों को यह जानने के बिना एकीकृत होते हैं। महत्वपूर्ण गुरुत्व का संकेत राय द्वारा github.com/tinyauthapp/tinyauth का उपयोग करके परियोजनाओं के तेजी से सत्यापन की गारंटी देता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक DevSecOps टीम अपने विश्लेषण उपकरण (SCA) के साथ निर्भरता का पता लगाती है, संस्करण को अपडेट करती है और परीक्षण को पुनरारंभ करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "अपडेट github.com/tinyauthapp/tinyauth to संस्करण 1.0.1-0.202608252140756-847d8325c70b या बाद में। स्वचालित अलर्ट के साथ निगरानी निर्भरता।"
+            },
+            {
+              "heading": "बनाए रखने के लिए",
+              "body": "GHSA-vx8c-f5h-c8pf, CVE-2026-137182: प्रासंगिक गो परियोजनाओं में github.com/tinyauthapp/tinyauth अद्यतन करें।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "XXX.com/tinyauthapp/tinyauth (go): kritik ağırlık kırılganlığı kırılganlığı",
+          "summary": "GitHub 2026-11-30 GHSA-vx8c-f5h-c8pf, kritik yerçekimi CVE-2026-137182 for the Quihub.com/tinyauthapp/tinyauth (go) paketi için yayınladı. İlgili sürümler: >= 1.0.1-2.20260314175615-dc3fa58d2187, < 1.0.20260825140756-847d8325c70b. doğrulanan sürüm: 1.0.1-2260825140756-847d8325c70b.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "XXX.com/tinyauthapp/tinyauth, diğer yazılımlara bağımlılık olarak kullanılan go ekosisteminin bir paketidir. Resmi özet: Tinyauth: Nginx doğrulama, X-Original-URL başlığıyla atılır - **Summary** Tinyauth'un Nginx forward-auth endpoint müşteri tarafından desteklenen \"X-Original-URL\" başlığı, hangi uygulamanın güçlere erişim kontrollerini belirlerken. Bu, başka bir uygulamanın halka açık yolu ile kimlik doğrulamasını veya başvuruya özgü erişim kısıtlamalarına erişmelerine izin verir. ** Tinyauth'un \"/api/auth/nginx\"ini kullanan örnekleri kim etkiliyor..."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "GHSA (GitHub Security Advisory): GitHub bir yazılım paketi için güvenlik uyarılarını geri döndürür (npm, PyPI, Maven, vs.). CVSS: Bir kırılganlığın teknik etkisini tahmin eden 0 ila 10 arasında düşüş puanı."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Vulnerable bağımlılık, çoğu zaman takımlarını bilmeden bütün uygulamaları etkiler. Görüş tarafından gösterilen kritik yerçekimi, hub.com/tinyauthapp/tinyauthapp/tinyauth kullanarak projelerin hızlı doğrulamasını garanti eder."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "A DevSecOps ekibi analiz aracı (SCA) ile bağımlılığı tespit eder, sürümü günceller ve testleri yeniden başlatır."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "Updatehub.com/tinyauthapp/tinyauth to version 1.0.1-0.202608252140756-847d8325c70b veya daha sonra. Monitor otomatik uyarılarla bağımlılıklara bağlı."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "GHSA-vx8c-f5h-c8pf, CVE-2026-137182: update hub.com/tinyauthapp/tinyauth in the related go project."
+            }
+          ]
+        },
+        "vi": {
+          "title": "gittub.com/tinyauthapp/tinyauth (đi): trọng lực dễ bị tổn thương",
+          "summary": "GitHub xuất bản gói trọng lực 2026-11-30 GHSA-vx8c-f5h-c8pf, CVE-26-37182 quan trọng hấp dẫn githib.com/tinyaupp/tath (đi). Phiên bản có liên quan: > = 1. 1. 2. 202614175615-dc3fa58d2187, < 1. 2. 2026082556-47d8325c70b. Chính xác phiên bản: 1. 1. 2. 202608251456-47h70b.",
+          "category": "DevScOps",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "githib.com/tinyauthapp/tinyauth là một gói đi hệ sinh thái, được sử dụng như một phụ thuộc của các phần mềm khác. Tóm tắt chính thức: Tinyauth: cửa sổ xác thực Nginx thông qua phần đầu X-Original-URL giả mạo — **Summary** Tin tưởng đầu trang của Nginx phía trước-auth điểm kết thúc của khách hàng 'X-Original-URL' khi xác định điều khiển truy cập của ứng dụng để ép buộc. Tùy chọn này cho phép người tấn công bỏ qua xác thực bằng cách đề cập đến đường dẫn công cộng của ứng dụng khác hoặc bỏ qua các hạn chế truy cập đặc trưng của ứng dụng bằng cách đề cập đến ứng dụng họ có quyền truy cập. ** Ai được tác động** trường hợp sử dụng Tinyauth's`/api/auth/nginx`..."
+            },
+            {
+              "heading": "Name",
+              "body": "GHSA (GitHub Security Advisory): GitHub đọc thông báo an ninh cho một gói phần mềm (npm, PyPI, Miven, etc.). Điểm trọng lực 0-10 ước tính ảnh hưởng kỹ thuật của một điểm dễ bị tổn thương."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Một phụ thuộc dễ bị tổn thương ảnh hưởng đến tất cả các ứng dụng tích hợp, thường mà đội của họ không biết. Trọng lực quan trọng được chỉ ra bởi các lệnh kiểm tra nhanh chóng các dự án bằng cách sử dụng githhuthapp/tinyauth."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một nhóm DevSecops phát hiện phụ thuộc vào công cụ phân tích của nó, cập nhật phiên bản và khởi động lại các bài kiểm tra."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Cập nhật github.com/tinyauthapp/tinyauth cho phiên bản 1. 1.-0.2026082146-847d8325c70b hoặc sau này. Theo dõi phụ thuộc với báo động tự động."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-26-1371818: cập nhật githib.com/tinyauthapp/tinyah trong các dự án đi tiếp có liên quan."
+            }
+          ]
+        },
+        "nl": {
+          "title": "github.com/tinyauthapp/tinyauth (go): kwetsbaarheid van kritieke zwaartekracht",
+          "summary": "GitHub publiceerde het 2026-11-30 GHSA-vx8c-f5h-c8pf, kritische zwaartekracht CVE-2026-137182 voor het github.com/tinyauthapp/tinyauth (go) pakket. Voor de toepassing van deze onderverdeling wordt verstaan onder:",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "github.com/tinyauthapp/tinyauth is een pakket van het go ecosysteem, gebruikt als afhankelijkheid door andere software. Officiële samenvatting: Tinyauth: Nginx authenticatie bypass via spoofed X-Original-URL header Tinyauth's Nginx forward-auth endpoint vertrouwt op de door de client meegeleverde  Dit maakt het mogelijk een bijlage te omzeilen authenticatie door verwijzing naar het openbare pad van een andere applicatie of omzeilen applicatie-specifieke toegangsbeperkingen door verwijzing naar een toepassing die zij zijn gemachtigd om toegang te krijgen. **Wie is beïnvloed** gevallen met behulp van Tinyauth's"
+            },
+            {
+              "heading": "Technische termen",
+              "body": "GHSA (GitHub Security Advisory): GitHub herlezen beveiligingsberichten voor een softwarepakket (npm, PyPI, Maven, enz.). CVSS: Zwaartekrachtscore van 0 tot 10 wat de technische impact van een kwetsbaarheid schat."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Kwetsbare afhankelijkheid beïnvloedt alle toepassingen die integreren, vaak zonder dat hun teams het weten. De kritische zwaartekracht die in het advies wordt aangegeven, rechtvaardigt een snelle verificatie van projecten met behulp van github.com/tinyauthapp/tinyauth."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een DevSecOps team detecteert afhankelijkheid met zijn analysetool (SCA), update de versie en herstart de tests."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Update github.com/tinyauthapp/tinyauth naar versie 1.0.1-0.2026082140756-847d8325c70b of later. Controleer afhankelijkheden met automatische waarschuwingen."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "GHSA-vx8c-f5hh-c8pf, CVE-2026-137182: update github.com/tinyauthapp/tinyauth in de relevante go-projecten."
+            }
+          ]
+        },
+        "id": {
+          "title": "github.com / tinycopyapp / tinyauth (go): kerentanan gravitasi kritis",
+          "summary": "GitHub menerbitkan 2026-11- 30 GHSA-vx8c-f5h-c8pf, CVE-2026-137182 paket gravitasi kritis github.com / tinyvouth / tinyauth (go). Versi yang bersangkutan: > = 1.0.1 -2.20260314175615- dc358d2187, < 1.0.06026060756-874d8370b. Dikurung versi: 1.0.1-2.202608556-8744446464464444446B.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "github.com / tinycopyapp / tinyauth adalah paket dari ekosistem pergi, digunakan sebagai ketergantungan oleh perangkat lunak lain. Ringkasan resmi: Tinyauth: bypass otentikasi Nginx via spoofed X-Original- URL header - * * Ringkasan * * Forward- titik akhir Tinyauth 's Nginx' Forward- auth mempercayai klien - disediakan 'X-Original- URL' header ketika menentukan akses aplikasi mana yang mengontrol untuk memaksa. Hal ini memungkinkan penyerang untuk melewati otentikasi dengan mengacu jalur publik aplikasi lain atau jalan akses bypass - spesifik pembatasan dengan mengacu pada aplikasi mereka berwenang untuk mengakses. * * Siapa yang terkena * * misalnya menggunakan Tinyauth 's' / api / auth / nginx '..."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "GHSA (Penasehat Keamanan GitHub): Pemberitahuan keamanan ulang GitHub untuk paket perangkat lunak (npm, PyPI, Maven, dsb.). CVSS: nilai gravitasi 0-10 yang memperkirakan dampak teknis dari kerentanan."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Ketergantungan yang rentan mempengaruhi semua aplikasi yang terintegrasi, seringkali tanpa tim mereka mengetahuinya. Gravitasi kritis yang ditunjukkan oleh pendapat menjamin verifikasi cepat dari proyek-proyek menggunakan github.com / tinyvolicapp / tinyauth."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Tim DevSecOps mendeteksi ketergantungan dengan alat analisisnya (SCA), perbarui versi dan memulai ulang tes."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Mutakhirkan github.com / tinyvolicapp / tinyauth ke versi 1.0.1 -0.20260825214076-847d8325c70b atau kemudian. Monitor ketergantungan dengan peringatan otomatis."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "GHSA- vx8c -f5hh-c8pf, CVE-2026-137182: update github.com / tinyvoyapp / tinyauth dalam proyek go yang relevan."
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "engine": {
+    "mode": "on-demand",
+    "sources": [
+      "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "https://github.com/advisories"
+    ],
+    "newItems": 5,
+    "carriedItems": 0,
+    "windowHours": 96,
+    "researchedAt": "2026-11-30T20:46:15.264Z",
+    "kevFrom": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "dropped": 5
+  }
+}
