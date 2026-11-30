@@ -8,6 +8,7 @@ let phase='old',hung=0;
 const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.md':'text/markdown','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');const p=path.resolve(root,'.'+u.pathname.replace(/^\/vekaid-app/,'').replace(/\/$/,'/index.html'));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end()}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');
   if(phase==='liefi'&&/^\/vekaid-app\/(index\.html)?$/.test(u.pathname)){hung++;return} // accept the request, never answer
+  if(phase==='liefi-body'&&/^\/vekaid-app\/(index\.html)?$/.test(u.pathname)){hung++;res.writeHead(200,{'Content-Type':'text/html'});res.write('<!doctype html><html><head>');return} // headers, then a stalled body
   if(path.basename(p)==='service-worker.js'&&phase==='old')return res.end(sw.replace(current,previous));res.end(fs.readFileSync(p))});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/vekaid-app/';const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vekaid-pwa-'));let ctx;
 try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:844},reducedMotion:'reduce'});let p=ctx.pages()[0]||await ctx.newPage();
@@ -46,6 +47,9 @@ try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:8
   phase='liefi';
   const t0=Date.now();await p.reload({waitUntil:'domcontentloaded',timeout:15000});await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000});
   const liefiMs=Date.now()-t0;assert(hung>0,'the navigation request reached the hanging network ('+hung+')');assert(liefiMs<12000,'cached shell served after the network timeout ('+liefiMs+' ms)');
+  // Lie-fi variant: headers arrive, then the body stalls.
+  phase='liefi-body';const hungBefore=hung;const t1=Date.now();await p.reload({waitUntil:'domcontentloaded',timeout:15000});await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000});
+  const stallMs=Date.now()-t1;assert(hung>hungBefore,'the stalled-body request was made');assert(stallMs<12000,'cached shell served when the body stalls ('+stallMs+' ms)');
   phase='new';
-  console.log('PASS service-worker update keeps localStorage, IndexedDB and preferences; previous cache retired; offline start OK; lie-fi start '+liefiMs+' ms');
+  console.log('PASS service-worker update keeps localStorage, IndexedDB and preferences; previous cache retired; offline start OK; lie-fi start '+liefiMs+' ms, stalled body '+stallMs+' ms');
 }finally{await ctx?.close();server.closeAllConnections?.();server.close();fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
