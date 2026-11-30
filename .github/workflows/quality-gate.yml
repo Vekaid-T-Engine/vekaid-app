@@ -47,7 +47,7 @@ jobs:
           from pathlib import Path
           import re, json, sys
 
-          text = Path("index.html").read_text(encoding="utf-8") + "\n" + Path("v23-core.js").read_text(encoding="utf-8")
+          text = "\n".join(Path(f).read_text(encoding="utf-8") for f in ["index.html","v23-core.js","v23-data.js",*sorted(str(x) for x in Path("shell").glob("*.js"))])
           sw = Path("service-worker.js").read_text(encoding="utf-8")
 
           failures=[]
@@ -70,6 +70,17 @@ jobs:
 
           if "Content-Security-Policy" not in Path("index.html").read_text(encoding="utf-8"):
               failures.append("CSP meta policy missing")
+
+          html_only = Path("index.html").read_text(encoding="utf-8")
+          csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html_only)
+          script_src = re.search(r"script-src ([^;]+)", csp.group(1) if csp else "")
+          if not script_src or "unsafe-inline" in script_src.group(1) or "unsafe-eval" in script_src.group(1):
+              failures.append("script-src must not allow unsafe-inline/unsafe-eval")
+          inline = [m for m in re.finditer(r"<script\b([^>]*)>([\s\S]*?)</script>", html_only, re.I) if "src=" not in m.group(1) and m.group(2).strip()]
+          if inline:
+              failures.append(f"{len(inline)} inline <script> block(s): move them to ./shell/ (CSP)")
+          if re.search(r"\son[a-z]+\s*=\s*[\"']", html_only):
+              failures.append("inline event handler attribute found (blocked by CSP)")
 
           if "vekaid-shell-v23-" not in sw:
               failures.append("Versioned service-worker cache missing")
@@ -96,7 +107,7 @@ jobs:
         run: |
           from pathlib import Path
           import re, sys
-          html=Path("index.html").read_text(encoding="utf-8")
+          html=Path("index.html").read_text(encoding="utf-8")+"\n".join(p.read_text(encoding="utf-8") for p in sorted(Path("shell").glob("*.js")))
           sw=Path("service-worker.js").read_text(encoding="utf-8")
           manifest=Path("manifest.webmanifest").read_text(encoding="utf-8")
           for ref in ["manifest.webmanifest","service-worker.js","v23.css","v23-core.js"]:
@@ -116,6 +127,7 @@ jobs:
           limits={
               "index.html": 500_000,
               "v23-core.js": 100_000,
+              "v23-data.js": 100_000,
               "v23.css": 100_000,
               "service-worker.js": 20_000,
           }
@@ -133,6 +145,8 @@ jobs:
         run: |
           set -euo pipefail
           node --check v23-core.js
+          node --check v23-data.js
+          for f in shell/*.js; do node --check "$f"; done
           node --check locale-lessons.js
           node --check certifications.js
           node tests/academy-spacing.cjs

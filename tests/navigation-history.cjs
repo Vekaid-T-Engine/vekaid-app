@@ -65,7 +65,7 @@ try{b=await chromium.launch();
   // 6. Launch layout stability: late body styles must not shift the shell (was CLS 1.27 on mobile).
   {const p=await b.newPage({viewport:{width:390,height:844}});await p.addInitScript(()=>{window.__cls=0;new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__cls+=e.value}).observe({type:'layout-shift',buffered:true})});
    await p.goto(base);await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);await p.waitForTimeout(1500);
-   const cls=await p.evaluate(()=>window.__cls);assert(cls<0.2,'mobile launch CLS '+cls.toFixed(3)+' must stay below 0.2');
+   const cls=await p.evaluate(()=>window.__cls);assert(cls<0.15,'mobile launch CLS '+cls.toFixed(3)+' must stay below 0.15');
    results.push('mobile launch CLS '+cls.toFixed(3));await p.close()}
   console.log(results.map(x=>'PASS '+x).join('\n'));
 }finally{await b?.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

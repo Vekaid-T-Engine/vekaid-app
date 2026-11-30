@@ -1,0 +1,2 @@
+/* Extracted verbatim from an inline <script> in index.html (CSP: no inline scripts). */
+window.VEKAID_REVIEWED_LAB=window.VEKAID_REVIEWED_LAB||{};window.VEKAID_REVIEWED_LAB.fr=Object.assign({},window.VEKAID_REVIEWED_LAB.fr,{'Work':'Missions','Learn':'Formation','Intel':'Veille','Today':'Aujourd’hui','Release & Discover':'Publication et visibilité','Command Deck':'Centre de commande','Ouvrir Work':'Ouvrir les missions','Crée une mission structurée dans Work.':'Crée une mission structurée dans Missions.'});
