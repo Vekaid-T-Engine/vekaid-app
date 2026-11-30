@@ -40,9 +40,12 @@ try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:8
   const pending=new Set;p.on('request',r=>pending.add(r.url()));p.on('requestfinished',r=>pending.delete(r.url()));p.on('requestfailed',r=>pending.delete(r.url()));
   // Server-side offline rather than ctx.setOffline: Playwright 1.56 / Chromium 141 offline emulation
   // intermittently stalled the navigation before the worker answered (seen in CI, not reproducible locally).
-  // Cold start in a new tab, as when the installed app is opened offline. CI diagnosis showed that a
-  // page.reload() could reach the network directly (one server hit, worker alive with the shell cached)
-  // and never commit in headless shell 141; the cold start must be answered by the worker.
+  // Cold start in a new tab, as when the installed app is opened offline; it must be answered by the
+  // worker. CI diagnosis (headless shell 141): with an accept-then-reset outage the navigation could stay
+  // pending although the worker was alive with the shell cached and one request reached the server.
+  // Airplane mode: stop listening and drop every open connection, so each request fails with a refused
+  // connection (no accept-then-reset, which Chromium may silently retry on reused keep-alive sockets).
+  const port=server.address().port;await new Promise(r=>{server.close(()=>r());server.closeAllConnections?.()});
   phase='down';let cold;
   try{cold=await ctx.newPage();cold.on('request',r=>pending.add(r.url()));cold.on('requestfinished',r=>pending.delete(r.url()));cold.on('requestfailed',r=>pending.delete(r.url()));
     const res=await cold.goto(base,{waitUntil:'domcontentloaded',timeout:20000});
@@ -55,7 +58,7 @@ try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:8
     for(const w of workers){const probe=await Promise.race([w.evaluate(async()=>({caches:await caches.keys(),index:!!(await caches.match('./index.html')),root:!!(await caches.match(new Request(self.registration.scope)))})).catch(x=>'evaluate failed: '+x.message),new Promise(r=>setTimeout(()=>r('worker did not answer within 5 s'),5000))]);console.error('worker probe:',JSON.stringify(probe))}
     throw e}
   assert.equal(await cold.evaluate(()=>typeof window.VEKAID_NAVIGATION),'object','updated shell works offline');await cold.close();
-  phase='new';
+  await new Promise((ok,ko)=>{server.once('error',ko);server.listen(port,'127.0.0.1',ok)});phase='new';
   // Lie-fi: the network accepts the navigation but never answers. The worker must serve the cached
   // shell after its timeout instead of leaving a blank page.
   phase='liefi';
