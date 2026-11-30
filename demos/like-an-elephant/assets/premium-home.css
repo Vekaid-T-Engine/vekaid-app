@@ -230,3 +230,12 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px soli
   .hero-image img { object-position: 34% center; }
   .hero-image::after { background: linear-gradient(0deg, rgba(19,24,21,.94), rgba(19,24,21,.69) 47%, rgba(19,24,21,.08) 94%); }
 }
+
+/* Subtle paper depth and editorial rhythm; no external resources. */
+body.premium-home main { background-image: radial-gradient(ellipse at 12% 8%, #e8dfcd80, transparent 38%), radial-gradient(ellipse at 92% 38%, #d9dfd14d, transparent 42%); }
+@media (min-width: 1000px) {
+  body.premium-home .hero-copy { border-inline-start: 1px solid #b8b8a5; padding-inline-start: clamp(20px,3vw,48px); }
+  body.premium-home .hero-image { box-shadow: 14px 14px 0 #d9d4c5; }
+  body.premium-home .hero-image img { animation: none; object-fit: contain; height: auto; aspect-ratio: auto; }
+  body.premium-home .house-copy h2 { font-size: clamp(2.6rem,4vw,4.6rem); text-wrap: balance; }
+}

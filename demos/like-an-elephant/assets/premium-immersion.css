@@ -151,3 +151,13 @@ body.premium .album-dialog {
 .album-dialog img { width: 100%; height: min(55dvh, 620px); object-fit: contain; }
 .album-dialog figcaption { margin-top: 12px; }
 body.premium .album-dialog .album-status { color: inherit; margin: 4px 0 0; }
+
+/* Desktop editorial framing: avoid stretching small photographs across ultrawide screens. */
+@media (min-width: 1000px) {
+  .scene { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: stretch; min-height: 0; }
+  .scene-visual { position: relative; inset: auto; grid-column: 2; grid-row: 1; z-index: 0; display: grid; align-items: center; background: #222d25; }
+  .scene-visual img { width: 100%; height: auto; max-height: 640px; object-fit: contain; animation: none; }
+  .scene-visual::after { background: linear-gradient(90deg, rgba(34,45,37,.16), transparent 25%); pointer-events: none; }
+  .scene-copy { grid-column: 1; grid-row: 1; align-self: center; padding: clamp(44px,5vw,86px) clamp(32px,5vw,80px); }
+  body.premium .scene .scene-copy h1 { font-size: clamp(3rem,5vw,6rem); }
+}
