@@ -168,6 +168,7 @@ jobs:
           node tests/generated-locales.cjs
           node tests/legacy-lab.cjs
           node tests/coverage-required.cjs
+          node tests/locale-glossary.cjs
 
       - name: Quality gate summary
         run: |

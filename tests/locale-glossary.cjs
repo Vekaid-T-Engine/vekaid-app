@@ -1,0 +1,13 @@
+// Glossary guard: "dépôt" in VEKAID means a code repository, never a bank deposit.
+// Machine translation had produced "deposit" equivalents in every locale (85 values fixed 2026-11-30).
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const bad={en:/\bdeposit/i,de:/Einlage/i,es:/depósito/i,it:/deposit[oi]/i,pt:/depósito/i,nl:/deposito/i,id:/deposito/i,tr:/depozito/i,ru:/депозит/i,ja:/預金/,ko:/예금|입금/,'zh-Hans':/存款/,hi:/जमा/,vi:/tiền gửi/i,ar:/وديع|ودائع|الإيداع/};
+const problems=[];
+for(const f of fs.readdirSync('locales').filter(x=>x.endsWith('.json'))){const p=JSON.parse(fs.readFileSync('locales/'+f,'utf8'));const re=bad[p.locale];assert(re,'glossary missing for '+p.locale);
+  for(const [k,v] of Object.entries(p.ui))if(/dépôt/i.test(k)&&re.test(v))problems.push(p.locale+': '+k.slice(0,60)+' => '+v.slice(0,60));}
+assert.deepEqual(problems,[],'repository mistranslated as bank deposit:\n'+problems.join('\n'));
+// Brand and identifier labels must keep the VEKAID name (machine translation had produced e.g. "Vanuatu").
+const brand=['Vekaid System','Vekaid System / CORE','Vekaid-T-Engine/Private Workspace','VEKAID / INTELLIGENCE','VEKAID','Vekaid CORE','VEKAID / 21','VEKAID INDEX','VEKAID /','VEKAID / CLAUDE VIEW V11'];
+for(const f of fs.readdirSync('locales').filter(x=>x.endsWith('.json'))){const p=JSON.parse(fs.readFileSync('locales/'+f,'utf8'));for(const k of brand)if(k in p.ui&&!/vekaid/i.test(p.ui[k]))problems.push(p.locale+': brand lost in '+k+' => '+p.ui[k])}
+assert.deepEqual(problems,[],'brand name lost:\n'+problems.join('\n'));
+console.log('Locale glossary OK (dépôt = repository; VEKAID brand kept) in 15 locales');
