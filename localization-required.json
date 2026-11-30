@@ -90,5 +90,17 @@
   "Vérifier accès gratuit, modalités et badge avant inscription.",
   "Examen professionnel payant ; préparation gratuite possible.",
   "Ressources de préparation ; vérifier modalités du cours dirigé, aucun achat.",
-  "Veille · Actualités mondiales"
+  "Veille · Actualités mondiales",
+  "{n} fiches à réviser",
+  "{n} / {n} étudiées · pas une certification",
+  "{n} observation(s) manuelle(s) sur {n} · aucun quota réel consulté.",
+  "{n}/{n} sources disponibles · aucune activité réelle attestée",
+  "{n} PR répertoriées dans cet instantané, aucune tâche réelle lancée par cette page.",
+  "{n} éléments affichés · inventaire sélectionné, pas la totalité du dépôt.",
+  "Aucune preuve enregistrée pour cette compétence. Cela ne signifie pas que ton niveau est nul : VEKAID n’a simplement encore aucune preuve documentée ici.",
+  "URL, commit, fichier ou note",
+  "Référentiel universel",
+  "Télécharger le PDF original complet",
+  "Exporter la synthèse Markdown",
+  "Rechercher un chapitre"
 ]

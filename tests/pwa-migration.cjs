@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),os=require('node:os
 const root=process.cwd();const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
 const current=sw.match(/const CACHE='([^']+)'/)[1];const previous='vekaid-shell-v23-migration-previous';
 let phase='old';
-const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.md':'text/markdown','.webmanifest':'application/manifest+json'};
+const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.md':'text/markdown','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');const p=path.resolve(root,'.'+u.pathname.replace(/^\/vekaid-app/,'').replace(/\/$/,'/index.html'));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end()}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');
   if(path.basename(p)==='service-worker.js'&&phase==='old')return res.end(sw.replace(current,previous));res.end(fs.readFileSync(p))});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/vekaid-app/';const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vekaid-pwa-'));let ctx;
@@ -31,7 +31,13 @@ try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:8
   const shell=await p.evaluate(k=>caches.open(k).then(c=>c.keys()).then(k=>k.map(r=>new URL(r.url).pathname+new URL(r.url).search)),current);
   assert(shell.some(u=>u.includes('navigation-history.js')),'new module precached');
   // Offline start from the updated shell.
-  await ctx.setOffline(true);await p.reload();await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000});
+  // Offline start: wait until the updated worker is fully activated and controls the page, then require
+  // the app to boot from the cache. Pending requests are printed if the offline start hangs (diagnosis).
+  await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{timeout:15000});
+  const pending=new Set;p.on('request',r=>pending.add(r.url()));p.on('requestfinished',r=>pending.delete(r.url()));p.on('requestfailed',r=>pending.delete(r.url()));
+  await ctx.setOffline(true);
+  try{await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000})}
+  catch(e){console.error('offline start pending requests:',[...pending]);throw e}
   assert.equal(await p.evaluate(()=>typeof window.VEKAID_NAVIGATION),'object','updated shell works offline');
   await ctx.setOffline(false);
   console.log('PASS service-worker update keeps localStorage, IndexedDB and preferences; previous cache retired; offline start OK');

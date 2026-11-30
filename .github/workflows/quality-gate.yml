@@ -74,12 +74,12 @@ jobs:
           html_only = Path("index.html").read_text(encoding="utf-8")
           csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html_only)
           script_src = re.search(r"script-src ([^;]+)", csp.group(1) if csp else "")
-          if not script_src or "unsafe-inline" in script_src.group(1) or "unsafe-eval" in script_src.group(1):
-              failures.append("script-src must not allow unsafe-inline/unsafe-eval")
-          inline = [m for m in re.finditer(r"<script\b([^>]*)>([\s\S]*?)</script>", html_only, re.I) if "src=" not in m.group(1) and m.group(2).strip()]
+          if not script_src or script_src.group(1).strip() != "'self'":
+              failures.append("script-src must be exactly 'self' (no unsafe-inline, unsafe-eval, nonce, hash, wildcard or strict-dynamic)")
+          inline = [m for m in re.finditer(r"<script\b([^>]*)>([\s\S]*?)</script>", html_only, re.I) if not re.search(r"(?:^|\s)src\s*=", m.group(1)) or m.group(2).strip()]
           if inline:
               failures.append(f"{len(inline)} inline <script> block(s): move them to ./shell/ (CSP)")
-          if re.search(r"\son[a-z]+\s*=\s*[\"']", html_only):
+          if re.search(r"<[a-z][^>]*\son[a-z]+\s*=", html_only, re.I):
               failures.append("inline event handler attribute found (blocked by CSP)")
 
           if "vekaid-shell-v23-" not in sw:
@@ -168,6 +168,8 @@ jobs:
           node tests/generated-locales.cjs
           node tests/legacy-lab.cjs
           node tests/coverage-required.cjs
+          node tests/locale-glossary.cjs
+          node tests/briefing-freshness.cjs
 
       - name: Quality gate summary
         run: |

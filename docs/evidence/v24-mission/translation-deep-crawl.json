@@ -1,0 +1,91 @@
+{
+ "method": "Chromium crawl, 390x844 dock panels + one level of every button/row (48 screens) and 8 legacy desktop tabs (1280x900), fr reference vs each locale. A string counts as French residue when it is identical to the French rendering of the same app and contains a French marker (accent or function word). Screen d0.0 (Refresh button reloads the page) excluded: verified separately that the reloaded page is fully localized.",
+ "before": {
+  "perLocale": {
+   "en": 31,
+   "de": 31,
+   "es": 74,
+   "zh-Hans": 31,
+   "it": 34,
+   "pt": 34,
+   "ja": 34,
+   "ko": 34,
+   "ar": 34,
+   "ru": 34,
+   "hi": 34,
+   "tr": 34,
+   "vi": 34,
+   "nl": 34,
+   "id": 34
+  },
+  "list": [
+   "15 d1.3             47 PR répertoriées dans cet instantané, aucune tâche réelle lancée par cette page.",
+   "15 d1.3             Vidéo · feature/video-tools-review-20261123",
+   "15 d1.3             Sécurité · security/preflight-hardening-20261122",
+   "15 d1.3             Vidéo · codex/autopilot-v01-qr-proof-20261122",
+   "15 d1.3             Sécurité · fix/deepseek-handoff-skill-audit-hardening",
+   "15 d2.1             Aucune preuve enregistrée pour cette compétence. Cela ne signifie pas que ton niveau est nul : VEKAID n’a simplement encore aucune",
+   "15 d2.1             @placeholder=URL, commit, fichier ou note",
+   "15 d3.10            33 éléments affichés · inventaire sélectionné, pas la totalité du dépôt.",
+   "15 d4.4             Référentiel universel · 1.2",
+   "15 d4.4             Discovery : utilisateur, besoin, résultat, contraintes et critères. Recherche : sources, références, alternatives et hypothèses. A",
+   "15 d4.4             Parcours principal clair, zones tactiles, focus clavier, états vides, erreurs, succès et chargement réel. Motion courte et utile,",
+   "15 d4.4             Cartographier actifs, flux, frontières et abus. Refus par défaut, moindre privilège, autorisation serveur par action, isolation te",
+   "15 d4.4             Technique 25 : fonctionnalité, responsive, sécurité/confidentialité, performance, accessibilité/fiabilité (5 chacun). Esthétique 1",
+   "15 d4.4             Valider besoin réel, audience, proposition de valeur, action principale, distribution et mesure de succès avant d’ajouter une fonc",
+   "15 d4.4             Objectifs : support IT, systèmes/réseaux, cloud/DevOps, DevSecOps/cyber. Lier métier, compétence, cours, quiz original, exercice r",
+   "15 d4.4             25/11/2026 : référentiel maître 1.0 restructuré en 24 chapitres avec inventaire de 35 vidéos échantillonnées. Quatre vidéos suivan",
+   "15 d4.4             Lis ce référentiel. Identifie le projet, ses contraintes et son Prompt Master spécifique. Vérifie les fichiers, dépôts, outils et",
+   "15 d4.4             Télécharger le PDF original complet",
+   "15 d4.4             Exporter la synthèse Markdown",
+   "15 d4.4             @aria-label=Rechercher un chapitre",
+   "15 d4.4             @placeholder=Rechercher un chapitre",
+   "15 legacy.projects  Aujourd’hui : Prototype et reprise Windows à valider",
+   "15 legacy.projects  Aujourd’hui : Modules partiels, consolidation non approuvée",
+   "15 legacy.projects  Aujourd’hui : Production expérimentale / certaines archives",
+   "15 legacy.projects  Aujourd’hui : Définitions GitHub ; clients non attestés",
+   "15 legacy.projects  Aujourd’hui : Code intégré ; runtime du PC non confirmé",
+   "15 legacy.projects  Aujourd’hui : Plusieurs composants et tests hors ligne",
+   "15 legacy.projects  Aujourd’hui : Application locale, pas de serveur",
+   "15 legacy.projects  Aujourd’hui : PR de conception, pilote non confirmé",
+   "15 legacy.projects  Aujourd’hui : Code et démonstrations présents sur main",
+   "15 legacy.projects  Aujourd’hui : Contrôles unitaires ; audit réel non prouvé",
+   "12 d2.0             49 fiches à réviser",
+   "12 d2.0             0 / 49 étudiées · pas une certification"
+  ]
+ },
+ "after": {
+  "perLocale": {
+   "es": 8,
+   "de": 8,
+   "en": 8,
+   "zh-Hans": 8,
+   "it": 8,
+   "pt": 8,
+   "ja": 8,
+   "ko": 8,
+   "ru": 8,
+   "ar": 8,
+   "tr": 8,
+   "hi": 8,
+   "vi": 8,
+   "nl": 8,
+   "id": 8
+  },
+  "list": [
+   "15 d4.4             Discovery : utilisateur, besoin, résultat, contraintes et critères. Recherche : sources, références, alternatives et hypothèses. A",
+   "15 d4.4             Parcours principal clair, zones tactiles, focus clavier, états vides, erreurs, succès et chargement réel. Motion courte et utile,",
+   "15 d4.4             Cartographier actifs, flux, frontières et abus. Refus par défaut, moindre privilège, autorisation serveur par action, isolation te",
+   "15 d4.4             Technique 25 : fonctionnalité, responsive, sécurité/confidentialité, performance, accessibilité/fiabilité (5 chacun). Esthétique 1",
+   "15 d4.4             Valider besoin réel, audience, proposition de valeur, action principale, distribution et mesure de succès avant d’ajouter une fonc",
+   "15 d4.4             Objectifs : support IT, systèmes/réseaux, cloud/DevOps, DevSecOps/cyber. Lier métier, compétence, cours, quiz original, exercice r",
+   "15 d4.4             25/11/2026 : référentiel maître 1.0 restructuré en 24 chapitres avec inventaire de 35 vidéos échantillonnées. Quatre vidéos suivan",
+   "15 d4.4             Lis ce référentiel. Identifie le projet, ses contraintes et son Prompt Master spécifique. Vérifie les fichiers, dépôts, outils et"
+  ]
+ },
+ "machineTranslationBacklog": {
+  "valuesLosingVEKAIDBrandInLongerSentences": 142,
+  "valuesLosingMainBranchName": 45,
+  "note": "measured, not yet corrected; transliterations (e.g. Arabic فيكايد) counted as losses"
+ }
+}
