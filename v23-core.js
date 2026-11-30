@@ -184,6 +184,20 @@ work:'<svg class="v23-icon" viewBox="0 0 24 24"><rect x="4" y="6" width="16" hei
 learn:'<svg class="v23-icon" viewBox="0 0 24 24"><path d="m3 8 9-4 9 4-9 4z"/><path d="M6 10.5V15c3 2 9 2 12 0v-4.5"/></svg>',
 intel:'<svg class="v23-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>',
 you:'<svg class="v23-icon" viewBox="0 0 24 24"><path d="M10 3h4l1 3 3-1 2 3-2 3 2 3-2 3-3-1-1 4h-4l-1-4-3 1-2-3 2-3-2-3 2-3 3 1z"/><circle cx="12" cy="11.5" r="3"/></svg>'
-};const n=document.createElement('nav');n.className='v23-dock';[['today','Aujourd’hui',today],['work','Work',work],['learn','Learn',learn],['intel','Intel',intel],['you','Paramètres',you]].forEach(([i,l,f])=>{const b=document.createElement('button');b.innerHTML=icons[i]+VEKAID_SECURITY.nav(l,locale);b.type='button';b.setAttribute('aria-current','false');b.onclick=()=>{n.querySelectorAll('button').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-current','false')});b.classList.add('active');b.setAttribute('aria-current','page');resetLayers();rootOpening=true;f()};n.append(b)});document.body.append(n);const search=$('#home-search');search.hidden=false;search.onclick=palette}
+};const n=document.createElement('nav');n.className='v23-dock';[['today','Aujourd’hui',today],['work','Work',work],['learn','Learn',learn],['intel','Intel',intel],['you','Paramètres',you]].forEach(([i,l,f])=>{const b=document.createElement('button');b.innerHTML=icons[i]+VEKAID_SECURITY.nav(l,locale);b.type='button';b.setAttribute('aria-current','false');b.onclick=()=>{n.querySelectorAll('button').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-current','false')});b.classList.add('active');b.setAttribute('aria-current','page');resetLayers();rootOpening=true;f()};n.append(b)});document.body.append(n);
+const homeRail=$('.railnav [data-tab="home"]');
+if(homeRail&&!$('#desktop-briefing')){
+  const entry=document.createElement('button');
+  entry.id='desktop-briefing';entry.type='button';
+  entry.textContent='Veille · Actualités mondiales';
+  entry.setAttribute('aria-haspopup','dialog');
+  entry.onclick=()=>{
+    resetLayers();rootOpening=true;intel();
+    const overlay=layerStack.at(-1);
+    if(overlay){overlay.__opener=entry;const panel=$('.v23-panel',overlay);panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',translateLabel('Veille · Actualités mondiales'));$('.v23-close',overlay)?.focus();}
+  };
+  homeRail.after(entry);
+}
+const search=$('#home-search');search.hidden=false;search.onclick=palette}
 async function init(){installLaunchLifecycle();try{await openDB();await put('meta',{id:'app',appVersion:V,schemaVersion:2,updatedAt:new Date().toISOString()})}catch(e){console.warn('V23 DB unavailable',e)}mount();await loadGeneratedLocale(locale);document.documentElement.dir=locale==='ar'?'rtl':'ltr';initLocale();document.documentElement.dataset.vekaidVersion=V}
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init,{once:true}):init()})();
