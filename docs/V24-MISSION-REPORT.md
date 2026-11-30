@@ -118,3 +118,67 @@ The change is one commit on top of `a1ffb67`, merged through one PR. Revert with
 ## 11. Handoff for other agents
 
 Start from this report and the PR. Re-run: `node tests/navigation-history.cjs && node tests/pwa-migration.cjs` (needs Playwright + Chromium). Next highest-value tasks: (a) iPhone protocol §7 by the owner; (b) move the late `<body>` style blocks into a stylesheet (then delete `#vekaid-layout-early`); (c) extract a module from `v23-core.js` to restore budget headroom; (d) complete translation inventory with `acorn` installed in CI.
+
+---
+
+# Round 2 (2026-11-30) — modularisation, CSP, translations, Guardian, sweep
+
+Owner validation of round 1: PR #121 (`6d91bfd`) accepted subject to the physical-iPhone protocol (§7).
+
+## 12. PRs of round 2
+
+| PR | Content | Independent review | Deployment check |
+|---|---|---|---|
+| #122 | `v23-data.js` (core 99,958 → 49,908 B); 10 inline scripts → `shell/*.js` (deferred, original order); CSP `script-src 'self'`; Quality Gate forbids inline scripts | Separate agent: byte-identical move, order preserved, ~30 Chromium flows identical, 0 CSP violation; 2 findings → fixed in PR C | Public files byte-identical to `fb06b7d`; live CSP `script-src 'self'`; 0 error |
+| #123 | `{n}` templates + per-segment fallback in `translateLabel`; 12 keys × 15 locales; "dépôt" glossary (85 values); brand restoration (28); glossary/placeholder guard | Separate agent: 0 blocking; 2 should-fix (ko particle, vi wording, placeholder test) → fixed | see PR |
+| PR C | Every-action sweep, animation test, form labels, contrast, calendar-day briefing freshness, Guardian critical/warning split + post-deployment drift check, inline-check hardening, background image extracted (`index.html` 239 → 96 KB), `vekaid-verify` skill | see PR | see PR |
+
+A regression was caught before shipping: externalising the inline scripts *synchronously* raised mobile CLS to 0.32–0.44; deferring them in the original order brought it to 0.036–0.09.
+
+## 13. Measurements (Chromium, local static server)
+
+| Metric | Start (`a1ffb67`) | After round 1 | After round 2 |
+|---|---|---|---|
+| Mobile CLS | 1.275 | 0.07–0.13 | **0.036–0.09** |
+| `index.html` | 341 KB | 343 KB | **96 KB** |
+| `v23-core.js` | 99,958 B (99.96 % of budget) | same | **≈51 KB** |
+| Inline `<script>` blocks / CSP | 10 / `unsafe-inline` | same | **0 / `script-src 'self'`** |
+| Transfer (first load) | 660 KB | 665 KB | 637 KB |
+| Console errors, failed requests | 0 / 0 | 0 / 0 | 0 / 0 (44 actions, 48 states) |
+| axe serious/critical | 0 in 7 states | 0 in 7 states | **0 in 48 states** (3 real defects found and fixed) |
+| French residue per locale (deep crawl) | 31–74 | — | **8** (Playbook body, documented exception) |
+| Animations | not tested | — | launch ≈1.95 s, 30 animations, panel `vekPanelEnter`; 0 with reduced motion |
+
+## 14. Agents and skills
+
+- `vekaid-app` contained no `.claude/` agents or skills. A session opened at this repository's root does **not** see the six `lab-*` agents (they live in `claude-codex-lab`, not accessible from this session): the limitation is still present.
+- Not duplicated here. Added one repository skill, `.claude/skills/vekaid-verify`, which runs the exact verification battery of this mission. Its detection and invocation can only be proven in a **new** session opened on this repository: not yet verified.
+
+## 15. Daily briefing
+
+- Freshness: an edition is current only on its publication day (device local) and ≤ 24 h; the "new edition" button follows the same rule (unit-tested). Before: yesterday's edition showed "Synchronisée" until 24 h had passed.
+- Sources: the 3 items of the 29/11 edition link to the VulnCheck listing page, not to each advisory. Guardian now reports this as a **warning**. Not corrected: no verified per-advisory URL was available from this session, and none was invented. Owner of the daily automation should emit per-item primary URLs.
+
+## 16. Scores after round 2 (same grid, self-assessed)
+
+| Criterion | Max | Start | Round 1 | Round 2 | Basis |
+|---|---|---|---|---|---|
+| Design | 15 | 13 | 13 | 13 | Identity unchanged (pixel checks); contrast fix only |
+| UX | 15 | 11 | 13 | 13 | CLS now "good"; honest freshness |
+| Features | 20 | 16 | 17 | 17 | 44 actions error-free; no backend features added |
+| Security | 15 | 12 | 13 | 14 | Inline scripts forbidden and gated; `style-src 'unsafe-inline'`, no `frame-ancestors`, no pentest remain |
+| Performance | 10 | 7 | 8 | 9 | CLS < 0.1, HTML −72 %; no field data / Lighthouse |
+| Code quality | 10 | 6 | 7 | 8 | Core halved, scripts extracted; `shell/legacy-workspace.js` (82 KB) and 200 KB of inline CSS remain |
+| A11y & l10n | 5 | 4 | 4 | 4 | 48 states clean; 142 + 45 machine-translation defects measured, not fixed |
+| Traceability | 5 | 4 | 5 | 5 | Failing-first tests, evidence files, reviews |
+| Autonomy | 5 | 4 | 4 | 4 | Ecosystem repos, Codex and iPhone not reachable |
+| **Total** | 100 | **77** | **84** | **87** | **95 not reached** |
+
+**Version:** still 23.50.1. The changes are substantial for security and maintainability but the grid does not support a "major" V24.0 claim; a minor bump (23.51.0) is the owner's decision.
+
+## 17. What would move the score toward 95 (measured gaps)
+1. Physical iPhone / installed PWA run of §7 (UX, autonomy).
+2. Native-speaker pass on the 142 brand and 45 `main` translation defects (l10n).
+3. Move the 17 inline `<style>` blocks into stylesheets, then drop `style-src 'unsafe-inline'` and the early-layout copy (security, code quality).
+4. Split `shell/legacy-workspace.js` by view (code quality).
+5. Per-item primary sources in the daily briefing automation (features, owned by the briefing workflow).
