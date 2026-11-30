@@ -4,9 +4,10 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),os=require('node:os'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
 const root=process.cwd();const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
 const current=sw.match(/const CACHE='([^']+)'/)[1];const previous='vekaid-shell-v23-migration-previous';
-let phase='old';
+let phase='old',hung=0;
 const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.md':'text/markdown','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://localhost');const p=path.resolve(root,'.'+u.pathname.replace(/^\/vekaid-app/,'').replace(/\/$/,'/index.html'));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end()}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');
+  if(phase==='liefi'&&/^\/vekaid-app\/(index\.html)?$/.test(u.pathname)){hung++;return} // accept the request, never answer
   if(path.basename(p)==='service-worker.js'&&phase==='old')return res.end(sw.replace(current,previous));res.end(fs.readFileSync(p))});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/vekaid-app/';const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vekaid-pwa-'));let ctx;
 try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:844},reducedMotion:'reduce'});let p=ctx.pages()[0]||await ctx.newPage();
@@ -42,9 +43,9 @@ try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:8
   await ctx.setOffline(false);
   // Lie-fi: the network accepts the navigation but never answers. The worker must serve the cached
   // shell after its timeout instead of leaving a blank page.
-  let hung=0;await ctx.route(u=>u.pathname==='/vekaid-app/'||u.pathname==='/vekaid-app/index.html',()=>{hung++});
+  phase='liefi';
   const t0=Date.now();await p.reload({waitUntil:'domcontentloaded',timeout:15000});await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000});
   const liefiMs=Date.now()-t0;assert(hung>0,'the navigation request reached the hanging network ('+hung+')');assert(liefiMs<12000,'cached shell served after the network timeout ('+liefiMs+' ms)');
-  await ctx.unrouteAll({behavior:'ignoreErrors'});
+  phase='new';
   console.log('PASS service-worker update keeps localStorage, IndexedDB and preferences; previous cache retired; offline start OK; lie-fi start '+liefiMs+' ms');
-}finally{await ctx?.close();server.close();fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
+}finally{await ctx?.close();server.closeAllConnections?.();server.close();fs.rmSync(dir,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});
