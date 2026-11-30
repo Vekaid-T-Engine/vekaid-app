@@ -1,6 +1,6 @@
 {
   "ar": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [
       "Canonical + Open Graph",
@@ -9,7 +9,7 @@
     "unresolved": []
   },
   "de": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [
       "Systems Lab",
@@ -19,7 +19,7 @@
     "unresolved": []
   },
   "en": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [
       "Core Instructions",
@@ -38,13 +38,13 @@
     "unresolved": []
   },
   "es": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
   },
   "hi": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [
       "Canonical + Open Graph"
@@ -52,31 +52,31 @@
     "unresolved": []
   },
   "id": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
   },
   "it": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
   },
   "ja": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
   },
   "ko": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
   },
   "nl": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [
       "Canonical + Open Graph"
@@ -84,19 +84,19 @@
     "unresolved": []
   },
   "pt": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
   },
   "ru": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
   },
   "tr": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [
       "Systems Lab",
@@ -105,13 +105,13 @@
     "unresolved": []
   },
   "vi": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
   },
   "zh-Hans": {
-    "required": 104,
+    "required": 106,
     "missing": [],
     "unchanged": [],
     "unresolved": []
