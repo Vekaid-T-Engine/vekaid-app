@@ -197,14 +197,38 @@ you:'<svg class="v23-icon" viewBox="0 0 24 24"><path d="M10 3h4l1 3 3-1 2 3-2 3 
 };const n=document.createElement('nav');n.className='v23-dock';[['today','Aujourd’hui',today],['work','Work',work],['learn','Learn',learn],['intel','Intel',intel],['you','Paramètres',you]].forEach(([i,l,f])=>{const b=document.createElement('button');b.innerHTML=icons[i]+VEKAID_SECURITY.nav(l,locale);b.type='button';b.setAttribute('aria-current','false');b.onclick=()=>{n.querySelectorAll('button').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-current','false')});b.classList.add('active');b.setAttribute('aria-current','page');resetLayers();rootOpening=true;f()};n.append(b)});document.body.append(n);
 const dockButtons=Array.from(n.querySelectorAll('button'));
 let drag=null,ignoreClickUntil=0;
-function visualDock(x){const r=n.getBoundingClientRect();const centers=dockButtons.map(b=>{const t=b.getBoundingClientRect();return t.left+t.width/2});const lo=Math.min(...centers),hi=Math.max(...centers);const center=Math.max(lo,Math.min(hi,x));const nearest=centers.reduce((best,c,i)=>Math.abs(c-center)<Math.abs(centers[best]-center)?i:best,0);n.style.setProperty('--dock-x',(center-r.left)+'px');n.style.setProperty('--dock-w',dockButtons[nearest].getBoundingClientRect().width+'px');return nearest}
+function visualDock(x){const r=n.getBoundingClientRect();const centers=dockButtons.map(b=>{const t=b.getBoundingClientRect();return t.left+t.width/2});const lo=Math.min(...centers),hi=Math.max(...centers);const center=Math.max(lo,Math.min(hi,x));const nearest=centers.reduce((best,c,i)=>Math.abs(c-center)<Math.abs(centers[best]-center)?i:best,0);n.style.setProperty('--dock-x',(center-r.left-n.clientLeft)+'px');n.style.setProperty('--dock-w',dockButtons[nearest].getBoundingClientRect().width+'px');dockButtons.forEach((b,i)=>b.classList.toggle('vek-preview',i===nearest));return nearest}
 function syncDock(){const b=dockButtons.find(b=>b.classList.contains('active'));if(!b||!n.getBoundingClientRect().width){n.classList.remove('has-selection');return}const r=b.getBoundingClientRect();visualDock(r.left+r.width/2);n.classList.add('has-selection')}
-n.addEventListener('pointerdown',e=>{if(e.button!==0||!e.isPrimary||!e.target.closest('button'))return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};});
-n.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(!drag.moved){if(Math.abs(e.clientY-drag.y)>Math.abs(e.clientX-drag.x)&&Math.abs(e.clientY-drag.y)>8){drag=null;return}if(Math.abs(e.clientX-drag.x)<6)return;drag.moved=true;n.setPointerCapture(e.pointerId);n.classList.add('is-dragging','has-selection')}e.preventDefault();visualDock(e.clientX)});
-function finishDock(e,cancel){if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;if(!moved)return;const i=cancel?-1:visualDock(e.clientX);n.classList.remove('is-dragging');if(n.hasPointerCapture(e.pointerId))n.releasePointerCapture(e.pointerId);if(i>=0){dockButtons[i].click();ignoreClickUntil=performance.now()+400}syncDock()}
-n.addEventListener('pointerup',e=>finishDock(e,false));n.addEventListener('pointercancel',e=>finishDock(e,true));n.addEventListener('lostpointercapture',e=>finishDock(e,true));
-n.addEventListener('click',e=>{if(e.isTrusted&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopImmediatePropagation();return}queueMicrotask(syncDock)},true);
+function begin(id,x,y,target){if(drag||!target.closest('button'))return;drag={id,x,y,moved:false};}
+function move(id,x,y){if(!drag||drag.id!==id)return false;if(!drag.moved){if(Math.abs(x-drag.x)<5)return false;drag.moved=true;n.classList.add('is-dragging','has-selection')}visualDock(x);return true}
+function finish(id,x,cancel){if(!drag||drag.id!==id)return false;const moved=drag.moved;drag=null;if(!moved)return false;const i=cancel?-1:visualDock(x);n.classList.remove('is-dragging');if(i>=0){dockButtons[i].click();ignoreClickUntil=performance.now()+350}syncDock();return true}
+n.addEventListener('touchstart',e=>{if(e.touches.length!==1){if(drag)finish(drag.id,drag.x,true);return}const t=e.changedTouches[0];begin(t.identifier,t.clientX,t.clientY,e.target)},{passive:true});
+n.addEventListener('touchmove',e=>{const t=Array.from(e.changedTouches).find(t=>drag&&t.identifier===drag.id);if(t&&move(t.identifier,t.clientX,t.clientY)&&e.cancelable)e.preventDefault()},{passive:false});
+n.addEventListener('touchend',e=>{const t=Array.from(e.changedTouches).find(t=>drag&&t.identifier===drag.id);if(t&&finish(t.identifier,t.clientX,false)&&e.cancelable)e.preventDefault()},{passive:false});
+n.addEventListener('touchcancel',()=>{if(drag)finish(drag.id,drag.x,true)});
+n.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||!e.isPrimary)return;begin(e.pointerId,e.clientX,e.clientY,e.target);if(drag)n.setPointerCapture(e.pointerId)});
+n.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&move(e.pointerId,e.clientX,e.clientY))e.preventDefault()});
+n.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,false)});
+n.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,true)});
+n.addEventListener('lostpointercapture',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,true)});
+n.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopImmediatePropagation();return}queueMicrotask(syncDock)},true);
 new ResizeObserver(()=>{if(!drag)syncDock()}).observe(n);
+const homeRail=$('.railnav [data-tab="home"]');
+if(homeRail&&!$('#desktop-briefing')){
+  const entry=document.createElement('button');
+  entry.id='desktop-briefing';entry.type='button';
+  entry.textContent='Veille · Actualités mondiales';
+  entry.setAttribute('aria-haspopup','dialog');
+  entry.onclick=()=>{
+    resetLayers();
+    const legacy=$('#intel');if(legacy&&!legacy.hidden)$('#iexit')?.click();
+    const workspace=$('#pro');if(workspace&&!workspace.hidden)$('#pro-close')?.click();
+    rootOpening=true;intel();
+    const overlay=layerStack.at(-1);
+    if(overlay){overlay.__opener=entry;const panel=$('.v23-panel',overlay);panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',translateLabel('Veille · Actualités mondiales'));$('.v23-close',overlay)?.focus();}
+  };
+  homeRail.after(entry);
+}
 const search=$('#home-search');search.hidden=false;search.onclick=palette}
 async function init(){installLaunchLifecycle();try{await openDB();await put('meta',{id:'app',appVersion:V,schemaVersion:2,updatedAt:new Date().toISOString()})}catch(e){console.warn('V23 DB unavailable',e)}mount();await loadGeneratedLocale(locale);document.documentElement.dir=locale==='ar'?'rtl':'ltr';initLocale();document.documentElement.dataset.vekaidVersion=V}
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',init,{once:true}):init()})();
