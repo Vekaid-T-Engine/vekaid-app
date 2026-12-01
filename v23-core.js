@@ -194,9 +194,26 @@ work:'<svg class="v23-icon" viewBox="0 0 24 24"><rect x="4" y="6" width="16" hei
 learn:'<svg class="v23-icon" viewBox="0 0 24 24"><path d="m3 8 9-4 9 4-9 4z"/><path d="M6 10.5V15c3 2 9 2 12 0v-4.5"/></svg>',
 intel:'<svg class="v23-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>',
 you:'<svg class="v23-icon" viewBox="0 0 24 24"><path d="M10 3h4l1 3 3-1 2 3-2 3 2 3-2 3-3-1-1 4h-4l-1-4-3 1-2-3 2-3-2-3 2-3 3 1z"/><circle cx="12" cy="11.5" r="3"/></svg>'
-};const n=document.createElement('nav');n.className='v23-dock';[['today','Aujourd’hui',today],['work','Work',work],['learn','Learn',learn],['intel','Intel',intel],['you','Paramètres',you]].forEach(([i,l,f])=>{const b=document.createElement('button');b.innerHTML=icons[i]+VEKAID_SECURITY.nav(l,locale);b.type='button';b.setAttribute('aria-current','false');b.onclick=()=>{n.querySelectorAll('button').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-current','false')});b.classList.add('active');b.setAttribute('aria-current','page');resetLayers();rootOpening=true;f()};n.append(b)});document.body.append(n);
+};const n=document.createElement('nav');n.className='v23-dock';[['today','Aujourd’hui',today],['work','Work',work],['learn','Learn',learn],['intel','Intel',intel],['you','Paramètres',you]].forEach(([i,l,f])=>{const b=document.createElement('button');b.innerHTML=icons[i]+VEKAID_SECURITY.nav(l,locale);b.type='button';b.setAttribute('aria-current','false');b.onclick=()=>requestDock(b,f);n.append(b)});document.body.append(n);
 const dockButtons=Array.from(n.querySelectorAll('button'));
 let drag=null,ignoreClickUntil=0;
+let dockBusy=false,dockPending=null;
+function selectDock(b){dockButtons.forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-current',x===b?'page':'false')});if(!drag)syncDock()}
+function requestDock(b,f){
+  dockPending={b,f};
+  if(dockBusy)return;
+  runDock();
+}
+function runDock(){
+  const req=dockPending;if(!req){dockBusy=false;return}
+  dockPending=null;dockBusy=true;
+  const previous=dockButtons.find(x=>x.classList.contains('active'));
+  rootOpening=true;
+  const done=()=>{selectDock(req.b);dockBusy=false;if(dockPending)runDock()};
+  const failed=e=>{rootOpening=false;console.error('VEKAID navigation failed',e);if(previous)selectDock(previous);dockBusy=false;if(dockPending)runDock()};
+  try{const result=req.f();if(result&&typeof result.then==='function')result.then(done,failed);else done()}catch(e){failed(e)}
+}
+
 function visualDock(x){const r=n.getBoundingClientRect();const centers=dockButtons.map(b=>{const t=b.getBoundingClientRect();return t.left+t.width/2});const lo=Math.min(...centers),hi=Math.max(...centers);const center=Math.max(lo,Math.min(hi,x));const nearest=centers.reduce((best,c,i)=>Math.abs(c-center)<Math.abs(centers[best]-center)?i:best,0);n.style.setProperty('--dock-x',(center-r.left-n.clientLeft)+'px');n.style.setProperty('--dock-w',dockButtons[nearest].getBoundingClientRect().width+'px');dockButtons.forEach((b,i)=>b.classList.toggle('vek-preview',i===nearest));return nearest}
 function syncDock(){const b=dockButtons.find(b=>b.classList.contains('active'));if(!b||!n.getBoundingClientRect().width){n.classList.remove('has-selection');return}const r=b.getBoundingClientRect();visualDock(r.left+r.width/2);n.classList.add('has-selection')}
 function begin(id,x,y,target){if(drag||!target.closest('button'))return;drag={id,x,y,moved:false};}
@@ -211,7 +228,7 @@ n.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&move(e.pointerI
 n.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,false)});
 n.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,true)});
 n.addEventListener('lostpointercapture',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,true)});
-n.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopImmediatePropagation();return}queueMicrotask(syncDock)},true);
+n.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&performance.now()<ignoreClickUntil&&!e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation();return}queueMicrotask(syncDock)},true);
 new ResizeObserver(()=>{if(!drag)syncDock()}).observe(n);
 const homeRail=$('.railnav [data-tab="home"]');
 if(homeRail&&!$('#desktop-briefing')){
