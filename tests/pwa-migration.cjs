@@ -4,9 +4,9 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),os=require('node:os'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
 const root=process.cwd();const sw=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');
 const current=sw.match(/const CACHE='([^']+)'/)[1];const previous='vekaid-shell-v23-migration-previous';
-let phase='old',hung=0;
+let phase='old',hung=0;const downHits=[];
 const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.md':'text/markdown','.webmanifest':'application/manifest+json'};
-const server=http.createServer((req,res)=>{if(phase==='down'){req.socket.destroy();return} // offline: every connection is cut (network error, as in airplane mode)
+const server=http.createServer((req,res)=>{if(phase==='down'){downHits.push(req.url);req.socket.destroy();return} // offline: every connection is cut (network error, as in airplane mode)
 const u=new URL(req.url,'http://localhost');const p=path.resolve(root,'.'+u.pathname.replace(/^\/vekaid-app/,'').replace(/\/$/,'/index.html'));if(!p.startsWith(root+path.sep)||!fs.existsSync(p)||!fs.statSync(p).isFile()){res.writeHead(404);return res.end()}res.setHeader('Content-Type',types[path.extname(p)]||'application/octet-stream');res.setHeader('Cache-Control','no-store');
   if(phase==='liefi'&&/^\/vekaid-app\/(index\.html)?$/.test(u.pathname)){hung++;return} // accept the request, never answer
   if(phase==='liefi-body'&&/^\/vekaid-app\/(index\.html)?$/.test(u.pathname)){hung++;res.writeHead(200,{'Content-Type':'text/html'});res.write('<!doctype html><html><head>');return} // headers, then a stalled body
@@ -40,11 +40,25 @@ try{ctx=await chromium.launchPersistentContext(dir,{viewport:{width:390,height:8
   const pending=new Set;p.on('request',r=>pending.add(r.url()));p.on('requestfinished',r=>pending.delete(r.url()));p.on('requestfailed',r=>pending.delete(r.url()));
   // Server-side offline rather than ctx.setOffline: Playwright 1.56 / Chromium 141 offline emulation
   // intermittently stalled the navigation before the worker answered (seen in CI, not reproducible locally).
-  phase='down';
-  try{await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000})}
-  catch(e){console.error('offline start pending requests:',[...pending]);throw e}
-  assert.equal(await p.evaluate(()=>typeof window.VEKAID_NAVIGATION),'object','updated shell works offline');
-  phase='new';
+  // Cold start in a new tab, as when the installed app is opened offline; it must be answered by the
+  // worker. CI diagnosis (headless shell 141): with an accept-then-reset outage the navigation could stay
+  // pending although the worker was alive with the shell cached and one request reached the server.
+  // Airplane mode: stop listening and drop every open connection, so each request fails with a refused
+  // connection (no accept-then-reset, which Chromium may silently retry on reused keep-alive sockets).
+  const port=server.address().port;await new Promise(r=>{server.close(()=>r());server.closeAllConnections?.()});
+  phase='down';let cold;
+  try{cold=await ctx.newPage();cold.on('request',r=>pending.add(r.url()));cold.on('requestfinished',r=>pending.delete(r.url()));cold.on('requestfailed',r=>pending.delete(r.url()));
+    const res=await cold.goto(base,{waitUntil:'domcontentloaded',timeout:20000});
+    assert(res&&res.fromServiceWorker(),'offline start served by the service worker');
+    await cold.waitForFunction(()=>document.documentElement.dataset.vekaidVersion,null,{timeout:15000})}
+  catch(e){
+    // Diagnosis for the intermittent CI stall: is the worker alive, can it reach its caches, what hit the server?
+    console.error('offline start pending requests:',[...pending]);console.error('server hits during the outage:',downHits);
+    const workers=ctx.serviceWorkers();console.error('service workers:',workers.map(w=>w.url()));
+    for(const w of workers){const probe=await Promise.race([w.evaluate(async()=>({caches:await caches.keys(),index:!!(await caches.match('./index.html')),root:!!(await caches.match(new Request(self.registration.scope)))})).catch(x=>'evaluate failed: '+x.message),new Promise(r=>setTimeout(()=>r('worker did not answer within 5 s'),5000))]);console.error('worker probe:',JSON.stringify(probe))}
+    throw e}
+  assert.equal(await cold.evaluate(()=>typeof window.VEKAID_NAVIGATION),'object','updated shell works offline');await cold.close();
+  await new Promise((ok,ko)=>{server.once('error',ko);server.listen(port,'127.0.0.1',ok)});phase='new';
   // Lie-fi: the network accepts the navigation but never answers. The worker must serve the cached
   // shell after its timeout instead of leaving a blank page.
   phase='liefi';

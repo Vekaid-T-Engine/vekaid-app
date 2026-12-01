@@ -16,7 +16,7 @@ const GHSA_API='https://api.github.com/advisories';
 const MAX_ITEMS=5,MAX_PER_DOMAIN=2;
 
 const DOMAINS=[
-  ['IA',/\b(torch|pytorch|tensorflow|keras|transformers|langchain|llama|vllm|openai|anthropic|onnx|diffusers|gradio|mlflow|huggingface|litellm|ollama|comfyui|sentence-transformers|nvidia triton|ray)\b/i],
+  ['IA',/\b(torch|pytorch|tensorflow|keras|transformers|langchain|llama|vllm|openai|anthropic|onnx|diffusers|gradio|mlflow|huggingface|litellm|ollama|comfyui|sentence-transformers|nvidia triton|mcp|jupyter|llm)\b|mcp-server/i],
   ['Cloud',/\b(aws|amazon|azure|gcp|google cloud|kubernetes|k8s|helm|terraform|docker|containerd|minio|openstack|vmware|vcenter|esxi|oracle cloud)\b/i],
   ['DevSecOps',/\b(jenkins|gitlab|github|actions|argo|tekton|sonarqube|trivy|teamcity|bamboo|circleci|npm|webpack|vite|eslint|maven|gradle)\b/i],
   ['Infrastructures',/\b(cisco|fortinet|fortios|fortigate|palo alto|pan-os|ivanti|juniper|citrix|netscaler|f5|big-ip|sonicwall|zyxel|netgear|d-link|tp-link|hikvision|checkpoint|check point|sophos|router|firewall|vpn|exchange|windows server|active directory)\b/i]
@@ -27,6 +27,11 @@ const httpsUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'&&!x.usern
 const clean=s=>String(s||'').replace(/\s+/g,' ').trim();
 const cut=(s,n)=>{s=clean(s);return s.length>n?s.slice(0,n-1).replace(/\s+\S*$/,'')+'…':s};
 const sev={critical:'critique',high:'élevée',medium:'moyenne',low:'faible'};
+// Ecosystems under their registry names: machine translation keeps proper nouns ("composer" became "作曲").
+const ECO={pip:'PyPI',npm:'npm',composer:'Packagist',go:'Go',maven:'Maven',nuget:'NuGet',rubygems:'RubyGems',rust:'crates.io',actions:'GitHub Actions',pub:'pub.dev',swift:'Swift',erlang:'Hex'};
+const eco=x=>ECO[x]||x;
+// "Vendor Product" without repeating the vendor when the product already starts with it ("TYPO3 TYPO3 CMS").
+const named=(v,p)=>p.toLowerCase().startsWith(v.toLowerCase())?p:v+' '+p;
 
 // ---------- research ----------
 function fromKev(kev,now,windowHours){
@@ -57,7 +62,7 @@ function fromGhsa(list,now,windowHours){
     const patched=same.length===1?same[0].patched:null,range=same.length===1?same[0].range:null;
     const branches=same.length>1?same.slice(0,4).map(x=>(x.range||'?')+' → '+(x.patched||'aucun correctif indiqué')).join(' ; '):null;
     const names=entries.map(x=>x.name).join(' ');
-    return {kind:'ghsa',ids:[a.ghsa_id,...(a.cve_id?[a.cve_id]:[])],package:clean(p.name),ecosystem:clean(p.ecosystem),date:iso(a.published_at),summary:cut(a.summary,300),description:cut(a.description,700),severity:a.severity,cwes:(a.cwes||[]).map(c=>c.cwe_id).filter(Boolean),patched,range,branches,
+    return {kind:'ghsa',ids:[a.ghsa_id,...(a.cve_id?[a.cve_id]:[])],package:clean(p.name),ecosystem:eco(clean(p.ecosystem)),date:iso(a.published_at),summary:cut(a.summary,300),description:cut(a.description,700),severity:a.severity,cwes:(a.cwes||[]).map(c=>c.cwe_id).filter(Boolean),patched,range,branches,
       urls:[a.html_url],source:'GitHub Advisory Database',domain:domainOf(names+' '+p.ecosystem,p.ecosystem==='actions'?'DevSecOps':'Informatique'),priority:a.severity==='critical'?2:3};
   });
 }
@@ -69,24 +74,24 @@ function buildItem(c){
   const ids=c.ids.join(', ');
   if(c.kind==='kev'){
     const what=c.ids.length>1?c.ids.length+' vulnérabilités activement exploitées':(g?g.name:'vulnérabilité activement exploitée');
-    const title=cut(`${c.vendor} ${c.product} : ${what}`,140);
-    const summary=`La CISA a ajouté le ${c.date} ${c.ids.length>1?'les vulnérabilités '+ids:'la vulnérabilité '+ids} (${c.vendor} ${c.product}) à son catalogue des vulnérabilités dont l’exploitation est confirmée.${c.due?' Date limite de correction fixée par la directive : '+c.due+'.':''}${c.ransomware?' Utilisation connue dans des campagnes de rançongiciel.':''}`;
+    const title=cut(`${named(c.vendor,c.product)} : ${what}`,140);
+    const summary=`La CISA a ajouté le ${c.date} ${c.ids.length>1?'les vulnérabilités '+ids:'la vulnérabilité '+ids} (${named(c.vendor,c.product)}) à son catalogue des vulnérabilités dont l’exploitation est confirmée.${c.due?' Date limite de correction fixée par la directive : '+c.due+'.':''}${c.ransomware?' Utilisation connue dans des campagnes de rançongiciel.':''}`;
     return {title,category:c.domain,source:c.source,date:c.date,summary,url:c.url,ids:c.ids,sections:[
-      {heading:'Contexte et fonctionnement',body:`${c.vendor} ${c.product} est concerné par ${c.ids.length>1?c.ids.length+' vulnérabilités':'une vulnérabilité'} que la CISA considère comme activement exploitée${c.ids.length>1?'s':''}. Description officielle${c.ids.length>1?' de '+c.ids[0]:''} (en anglais) : ${cut(c.descriptions[0],600)}`},
+      {heading:'Contexte et fonctionnement',body:`${named(c.vendor,c.product)} est concerné par ${c.ids.length>1?c.ids.length+' vulnérabilités':'une vulnérabilité'} que la CISA considère comme activement exploitée${c.ids.length>1?'s':''}. Description officielle${c.ids.length>1?' de '+c.ids[0]:''} (en anglais) : ${cut(c.descriptions[0],600)}`},
       {heading:'Termes techniques expliqués',body:[TERMS.CVE,TERMS.KEV,...cweTerms(c.cwes)].join(' ')},
-      {heading:'Impact mondial et en entreprise',body:`L’exploitation n’est pas théorique : elle est confirmée par la CISA. Toute organisation qui utilise ${c.vendor} ${c.product}, en particulier si le service est exposé sur Internet, doit traiter ce point en priorité.${c.ransomware?' Des groupes de rançongiciel l’utilisent : le risque inclut l’arrêt de l’activité.':' Aucune utilisation par des rançongiciels n’est connue à ce jour selon la CISA.'}`},
+      {heading:'Impact mondial et en entreprise',body:`L’exploitation n’est pas théorique : elle est confirmée par la CISA. Toute organisation qui utilise ${named(c.vendor,c.product)}, en particulier si le service est exposé sur Internet, doit traiter ce point en priorité.${c.ransomware?' Des groupes de rançongiciel l’utilisent : le risque inclut l’arrêt de l’activité.':' Aucune utilisation par des rançongiciels n’est connue à ce jour selon la CISA.'}`},
       {heading:'Exemple professionnel',body:g?`Exemple du type de faiblesse (${first}) : ${g.ex} Une équipe d’exploitation commence par recenser les instances de ${c.product}, vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif ou les mesures d’atténuation de l’éditeur.`:`Une équipe d’exploitation recense les instances de ${c.product}, vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif ou les mesures d’atténuation de l’éditeur.`},
       {heading:'Prévention et actions',body:`Appliquer les mesures publiées par l’éditeur (lien source)${c.due?' avant le '+c.due:''}, ou retirer le service d’Internet si aucun correctif n’existe. ${g?g.prev:'Vérifier ensuite les journaux pour détecter une exploitation antérieure.'} ${TERMS.BOD}`},
-      {heading:'À retenir',body:`${ids} : exploitation confirmée, correction prioritaire pour ${c.vendor} ${c.product}.`}]};
+      {heading:'À retenir',body:`${ids} : exploitation confirmée, correction prioritaire pour ${named(c.vendor,c.product)}.`}]};
   }
-  const what=g?g.name:'vulnérabilité de gravité '+sev[c.severity];
+  const what=g?g.name:(c.severity==='critical'?'vulnérabilité critique':'vulnérabilité importante');
   const title=cut(`${c.package} (${c.ecosystem}) : ${what}`,140);
   const versions=c.branches?' Plusieurs branches sont concernées (versions → correctif) : '+c.branches+'.':(c.range?' Versions concernées : '+c.range+'.':'')+(c.patched?' Version corrigée : '+c.patched+'.':' Aucune version corrigée n’est indiquée dans l’avis.');
-  const summary=`GitHub a publié le ${c.date} l’avis ${ids} de gravité ${sev[c.severity]} pour le paquet ${c.package} (${c.ecosystem}).${versions}`;
+  const summary=`GitHub a publié le ${c.date} l’avis ${ids}, de niveau ${sev[c.severity]}, pour le paquet ${c.package} (${c.ecosystem}).${versions}`;
   return {title,category:c.domain,source:c.source,date:c.date,summary,url:c.url,ids:c.ids,sections:[
     {heading:'Contexte et fonctionnement',body:`${c.package} est un paquet de l’écosystème ${c.ecosystem}, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : ${c.summary}${c.description&&c.description!==c.summary?' — '+cut(c.description,450):''}`},
     {heading:'Termes techniques expliqués',body:[TERMS.GHSA,TERMS.CVSS,...cweTerms(c.cwes)].join(' ')},
-    {heading:'Impact mondial et en entreprise',body:`Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. La gravité ${sev[c.severity]} indiquée par l’avis justifie une vérification rapide des projets qui utilisent ${c.package}.`},
+    {heading:'Impact mondial et en entreprise',body:`Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. Le niveau ${sev[c.severity]} indiqué par l’avis justifie une vérification rapide des projets qui utilisent ${c.package}.`},
     {heading:'Exemple professionnel',body:g?`Exemple du type de faiblesse (${first}) : ${g.ex} Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests.`:`Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests.`},
     {heading:'Prévention et actions',body:`${c.branches?'Mettre à jour '+c.package+' vers la version corrigée de sa branche : '+c.branches+'.':c.patched?'Mettre à jour '+c.package+' vers la version '+c.patched+' ou ultérieure.':'Aucune version corrigée n’est encore indiquée : limiter l’exposition et suivre l’avis.'} ${g?g.prev:'Surveiller les dépendances avec des alertes automatiques.'}`},
     {heading:'À retenir',body:`${ids} : mettre à jour ${c.package} dans les projets ${c.ecosystem} concernés.`}]};

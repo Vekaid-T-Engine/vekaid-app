@@ -91,3 +91,13 @@ test('a second refresh keeps the previous important items after the new ones',()
   assert.equal(E.buildEdition([],NOW,{},carried),null,'carried items alone never make a new edition');
   assert.equal(E.carryForward([first],NOW+10*864e5,96).length,0,'items outside the window are not carried');
 });
+
+test('wording that machine translation does not betray (live check of run 46509596409)',()=>{
+  const adv={ghsa_id:'GHSA-test-0006-ffff',severity:'critical',published_at:'2026-11-29T08:00:00Z',html_url:'https://github.com/advisories/GHSA-test-0006-ffff',summary:'x',cwes:[],vulnerabilities:[{package:{ecosystem:'composer',name:'jupyter-mcp-server'},vulnerable_version_range:'< 1',first_patched_version:'1'}]};
+  const c=E.fromGhsa([adv],NOW,96)[0];const i=E.buildItem({...c,url:adv.html_url});
+  assert(!/gravité/.test(JSON.stringify(i)),'"gravité" was translated as physical gravity (ja 重力)');
+  assert.match(i.title,/\(Packagist\)/,'registry name instead of "composer" (ja 作曲)');
+  assert.equal(c.domain,'IA','MCP / Jupyter tooling is classified as IA');
+  const k=E.buildItem({kind:'kev',vendor:'TYPO3',product:'TYPO3 CMS',date:'2026-11-28',ids:['CVE-2026-1'],cwes:[],descriptions:['d'],due:'2026-12-01',ransomware:false,source:'CISA KEV',domain:'Cybersécurité',url:'https://example.org'});
+  assert.equal(k.title,'TYPO3 CMS : vulnérabilité activement exploitée','vendor not repeated');
+});
