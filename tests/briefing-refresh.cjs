@@ -36,15 +36,22 @@ function fakeGitHub(ctx,scenario){
 }
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port+'/vekaid-app/';let b;const results=[];
 try{b=await chromium.launch();
-  async function open(scenario,locale='fr'){
-    const ctx=await b.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});const S=fakeGitHub(ctx,scenario);const p=await ctx.newPage();const errors=[];
+  async function open(scenario,locale='fr',desktop=false){
+    const ctx=await b.newContext({viewport:desktop?{width:1440,height:900}:{width:390,height:844},reducedMotion:'reduce'});const S=fakeGitHub(ctx,scenario);const p=await ctx.newPage();const errors=[];
     p.on('pageerror',e=>errors.push(e.message));const popups=[];ctx.on('page',x=>{if(x!==p)popups.push(x)});
     await p.addInitScript(l=>{localStorage.setItem('vekaid.locale',l);window.__marker='same-page';window.VEKAID_BRIEFING_TIMING={poll:400,confirm:3000,max:600000,retry:900,liveTtl:0}},locale);
     await p.goto(base);await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);
-    await p.locator('.v23-dock button').nth(3).click();await p.locator('#daily-feed .v23-briefing-refresh button').waitFor();
+    if(desktop)await p.locator('#desktop-briefing').click();else await p.locator('.v23-dock button').nth(3).click();await p.locator('#daily-feed .v23-briefing-refresh button').waitFor();
     const msg=()=>p.locator('#daily-feed .v23-briefing-refresh [role="status"]').getAttribute('data-state');
     const tick=async(ms=600)=>{await p.waitForTimeout(ms)};
     return {ctx,p,S,errors,popups,msg,tick}}
+  // Desktop uses the same real briefing panel, not the legacy learning screen.
+  {const {ctx,p,errors}=await open({},'fr',true);
+   assert.equal(await p.locator('.railnav button').nth(1).getAttribute('id'),'desktop-briefing');
+   assert.equal(await p.locator('#daily-feed .v23-briefing-refresh button').textContent(),'Actualiser la veille mondiale');
+   await p.locator('.v23-layer .v23-close').click();
+   assert.equal(await p.evaluate(()=>document.activeElement.id),'desktop-briefing');
+   assert.deepEqual(errors,[]);await ctx.close();}
   // 1. Placement, translation, full real pipeline, new edition without reload.
   {const {ctx,p,S,errors,popups,msg,tick}=await open({});
    const order=await p.evaluate(()=>{const f=document.querySelector('#daily-feed');const k=[...f.children];return [k[0].className,k[1].className]});
