@@ -55,6 +55,8 @@ jobs:
       - run: node --test tests/code-intelligence.test.cjs tests/live-intelligence.test.cjs
       - run: python -m unittest discover -s tests -p test_live_bridge.py -v
       # Critical checks: any failure blocks (no masking, no retry loop).
+      - name: Critical - interactive dock drag and tap
+        run: node tests/native-dock-drag.cjs
       - name: Critical - back navigation, import protection, launch stability
         run: node tests/navigation-history.cjs
       - name: Critical - PWA update keeps user data
