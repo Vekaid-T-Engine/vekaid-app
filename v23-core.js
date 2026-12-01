@@ -192,7 +192,10 @@ if(homeRail&&!$('#desktop-briefing')){
   entry.textContent='Veille · Actualités mondiales';
   entry.setAttribute('aria-haspopup','dialog');
   entry.onclick=()=>{
-    resetLayers();rootOpening=true;intel();
+    resetLayers();
+    const legacy=$('#intel');if(legacy&&!legacy.hidden)$('#iexit')?.click();
+    const workspace=$('#pro');if(workspace&&!workspace.hidden)$('#pro-close')?.click();
+    rootOpening=true;intel();
     const overlay=layerStack.at(-1);
     if(overlay){overlay.__opener=entry;const panel=$('.v23-panel',overlay);panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',translateLabel('Veille · Actualités mondiales'));$('.v23-close',overlay)?.focus();}
   };
