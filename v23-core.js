@@ -206,8 +206,8 @@ n.addEventListener('touchstart',e=>{if(e.touches.length!==1){if(drag)finish(drag
 n.addEventListener('touchmove',e=>{const t=Array.from(e.changedTouches).find(t=>drag&&t.identifier===drag.id);if(t&&move(t.identifier,t.clientX,t.clientY)&&e.cancelable)e.preventDefault()},{passive:false});
 n.addEventListener('touchend',e=>{const t=Array.from(e.changedTouches).find(t=>drag&&t.identifier===drag.id);if(t&&finish(t.identifier,t.clientX,false)&&e.cancelable)e.preventDefault()},{passive:false});
 n.addEventListener('touchcancel',()=>{if(drag)finish(drag.id,drag.x,true)});
-n.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||!e.isPrimary)return;begin(e.pointerId,e.clientX,e.clientY,e.target);if(drag)n.setPointerCapture(e.pointerId)});
-n.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&move(e.pointerId,e.clientX,e.clientY))e.preventDefault()});
+n.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.button!==0||!e.isPrimary)return;begin(e.pointerId,e.clientX,e.clientY,e.target)});
+n.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&move(e.pointerId,e.clientX,e.clientY)){if(!n.hasPointerCapture(e.pointerId))n.setPointerCapture(e.pointerId);e.preventDefault()}});
 n.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,false)});
 n.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,true)});
 n.addEventListener('lostpointercapture',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,true)});
