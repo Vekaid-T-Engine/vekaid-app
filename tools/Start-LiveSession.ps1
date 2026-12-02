@@ -1,12 +1,15 @@
 # Opt-in current-user supervisor. No installation, admin escalation, or firewall changes.
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$Collector,
+param([string]$Collector=(Join-Path $PSScriptRoot 'Export-LiveSnapshot.ps1'),
       [string]$DataDir=(Join-Path $env:LOCALAPPDATA 'VEKAID\Live'),
       [switch]$CodexQuota)
 $ErrorActionPreference='Stop'
 $collectorPath=(Resolve-Path -LiteralPath $Collector).Path
 $bridgePath=Join-Path $PSScriptRoot 'live_bridge.py'
-$python=(Get-Command py.exe -CommandType Application -ErrorAction Stop).Source
+$python=Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
+$prefix=@('-3')
+if(!$python){$python=Get-Command uv.exe -CommandType Application -ErrorAction Stop;$prefix=@('run','--no-project','--python','3.11','python')}
+$python=$python.Source
 [IO.Directory]::CreateDirectory($DataDir)|Out-Null
 $snapshot=Join-Path $DataDir 'snapshot.json'
 $tokenPath=Join-Path $DataDir 'pairing-token.dpapi'
@@ -28,12 +31,12 @@ try{
   $collectorJob=Start-Job -ScriptBlock {
     param($script,$file,$quota)
     Remove-Item Env:VEKAID_BRIDGE_TOKEN -ErrorAction SilentlyContinue
-    & $script -Watch -IntervalSeconds 15 -OutputPath $file -CodexQuota:$quota
+    & $script -Watch -IntervalSeconds 15 -Output $file
   } -ArgumentList $collectorPath,$snapshot,[bool]$CodexQuota
   $bridgeJob=Start-Job -ScriptBlock {
-    param($exe,$script,$file)
-    & $exe -3 $script --snapshot $file
-  } -ArgumentList $python,$bridgePath,$snapshot
+    param($exe,$script,$file,$argsPrefix)
+    & $exe @argsPrefix $script --snapshot $file
+  } -ArgumentList $python,$bridgePath,$snapshot,(,$prefix)
   Remove-Item Env:VEKAID_BRIDGE_TOKEN -ErrorAction SilentlyContinue
   while($true){
     foreach($job in @($collectorJob,$bridgeJob)){
