@@ -217,8 +217,8 @@ function runDock(){
 
 function visualDock(x){const r=n.getBoundingClientRect();const centers=dockButtons.map(b=>{const t=b.getBoundingClientRect();return t.left+t.width/2});const lo=Math.min(...centers),hi=Math.max(...centers);const center=Math.max(lo,Math.min(hi,x));const nearest=centers.reduce((best,c,i)=>Math.abs(c-center)<Math.abs(centers[best]-center)?i:best,0);n.style.setProperty('--dock-x',(center-r.left-n.clientLeft)+'px');n.style.setProperty('--dock-w',dockButtons[nearest].getBoundingClientRect().width+'px');dockButtons.forEach((b,i)=>b.classList.toggle('vek-preview',i===nearest));return nearest}
 function syncDock(){const b=dockButtons.find(b=>b.classList.contains('active'));if(!b||!n.getBoundingClientRect().width){n.classList.remove('has-selection');return}const r=b.getBoundingClientRect();visualDock(r.left+r.width/2);n.classList.add('has-selection')}
-function begin(id,x,y,target){if(drag||!target.closest('button'))return;drag={id,x,y,moved:false};}
-function move(id,x,y){if(!drag||drag.id!==id)return false;if(!drag.moved){if(Math.abs(x-drag.x)<5)return false;drag.moved=true;n.classList.add('is-dragging','has-selection')}visualDock(x);return true}
+function begin(id,x,y,target){if(drag||!target.closest('button'))return;ignoreClickUntil=0;drag={id,x,y,moved:false};}
+function move(id,x,y){if(!drag||drag.id!==id)return false;if(!drag.moved){const dx=Math.abs(x-drag.x),dy=Math.abs(y-drag.y);if(dy>9&&dy>dx*1.3){drag=null;return false}if(dx<8||dx<dy*1.3)return false;drag.moved=true;n.classList.add('is-dragging','has-selection')}visualDock(x);return true}
 function finish(id,x,cancel){if(!drag||drag.id!==id)return false;const moved=drag.moved;drag=null;if(!moved)return false;const i=cancel?-1:visualDock(x);n.classList.remove('is-dragging');if(i>=0){dockButtons[i].click();ignoreClickUntil=performance.now()+350}else syncDock();return true}
 n.addEventListener('touchstart',e=>{if(e.touches.length!==1){if(drag)finish(drag.id,drag.x,true);return}const t=e.changedTouches[0];begin(t.identifier,t.clientX,t.clientY,e.target)},{passive:true});
 n.addEventListener('touchmove',e=>{const t=Array.from(e.changedTouches).find(t=>drag&&t.identifier===drag.id);if(t&&move(t.identifier,t.clientX,t.clientY)&&e.cancelable)e.preventDefault()},{passive:false});
@@ -229,7 +229,7 @@ n.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&move(e.pointerI
 n.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,false)});
 n.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,true)});
 n.addEventListener('lostpointercapture',e=>{if(e.pointerType!=='touch')finish(e.pointerId,e.clientX,true)});
-n.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&performance.now()<ignoreClickUntil&&!e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation();return}queueMicrotask(syncDock)},true);
+n.addEventListener('click',e=>{if(e.isTrusted&&e.detail!==0&&performance.now()<ignoreClickUntil){e.preventDefault();e.stopImmediatePropagation();return}queueMicrotask(syncDock)},true);
 new ResizeObserver(()=>{if(!drag)syncDock()}).observe(n);
 const homeRail=$('.railnav [data-tab="home"]');
 if(homeRail&&!$('#desktop-briefing')){
