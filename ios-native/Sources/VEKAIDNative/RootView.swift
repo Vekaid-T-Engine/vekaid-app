@@ -40,7 +40,7 @@ public struct RootView: View {
                 }.navigationTitle("Work")
             }.tabItem { Label("Work", systemImage: "briefcase") }
             NavigationStack { AcademyView() }.tabItem { Label("Learn", systemImage: "graduationcap") }
-            NavigationStack { Text("Veille — intégration à venir").navigationTitle("Intel") }.tabItem { Label("Intel", systemImage: "antenna.radiowaves.left.and.right") }
+            NavigationStack { NativeLiveView() }.tabItem { Label("Intel", systemImage: "antenna.radiowaves.left.and.right") }
             NavigationStack { Text("Prototype natif · stockage indépendant").navigationTitle("You") }.tabItem { Label("You", systemImage: "gearshape") }
         }.tint(.primary).preferredColorScheme(.dark)
         .overlay { if showIdent && !reduceMotion { LaunchIdent().transition(.opacity).allowsHitTesting(false) } }
