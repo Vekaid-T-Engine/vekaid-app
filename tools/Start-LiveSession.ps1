@@ -1,14 +1,17 @@
 # Opt-in current-user supervisor. No installation, admin escalation, or firewall changes.
 [CmdletBinding()]
-param([string]$Collector=(Join-Path $PSScriptRoot 'Export-LiveSnapshot.ps1'),
+param([string]$Collector,
       [string]$DataDir=(Join-Path $env:LOCALAPPDATA 'VEKAID\Live'),
       [switch]$CodexQuota)
 $ErrorActionPreference='Stop'
 [IO.Directory]::CreateDirectory($DataDir)|Out-Null
 $log=Join-Path $DataDir 'supervisor.log'
 try {
+$scriptDir=$PSScriptRoot
+if([string]::IsNullOrWhiteSpace($scriptDir)){$scriptDir=Split-Path -Parent $PSCommandPath}
+if([string]::IsNullOrWhiteSpace($Collector)){$Collector=Join-Path $scriptDir 'Export-LiveSnapshot.ps1'}
 $collectorPath=(Resolve-Path -LiteralPath $Collector).Path
-$bridgePath=Join-Path $PSScriptRoot 'live_bridge.py'
+$bridgePath=Join-Path $scriptDir 'live_bridge.py'
 $python=Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
 $prefix=@('-3')
 if(!$python){$python=Get-Command uv.exe -CommandType Application -ErrorAction Stop;$prefix=@('run','--no-project','--python','3.11','python')}
