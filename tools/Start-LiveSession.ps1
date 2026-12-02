@@ -23,9 +23,10 @@ if(!(Test-Path -LiteralPath $tokenPath)){
   try{$rng.GetBytes($bytes)}finally{$rng.Dispose()}
   $token=[Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+','-').Replace('/','_')
   $secure=ConvertTo-SecureString $token -AsPlainText -Force
-  $secure|ConvertFrom-SecureString|Set-Content -LiteralPath $tokenPath -Encoding ASCII
+  $secure|ConvertFrom-SecureString|Set-Content -LiteralPath $tokenPath -Encoding ASCII -NoNewline
 }
-$secure=Get-Content -LiteralPath $tokenPath -Raw|ConvertTo-SecureString
+$encrypted=(Get-Content -LiteralPath $tokenPath -Raw).Trim()
+$secure=ConvertTo-SecureString -String $encrypted -ErrorAction Stop
 $ptr=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
 try{$env:VEKAID_BRIDGE_TOKEN=[Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr)}
 finally{[Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr)}
