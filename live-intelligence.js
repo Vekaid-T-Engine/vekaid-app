@@ -75,10 +75,20 @@ function liveIntelligence({locale,layer,$}){
  const tokenLabel=make('label',t('Jeton de connexion','Connection token'),connection,'live-label');const secret=make('input','',tokenLabel);secret.type='password';secret.autocomplete='off';secret.spellcheck=false;
  const linkStatus=make('p','',connection,'live-feedback');linkStatus.setAttribute('role','status');
  const connect=button(t('Connecter','Connect'),connection,()=>{let endpoint;try{endpoint=bridgeURL(address.value.trim());if(!/^[A-Za-z0-9_-]{32,256}$/.test(secret.value.trim()))throw Error('token')}catch{linkStatus.textContent=t('Adresse ou jeton invalide','Invalid address or token');return}stopBridge();bridge={endpoint,token:secret.value.trim(),next:0};sessionPairing={endpoint,token:secret.value.trim()};secret.value='';connect.disabled=true;disconnect.disabled=false;poll()});
- if(pendingInvite){
+ {
+  const inviteLabel=make('label',t('Lien d’invitation privé','Private invitation link'),connection,'live-label');
+  const inviteInput=make('input','',inviteLabel);inviteInput.type='password';inviteInput.autocomplete='off';inviteInput.spellcheck=false;
+  inviteInput.placeholder=t('Coller une nouvelle invitation','Paste a new invitation');
+  inviteLabel.hidden=!!sessionPairing;
+  const scan=button(t('Scanner une invitation','Scan invitation'),connection,()=>cameraInput.click());
+  const cameraInput=make('input','',connection);cameraInput.type='file';cameraInput.accept='image/*';cameraInput.setAttribute('capture','environment');cameraInput.hidden=true;
+  scan.hidden=typeof window.BarcodeDetector!=='function'||!!sessionPairing;
+  cameraInput.onchange=async()=>{try{const file=cameraInput.files[0];if(!file||file.size>15000000)return;const bmp=await createImageBitmap(file);try{const codes=await new window.BarcodeDetector({formats:['qr_code']}).detect(bmp);if(codes.length!==1)throw Error('QR');inviteInput.value=codes[0].rawValue;linkStatus.textContent=t('Invitation détectée. Confirmez l’association.','Invitation detected. Confirm pairing.')}finally{bmp.close()}}catch{linkStatus.textContent=t('QR non lisible. Collez le lien privé.','QR unreadable. Paste the private link.')}finally{cameraInput.value=''}};
   make('p',t('Invitation reçue. Associez uniquement votre propre PC. La clé de lecture sera mémorisée dans ce navigateur pour 30 jours maximum.','Invitation received. Pair only your own PC. The read-only credential will be stored in this browser for up to 30 days.'),connection,'live-muted');
   const pair=button(t('Associer cet appareil','Pair this device'),connection,async()=>{
-   const invite=pendingInvite;if(!invite)return;
+   let invite=pendingInvite;
+   try{if(inviteInput.value.trim()){const u=new URL(inviteInput.value.trim());if(u.origin!==location.origin||u.pathname!=='/vekaid-app/'||u.search)throw Error('invite');const p=new URLSearchParams(u.hash.slice(1));const code=p.get('pair');if(!/^[A-Za-z0-9_-]{43}$/.test(code))throw Error('invite');invite={code,endpoint:bridgeURL(p.get('pc'))};}if(!invite)throw Error('invite')}catch{linkStatus.textContent=t('Collez une invitation privée valide.','Paste a valid private invitation.');return}
+   inviteInput.value='';
    pair.disabled=true;
    const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),10000);
    try{
@@ -89,12 +99,12 @@ function liveIntelligence({locale,layer,$}){
     if(!root.isConnected)return;
     stopBridge();pendingInvite=null;sessionPairing={endpoint:invite.endpoint,token:data.credential};
     try{localStorage.setItem(deviceKey,JSON.stringify(sessionPairing))}catch{make('p',t('Stockage indisponible : connexion pour cette session seulement.','Storage unavailable: connected for this session only.'),connection,'live-muted')}
-    bridge={...sessionPairing,next:0};address.value=new URL(bridge.endpoint).origin;connect.disabled=true;disconnect.disabled=false;pair.hidden=true;poll();
+    bridge={...sessionPairing,next:0};address.value=new URL(bridge.endpoint).origin;connect.disabled=true;disconnect.disabled=false;pair.hidden=true;inviteLabel.hidden=true;scan.hidden=true;poll();
    }catch{linkStatus.textContent=t('Invitation expirée, déjà utilisée ou connexion impossible.','Invitation expired, already used or connection failed.');pair.disabled=false}
    finally{clearTimeout(timeout)}
   });
  }
- const disconnect=button(t('Déconnecter','Disconnect'),connection,()=>{stopBridge();linkStatus.textContent=''});disconnect.disabled=true;
+ const disconnect=button(t('Déconnecter','Disconnect'),connection,()=>{stopBridge();linkStatus.textContent='';root.querySelectorAll('input[type=password]').forEach(x=>{x.value='';x.parentElement.hidden=false});root.querySelectorAll('button').forEach(x=>{if(x.textContent===t('Associer cet appareil','Pair this device')){x.hidden=false;x.disabled=false}})});disconnect.disabled=true;
  function stopBridge(forget=true){if(forget){sessionPairing=null;try{localStorage.removeItem(deviceKey)}catch{}}bridge=null;requestController?.abort();requestController=null;connect.disabled=false;disconnect.disabled=true}
  async function poll(){
   const current=bridge;
