@@ -201,6 +201,7 @@ let dockBusy=false,dockPending=null;
 function selectDock(b){dockButtons.forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-current',x===b?'page':'false')});if(!drag)syncDock()}
 function requestDock(b,f){
   dockPending={b,f};
+  const r=b.getBoundingClientRect();visualDock(r.left+r.width/2);n.classList.add('has-selection');
   if(dockBusy)return;
   runDock();
 }
@@ -209,7 +210,7 @@ function runDock(){
   dockPending=null;dockBusy=true;
   const previous=dockButtons.find(x=>x.classList.contains('active'));
   rootOpening=true;
-  const done=()=>{selectDock(req.b);dockBusy=false;if(dockPending)runDock()};
+  const done=()=>{selectDock(req.b);dockBusy=false;if(dockPending){const r=dockPending.b.getBoundingClientRect();visualDock(r.left+r.width/2);runDock()}};
   const failed=e=>{rootOpening=false;console.error('VEKAID navigation failed',e);if(previous)selectDock(previous);dockBusy=false;if(dockPending)runDock()};
   try{const result=req.f();if(result&&typeof result.then==='function')result.then(done,failed);else done()}catch(e){failed(e)}
 }
@@ -218,7 +219,7 @@ function visualDock(x){const r=n.getBoundingClientRect();const centers=dockButto
 function syncDock(){const b=dockButtons.find(b=>b.classList.contains('active'));if(!b||!n.getBoundingClientRect().width){n.classList.remove('has-selection');return}const r=b.getBoundingClientRect();visualDock(r.left+r.width/2);n.classList.add('has-selection')}
 function begin(id,x,y,target){if(drag||!target.closest('button'))return;drag={id,x,y,moved:false};}
 function move(id,x,y){if(!drag||drag.id!==id)return false;if(!drag.moved){if(Math.abs(x-drag.x)<5)return false;drag.moved=true;n.classList.add('is-dragging','has-selection')}visualDock(x);return true}
-function finish(id,x,cancel){if(!drag||drag.id!==id)return false;const moved=drag.moved;drag=null;if(!moved)return false;const i=cancel?-1:visualDock(x);n.classList.remove('is-dragging');if(i>=0){dockButtons[i].click();ignoreClickUntil=performance.now()+350}syncDock();return true}
+function finish(id,x,cancel){if(!drag||drag.id!==id)return false;const moved=drag.moved;drag=null;if(!moved)return false;const i=cancel?-1:visualDock(x);n.classList.remove('is-dragging');if(i>=0){dockButtons[i].click();ignoreClickUntil=performance.now()+350}else syncDock();return true}
 n.addEventListener('touchstart',e=>{if(e.touches.length!==1){if(drag)finish(drag.id,drag.x,true);return}const t=e.changedTouches[0];begin(t.identifier,t.clientX,t.clientY,e.target)},{passive:true});
 n.addEventListener('touchmove',e=>{const t=Array.from(e.changedTouches).find(t=>drag&&t.identifier===drag.id);if(t&&move(t.identifier,t.clientX,t.clientY)&&e.cancelable)e.preventDefault()},{passive:false});
 n.addEventListener('touchend',e=>{const t=Array.from(e.changedTouches).find(t=>drag&&t.identifier===drag.id);if(t&&finish(t.identifier,t.clientX,false)&&e.cancelable)e.preventDefault()},{passive:false});
