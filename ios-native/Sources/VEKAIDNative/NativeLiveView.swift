@@ -125,6 +125,7 @@ struct NativeLiveView: View {
     @StateObject private var device = LiveDevice()
     @State private var invitation = ""
     @State private var photo: PhotosPickerItem?
+    @State private var showCameraScanner = false
     @Environment(\.scenePhase) private var phase
     var body: some View {
         List {
@@ -132,6 +133,8 @@ struct NativeLiveView: View {
                 Text(device.status).font(.subheadline)
                 if let c = device.credential { Text(c.host.host ?? "").font(.caption); Button("Dissocier cet appareil", role: .destructive) { device.disconnect() }.disabled(device.busy) }
                 SecureField("Lien d’invitation privé", text: $invitation).autocorrectionDisabled().textInputAutocapitalization(.never)
+                Button("Scanner un QR avec la caméra") { showCameraScanner = true }
+                    .disabled(device.busy)
                 PhotosPicker("Lire un QR depuis une photo", selection: $photo, matching: .images)
                 Button("Associer cet appareil") { let value = invitation; invitation = ""; Task { await device.pair(value) } }.disabled(invitation.isEmpty || device.busy)
             }
@@ -154,6 +157,13 @@ struct NativeLiveView: View {
         .task(id: phase) {
             guard phase == .active else { return }
             while !Task.isCancelled { await device.refresh(); do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { return } }
+        }
+        .sheet(isPresented: $showCameraScanner) {
+            NativeInvitationScanner { value in
+                invitation = value
+                device.status = "Invitation détectée. Confirmez l’association."
+                showCameraScanner = false
+            }
         }
         .onChange(of: photo) { item in
             guard let item else { return }
