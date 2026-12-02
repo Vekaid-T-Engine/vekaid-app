@@ -36,10 +36,17 @@
   async function liveFile(name){const txt=await gh('/contents/'+name+'?ref='+BRANCH,'application/vnd.github.raw+json');if(txt==null)return null;if(txt.length>8e6)throw Error('size');return JSON.parse(txt)}
 
   // Latest on-demand edition (validated by the core before use). Cached briefly to save the 60 req/h quota.
+  let pendingLive;
   async function live(force){
-    if(!force){try{const c=JSON.parse(sessionStorage.getItem(LIVE_KEY)||'null');if(c&&Date.now()-c.at<LIVE_TTL_MS)return c.data}catch{}}
+    if(!force){try{const c=JSON.parse(sessionStorage.getItem(LIVE_KEY)||'null');if(c?.data&&Date.now()-c.at<LIVE_TTL_MS)return c.data}catch{}}
     if(typeof navigator!=='undefined'&&navigator.onLine===false)return null;
-    try{const data=await Promise.race([liveFile('daily-briefing.json'),new Promise((_,ko)=>setTimeout(()=>ko(Error('slow')),4000))]);try{sessionStorage.setItem(LIVE_KEY,JSON.stringify({at:Date.now(),data}))}catch{}return data}catch{return null}
+    // The GitHub request has its own 8s abort deadline; do not drop a response at 4s.
+    if(!force&&pendingLive)return pendingLive;
+    const request=(async()=>{
+      try{const data=await liveFile('daily-briefing.json');if(data)try{sessionStorage.setItem(LIVE_KEY,JSON.stringify({at:Date.now(),data}))}catch{}return data}catch{return null}
+    })();
+    pendingLive=request;
+    try{return await request}finally{if(pendingLive===request)pendingLive=null}
   }
 
   // ---------- tracking state machine (one per page) ----------

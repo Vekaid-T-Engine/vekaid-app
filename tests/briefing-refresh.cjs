@@ -13,11 +13,11 @@ function fakeGitHub(ctx,scenario){
   const S={phase:'none',runCreated:0,calls:[],...scenario};
   const json=(route,body,code=200,headers={})=>route.fulfill({status:code,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-expose-headers':'x-ratelimit-remaining,x-ratelimit-reset',...headers},body:JSON.stringify(body)});
   ctx.route('https://github.com/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<title>GitHub</title>'}));
-  ctx.route('https://api.github.com/**',route=>{
+  ctx.route('https://api.github.com/**',async route=>{
     const u=new URL(route.request().url());S.calls.push(u.pathname+u.search);
     if(S.offline)return route.abort('internetdisconnected');
     if(S.limited)return json(route,{message:'API rate limit exceeded'},403,{'x-ratelimit-remaining':'0','x-ratelimit-reset':String(Math.floor(Date.now()/1000))});
-    if(u.pathname.endsWith('/contents/daily-briefing.json'))return S.published?route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(liveEdition)}):json(route,{message:'Not Found'},404);
+    if(u.pathname.endsWith('/contents/daily-briefing.json')){if(S.liveDelay)await new Promise(r=>setTimeout(r,S.liveDelay));return S.published?route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(liveEdition)}):json(route,{message:'Not Found'},404);}
     if(u.pathname.endsWith('/contents/refresh-status.json'))return S.outcome?route.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({outcome:S.outcome,runId:4242})}):json(route,{message:'Not Found'},404);
     const run={id:4242,event:'issues',display_title:'[veille] Actualiser la veille mondiale',html_url:'https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/4242',created_at:new Date(S.runCreated).toISOString(),triggering_actor:{login:'Vekaid-T-Engine'}};
     const other={...run,id:999,display_title:'Unrelated issue'};
@@ -40,6 +40,7 @@ try{b=await chromium.launch();
     const ctx=await b.newContext({viewport:desktop?{width:1440,height:900}:{width:390,height:844},reducedMotion:'reduce'});const S=fakeGitHub(ctx,scenario);const p=await ctx.newPage();const errors=[];
     p.on('pageerror',e=>errors.push(e.message));const popups=[];ctx.on('page',x=>{if(x!==p)popups.push(x)});
     await p.addInitScript(l=>{localStorage.setItem('vekaid.locale',l);window.__marker='same-page';window.VEKAID_BRIEFING_TIMING={poll:400,confirm:3000,max:600000,retry:900,liveTtl:0}},locale);
+    if(scenario.blockBriefingWrites)await p.addInitScript(()=>{const original=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(value,...args){if(this.name==='meta'&&value?.id==='daily-briefing'){window.__briefingWriteRejected=true;throw new DOMException('fixture','QuotaExceededError')}return original.call(this,value,...args)}});
     await p.goto(base);await p.waitForFunction(()=>document.documentElement.dataset.vekaidVersion);
     if(desktop)await p.locator('#desktop-briefing').click();else await p.locator('.v23-dock button').nth(3).click();await p.locator('#daily-feed .v23-briefing-refresh button').waitFor();
     const msg=()=>p.locator('#daily-feed .v23-briefing-refresh [role="status"]').getAttribute('data-state');
@@ -52,6 +53,11 @@ try{b=await chromium.launch();
    await p.locator('.v23-layer .v23-close').click();
    assert.equal(await p.evaluate(()=>document.activeElement.id),'desktop-briefing');
    assert.deepEqual(errors,[]);await ctx.close();}
+  {const {ctx,p,errors}=await open({published:true,liveDelay:4500,blockBriefingWrites:true});
+   assert.equal(await p.locator('#daily-feed article strong').first().textContent(),liveEdition.items[0].title);
+   assert.match(await p.locator('#daily-feed > .v23-note').first().textContent(),/Synchronisée/);
+   assert.equal(await p.evaluate(()=>window.__briefingWriteRejected),true);
+   assert.deepEqual(errors,[]);results.push('4.5s live edition renders despite IndexedDB storage rejection');await ctx.close();}
   // 1. Placement, translation, full real pipeline, new edition without reload.
   {const {ctx,p,S,errors,popups,msg,tick}=await open({});
    const order=await p.evaluate(()=>{const f=document.querySelector('#daily-feed');const k=[...f.children];return [k[0].className,k[1].className]});
