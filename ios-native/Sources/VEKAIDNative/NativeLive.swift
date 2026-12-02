@@ -137,7 +137,7 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         catch { status = "Impossible de supprimer la clé locale" }
     }
 }
-struct NativeLiveView: View {
+@MainActor struct NativeLiveView: View {
     @ObservedObject var model: NativeLiveModel
     @State private var invitation = ""
     @State private var showScanner = false
@@ -159,7 +159,8 @@ struct NativeLiveView: View {
                 if model.device != nil { Button("Oublier cet appareil", role: .destructive) { model.forget() }.disabled(model.busy) }
             }
             Section("Matériel") {
-                ForEach(metrics, id: \.1) { entry in
+                ForEach(metrics.indices, id: \.self) { index in
+                    let entry = metrics[index]
                     HStack { Text(entry.0); Spacer()
                         if let value = model.snapshot?.hardware[entry.1], value.isFinite, value >= 0, value <= (entry.1 == "gpu_temperature_c" ? 150 : 100) {
                             Text(value.formatted(.number.precision(.fractionLength(0...1))) + (entry.1 == "gpu_temperature_c" ? " °C" : " %")).monospacedDigit()
