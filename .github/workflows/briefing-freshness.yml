@@ -1,28 +1,21 @@
 name: Daily briefing freshness
 on:
   schedule:
-    - cron: '30 8 * * *'
+    - cron: '40 8 * * *'
+      timezone: 'Europe/Paris'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   freshness:
+    if: github.event_name != 'schedule' || github.repository == 'Vekaid-T-Engine/vekaid-app'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          python - <<'PY'
-          import json
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-          from pathlib import Path
-          tz = ZoneInfo('Europe/Paris')
-          data = json.loads(Path('daily-briefing.json').read_text())
-          stamp = datetime.fromisoformat(data['generatedAt'].replace('Z', '+00:00'))
-          now = datetime.now(tz)
-          assert stamp.tzinfo is not None
-          assert stamp <= now, 'Future briefing timestamp'
-          assert stamp.astimezone(tz).date() == now.date(), 'Daily briefing not published today'
-          assert isinstance(data['items'], list) and data['items'], 'Empty briefing'
-          print('Daily briefing publication date verified:', stamp)
-          PY
+      - name: Check the published edition, not only the bundled fallback
+        run: |
+          set -euo pipefail
+          if git fetch --depth=1 origin refs/heads/briefing-live; then
+            git show FETCH_HEAD:daily-briefing.json > /tmp/briefing-live.json || rm -f /tmp/briefing-live.json
+          fi
+          python3 scripts/check-briefing-freshness.py /tmp/briefing-live.json daily-briefing.json

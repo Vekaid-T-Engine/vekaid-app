@@ -1,19 +1,22 @@
 name: Veille mondiale à la demande
 # Triggered from VEKAID's "Actualiser la veille mondiale" button, which opens a prefilled GitHub issue that
 # the repository owner confirms (GitHub authenticates the owner; no token ever lives in the app), or by
-# workflow_dispatch. Researches primary sources, verifies, translates, then publishes to the `briefing-live`
-# data branch, which the app reads through the public GitHub API. The 7 h daily publication on main is not
-# touched. Job and step names are read by the app to display real progress: keep them stable.
+# workflow_dispatch, or once each morning on the official repository. Researches primary sources,
+# verifies, translates, then publishes to the `briefing-live` data branch. Main stays a fallback.
+# Job and step names are read by the app to display real progress: keep them stable.
 on:
   issues:
     types: [opened]
   workflow_dispatch:
+  schedule:
+    - cron: '10 7 * * *'
+      timezone: 'Europe/Paris'
 permissions:
   contents: read
 # Only gated requests share the queue: an issue opened by someone else gets its own throw-away group, so it
 # can never cancel the owner's pending request.
 concurrency:
-  group: ${{ (github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, '[veille]') && github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER')) && 'briefing-refresh' || format('briefing-ignored-{0}', github.run_id) }}
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.repository == 'Vekaid-T-Engine/vekaid-app') || (github.event_name == 'issues' && startsWith(github.event.issue.title, '[veille]') && github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER')) && 'briefing-refresh' || format('briefing-ignored-{0}', github.run_id) }}
   cancel-in-progress: false
 env:
   COOLDOWN_MINUTES: '20'
@@ -21,8 +24,8 @@ env:
 jobs:
   request:
     name: Demande reçue
-    # Only the repository owner, and only issues titled "[veille] ...". Other issues never start a search.
-    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, '[veille]') && github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER')
+    # Scheduled on the official repo; manual dispatch and owner-confirmed [veille] issues remain available.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.repository == 'Vekaid-T-Engine/vekaid-app') || (github.event_name == 'issues' && startsWith(github.event.issue.title, '[veille]') && github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER')
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
