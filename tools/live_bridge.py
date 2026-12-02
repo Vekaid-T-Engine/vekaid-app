@@ -3,6 +3,10 @@ No provider credentials, shell commands, public upload, or dependency installs.
 """
 import argparse
 import hmac
+import hashlib
+import threading
+import time
+import re
 import json
 import math
 import os
@@ -79,7 +83,57 @@ def snapshot(path):
     return dict(format="vekaid.live.v1", observed_at=observed.isoformat(),
                 providers=output, hardware=normalized)
 
+class Pairing:
+    """Single-use local invitations; read-only device credentials, hashed on disk."""
+    def __init__(self, directory):
+        self.directory = directory
+        self.lock = threading.Lock()
+        self.invitation = directory / "device-invite.json"
+        self.devices = directory / "device-credentials.json"
+
+    @staticmethod
+    def digest(value):
+        return hashlib.sha256(value.encode("ascii")).hexdigest()
+
+    def records(self):
+        try:
+            rows = json.loads(self.devices.read_text(encoding="utf-8-sig"))
+            return {k:v for k,v in rows.items() if isinstance(v,(int,float)) and v > time.time()}
+        except (OSError, ValueError, TypeError, AttributeError):
+            return {}
+
+    def valid(self, value):
+        if not re.fullmatch(r"[A-Za-z0-9_-]{43}", value):
+            return False
+        with self.lock:
+            return self.digest(value) in self.records()
+
+    def exchange(self, code):
+        if not isinstance(code,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",code):
+            return None
+        with self.lock:
+            try:
+                invitation = json.loads(self.invitation.read_text(encoding="utf-8-sig"))
+                expires = invitation["expires"]
+                if not isinstance(expires,(int,float)) or not time.time() < expires <= time.time()+600:
+                    return None
+                if not hmac.compare_digest(self.digest(code), invitation["digest"]):
+                    return None
+                records = self.records()
+                if len(records) >= 8:
+                    return None
+                self.invitation.unlink()
+                credential = secrets.token_urlsafe(32)
+                records[self.digest(credential)] = int(time.time()) + 30*86400
+                tmp = self.devices.with_suffix(".tmp")
+                tmp.write_text(json.dumps(records),encoding="utf-8")
+                os.replace(tmp,self.devices)
+                return credential
+            except (OSError, ValueError, TypeError, KeyError):
+                return None
+
 def make_handler(path, token):
+    pairing = Pairing(path.parent)
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass  # Never log credentials or requests.
@@ -94,19 +148,19 @@ def make_handler(path, token):
             if self.headers.get("Origin") == ORIGIN:
                 self.send_header("Access-Control-Allow-Origin", ORIGIN)
                 if preflight:
-                    self.send_header("Access-Control-Allow-Methods", "GET")
-                    self.send_header("Access-Control-Allow-Headers", "Authorization")
+                    self.send_header("Access-Control-Allow-Methods", "GET, POST")
+                    self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
                     if self.headers.get("Access-Control-Request-Private-Network") == "true":
                         self.send_header("Access-Control-Allow-Private-Network", "true")
             self.end_headers()
             if payload:
                 self.wfile.write(payload)
         def do_OPTIONS(self):
-            if self.path != "/v1/snapshot" or self.headers.get("Origin") != ORIGIN or self.headers.get("Access-Control-Request-Method") != "GET":
+            if self.headers.get("Origin") != ORIGIN or (self.path, self.headers.get("Access-Control-Request-Method")) not in (("/v1/snapshot","GET"),("/v1/pair","POST")):
                 return self.reply(403)
             headers = self.headers.get("Access-Control-Request-Headers", "")
             requested = {name.strip().lower() for name in headers.split(",") if name.strip()}
-            if requested - {"authorization"}:
+            if requested - ({"authorization"} if self.path == "/v1/snapshot" else {"content-type"}):
                 return self.reply(403)
             self.reply(204, preflight=True)
         def do_GET(self):
@@ -118,7 +172,7 @@ def make_handler(path, token):
             if len(credentials) != 1:
                 return self.reply(401)
             supplied = credentials[0].encode("utf-8")
-            if not hmac.compare_digest(supplied, ("Bearer " + token).encode("ascii")):
+            if not hmac.compare_digest(supplied, ("Bearer " + token).encode("ascii")) and not (credentials[0].startswith("Bearer ") and pairing.valid(credentials[0][7:])):
                 return self.reply(401)
             try:
                 report = snapshot(path)
@@ -126,7 +180,22 @@ def make_handler(path, token):
                 return self.reply(503)
             self.reply(200, report)
         def do_POST(self):
-            self.reply(405)
+            if self.path != "/v1/pair":
+                return self.reply(405)
+            if self.headers.get("Origin") != ORIGIN:
+                return self.reply(403)
+            try:
+                size = int(self.headers.get("Content-Length","0"))
+                if not 0 < size <= 256 or self.headers.get("Content-Type","").split(";")[0] != "application/json":
+                    return self.reply(400)
+                self.connection.settimeout(5)
+                data = json.loads(self.rfile.read(size))
+                credential = pairing.exchange(data.get("code")) if isinstance(data,dict) else None
+            except (ValueError, OSError):
+                return self.reply(400)
+            if not credential:
+                return self.reply(401)
+            self.reply(200, {"credential":credential})
     return Handler
 
 def main():
