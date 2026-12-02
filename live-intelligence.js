@@ -6,7 +6,7 @@
  }
 
 const {languages,labels}=window.VEKAID_LIVE_LOCALES;
-function translate(a,b,locale){const row=labels.find(x=>x[0]===a);return row?.[languages.indexOf(locale)]||b||a}
+function translate(a,b,locale){const row=labels.find(x=>x[0]===a);return row?.[languages.indexOf(locale)]||(locale==='fr'?a:b||a)}
 function isStale(snapshot,now=Date.now()){return !snapshot||now-Date.parse(snapshot.observed_at)>=120000}
 function acceptSnapshot(previous,input,now=Date.now()){const next=validate(input,now);if(previous&&Date.parse(next.observed_at)<Date.parse(previous.observed_at))throw Error('Older snapshot');return next}
 
@@ -75,6 +75,7 @@ function liveIntelligence({locale,layer,$}){
  const tokenLabel=make('label',t('Jeton de connexion','Connection token'),connection,'live-label');const secret=make('input','',tokenLabel);secret.type='password';secret.autocomplete='off';secret.spellcheck=false;
  const linkStatus=make('p','',connection,'live-feedback');linkStatus.setAttribute('role','status');
  const connect=button(t('Connecter','Connect'),connection,()=>{let endpoint;try{endpoint=bridgeURL(address.value.trim());if(!/^[A-Za-z0-9_-]{32,256}$/.test(secret.value.trim()))throw Error('token')}catch{linkStatus.textContent=t('Adresse ou jeton invalide','Invalid address or token');return}stopBridge();bridge={endpoint,token:secret.value.trim(),next:0};sessionPairing={endpoint,token:secret.value.trim()};secret.value='';connect.disabled=true;disconnect.disabled=false;poll()});
+ let resetPairingControls=()=>{};
  {
   const inviteLabel=make('label',t('Lien d’invitation privé','Private invitation link'),connection,'live-label');
   const inviteInput=make('input','',inviteLabel);inviteInput.type='password';inviteInput.autocomplete='off';inviteInput.spellcheck=false;
@@ -103,8 +104,10 @@ function liveIntelligence({locale,layer,$}){
    }catch{linkStatus.textContent=t('Invitation expirée, déjà utilisée ou connexion impossible.','Invitation expired, already used or connection failed.');pair.disabled=false}
    finally{clearTimeout(timeout)}
   });
+  pair.hidden=!!sessionPairing;
+  resetPairingControls=()=>{inviteInput.value='';inviteLabel.hidden=false;scan.hidden=typeof window.BarcodeDetector!=='function';pair.hidden=false;pair.disabled=false};
  }
- const disconnect=button(t('Déconnecter','Disconnect'),connection,()=>{stopBridge();linkStatus.textContent='';root.querySelectorAll('input[type=password]').forEach(x=>{x.value='';x.parentElement.hidden=false});root.querySelectorAll('button').forEach(x=>{if(x.textContent===t('Associer cet appareil','Pair this device')){x.hidden=false;x.disabled=false}})});disconnect.disabled=true;
+ const disconnect=button(t('Déconnecter','Disconnect'),connection,()=>{stopBridge();linkStatus.textContent='';secret.value='';resetPairingControls()});disconnect.disabled=true;
  function stopBridge(forget=true){if(forget){sessionPairing=null;try{localStorage.removeItem(deviceKey)}catch{}}bridge=null;requestController?.abort();requestController=null;connect.disabled=false;disconnect.disabled=true}
  async function poll(){
   const current=bridge;
