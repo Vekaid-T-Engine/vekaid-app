@@ -76,6 +76,33 @@ class BridgeTests(unittest.TestCase):
         self.path.write_text(json.dumps(self.report))
         self.assertEqual(json.loads(self.request(headers=self.auth())[2])["hardware"]["cpu_percent"],73)
 
+    def test_pairing_single_use_and_revocation(self):
+        import time
+        code = "z"*43
+        pairing = bridge.Pairing(self.path.parent)
+        pairing.invitation.write_text(json.dumps({"digest":pairing.digest(code),"expires":int(time.time())+300}))
+        h={"Origin":bridge.ORIGIN,"Content-Type":"application/json"}
+        def exchange(c, origin=bridge.ORIGIN):
+            conn=HTTPConnection("127.0.0.1",self.server.server_port,timeout=3)
+            try:
+                conn.request("POST","/v1/pair",body=json.dumps({"code":c}),headers={**h,"Origin":origin})
+                response=conn.getresponse()
+                return response.status,response.read()
+            finally:
+                conn.close()
+        self.assertEqual(exchange(code,"https://other.example")[0],403)
+        self.assertEqual(exchange("x"*43)[0],401)
+        status,raw=exchange(code)
+        self.assertEqual(status,200)
+        credential=json.loads(raw)["credential"]
+        self.assertNotIn(credential,pairing.devices.read_text())
+        self.assertEqual(exchange(code)[0],401)
+        auth={"Authorization":"Bearer "+credential,"Origin":bridge.ORIGIN}
+        self.assertEqual(self.request(headers=auth)[0],200)
+        pairing.devices.unlink()
+        self.assertEqual(self.request(headers=auth)[0],401)
+        self.assertEqual(self.request(headers=self.auth())[0],200)
+
     def test_canonical_raw_metrics(self):
         self.report["hardware"] = {"vram_used_mib":1536,"vram_total_mib":6144,"storage_free_bytes":250,"storage_total_bytes":1000}
         self.path.write_text(json.dumps(self.report))
