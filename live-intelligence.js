@@ -48,7 +48,19 @@ function rememberSnapshot(storage,snapshot,key){
 }
 function retryDelay(failures){return Math.min(60000,3000*2**Math.min(failures-1,5))}
 const importedMissionStates = Object.freeze({"queued":["En attente","Queued"],"approved":["Approuvée","Approved"],"running":["En cours","Running"],"completed":["Terminée","Completed"],"failed":["En échec","Failed"],"expired":["Expirée","Expired"],"interrupted":["Interrompue","Interrupted"]});
-let sessionPairing=null;
+const deviceKey='vekaid.live.device.v1';
+let sessionPairing=null,pendingInvite=null;
+try{
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ if(fragment.has('pair')){
+  const code=fragment.get('pair'),endpoint=bridgeURL(fragment.get('pc'));
+  if(/^[A-Za-z0-9_-]{43}$/.test(code))pendingInvite={code,endpoint};
+  history.replaceState(null,'',location.pathname+location.search);
+ }
+ const saved=JSON.parse(localStorage.getItem(deviceKey));
+ if(saved&&/^[A-Za-z0-9_-]{43}$/.test(saved.token))sessionPairing={endpoint:bridgeURL(saved.endpoint),token:saved.token};
+}catch{}
+
 function liveIntelligence({locale,layer,$}){
  const t=(a,b)=>translate(a,b,locale);
  const body=layer('Live Intelligence',t('Supervision locale · aucune donnée inventée','Local monitoring · no invented data'),'<div id="live-monitor"></div>');
@@ -63,8 +75,27 @@ function liveIntelligence({locale,layer,$}){
  const tokenLabel=make('label',t('Jeton de connexion','Connection token'),connection,'live-label');const secret=make('input','',tokenLabel);secret.type='password';secret.autocomplete='off';secret.spellcheck=false;
  const linkStatus=make('p','',connection,'live-feedback');linkStatus.setAttribute('role','status');
  const connect=button(t('Connecter','Connect'),connection,()=>{let endpoint;try{endpoint=bridgeURL(address.value.trim());if(!/^[A-Za-z0-9_-]{32,256}$/.test(secret.value.trim()))throw Error('token')}catch{linkStatus.textContent=t('Adresse ou jeton invalide','Invalid address or token');return}stopBridge();bridge={endpoint,token:secret.value.trim(),next:0};sessionPairing={endpoint,token:secret.value.trim()};secret.value='';connect.disabled=true;disconnect.disabled=false;poll()});
+ if(pendingInvite){
+  make('p',t('Invitation reçue. Associez uniquement votre propre PC. La clé de lecture sera mémorisée dans ce navigateur pour 30 jours maximum.','Invitation received. Pair only your own PC. The read-only credential will be stored in this browser for up to 30 days.'),connection,'live-muted');
+  const pair=button(t('Associer cet appareil','Pair this device'),connection,async()=>{
+   const invite=pendingInvite;if(!invite)return;
+   pair.disabled=true;
+   const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),10000);
+   try{
+    const response=await fetch(new URL('/v1/pair',invite.endpoint),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:invite.code}),credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:ctl.signal});
+    if(!response.ok)throw Error('pairing');
+    const data=await response.json();
+    if(!/^[A-Za-z0-9_-]{43}$/.test(data.credential))throw Error('credential');
+    if(!root.isConnected)return;
+    stopBridge();pendingInvite=null;sessionPairing={endpoint:invite.endpoint,token:data.credential};
+    try{localStorage.setItem(deviceKey,JSON.stringify(sessionPairing))}catch{make('p',t('Stockage indisponible : connexion pour cette session seulement.','Storage unavailable: connected for this session only.'),connection,'live-muted')}
+    bridge={...sessionPairing,next:0};address.value=new URL(bridge.endpoint).origin;connect.disabled=true;disconnect.disabled=false;pair.hidden=true;poll();
+   }catch{linkStatus.textContent=t('Invitation expirée, déjà utilisée ou connexion impossible.','Invitation expired, already used or connection failed.');pair.disabled=false}
+   finally{clearTimeout(timeout)}
+  });
+ }
  const disconnect=button(t('Déconnecter','Disconnect'),connection,()=>{stopBridge();linkStatus.textContent=''});disconnect.disabled=true;
- function stopBridge(forget=true){if(forget)sessionPairing=null;bridge=null;requestController?.abort();requestController=null;connect.disabled=false;disconnect.disabled=true}
+ function stopBridge(forget=true){if(forget){sessionPairing=null;try{localStorage.removeItem(deviceKey)}catch{}}bridge=null;requestController?.abort();requestController=null;connect.disabled=false;disconnect.disabled=true}
  async function poll(){
   const current=bridge;
   if(!current||requestController||!root.isConnected||document.hidden)return;
@@ -87,7 +118,7 @@ function liveIntelligence({locale,layer,$}){
    if(bridge!==current||!root.isConnected)return;
    if(error.code==='auth'){
     stopBridge();
-    linkStatus.textContent=t('Jeton refusé. Saisissez le jeton du pont.','Token rejected. Enter the bridge token.');
+    linkStatus.textContent=t('Connexion refusée. Associez de nouveau cet appareil ou saisissez le jeton du pont.','Connection rejected. Pair this device again or enter the bridge token.');
     return;
    }
    current.failures=(current.failures||0)+1;
