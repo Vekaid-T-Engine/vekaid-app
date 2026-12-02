@@ -19,4 +19,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: VEKAID
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSCameraUsageDescription: Scanner une invitation privée VEKAID.
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connecter votre ordinateur via votre réseau privé.
+        MARKETING_VERSION: 0.2.0
+        CURRENT_PROJECT_VERSION: 2
         TARGETED_DEVICE_FAMILY: "1,2"
