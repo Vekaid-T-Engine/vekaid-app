@@ -53,6 +53,7 @@ struct NativeInvitationScanner: View {
 private struct ScannerController: UIViewControllerRepresentable {
     let onCode: (String) -> Void
     let onUnavailable: () -> Void
+    let onInvalidCode: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(onCode: onCode, onInvalidCode: onInvalidCode) }
     func makeUIViewController(context: Context) -> DataScannerViewController {
