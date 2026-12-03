@@ -19,8 +19,8 @@ struct NativeMissionImportView: View {
         Form {
             Section {
                 Text(fr
-                     ? "Dans VEKAID Web, ouvre Paramètres puis « Exporter backup ». Choisis le fichier JSON ici. Seules les missions seront importées."
-                     : "In VEKAID Web, open Settings and export a backup. Select that JSON file here. Only missions are imported.")
+                     ? "Choisis une sauvegarde VEKAID Web ou l’export JSON des missions Atlas. Seules les missions sont ajoutées, sans écraser celles déjà présentes."
+                     : "Choose a VEKAID Web backup or a JSON export of Atlas missions. Only missions are added, without overwriting existing ones.")
                 Button(fr ? "Choisir un fichier JSON" : "Choose a JSON file") { choosing = true }
                     .disabled(reading)
                 if reading { ProgressView() }
@@ -28,6 +28,10 @@ struct NativeMissionImportView: View {
             if let preview {
                 Section(fr ? "Aperçu de l’import" : "Import preview") {
                     LabeledContent(fr ? "Missions à ajouter" : "Missions to add", value: preview.additions.count.formatted())
+                    if preview.legacyAddedCount > 0 {
+                        LabeledContent(fr ? "Dont missions héritées" : "Including legacy missions",
+                                       value: preview.legacyAddedCount.formatted())
+                    }
                     LabeledContent(fr ? "Déjà présentes, conservées" : "Existing missions kept", value: preview.keptCount.formatted())
                     ForEach(Array(preview.additions.prefix(5))) { item in
                         Text(verbatim: item.title).lineLimit(2)

@@ -221,6 +221,26 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testWorkOffersAtlasMigrationWithoutReplacingMissions() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Travail", in: app)
+        let entry = app.staticTexts["Importer les missions du Web"]
+        for _ in 0..<3 where !entry.isHittable { app.swipeUp() }
+        waitFor(entry)
+        entry.tap()
+        waitFor(app.buttons["Choisir un fichier JSON"])
+        waitFor(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "missions Atlas")).firstMatch)
+        capture(app, "13-Import-Missions-Atlas")
+    }
+
+    @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.tabBars.buttons[title]
         waitFor(item)
