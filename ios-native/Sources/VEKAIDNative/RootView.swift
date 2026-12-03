@@ -96,6 +96,18 @@ public struct RootView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                     NavigationLink {
+                        NativeEcosystemView()
+                    } label: {
+                        Label("Projets et agents", systemImage: "square.grid.2x2")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    NavigationLink {
+                        NativeGitHubSnapshotView()
+                    } label: {
+                        Label("GitHub", systemImage: "point.3.connected.trianglepath.dotted")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    NavigationLink {
                         NativeWorkspaceView()
                     } label: {
                         Label(language.text(.openWorkspace), systemImage: "tray.full")

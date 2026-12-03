@@ -1,0 +1,428 @@
+{
+  "observed": "2026-11-24",
+  "main_sha": "b85b2b7ff25248427cfb511a6fd4058af4dace89",
+  "repo": "Vekaid-T-Engine/Private Workspace",
+  "projects": [
+    {
+      "id": "unreal",
+      "name": "Unreal Video Studio",
+      "group": "Production",
+      "lead": "BADGE 23:12 V4, animation V2j et pipeline Unreal 5.6.",
+      "summary": "Production vidéo avec Valentine (MercC G2), robot M-7 (Robot 3), voix Kokoro, sous-titres et vérification du rendu. Le studio GitHub propose mémoire des révisions, plan en sept étapes, inventaire d’assets et contrôles de mouvement. Les fichiers du film restent sur Windows.",
+      "stage": "Prototype et reprise Windows à valider"
+    },
+    {
+      "id": "core",
+      "name": "Vekaid System / CORE",
+      "group": "Orchestration",
+      "lead": "Coordination, journal, mémoire, relève et missions supervisées.",
+      "summary": "Coordonnateur déterministe, journal SQLite, contrats de handoff et propositions de mémoire. Les PR #24–#26, #33 et #37 forment une chaîne de développement ; l’activation et la consolidation Windows requièrent des vérifications avant fusion.",
+      "stage": "Modules partiels, consolidation non approuvée"
+    },
+    {
+      "id": "shortform",
+      "name": "Shortform Studio",
+      "group": "Création",
+      "lead": "Script, direction créative, animatiques MP4 et QA narratif.",
+      "summary": "Chaîne Codex de scénarisation, direction créative, apprentissage narratif, tests et storyboard. Le pilote « La machine à emballer » est explicitement abandonné dans la coordination ; CM01 reste un banc d’apprentissage. AUTOPILOT v0.1 a une PR séparée.",
+      "stage": "Production expérimentale / certaines archives"
+    },
+    {
+      "id": "imagestudio",
+      "name": "Image Studio",
+      "group": "Image",
+      "lead": "Création visuelle, références, variantes, retouche et contrôle qualité.",
+      "summary": "Espace dédié aux workflows d’image : brief visuel, références, génération, retouche, comparaison de variantes, contrôle qualité et préparation d’assets pour les autres projets VEKAID.",
+      "stage": "Module VEKAID en structuration"
+    },
+    {
+      "id": "release",
+      "name": "Release & Discover",
+      "group": "Livraison",
+      "lead": "Build → Test → Secure → Deploy → Discover → Prove.",
+      "summary": "Checklist de livraison professionnelle : tests, sécurité, déploiement, SEO/indexabilité, métadonnées sociales, sitemap, robots, données structurées, performance et preuves de publication.",
+      "stage": "Workflow local VEKAID V23"
+    },
+    {
+      "id": "agentlab",
+      "name": "Claude × Codex Lab",
+      "group": "Agents",
+      "lead": "Architecture, développement, tests, recherche, sécurité et documentation.",
+      "summary": "Laboratoire de rôles Claude/Codex, six rôles communs et deux revues Codex supplémentaires, accompagnés de configurations et skills, procédures de passation et équipes de design candidates.",
+      "stage": "Définitions GitHub ; clients non attestés"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek / Ollama",
+      "group": "Agents",
+      "lead": "Cinq routes locales : emploi, vidéo, code, sécurité et documentation.",
+      "summary": "Intégration via Ollama sur 127.0.0.1:11434, sorties de passation JSON, protections de chemins et simulation de collaboration. Aucune clé DeepSeek Chat ni API nécessaire au chemin local.",
+      "stage": "Code intégré ; runtime du PC non confirmé"
+    },
+    {
+      "id": "video",
+      "name": "AI Video Factory",
+      "group": "Vidéo",
+      "lead": "Import yt-dlp sur autorisation, revue des outils et AUTOPILOT.",
+      "summary": "Modules de collecte vidéo opt-in, inventaire de sources et moteur AUTOPILOT candidat. Le système ne doit pas télécharger sans droit ni publier automatiquement.",
+      "stage": "Plusieurs composants et tests hors ligne"
+    },
+    {
+      "id": "phone",
+      "name": "Vekaid Control Center",
+      "group": "Application",
+      "lead": "Écran iPhone, missions locales, diagnostics et snapshots GitHub.",
+      "summary": "UI HTML responsive, éditeur de missions, imports JSON, rapports de diagnostics et refontes visuelles successives. Cette V8 ajoute le catalogue réel et les projets.",
+      "stage": "Application locale, pas de serveur"
+    },
+    {
+      "id": "voice",
+      "name": "Voice / Nūs Companion",
+      "group": "Voix",
+      "lead": "Projet de compagnon vocal et migration du prototype Jarvis.",
+      "summary": "Un projet de préparation de commandes vocales et de vidéo-vers-mission, plus une PR de migration vers Nūs Companion après un pilote Windows vérifié.",
+      "stage": "PR de conception, pilote non confirmé"
+    },
+    {
+      "id": "portfolio",
+      "name": "Portfolio & 6 projets",
+      "group": "Apprentissage",
+      "lead": "Café Finder, assistant vocal, livres, site personnel, Pocket Rave et animations CSS.",
+      "summary": "Six projets de code sous portfolio-projects. Certains sont consultables en HTML, d’autres requièrent Python, Arduino ou des comptes API optionnels.",
+      "stage": "Code et démonstrations présents sur main"
+    },
+    {
+      "id": "security",
+      "name": "Security & SkillSpector",
+      "group": "Sécurité",
+      "lead": "Scan de skills, préflight sécurité et validation avant activation.",
+      "summary": "Scripts de revue des secrets, des autorisations et des changements de configuration. Le pont SkillSpector est un contrôle avant activation, pas un lanceur universel.",
+      "stage": "Contrôles unitaires ; audit réel non prouvé"
+    }
+  ],
+  "roles": [
+    {
+      "id": "claude:lab-architect",
+      "provider": "claude",
+      "title": "Architecture",
+      "about": "Structurer les systèmes, interfaces et contrats entre modules.",
+      "inputs": "Brief projet, contraintes techniques, dépôts",
+      "outputs": "Architecture proposée, décisions et interfaces documentées",
+      "example": "Exemple : décider comment les informations GitHub, les missions et les agents peuvent être présentés dans une même application."
+    },
+    {
+      "id": "claude:lab-developer",
+      "provider": "claude",
+      "title": "Développement",
+      "about": "Préparer des modifications de code ciblées dans un périmètre défini.",
+      "inputs": "Issue, spécification, code autorisé",
+      "outputs": "Diff de code et tests associés",
+      "example": "Exemple : corriger un bouton qui ne marche pas sur ton iPhone."
+    },
+    {
+      "id": "claude:lab-tester",
+      "provider": "claude",
+      "title": "Tests",
+      "about": "Définir des cas reproductibles, relever les échecs et limites.",
+      "inputs": "Code, scénarios de test, conditions de validation",
+      "outputs": "Tests, commandes et résultats vérifiables",
+      "example": "Exemple : vérifier que toutes les pages s’ouvrent et que les textes restent lisibles sur iPhone."
+    },
+    {
+      "id": "claude:lab-security",
+      "provider": "claude",
+      "title": "Sécurité",
+      "about": "Contrôler défensivement les permissions, chemins, entrées et secrets.",
+      "inputs": "Code et configurations de sécurité",
+      "outputs": "Rapport de risques et corrections proposées",
+      "example": "Exemple : vérifier que l’application ne contient pas de clé secrète et ne peut pas supprimer des fichiers sans autorisation."
+    },
+    {
+      "id": "claude:lab-research",
+      "provider": "claude",
+      "title": "Recherche",
+      "about": "Étudier les sources primaires, dater et confronter les affirmations.",
+      "inputs": "Liens, documentation, exigences",
+      "outputs": "Synthèse sourcée, incertitudes et limites",
+      "example": "Exemple : comparer des outils de création vidéo et expliquer lesquels fonctionneraient sur ton PC."
+    },
+    {
+      "id": "claude:lab-documentation",
+      "provider": "claude",
+      "title": "Documentation",
+      "about": "Rédiger les consignes techniques et procédures de reprise.",
+      "inputs": "Code, usages et résultats validés",
+      "outputs": "README, guide d’installation et handoff",
+      "example": "Exemple : écrire un guide simple pour installer et vérifier Vekaid sous Windows."
+    },
+    {
+      "id": "codex:lab-architect",
+      "provider": "codex",
+      "title": "Architecture",
+      "about": "Structurer les systèmes, interfaces et contrats entre modules.",
+      "inputs": "Brief projet, contraintes techniques, dépôts",
+      "outputs": "Architecture proposée, décisions et interfaces documentées",
+      "example": "Exemple : décider comment les informations GitHub, les missions et les agents peuvent être présentés dans une même application."
+    },
+    {
+      "id": "codex:lab-developer",
+      "provider": "codex",
+      "title": "Développement",
+      "about": "Préparer des modifications de code ciblées dans un périmètre défini.",
+      "inputs": "Issue, spécification, code autorisé",
+      "outputs": "Diff de code et tests associés",
+      "example": "Exemple : corriger un bouton qui ne marche pas sur ton iPhone."
+    },
+    {
+      "id": "codex:lab-tester",
+      "provider": "codex",
+      "title": "Tests",
+      "about": "Définir des cas reproductibles, relever les échecs et limites.",
+      "inputs": "Code, scénarios de test, conditions de validation",
+      "outputs": "Tests, commandes et résultats vérifiables",
+      "example": "Exemple : vérifier que toutes les pages s’ouvrent et que les textes restent lisibles sur iPhone."
+    },
+    {
+      "id": "codex:lab-security",
+      "provider": "codex",
+      "title": "Sécurité",
+      "about": "Contrôler défensivement les permissions, chemins, entrées et secrets.",
+      "inputs": "Code et configurations de sécurité",
+      "outputs": "Rapport de risques et corrections proposées",
+      "example": "Exemple : vérifier que l’application ne contient pas de clé secrète et ne peut pas supprimer des fichiers sans autorisation."
+    },
+    {
+      "id": "codex:lab-research",
+      "provider": "codex",
+      "title": "Recherche",
+      "about": "Étudier les sources primaires, dater et confronter les affirmations.",
+      "inputs": "Liens, documentation, exigences",
+      "outputs": "Synthèse sourcée, incertitudes et limites",
+      "example": "Exemple : comparer des outils de création vidéo et expliquer lesquels fonctionneraient sur ton PC."
+    },
+    {
+      "id": "codex:lab-documentation",
+      "provider": "codex",
+      "title": "Documentation",
+      "about": "Rédiger les consignes techniques et procédures de reprise.",
+      "inputs": "Code, usages et résultats validés",
+      "outputs": "README, guide d’installation et handoff",
+      "example": "Exemple : écrire un guide simple pour installer et vérifier Vekaid sous Windows."
+    },
+    {
+      "id": "codex:vekaid_review",
+      "provider": "codex",
+      "title": "Revue de contrat Vekaid",
+      "about": "Relecture de contrats et cas synthétiques, sans mutation.",
+      "inputs": "Entrées de laboratoire",
+      "outputs": "Observations de revue",
+      "example": "Exemple : détecter une information manquante dans une mission avant qu’elle soit transmise."
+    },
+    {
+      "id": "codex:video_review",
+      "provider": "codex",
+      "title": "Revue de contrat vidéo",
+      "about": "Relecture des contrats du pipeline vidéo synthétique.",
+      "inputs": "Spécification vidéo du labo",
+      "outputs": "Écart de contrat et recommandation",
+      "example": "Exemple : vérifier qu’un brief indique le format, la durée et les éléments à contrôler."
+    },
+    {
+      "id": "deepseek:job",
+      "provider": "deepseek",
+      "title": "Analyse d’offre IT",
+      "about": "Préparer une lecture d’offre d’emploi informatique, sans postuler.",
+      "inputs": "Texte de tâche fourni localement",
+      "outputs": "Brouillon d’analyse d’offre et points à vérifier",
+      "example": "Exemple : expliquer les compétences demandées dans une offre de technicien helpdesk."
+    },
+    {
+      "id": "deepseek:video",
+      "provider": "deepseek",
+      "title": "Brief vidéo",
+      "about": "Préparer une liste de plans et recommandations de traitement, sans télécharger ni rendre.",
+      "inputs": "Texte de tâche fourni localement",
+      "outputs": "Recommandations de plans et montage",
+      "example": "Exemple : proposer le découpage d’une courte histoire pour Shortform Studio."
+    },
+    {
+      "id": "deepseek:code",
+      "provider": "deepseek",
+      "title": "Revue de code",
+      "about": "Produire des suggestions de revue à transmettre à Claude ou Codex.",
+      "inputs": "Texte de tâche fourni localement",
+      "outputs": "Commentaire technique et piste de diff",
+      "example": "Exemple : signaler une erreur possible dans le code du Control Center."
+    },
+    {
+      "id": "deepseek:security",
+      "provider": "deepseek",
+      "title": "Analyse de texte sécurité",
+      "about": "Fournir des notes de revue défensive ; ne valide pas SkillSpector.",
+      "inputs": "Texte de tâche fourni localement",
+      "outputs": "Notes de sécurité non approuvées",
+      "example": "Exemple : identifier les dangers possibles d’un nouveau plugin à installer."
+    },
+    {
+      "id": "deepseek:docs",
+      "provider": "deepseek",
+      "title": "Brouillon de documentation",
+      "about": "Ébaucher une documentation technique à relire.",
+      "inputs": "Texte de tâche fourni localement",
+      "outputs": "Brouillon de guide ou README",
+      "example": "Exemple : rédiger la première version d’un guide d’utilisation."
+    }
+  ],
+  "folders": [
+    {
+      "name": "agent-registry",
+      "description": "19 définitions : 6 Claude, 8 Codex, 5 routes DeepSeek"
+    },
+    {
+      "name": "coordinator",
+      "description": "Planification et préférence des routes"
+    },
+    {
+      "name": "task-journal",
+      "description": "Journal d’événements et revues"
+    },
+    {
+      "name": "vekaid-runtime",
+      "description": "Relève et simulation explicitement signalée"
+    },
+    {
+      "name": "claude-codex-lab",
+      "description": "Agents, skills, documentation et passations"
+    },
+    {
+      "name": "deepseek-integration",
+      "description": "Routes Ollama et handoffs"
+    },
+    {
+      "name": "ai-video-factory",
+      "description": "Import vidéo sous contrôle"
+    },
+    {
+      "name": "portfolio-projects",
+      "description": "Six projets et démos source"
+    },
+    {
+      "name": "security",
+      "description": "Contrôles, SkillSpector et préflight"
+    },
+    {
+      "name": "windows-kit",
+      "description": "Diagnostics et guide Windows"
+    },
+    {
+      "name": "tools/video-review",
+      "description": "Inventaire d’outils vidéo"
+    },
+    {
+      "name": "integration-lab",
+      "description": "Laboratoire Codex et contrats"
+    },
+    {
+      "name": "integration-tests",
+      "description": "Tests de contrats entre modules"
+    },
+    {
+      "name": ".github/workflows",
+      "description": "Workflows GitHub Actions"
+    },
+    {
+      "name": "unreal-video-studio",
+      "description": "Module Unreal sur branche PR #12"
+    },
+    {
+      "name": "coordination",
+      "description": "Tableau de coordination sur branche Claude #37"
+    },
+    {
+      "name": "shortform-studio",
+      "description": "Direction créative sur branches Shortform"
+    }
+  ],
+  "files": [
+    {
+      "branch": "main",
+      "path": "agent-registry/agents.json",
+      "label": "Rôles / registre"
+    },
+    {
+      "branch": "main",
+      "path": "coordinator/README.md",
+      "label": "Planification"
+    },
+    {
+      "branch": "main",
+      "path": "task-journal/README.md",
+      "label": "Journal SQLite"
+    },
+    {
+      "branch": "main",
+      "path": "deepseek-integration/README.md",
+      "label": "Ollama et handoffs"
+    },
+    {
+      "branch": "main",
+      "path": "portfolio-projects/README.md",
+      "label": "Six projets"
+    },
+    {
+      "branch": "main",
+      "path": "claude-codex-lab/ROLES.md",
+      "label": "Responsabilités communes"
+    },
+    {
+      "branch": "main",
+      "path": "security/preflight/README.md",
+      "label": "Préflight sécurité"
+    },
+    {
+      "branch": "main",
+      "path": "windows-kit/README.md",
+      "label": "Kit Windows"
+    },
+    {
+      "branch": "main",
+      "path": "ai-video-factory/integrations/ytdlp/README.md",
+      "label": "yt-dlp opt-in"
+    },
+    {
+      "branch": "feature/unreal-video-studio-memory-qc",
+      "path": "unreal-video-studio/README.md",
+      "label": "Unreal Video Studio"
+    },
+    {
+      "branch": "feature/unreal-video-studio-memory-qc",
+      "path": "unreal-video-studio/BADGE_2312_V4_HANDOFF.md",
+      "label": "BADGE 23:12 V4"
+    },
+    {
+      "branch": "claude/pensive-tesla-toj4jk",
+      "path": "coordination/MISSION_BOARD.md",
+      "label": "Coordination Claude"
+    },
+    {
+      "branch": "claude/pensive-tesla-toj4jk",
+      "path": "coordination/windows/RESULTS_WINDOWS_2026-11-23.md",
+      "label": "Rapport Windows déclaré"
+    },
+    {
+      "branch": "codex/vekaid-core-prototype",
+      "path": "vekaid-runtime/CORE.md",
+      "label": "Vekaid CORE"
+    },
+    {
+      "branch": "feature/ai-engineering-operating-system-20261123",
+      "path": "AI_WORKFLOW.md",
+      "label": "Règles de travail"
+    },
+    {
+      "branch": "feature/voice-jarvis-and-prompt-methods-20261123",
+      "path": "ai-methods/README.md",
+      "label": "Méthodes IA / voix"
+    }
+  ]
+}
