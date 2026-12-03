@@ -22,6 +22,9 @@ public struct RootView: View {
     @State private var pendingCommand: NativeCommand?
     @State private var homeCommands: [NativeCommand] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
+    @AppStorage(NativeOnboarding.completedKey) private var onboardingCompleted = false
+    @State private var academyPrefersSecurity = false
+
 
     public init() {}
 
@@ -33,23 +36,12 @@ public struct RootView: View {
     private var openMissions: Int { missions.filter { !$0.completed }.count }
 
     public var body: some View {
-        TabView(selection: $selection) {
-            NavigationStack(path: $homeCommands) {
-                home
-                    .toolbar { commandToolbar }
-                    .navigationDestination(for: NativeCommand.self, destination: commandDestination)
-            }.tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
-            NavigationStack { work.toolbar { commandToolbar } }
-                .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
-            NavigationStack { AcademyView().toolbar { commandToolbar } }
-                .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
-            NavigationStack(path: $intelligenceRoutes) {
-                NativeIntelligenceHub(language: language)
-                    .toolbar { commandToolbar }
+        Group {
+            if onboardingCompleted {
+                mainTabs
+            } else {
+                NativeOnboardingView(language: language, finish: finishOnboarding)
             }
-                .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right") }.tag(SectionID.intelligence)
-            NavigationStack { settings.toolbar { commandToolbar } }
-                .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
         }
         .sheet(isPresented: $commandSearch, onDismiss: runPendingCommand) {
             NativeCommandPalette(language: language) { destination in
@@ -79,6 +71,48 @@ public struct RootView: View {
             do { missions = try JSONDecoder().decode([Mission].self, from: stored) }
             catch { failed = true }
         }
+    }
+
+    private var mainTabs: some View {
+        TabView(selection: $selection) {
+            NavigationStack(path: $homeCommands) {
+                home
+                    .toolbar { commandToolbar }
+                    .navigationDestination(for: NativeCommand.self, destination: commandDestination)
+            }.tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
+            NavigationStack { work.toolbar { commandToolbar } }
+                .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
+            NavigationStack { AcademyView(preselectingCybersecurity: academyPrefersSecurity).toolbar { commandToolbar } }
+                .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
+            NavigationStack(path: $intelligenceRoutes) {
+                NativeIntelligenceHub(language: language)
+                    .toolbar { commandToolbar }
+            }
+                .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right") }.tag(SectionID.intelligence)
+            NavigationStack { settings.toolbar { commandToolbar } }
+                .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
+        }
+    }
+
+    private func finishOnboarding(_ goal: NativeOnboarding.Goal?) {
+        switch NativeOnboarding.finish(goal) {
+        case .home: selection = .home
+        case .academy: selection = .academy
+        case .academySecurity:
+            academyPrefersSecurity = true
+            selection = .academy
+        case .work: selection = .work
+        case .live:
+            selection = .intelligence
+            intelligenceRoutes = [.live]
+        case .agents:
+            selection = .home
+            homeCommands = [.agents]
+        case .briefing:
+            selection = .home
+            homeCommands = [.briefing]
+        }
+        onboardingCompleted = true
     }
 
     private var commandToolbar: some ToolbarContent {

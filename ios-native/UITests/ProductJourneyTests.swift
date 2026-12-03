@@ -6,6 +6,7 @@ final class ProductJourneyTests: XCTestCase {
     func testNativeNavigationAndMissionSurvivesRelaunch() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -55,6 +56,7 @@ final class ProductJourneyTests: XCTestCase {
     func testWorkMissionEditorUsesArabicCopy() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA",
             "-vekaid.native.academy.locale.v1", "ar",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -83,6 +85,7 @@ final class ProductJourneyTests: XCTestCase {
     func testNativeGlobalSearchOpensReleaseChecklist() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -107,6 +110,7 @@ final class ProductJourneyTests: XCTestCase {
     func testNativeGlobalSearchOpensActualGitHubView() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -131,6 +135,7 @@ final class ProductJourneyTests: XCTestCase {
     func testColdLaunchLeavesHomeSearchReachableWithMotionEnabled() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "NO"
@@ -145,9 +150,36 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testCertificationCenterOpensRelatedLessonWithoutEmptySearch() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Académie", in: app)
+        let catalogue = app.staticTexts["Parcours certifications"]
+        if !catalogue.isHittable { app.swipeUp() }
+        waitFor(catalogue)
+        catalogue.tap()
+        let review = app.descendants(matching: .any)["academy-certification-review-ad"].firstMatch
+        for _ in 0..<3 where !review.isHittable { app.swipeUp() }
+        waitFor(review)
+        review.tap()
+        let lesson = app.descendants(matching: .any)["academy-certification-lesson-5"].firstMatch
+        waitFor(lesson)
+        lesson.tap()
+        waitFor(app.staticTexts["Comprendre"])
+        capture(app, "17-Certification-Cours-Associe")
+    }
+
+    @MainActor
     func testAcademyCloudCareerOpensARealLesson() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -175,6 +207,7 @@ final class ProductJourneyTests: XCTestCase {
     func testAcademyOpensTheLocalSkillsEvidenceRegister() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -198,6 +231,7 @@ final class ProductJourneyTests: XCTestCase {
     func testWorkOpensStudioAndReleaseChecklist() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -229,6 +263,7 @@ final class ProductJourneyTests: XCTestCase {
     func testLiveOpensOfflineWindowsReportWithoutPairing() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -260,6 +295,7 @@ final class ProductJourneyTests: XCTestCase {
     func testIntelligenceOpensRealBriefingAndReportsAppVersion() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -282,6 +318,7 @@ final class ProductJourneyTests: XCTestCase {
     func testIntelligenceOpensManualAvailabilityWithoutClaimingLiveQuota() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -302,6 +339,7 @@ final class ProductJourneyTests: XCTestCase {
     func testIntelligenceOpensReadOnlyClaudeObservations() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"
@@ -323,6 +361,7 @@ final class ProductJourneyTests: XCTestCase {
     func testWorkOffersAtlasMigrationWithoutReplacingMissions() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"

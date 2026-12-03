@@ -16,6 +16,11 @@ struct AcademyView: View {
     @State private var importPreview: AcademyWebImport.Preview?
     @State private var importError: String?
     @State private var importNotice: String?
+    @State private var focusCybersecurity: Bool
+
+    init(preselectingCybersecurity: Bool = false) {
+        _focusCybersecurity = State(initialValue: preselectingCybersecurity)
+    }
 
     var body: some View {
         Group {
@@ -73,7 +78,9 @@ struct AcademyView: View {
             Section {
                 NavigationLink {
                     AcademyCertificationView(index: index, language: language, progress: $progress,
-                                             disabled: persistenceFailed, save: save, onReview: select)
+                                             disabled: persistenceFailed, save: save) { lesson in
+                        detail(lesson, language)
+                    }
                 } label: {
                     Label(language.text("Parcours certifications"), systemImage: "checkmark.seal")
                 }
@@ -101,7 +108,12 @@ struct AcademyView: View {
                 }
             }
             Section {
-                let hits = language.results(query)
+                if focusCybersecurity {
+                    Button(language.text("Toutes les ressources")) { focusCybersecurity = false }
+                        .accessibilityIdentifier("academy-onboarding-clear-focus")
+                }
+                let results = language.results(query)
+                let hits = focusCybersecurity ? results.filter { NativeOnboarding.isCybersecurityLesson($0.id) } : results
                 if hits.isEmpty {
                     Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
                 }
@@ -119,7 +131,8 @@ struct AcademyView: View {
                     }
                 }
             } header: {
-                Label(language.text("Fiche pédagogique"), systemImage: "books.vertical")
+                Label(language.text(focusCybersecurity ? "Sécurité" : "Fiche pédagogique"),
+                      systemImage: focusCybersecurity ? "shield" : "books.vertical")
             }
             Section("Sauvegarde Web v23") {
                 Button { importing = true } label: {
@@ -227,7 +240,6 @@ struct AcademyView: View {
         }
     }
 
-    private func select(_ term: String) { query = term }
 }
 
 private struct AcademyImportPreview: View {
@@ -417,7 +429,7 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     }
 }
 
-private struct AcademyCertificationView: View {
+private struct AcademyCertificationView<LessonDestination: View>: View {
     enum Filter: String, CaseIterable {
         case all, free, course, verify, paid
         var title: String {
@@ -443,12 +455,10 @@ private struct AcademyCertificationView: View {
     @Binding var progress: AcademyProgress
     let disabled: Bool
     let save: (AcademyProgress) -> Bool
-    let onReview: (String) -> Void
+    let destination: (AcademyLesson) -> LessonDestination
     @State private var filter = Filter.all
     @State private var query = ""
     @State private var saveFailed = false
-    @Environment(\.dismiss) private var dismiss
-
     private var filtered: [AcademyCertification] {
         index.certifications.filter { item in
             filter.matches(item.type) && language.matches(query, in: [item.name, item.domain, item.note, language.text(item.note)])
@@ -501,9 +511,41 @@ private struct AcademyCertificationView: View {
             }
             .disabled(disabled || saveFailed)
             .accessibilityLabel(Text(language.text("Progression") + " " + item.name))
-            Button(language.text("Réviser dans Academy")) {
-                onReview(item.query)
-                dismiss()
+            let related = AcademyCertificationPractice.lessons(for: item, in: language)
+            if related.isEmpty {
+                // There may be an official link, but no matching lesson in Academy's own library.
+                Label(language.text("Aucun résultat"), systemImage: "book.closed")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityLabel(language.text("Réviser dans Academy") + " : " + language.text("Aucun résultat"))
+            } else {
+                NavigationLink {
+                    List {
+                        Section {
+                            Text(item.name).font(.headline)
+                            Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
+                        }
+                        Section(language.text("Fiche pédagogique")) {
+                            ForEach(related) { lesson in
+                                NavigationLink {
+                                    destination(lesson)
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(lesson.title).font(.headline)
+                                        Text(lesson.topic).font(.subheadline)
+                                        Text(language.text(progress.reviews[lesson.id] != nil ? "Déjà étudiée" : "À découvrir"))
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                                .accessibilityIdentifier("academy-certification-lesson-\(lesson.id)")
+                            }
+                        }
+                    }
+                    .navigationTitle(language.text("Réviser dans Academy"))
+                    .navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    Label(language.text("Réviser dans Academy"), systemImage: "books.vertical")
+                }
+                .accessibilityIdentifier("academy-certification-review-\(item.id)")
             }
         }
         .buttonStyle(.borderless)

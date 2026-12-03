@@ -6,6 +6,9 @@ struct NativeMissionImportView: View {
     let language: NativeShellLocale
     let write: (NativeMissionWebImport.Preview) -> Bool
     @State private var choosing = false
+    @State private var exporting = false
+    @State private var exportDocument: MissionBackupDocument?
+
     @State private var reading = false
     @State private var preview: NativeMissionWebImport.Preview?
     @State private var notice: String?
@@ -19,11 +22,27 @@ struct NativeMissionImportView: View {
         Form {
             Section {
                 Text(fr
-                     ? "Choisis une sauvegarde VEKAID Web ou l’export JSON des missions Atlas. Seules les missions sont ajoutées, sans écraser celles déjà présentes."
-                     : "Choose a VEKAID Web backup or a JSON export of Atlas missions. Only missions are added, without overwriting existing ones.")
+                     ? "Choisis une sauvegarde de missions iPhone, une sauvegarde VEKAID Web ou l’export JSON des missions Atlas. Seules les missions sont ajoutées, sans écraser celles déjà présentes."
+                     : "Choose an iPhone mission backup, a VEKAID Web backup or a JSON export of Atlas missions. Only missions are added, without overwriting existing ones.")
                 Button(fr ? "Choisir un fichier JSON" : "Choose a JSON file") { choosing = true }
                     .disabled(reading)
                 if reading { ProgressView() }
+            }
+            Section(fr ? "Sauvegarde des missions sur cet iPhone" : "Back up missions from this iPhone") {
+                Text(fr
+                     ? "Cette sauvegarde JSON contient les titres et notes de missions. Choisis un emplacement privé. Elle ne contient aucun jeton ni profil."
+                     : "This JSON backup includes mission titles and notes. Choose a private location. It contains no tokens or profiles.")
+                    .foregroundStyle(.secondary)
+                Button(fr ? "Exporter mes missions" : "Export my missions") {
+                    do {
+                        exportDocument = MissionBackupDocument(bytes: try NativeMissionBackup.encode(missions))
+                        exporting = true
+                    } catch {
+                        notice = fr ? "La sauvegarde n’a pas pu être préparée." : "Could not prepare the backup."
+                    }
+                }
+                .disabled(reading || missions.isEmpty)
+                .accessibilityIdentifier("native-mission-export")
             }
             if let preview {
                 Section(fr ? "Aperçu de l’import" : "Import preview") {
@@ -53,6 +72,16 @@ struct NativeMissionImportView: View {
         }
         .navigationTitle(Self.title(language))
         .navigationBarTitleDisplayMode(.inline)
+        .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .json,
+                      defaultFilename: "VEKAID-missions") { result in
+            defer { exportDocument = nil }
+            switch result {
+            case .success:
+                notice = fr ? "Sauvegarde enregistrée." : "Backup saved."
+            case .failure:
+                notice = fr ? "Sauvegarde non enregistrée." : "Backup was not saved."
+            }
+        }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
             preview = nil
@@ -66,7 +95,7 @@ struct NativeMissionImportView: View {
                         let scoped = url.startAccessingSecurityScopedResource()
                         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                         let data = try AcademyWebImport.readSelectedFile(url)
-                        return try NativeMissionWebImport.plan(data, current: baseline)
+                        return try NativeMissionBackup.readPlan(data, current: baseline)
                     }.value
                 } catch {
                     notice = fr ? "Fichier incompatible ou trop volumineux. Aucune mission modifiée."
@@ -74,5 +103,20 @@ struct NativeMissionImportView: View {
                 }
             }
         }
+    }
+}
+
+private struct MissionBackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let bytes: Data
+    init(bytes: Data) { self.bytes = bytes }
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents, bytes.count <= AcademyWebImport.maxBytes else {
+            throw NativeMissionWebImport.Failure.size
+        }
+        self.bytes = bytes
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: bytes)
     }
 }

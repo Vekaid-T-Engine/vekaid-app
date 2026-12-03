@@ -37,6 +37,32 @@ struct AcademyCertification: Decodable, Identifiable {
     let note, query, linkKind: String
 }
 
+/// Match a preparatory topic to stable lesson IDs, never a search in the currently selected language.
+enum AcademyCertificationPractice {
+    static func lessons(for item: AcademyCertification, in language: AcademyLanguage) -> [AcademyLesson] {
+        let ids: [Int]
+        switch item.query {
+        case "Active Directory": ids = [5, 0, 29]
+        case "Cloud": ids = [9, 19, 20, 21, 22]
+        case "IA": ids = [13, 14, 16]
+        case "Sécurité": ids = [5, 6, 7, 31, 32]
+        case "DNS": ids = [29, 28, 30, 1]
+        case "Réseaux", "Réseaux Cisco": ids = [28, 29, 30, 1]
+        case "Windows": ids = [0, 5, 29]
+        case "IBM Cyber": ids = [31, 32]
+        case "Git": ids = [3, 8, 15]
+        case "AWS": ids = [19, 20, 21]
+        case "Azure": ids = [22, 23, 24, 9]
+        case "Sécurité Microsoft": ids = [25, 26, 27, 24]
+        case "Linux": ids = [33, 34, 2]
+        // The current reference does not include dedicated Python or HTML lessons.
+        default: ids = []
+        }
+        let byID = Dictionary(grouping: language.lessons, by: \.id)
+        return ids.compactMap { byID[$0]?.first }
+    }
+}
+
 struct AcademyIndex: Decodable {
     let schema: Int
     let sourceCommit: String
