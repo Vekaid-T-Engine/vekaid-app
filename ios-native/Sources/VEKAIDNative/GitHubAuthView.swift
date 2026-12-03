@@ -15,7 +15,8 @@ private final class GitHubAuthTransport: NSObject, URLSessionTaskDelegate {
         let data: Data
     }
 
-    func send(_ request: URLRequest) async throws -> Result {
+    func send(_ request: URLRequest, maxBytes: Int = GitHubAuthProtocol.maxBytes) async throws -> Result {
+        guard (1...GitHubAuthorizedRepositories.maxBytes).contains(maxBytes) else { throw GitHubAuthError.invalidResponse }
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.httpCookieStorage = nil
@@ -40,11 +41,11 @@ private final class GitHubAuthTransport: NSObject, URLSessionTaskDelegate {
                 return Result(status: http.statusCode, retryAfter: nil, data: Data())
             }
             guard http.mimeType == "application/json" || http.mimeType == "application/vnd.github+json",
-                  response.expectedContentLength <= GitHubAuthProtocol.maxBytes
+                  response.expectedContentLength <= maxBytes
             else { throw GitHubAuthError.invalidResponse }
             var data = Data()
             for try await byte in bytes {
-                guard data.count < GitHubAuthProtocol.maxBytes else { throw GitHubAuthError.invalidResponse }
+                guard data.count < maxBytes else { throw GitHubAuthError.invalidResponse }
                 data.append(byte)
             }
             return Result(status: http.statusCode, retryAfter: retry, data: data)
@@ -69,6 +70,17 @@ struct GitHubAuthView: View {
     @State private var phase: Phase = .idle
     @State private var request: Task<Void, Never>?
     @State private var flowID = UUID()
+    @State private var repositories: [GitHubAuthorizedRepositories.Repository]?
+    @State private var repositoryPage = 0
+    @State private var nextPage = false
+    @State private var fetchingRepositories = false
+    @State private var repositoryError = false
+    @Environment(\.locale) private var locale
+
+    private func tr(_ fr: String, _ en: String) -> String {
+        locale.language.languageCode?.identifier == "fr" ? fr : en
+    }
+
     @Environment(\.openURL) private var openURL
 
     private var configuration: GitHubAuthConfiguration? {
@@ -79,13 +91,20 @@ struct GitHubAuthView: View {
         List {
             Section("Compte GitHub") {
                 if let config = configuration {
-                    Text("VEKAID vérifie uniquement ton identité publique. Aucun accès aux dépôts privés, au courriel ou au droit de modification n’est demandé.")
+                    Text("VEKAID vérifie ton identité publique et peut afficher tes dépôts publics si tu le demandes. Aucun accès privé, au courriel ni droit de modification n’est demandé.")
                         .foregroundStyle(.secondary)
                     actions(config)
                 } else {
                     Label("Connexion GitHub indisponible sur cette version.", systemImage: "info.circle")
                     Text("Aucun client GitHub valide n’est configuré dans l’application. Aucun compte n’est connecté.")
                         .foregroundStyle(.secondary)
+                }
+            }
+            if let config = configuration, case .confirmed(let identity, let expiration) = phase {
+                TimelineView(.periodic(from: .now, by: 15)) { context in
+                    if expiration > context.date {
+                        repositoryRows(config, identity: identity)
+                    }
                 }
             }
         }
@@ -98,7 +117,7 @@ struct GitHubAuthView: View {
         case .idle:
             Button("Commencer la connexion GitHub") { start(config) }
             Button("Vérifier une session locale existante") { restore(config) }
-            Button("Supprimer la session locale", role: .destructive) { disconnect(config) }
+            Button("Se déconnecter sur cet iPhone", role: .destructive) { disconnect(config) }
         case .requesting, .checking:
             ProgressView("Vérification en cours…")
             Button("Annuler", role: .cancel, action: cancel)
@@ -117,7 +136,7 @@ struct GitHubAuthView: View {
                     Text("La session locale a expiré.")
                 }
             }
-            Button("Supprimer la session locale", role: .destructive) { disconnect(config) }
+            Button("Se déconnecter sur cet iPhone", role: .destructive) { disconnect(config) }
             Link("Gérer les autorisations OAuth sur GitHub",
                  destination: URL(string: "https://github.com/settings/applications")!)
         case .error(let error):
@@ -126,6 +145,83 @@ struct GitHubAuthView: View {
             if error == .unexpectedPermissions || error == .unauthorized {
                 Link("Vérifier les autorisations dans GitHub",
                      destination: URL(string: "https://github.com/settings/applications")!)
+            }
+        }
+    }
+
+    private func repositoryRows(_ config: GitHubAuthConfiguration, identity: GitHubAuthIdentity) -> some View {
+        Section(tr("Mes dépôts publics", "My public repositories")) {
+            Button(tr("Afficher mes dépôts publics", "Load my public repositories")) {
+                fetchRepositories(config, identity: identity, page: 1)
+            }
+            .disabled(fetchingRepositories)
+            .accessibilityIdentifier("github-auth-public-repos")
+            if fetchingRepositories { ProgressView() }
+            if repositoryError {
+                Text(tr("Impossible de lire les dépôts pour le moment.", "Could not load repositories right now."))
+                    .foregroundStyle(.secondary)
+            }
+            if let repositories {
+                if repositories.isEmpty {
+                    Text(tr("Aucun dépôt public détenu par ce compte.", "No public repositories owned by this account."))
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(repositories) { repo in
+                        Link(destination: repo.url) { Label(repo.name, systemImage: "arrow.up.right.square") }
+                    }
+                    if nextPage {
+                        Button(tr("Afficher la suite", "Load more")) {
+                            fetchRepositories(config, identity: identity, page: repositoryPage + 1)
+                        }.disabled(fetchingRepositories)
+                    } else if repositoryPage == GitHubAuthorizedRepositories.pageLimit {
+                        Text(tr("Affichage limité aux dépôts publics récents.", "Showing recent public repositories only."))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func fetchRepositories(_ config: GitHubAuthConfiguration, identity: GitHubAuthIdentity, page: Int) {
+        guard request == nil else { return }
+        let marker = flowID
+        let keychain = GitHubAuthKeychain(clientID: config.clientID)
+        fetchingRepositories = true
+        repositoryError = false
+        request = Task {
+            defer {
+                if flowID == marker {
+                    request = nil
+                    fetchingRepositories = false
+                }
+            }
+            do {
+                guard let credential = try keychain.read() else { throw GitHubAuthError.unauthorized }
+                let read = try GitHubAuthorizedRepositories.request(credential, page: page, now: Date())
+                let response = try await GitHubAuthTransport().send(read, maxBytes: GitHubAuthorizedRepositories.maxBytes)
+                try current(marker)
+                guard credential.valid(at: Date()) else { throw GitHubAuthError.expired }
+                if response.status == 401 { throw GitHubAuthError.unauthorized }
+                guard response.status == 200 else { throw GitHubAuthError.unavailable }
+                let batch = try GitHubAuthorizedRepositories.read(response.data, account: identity)
+                var values = page == 1 ? [] : repositories ?? []
+                var seen = Set(values.map(\.id))
+                values.append(contentsOf: batch.filter { seen.insert($0.id).inserted })
+                repositories = values
+                repositoryPage = page
+                nextPage = page < GitHubAuthorizedRepositories.pageLimit && batch.count == GitHubAuthorizedRepositories.pageSize
+            } catch {
+                guard flowID == marker, !Task.isCancelled else { return }
+                if let failure = error as? GitHubAuthError,
+                   [.expired, .unauthorized, .protectedStorage].contains(failure) {
+                    repositories = nil
+                    do {
+                        if failure != .protectedStorage { try keychain.clear() }
+                        phase = .error(failure)
+                    } catch { phase = .error(.protectedStorage) }
+                } else {
+                    repositoryError = true
+                }
             }
         }
     }
@@ -226,6 +322,11 @@ struct GitHubAuthView: View {
         request?.cancel()
         request = nil
         flowID = UUID()
+        repositories = nil
+        repositoryPage = 0
+        nextPage = false
+        fetchingRepositories = false
+        repositoryError = false
         phase = .idle
     }
 

@@ -1,20 +1,16 @@
 name: Native iPhone IPA
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/native-iphone-ipa.yml'
-      - 'ios-native/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   device:
-    if: github.event.repository.private == false
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: macos-15
     timeout-minutes: 20
     env:
       VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}
-      REQUIRE_GITHUB_OAUTH_CLIENT_ID: ${{ github.event_name == 'workflow_dispatch' }}
+      REQUIRE_GITHUB_OAUTH_CLIENT_ID: "true"
     defaults:
       run:
         working-directory: ios-native
