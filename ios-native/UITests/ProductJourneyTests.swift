@@ -41,6 +41,7 @@ final class ProductJourneyTests: XCTestCase {
         capture(app, "03-Academie")
 
         openTab("Veille", in: app)
+        openLiveFromIntelligence(app)
         waitFor(app.secureTextFields["Lien d’invitation privé"])
         XCTAssertFalse(app.buttons["Associer cet appareil"].isEnabled)
         capture(app, "04-Live")
@@ -156,6 +157,7 @@ final class ProductJourneyTests: XCTestCase {
         continueAfterFailure = false
         app.launch()
         openTab("Veille", in: app)
+        openLiveFromIntelligence(app)
         let entry = app.staticTexts["Rapport Windows hors ligne"]
         if !entry.isHittable { app.swipeUp() }
         waitFor(entry)
@@ -165,6 +167,36 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(importer)
         XCTAssertTrue(importer.isEnabled)
         capture(app, "10-Rapport-Windows-hors-ligne")
+    }
+
+    @MainActor
+    private func openLiveFromIntelligence(_ app: XCUIApplication) {
+        let live = app.descendants(matching: .any)["intelligence-route-live"].firstMatch
+        waitFor(live)
+        XCTAssertTrue(live.isHittable)
+        live.tap()
+    }
+
+    @MainActor
+    func testIntelligenceOpensRealBriefingAndReportsAppVersion() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Veille", in: app)
+        let briefing = app.descendants(matching: .any)["intelligence-route-briefing"].firstMatch
+        waitFor(briefing)
+        capture(app, "11-Veille-Sources")
+        briefing.tap()
+        waitFor(app.buttons["Recharger"])
+        openTab("Profil", in: app)
+        let version = app.descendants(matching: .any)["native-app-version"].firstMatch
+        if !version.isHittable { app.swipeUp() }
+        waitFor(version)
     }
 
     @MainActor

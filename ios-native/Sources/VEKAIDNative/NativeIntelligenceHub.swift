@@ -1,0 +1,89 @@
+import SwiftUI
+
+enum NativeIntelligenceRoute: String, Hashable {
+    case briefing, live, guardian, ecosystem, github
+}
+
+struct NativeIntelligenceHub: View {
+    let language: NativeShellLocale
+
+    private var systems: String {
+        let copy = [
+            "fr": "Sources et systèmes", "en": "Sources and systems", "ar": "المصادر والأنظمة",
+            "de": "Quellen und Systeme", "es": "Fuentes y sistemas", "hi": "स्रोत और प्रणालियाँ",
+            "id": "Sumber dan sistem", "it": "Fonti e sistemi", "ja": "情報源とシステム",
+            "ko": "출처 및 시스템", "nl": "Bronnen en systemen", "pt": "Fontes e sistemas",
+            "ru": "Источники и системы", "tr": "Kaynaklar ve sistemler",
+            "vi": "Nguồn và hệ thống", "zh-Hans": "来源与系统"
+        ]
+        return copy[language.identifier] ?? "Sources and systems"
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
+                VEKAIDPanel {
+                    row(.briefing, title: language.text(.dailyBriefing), icon: "newspaper",
+                        subtitle: language.text(.briefingProvenance))
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(systems)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    VEKAIDPanel {
+                        VStack(spacing: 0) {
+                            row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
+                            Divider()
+                            row(.guardian, title: "VEKAID Guardian", icon: "checkmark.shield")
+                            Divider()
+                            row(.ecosystem, title: language.text(.projectsAndAgents), icon: "square.grid.2x2")
+                            Divider()
+                            row(.github, title: "GitHub", icon: "point.3.connected.trianglepath.dotted")
+                        }
+                    }
+                }
+            }
+            .padding(VEKAIDTheme.pageInset)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .background { VEKAIDAtmosphere() }
+        .navigationTitle(language.text(.intel))
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: NativeIntelligenceRoute.self) { route in
+            switch route {
+            case .briefing: NativeBriefingView()
+            case .live: NativeLiveView()
+            case .guardian: GuardianAuditsView()
+            case .ecosystem: NativeEcosystemView()
+            case .github: NativeGitHubSnapshotView()
+            }
+        }
+    }
+
+    private func row(_ route: NativeIntelligenceRoute, title: String, icon: String, subtitle: String? = nil) -> some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .foregroundStyle(VEKAIDTheme.muted)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title).font(.headline)
+                    if let subtitle {
+                        Text(subtitle).font(.subheadline)
+                            .foregroundStyle(VEKAIDTheme.muted)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(VEKAIDTheme.muted)
+                    .accessibilityHidden(true)
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("intelligence-route-\(route.rawValue)")
+    }
+}

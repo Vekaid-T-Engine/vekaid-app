@@ -21,6 +21,7 @@ public struct RootView: View {
     @State private var commandSearch = false
     @State private var pendingCommand: NativeCommand?
     @State private var homeCommands: [NativeCommand] = []
+    @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
 
     public init() {}
 
@@ -42,7 +43,10 @@ public struct RootView: View {
                 .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
             NavigationStack { AcademyView().toolbar { commandToolbar } }
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
-            NavigationStack { NativeLiveView().toolbar { commandToolbar } }
+            NavigationStack(path: $intelligenceRoutes) {
+                NativeIntelligenceHub(language: language)
+                    .toolbar { commandToolbar }
+            }
                 .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right") }.tag(SectionID.intelligence)
             NavigationStack { settings.toolbar { commandToolbar } }
                 .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
@@ -98,7 +102,7 @@ public struct RootView: View {
         case .today: selection = .home; homeCommands.removeAll()
         case .missions: selection = .work
         case .academy: selection = .academy
-        case .live: selection = .intelligence
+        case .live: selection = .intelligence; intelligenceRoutes = [.live]
         case .profile: selection = .you
         case .briefing, .guardian, .ecosystem, .github, .workspace, .playbook:
             selection = .home
@@ -249,6 +253,7 @@ public struct RootView: View {
 
     private func destination(_ label: String, icon: String, tab: SectionID) -> some View {
         Button {
+            if tab == .intelligence { intelligenceRoutes = [.live] }
             selection = tab
         } label: {
             quickRow(label, icon: icon)
@@ -363,6 +368,11 @@ public struct RootView: View {
                 }
                 Text(language.text(.separateStorage))
                     .foregroundStyle(.secondary)
+            }
+            if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+               let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
+                LabeledContent("VEKAID", value: "\(version) (\(build))")
+                    .accessibilityIdentifier("native-app-version")
             }
         }.navigationTitle(language.text(.you))
     }

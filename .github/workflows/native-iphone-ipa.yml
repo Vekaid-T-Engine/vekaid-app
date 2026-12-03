@@ -25,7 +25,7 @@ jobs:
           xcodegen generate
       - name: Build unsigned physical iPhone app
         run: |
-          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 build
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
       - name: Verify and package
         run: |
           set -euo pipefail
@@ -40,7 +40,7 @@ jobs:
           ditto "$APP" Payload/VEKAID.app
           ditto -c -k --keepParent Payload VEKAID.ipa
           unzip -t VEKAID.ipa
-          python3 Tests/check-ipa-brand.py VEKAID.ipa | tee brand-verification.txt
+          python3 Tests/check-ipa-brand.py VEKAID.ipa "$GITHUB_RUN_NUMBER" | tee brand-verification.txt
           xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256
           git rev-parse HEAD > source-commit.txt
