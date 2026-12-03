@@ -50,7 +50,7 @@ struct NativeMissionHero<Status: View>: View {
     private var brand: some View {
         HStack(spacing: 10) {
             VEKAIDMark()
-                .stroke(.white, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                .stroke(.white, style: StrokeStyle(lineWidth: 22 * 18 / 160, lineCap: .round, lineJoin: .round))
                 .frame(width: 22, height: 22)
             Text(verbatim: "VEKAID").font(.caption.weight(.semibold)).tracking(5)
             Rectangle().fill(.white.opacity(decorate ? 0.24 : 0.60)).frame(height: 1)

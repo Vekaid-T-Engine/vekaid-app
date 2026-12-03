@@ -17,6 +17,8 @@ jobs:
         working-directory: ios-native
     steps:
       - uses: actions/checkout@v4
+      - name: Verify source icon appearances
+        run: python3 Tests/check-design-assets.py
       - name: Generate project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
@@ -38,6 +40,8 @@ jobs:
           ditto "$APP" Payload/VEKAID.app
           ditto -c -k --keepParent Payload VEKAID.ipa
           unzip -t VEKAID.ipa
+          python3 Tests/check-ipa-brand.py VEKAID.ipa | tee brand-verification.txt
+          xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256
           git rev-parse HEAD > source-commit.txt
       - uses: actions/upload-artifact@v4
@@ -47,6 +51,8 @@ jobs:
             ios-native/VEKAID.ipa
             ios-native/VEKAID.ipa.sha256
             ios-native/platform.txt
+            ios-native/brand-verification.txt
+            ios-native/asset-catalog.json
             ios-native/source-commit.txt
           if-no-files-found: error
           retention-days: 7

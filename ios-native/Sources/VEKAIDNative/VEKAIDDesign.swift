@@ -120,8 +120,15 @@ struct VEKAIDActionStyle: ButtonStyle {
     }
 }
 
-/// Same normalized coordinates as the production launch SVG.
+/// Shared historical V geometry for the launch screen, icon and in-app radar.
 struct VEKAIDMark: Shape {
+    static let silver = LinearGradient(stops: [
+        .init(color: .white, location: 0),
+        .init(color: Color(white: 0.97), location: 0.37),
+        .init(color: Color(white: 0.84), location: 0.78),
+        .init(color: Color(white: 0.67), location: 1)
+    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+
     func path(in rect: CGRect) -> Path {
         let side = min(rect.width, rect.height)
         let x = rect.midX - side / 2
@@ -173,8 +180,8 @@ struct VEKAIDOrbit: View {
                     .offset(x: side * 0.42)
                     .rotationEffect(.degrees(142 - phase * 130))
                 VEKAIDMark()
-                    .stroke(VEKAIDTheme.ink,
-                            style: StrokeStyle(lineWidth: max(2, side * 0.043), lineCap: .round, lineJoin: .round))
+                    .stroke(contrast == .increased ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
+                            style: StrokeStyle(lineWidth: max(2, side * 0.59 * 18 / 160), lineCap: .round, lineJoin: .round))
                     .frame(width: side * 0.59, height: side * 0.59)
                     .shadow(color: .white.opacity(0.23), radius: 9)
             }
