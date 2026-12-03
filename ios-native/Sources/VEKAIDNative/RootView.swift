@@ -55,16 +55,16 @@ public struct RootView: View {
         }
         .nativeShellLocale(language)
         .tint(VEKAIDTheme.ink)
-        .environment(\.vekaidReduceMotion, appReduceMotion)
         .preferredColorScheme(.dark)
         .overlay {
             if showIdent && !reduceMotion {
                 LaunchIdent().transition(.opacity).allowsHitTesting(false)
             }
         }
+        .environment(\.vekaidReduceMotion, appReduceMotion)
         .task(id: reduceMotion) {
             guard showIdent else { return }
-            if !reduceMotion { try? await Task.sleep(nanoseconds: 740_000_000) } // Ident duration only; no data load waits on it.
+            if !reduceMotion { try? await Task.sleep(nanoseconds: NativeLaunchMotion.durationMS * 1_000_000) } // Ident duration only; no data load waits on it.
             guard !Task.isCancelled else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { showIdent = false }
         }

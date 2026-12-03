@@ -75,6 +75,23 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testColdLaunchLeavesHomeSearchReachableWithMotionEnabled() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "NO"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let search = app.buttons["native-hero-search"]
+        waitFor(search)
+        search.tap()
+        waitFor(app.textFields["native-command-query"])
+        capture(app, "07-Recherche-apres-lancement")
+    }
+
+    @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.tabBars.buttons[title]
         waitFor(item)
