@@ -200,6 +200,25 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testIntelligenceOpensManualAvailabilityWithoutClaimingLiveQuota() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Veille", in: app)
+        let route = app.descendants(matching: .any)["intelligence-route-availability"].firstMatch
+        if !route.isHittable { app.swipeUp() }
+        waitFor(route)
+        route.tap()
+        waitFor(app.navigationBars["Disponibilité IA"])
+        waitFor(app.buttons["manual-availability-import"])
+        waitFor(app.staticTexts["Aucun rapport chargé."])
+    }
+
     func testIntelligenceOpensReadOnlyClaudeObservations() {
         let app = XCUIApplication()
         app.launchArguments = [
