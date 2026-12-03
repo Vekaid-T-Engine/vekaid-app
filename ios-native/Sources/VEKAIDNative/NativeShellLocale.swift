@@ -7,6 +7,8 @@ enum NativeShellKey: Int, CaseIterable {
     case activeMissions, storageUnavailable, loadingMissions
     case language, systemLanguage, languageCoverage, accessibility, reduceMotion
     case systemReduceMotion, data, workspaceMigration, separateStorage
+    case newMission, missionTitle, addMission, missionLimit, missionTitleLimit, missions, missionFilter
+    case allMissions, activeStatus, completedStatus, noMissions, noMissionMatches, storageProtected, searchMission
 }
 
 struct NativeShellLocale: Equatable {
@@ -40,8 +42,8 @@ struct NativeShellLocale: Equatable {
     }
 
     func text(_ key: NativeShellKey) -> String {
-        let row = Self.copy[identifier] ?? Self.french
-        return row.indices.contains(key.rawValue) ? row[key.rawValue] : Self.french[key.rawValue]
+        let row = Self.fullCopy(identifier)
+        return row.indices.contains(key.rawValue) ? row[key.rawValue] : Self.fullCopy("fr")[key.rawValue]
     }
 
     func activeMissionCount(_ count: Int) -> String {
@@ -54,7 +56,8 @@ struct NativeShellLocale: Equatable {
     }
 
     static func hasCompleteShellCopy(_ code: String) -> Bool {
-        guard let row = copy[code], row.count == NativeShellKey.allCases.count else { return false }
+        let row = fullCopy(code)
+        guard copy[code] != nil, row.count == NativeShellKey.allCases.count else { return false }
         return row.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
@@ -191,5 +194,29 @@ struct NativeShellLocale: Equatable {
             "辅助功能", "减少 VEKAID 动效", "优先遵循 iOS 的“减弱动态效果”设置。",
             "数据", "工作区与数据迁移", "Safari 与应用分别存储数据。导入不会删除网页数据。"
         ]
+    ]
+
+
+    private static func fullCopy(_ code: String) -> [String] {
+        (copy[code] ?? french) + (workCopy[code] ?? workCopy["fr"]!)
+    }
+
+    private static let workCopy: [String: [String]] = [
+        "fr": ["Nouvelle mission", "Titre", "Ajouter", "Limite de création atteinte. Les missions existantes restent consultables.", "Le titre ne peut pas dépasser 200 caractères.", "Missions", "Filtre", "Toutes", "Active", "Terminée", "Aucune mission enregistrée", "Aucune mission ne correspond au filtre.", "Erreur de stockage : données conservées, modifications bloquées.", "Rechercher une mission"],
+        "en": ["New mission", "Title", "Add", "Creation limit reached. You can still view existing missions.", "The title cannot exceed 200 characters.", "Missions", "Filter", "All", "Active", "Completed", "No missions saved", "No missions match the filter.", "Storage error: data preserved, editing disabled.", "Find a mission"],
+        "ar": ["مهمة جديدة", "العنوان", "إضافة", "بلغت الحد الأقصى للإنشاء. يمكنك عرض المهام الحالية.", "لا يمكن أن يتجاوز العنوان 200 حرف.", "المهام", "عامل التصفية", "الكل", "نشطة", "مكتملة", "لا توجد مهام محفوظة", "لا توجد مهام تطابق عامل التصفية.", "خطأ في التخزين: تم حفظ البيانات وإيقاف التعديل.", "البحث عن مهمة"],
+        "de": ["Neue Aufgabe", "Titel", "Hinzufügen", "Erstellungslimit erreicht. Vorhandene Aufgaben bleiben sichtbar.", "Der Titel darf höchstens 200 Zeichen lang sein.", "Aufgaben", "Filter", "Alle", "Aktiv", "Erledigt", "Keine Aufgaben gespeichert", "Keine Aufgaben entsprechen dem Filter.", "Speicherfehler: Daten geschützt, Bearbeitung gesperrt.", "Aufgabe suchen"],
+        "es": ["Nueva misión", "Título", "Añadir", "Se alcanzó el límite de creación. Las misiones existentes siguen disponibles.", "El título no puede superar los 200 caracteres.", "Misiones", "Filtro", "Todas", "Activa", "Completada", "No hay misiones guardadas", "Ninguna misión coincide con el filtro.", "Error de almacenamiento: se conservan los datos y se bloquea la edición.", "Buscar una misión"],
+        "hi": ["नया मिशन", "शीर्षक", "जोड़ें", "मिशन बनाने की सीमा पूरी हो गई है। पुराने मिशन देख सकते हैं।", "शीर्षक 200 वर्णों से लंबा नहीं हो सकता।", "मिशन", "फ़िल्टर", "सभी", "सक्रिय", "पूरा", "कोई मिशन सहेजा नहीं गया", "फ़िल्टर से कोई मिशन मेल नहीं खाता।", "स्टोरेज त्रुटि: डेटा सुरक्षित है, बदलाव बंद हैं।", "मिशन खोजें"],
+        "id": ["Misi baru", "Judul", "Tambahkan", "Batas pembuatan tercapai. Misi yang ada masih bisa dilihat.", "Judul tidak boleh lebih dari 200 karakter.", "Misi", "Filter", "Semua", "Aktif", "Selesai", "Belum ada misi tersimpan", "Tidak ada misi yang cocok dengan filter.", "Kesalahan penyimpanan: data dipertahankan, pengeditan diblokir.", "Cari misi"],
+        "it": ["Nuova missione", "Titolo", "Aggiungi", "Limite di creazione raggiunto. Le missioni esistenti sono ancora consultabili.", "Il titolo non può superare i 200 caratteri.", "Missioni", "Filtro", "Tutte", "Attiva", "Completata", "Nessuna missione salvata", "Nessuna missione corrisponde al filtro.", "Errore di archiviazione: dati conservati, modifiche bloccate.", "Cerca una missione"],
+        "ja": ["新しいミッション", "タイトル", "追加", "作成上限に達しました。既存のミッションは引き続き表示できます。", "タイトルは200文字以内にしてください。", "ミッション", "絞り込み", "すべて", "進行中", "完了", "保存されたミッションはありません", "条件に一致するミッションはありません。", "ストレージエラー：データは保持され、編集は無効です。", "ミッションを検索"],
+        "ko": ["새 미션", "제목", "추가", "생성 한도에 도달했습니다. 기존 미션은 계속 볼 수 있습니다.", "제목은 200자를 초과할 수 없습니다.", "미션", "필터", "모두", "진행 중", "완료", "저장된 미션이 없습니다", "필터에 맞는 미션이 없습니다.", "저장 오류: 데이터는 보존되며 편집은 제한됩니다.", "미션 검색"],
+        "nl": ["Nieuwe missie", "Titel", "Toevoegen", "Aanmaaklimiet bereikt. Bestaande missies blijven zichtbaar.", "De titel mag niet langer zijn dan 200 tekens.", "Missies", "Filter", "Alle", "Actief", "Voltooid", "Geen opgeslagen missies", "Geen missies voldoen aan het filter.", "Opslagfout: gegevens blijven behouden, bewerken is geblokkeerd.", "Zoek een missie"],
+        "pt": ["Nova missão", "Título", "Adicionar", "Limite de criação atingido. Pode continuar a consultar as missões existentes.", "O título não pode ter mais de 200 caracteres.", "Missões", "Filtro", "Todas", "Ativa", "Concluída", "Não há missões guardadas", "Nenhuma missão corresponde ao filtro.", "Erro de armazenamento: os dados foram preservados e a edição foi bloqueada.", "Pesquisar uma missão"],
+        "ru": ["Новая задача", "Название", "Добавить", "Достигнут предел создания. Существующие задачи по-прежнему доступны.", "Название не может содержать более 200 символов.", "Задачи", "Фильтр", "Все", "Активна", "Выполнена", "Нет сохранённых задач", "Нет задач, соответствующих фильтру.", "Ошибка хранилища: данные сохранены, редактирование заблокировано.", "Найти задачу"],
+        "tr": ["Yeni görev", "Başlık", "Ekle", "Oluşturma sınırına ulaşıldı. Mevcut görevleri görüntüleyebilirsin.", "Başlık 200 karakterden uzun olamaz.", "Görevler", "Filtre", "Tümü", "Etkin", "Tamamlandı", "Kayıtlı görev yok", "Filtreye uyan görev yok.", "Depolama hatası: veriler korundu, düzenleme kapatıldı.", "Görev ara"],
+        "vi": ["Nhiệm vụ mới", "Tiêu đề", "Thêm", "Đã đạt giới hạn tạo. Bạn vẫn có thể xem các nhiệm vụ hiện có.", "Tiêu đề không được vượt quá 200 ký tự.", "Nhiệm vụ", "Bộ lọc", "Tất cả", "Đang thực hiện", "Đã hoàn thành", "Chưa lưu nhiệm vụ nào", "Không có nhiệm vụ phù hợp với bộ lọc.", "Lỗi lưu trữ: dữ liệu được giữ nguyên, không thể chỉnh sửa.", "Tìm nhiệm vụ"],
+        "zh-Hans": ["新建任务", "标题", "添加", "已达到创建上限。现有任务仍可查看。", "标题不得超过 200 个字符。", "任务", "筛选", "全部", "进行中", "已完成", "没有已保存的任务", "没有符合筛选条件的任务。", "存储出错：数据已保留，编辑已禁用。", "搜索任务"],
     ]
 }

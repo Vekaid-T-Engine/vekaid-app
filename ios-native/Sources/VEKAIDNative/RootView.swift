@@ -138,31 +138,31 @@ public struct RootView: View {
 
     private var work: some View {
         List {
-            Section("Nouvelle mission") {
-                TextField("Titre", text: $title)
-                Button("Ajouter") {
+            Section(language.text(.newMission)) {
+                TextField(language.text(.missionTitle), text: $title)
+                Button(language.text(.addMission)) {
                     guard let value = NativeMissionChanges.title(title),
                           missions.count < NativeMissionChanges.maxCount else { return }
                     if save(missions + [Mission(title: value)]) { title = "" }
                 }.disabled(!loaded || failed || NativeMissionChanges.title(title) == nil
                            || missions.count >= NativeMissionChanges.maxCount)
                 if missions.count >= NativeMissionChanges.maxCount {
-                    Text("Limite de création atteinte. Les missions existantes restent consultables.")
+                    Text(language.text(.missionLimit))
                         .foregroundStyle(.secondary)
                 } else if title.utf16.count > NativeMissionChanges.maxTitle {
-                    Text("Le titre ne peut pas dépasser 200 caractères.")
+                    Text(language.text(.missionTitleLimit))
                         .foregroundStyle(.secondary)
                 }
             }
-            Section("Missions") {
-                Picker("Filtre", selection: $missionFilter) {
-                    Text("Toutes").tag(NativeMissionFilter.all)
-                    Text("Actives").tag(NativeMissionFilter.active)
-                    Text("Terminées").tag(NativeMissionFilter.done)
+            Section(language.text(.missions)) {
+                Picker(language.text(.missionFilter), selection: $missionFilter) {
+                    Text(language.text(.allMissions)).tag(NativeMissionFilter.all)
+                    Text(language.text(.activeStatus)).tag(NativeMissionFilter.active)
+                    Text(language.text(.completedStatus)).tag(NativeMissionFilter.done)
                 }
                 let results = missionFilter.apply(missions, query: missionSearch)
                 if loaded && !failed && results.isEmpty {
-                    Text(missions.isEmpty ? "Aucune mission enregistrée" : "Aucune mission ne correspond au filtre.")
+                    Text(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches))
                         .foregroundStyle(.secondary)
                 }
                 ForEach(results) { mission in
@@ -177,16 +177,16 @@ public struct RootView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: mission.title).font(.headline)
-                            Text(mission.completed ? "Terminée" : "Active").font(.caption)
+                            Text(mission.completed ? language.text(.completedStatus) : language.text(.activeStatus)).font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 4)
                     }.disabled(failed)
                 }
-                if failed { Text("Erreur de stockage : données conservées, modifications bloquées.").foregroundStyle(.secondary) }
+                if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
             }
         }
-        .searchable(text: $missionSearch, prompt: Text("Rechercher une mission"))
+        .searchable(text: $missionSearch, prompt: Text(language.text(.searchMission)))
         .navigationTitle(language.text(.work))
     }
 
