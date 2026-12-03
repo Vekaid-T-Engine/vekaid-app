@@ -1,0 +1,96 @@
+import XCTest
+
+/// Exercises the installed simulator app, not the underlying storage model.
+final class ProductJourneyTests: XCTestCase {
+    @MainActor
+    func testNativeNavigationAndMissionSurvivesRelaunch() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+
+        waitFor(app.staticTexts["Contrôle des missions"])
+        capture(app, "01-Accueil")
+
+        openTab("Travail", in: app)
+        let field = app.textFields["Titre"]
+        waitFor(field)
+        let title = "Recette native " + String(UUID().uuidString.prefix(6))
+        field.tap()
+        field.typeText(title)
+        let add = app.buttons["Ajouter"]
+        waitFor(add)
+        add.tap()
+        let mission = app.staticTexts[title]
+        if !mission.isHittable { app.swipeUp() }
+        waitFor(mission)
+        capture(app, "02-Travail")
+
+        app.terminate()
+        app.launch()
+        openTab("Travail", in: app)
+        if !app.staticTexts[title].isHittable { app.swipeUp() }
+        waitFor(app.staticTexts[title])
+
+        openTab("Académie", in: app)
+        waitFor(app.staticTexts["Parcours certifications"])
+        capture(app, "03-Academie")
+
+        openTab("Veille", in: app)
+        waitFor(app.secureTextFields["Lien d’invitation privé"])
+        XCTAssertFalse(app.buttons["Associer cet appareil"].isEnabled)
+        capture(app, "04-Live")
+
+        openTab("Profil", in: app)
+        waitFor(app.staticTexts["Profil local"])
+        capture(app, "05-Profil")
+    }
+
+    @MainActor
+    func testNativeGlobalSearchOpensActualGitHubView() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let search = app.buttons["native-command-open"]
+        waitFor(search)
+        search.tap()
+        let field = app.textFields["native-command-query"]
+        waitFor(field)
+        field.tap()
+        field.typeText("github")
+        let result = app.buttons["native-command-github"]
+        waitFor(result)
+        result.tap()
+        waitFor(app.navigationBars["GitHub"])
+        capture(app, "06-GitHub-via-recherche")
+    }
+
+    @MainActor
+    private func openTab(_ title: String, in app: XCUIApplication) {
+        let item = app.tabBars.buttons[title]
+        waitFor(item)
+        item.tap()
+    }
+
+    @MainActor
+    private func waitFor(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 12), "Élément attendu absent : \(element)", file: file, line: line)
+    }
+
+    @MainActor
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+}

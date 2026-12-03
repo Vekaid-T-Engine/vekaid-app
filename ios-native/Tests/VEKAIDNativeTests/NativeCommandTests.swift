@@ -1,0 +1,42 @@
+import XCTest
+@testable import VEKAIDNative
+
+final class NativeCommandTests: XCTestCase {
+    private func language(_ identifier: String) -> NativeShellLocale {
+        NativeShellLocale.resolve(identifier, systemIdentifier: identifier)
+    }
+
+    func testAllRoutesAreUniqueAndAvailableOffline() {
+        let french = language("fr")
+        XCTAssertEqual(NativeCommand.results(" ", language: french), NativeCommand.allCases)
+        XCTAssertEqual(Set(NativeCommand.allCases.map(\.id)).count, NativeCommand.allCases.count)
+        XCTAssertTrue(NativeCommand.allCases.allSatisfy { !$0.title(french).isEmpty && !$0.symbol.isEmpty })
+    }
+
+    func testMatchesAccentInsensitiveAndMultipleWords() {
+        let spanish = language("es")
+        XCTAssertEqual(NativeCommand.results("  projets RÔLES ", language: spanish), [.ecosystem])
+        XCTAssertEqual(NativeCommand.results("securite maintenance", language: spanish), [.guardian])
+        XCTAssertEqual(NativeCommand.results("github improbable", language: spanish), [])
+    }
+
+    func testUsesUserLocaleAndPreservesNonLatinText() {
+        XCTAssertEqual(NativeCommand.results("学習", language: language("ja")), [.academy])
+        XCTAssertEqual(NativeCommand.results("الأكاديمية", language: language("ar")), [.academy])
+        for code in NativeShellLocale.supported {
+            let locale = language(code)
+            let copy = NativeCommandCopy(locale)
+            XCTAssertFalse(copy.title.isEmpty)
+            XCTAssertFalse(copy.empty.isEmpty)
+            XCTAssertFalse(copy.close.isEmpty)
+            XCTAssertTrue(NativeCommand.results(NativeCommand.academy.title(locale), language: locale).contains(.academy))
+        }
+    }
+
+    func testSearchCannotInvokeWritesAndHasDeterministicFirstResult() {
+        let english = language("en")
+        XCTAssertEqual(NativeCommand.results("delete data", language: english), [])
+        XCTAssertEqual(NativeCommand.results("GitHub", language: english).first, .github)
+        XCTAssertEqual(NativeCommand.results(String(repeating: "x", count: 10_000), language: english), [])
+    }
+}

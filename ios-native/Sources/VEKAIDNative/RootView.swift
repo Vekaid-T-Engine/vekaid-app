@@ -18,6 +18,9 @@ public struct RootView: View {
     @AppStorage(NativeShellLocale.preferenceKey) private var preferredLanguage = ""
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var showIdent = true
+    @State private var commandSearch = false
+    @State private var pendingCommand: NativeCommand?
+    @State private var homeCommands: [NativeCommand] = []
 
     public init() {}
 
@@ -30,13 +33,25 @@ public struct RootView: View {
 
     public var body: some View {
         TabView(selection: $selection) {
-            NavigationStack { home }.tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
-            NavigationStack { work }.tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
-            NavigationStack { AcademyView() }
+            NavigationStack(path: $homeCommands) {
+                home
+                    .toolbar { commandToolbar }
+                    .navigationDestination(for: NativeCommand.self, destination: commandDestination)
+            }.tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
+            NavigationStack { work.toolbar { commandToolbar } }
+                .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
+            NavigationStack { AcademyView().toolbar { commandToolbar } }
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
-            NavigationStack { NativeLiveView() }
+            NavigationStack { NativeLiveView().toolbar { commandToolbar } }
                 .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right") }.tag(SectionID.intelligence)
-            NavigationStack { settings }.tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
+            NavigationStack { settings.toolbar { commandToolbar } }
+                .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
+        }
+        .sheet(isPresented: $commandSearch, onDismiss: runPendingCommand) {
+            NativeCommandPalette(language: language) { destination in
+                pendingCommand = destination
+                commandSearch = false
+            }
         }
         .nativeShellLocale(language)
         .tint(VEKAIDTheme.ink)
@@ -59,6 +74,49 @@ public struct RootView: View {
             guard !stored.isEmpty else { return }
             do { missions = try JSONDecoder().decode([Mission].self, from: stored) }
             catch { failed = true }
+        }
+    }
+
+    private var commandToolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                pendingCommand = nil
+                commandSearch = true
+            } label: {
+                Image(systemName: "magnifyingglass").frame(minWidth: 44, minHeight: 44)
+            }
+            .accessibilityLabel(Text(NativeCommandCopy(language).title))
+            .accessibilityIdentifier("native-command-open")
+            .keyboardShortcut("k", modifiers: .command)
+        }
+    }
+
+    private func runPendingCommand() {
+        guard let command = pendingCommand else { return }
+        pendingCommand = nil
+        switch command {
+        case .today: selection = .home; homeCommands.removeAll()
+        case .missions: selection = .work
+        case .academy: selection = .academy
+        case .live: selection = .intelligence
+        case .profile: selection = .you
+        case .briefing, .guardian, .ecosystem, .github, .workspace, .playbook:
+            selection = .home
+            homeCommands = [command]
+        }
+    }
+
+    @ViewBuilder private func commandDestination(_ command: NativeCommand) -> some View {
+        switch command {
+        case .briefing: NativeBriefingView()
+        case .guardian: GuardianAuditsView()
+        case .ecosystem: NativeEcosystemView()
+        case .github: NativeGitHubSnapshotView()
+        case .workspace: NativeWorkspaceView()
+        case .playbook: NativePublicPlaybookView()
+        case .today, .missions, .academy, .live, .profile:
+            // These are reached by selecting their own tab, not by pushing.
+            EmptyView()
         }
     }
 

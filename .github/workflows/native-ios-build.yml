@@ -52,6 +52,18 @@ jobs:
           path: ios-native/simulator-evidence/
           if-no-files-found: error
           retention-days: 7
+      - name: Exercise the installed iOS app
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney.xcresult CODE_SIGNING_ALLOWED=NO test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VEKAID-iOS-ProductJourney
+          path: ios-native/ProductJourney.xcresult/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Package simulator application
         run: ditto -c -k --keepParent app-build/Build/Products/Debug-iphonesimulator/VEKAID.app VEKAID-simulator.zip
       - uses: actions/upload-artifact@v4
