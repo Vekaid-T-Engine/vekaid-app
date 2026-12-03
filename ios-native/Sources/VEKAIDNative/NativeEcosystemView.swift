@@ -64,6 +64,13 @@ struct NativeEcosystemView: View {
                         }
                     }
                 case .directory:
+                    Section {
+                        NavigationLink {
+                            NativePublicPlaybookView()
+                        } label: {
+                            Label("Référentiel public hors ligne", systemImage: "book.closed")
+                        }
+                    }
                     Section("Dossiers de référence") {
                         ForEach(catalog.folders.filter { self.matches($0.name, $0.description) }) { row in
                             VStack(alignment: .leading, spacing: 4) {

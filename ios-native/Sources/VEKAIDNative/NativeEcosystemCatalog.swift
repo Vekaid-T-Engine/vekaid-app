@@ -35,3 +35,25 @@ struct NativeEcosystemCatalog: Decodable {
         return value
     }
 }
+
+struct NativePublicPlaybook: Decodable {
+    struct Chapter: Decodable, Identifiable {
+        let id, title, body: String
+    }
+    let version, updated, scope: String
+    let chapters: [Chapter]
+
+    static func local() throws -> Self {
+        guard let url = Bundle.module.url(forResource: "playbook-public", withExtension: "json") else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        let bytes = try Data(contentsOf: url)
+        guard bytes.count <= 250_000 else { throw CocoaError(.fileReadTooLarge) }
+        let value = try JSONDecoder().decode(Self.self, from: bytes)
+        guard value.scope.localizedStandardContains("public"),
+              Set(value.chapters.map(\.id)).count == value.chapters.count else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return value
+    }
+}

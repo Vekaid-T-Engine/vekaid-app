@@ -9,6 +9,8 @@ enum NativeShellKey: Int, CaseIterable {
     case systemReduceMotion, data, workspaceMigration, separateStorage
     case newMission, missionTitle, addMission, missionLimit, missionTitleLimit, missions, missionFilter
     case allMissions, activeStatus, completedStatus, noMissions, noMissionMatches, storageProtected, searchMission
+    case nextAction, noActiveMission, startLocalMission, whyThisMission, resumeMission
+    case dailyBriefing, briefingProvenance, projectsAndAgents
 }
 
 struct NativeShellLocale: Equatable {
@@ -198,7 +200,7 @@ struct NativeShellLocale: Equatable {
 
 
     private static func fullCopy(_ code: String) -> [String] {
-        (copy[code] ?? french) + (workCopy[code] ?? workCopy["fr"]!)
+        (copy[code] ?? french) + (workCopy[code] ?? workCopy["fr"]!) + (homeCopy[code] ?? homeCopy["fr"]!)
     }
 
     private static let workCopy: [String: [String]] = [
@@ -218,5 +220,24 @@ struct NativeShellLocale: Equatable {
         "tr": ["Yeni görev", "Başlık", "Ekle", "Oluşturma sınırına ulaşıldı. Mevcut görevleri görüntüleyebilirsin.", "Başlık 200 karakterden uzun olamaz.", "Görevler", "Filtre", "Tümü", "Etkin", "Tamamlandı", "Kayıtlı görev yok", "Filtreye uyan görev yok.", "Depolama hatası: veriler korundu, düzenleme kapatıldı.", "Görev ara"],
         "vi": ["Nhiệm vụ mới", "Tiêu đề", "Thêm", "Đã đạt giới hạn tạo. Bạn vẫn có thể xem các nhiệm vụ hiện có.", "Tiêu đề không được vượt quá 200 ký tự.", "Nhiệm vụ", "Bộ lọc", "Tất cả", "Đang thực hiện", "Đã hoàn thành", "Chưa lưu nhiệm vụ nào", "Không có nhiệm vụ phù hợp với bộ lọc.", "Lỗi lưu trữ: dữ liệu được giữ nguyên, không thể chỉnh sửa.", "Tìm nhiệm vụ"],
         "zh-Hans": ["新建任务", "标题", "添加", "已达到创建上限。现有任务仍可查看。", "标题不得超过 200 个字符。", "任务", "筛选", "全部", "进行中", "已完成", "没有已保存的任务", "没有符合筛选条件的任务。", "存储出错：数据已保留，编辑已禁用。", "搜索任务"],
+    ]
+
+    private static let homeCopy: [String: [String]] = [
+        "fr": ["Prochaine action", "Aucune mission active", "Ajoute une mission locale pour définir ta prochaine action.", "Première mission encore ouverte dans ta liste locale.", "Reprendre la mission", "Veille du jour", "Consulte l’édition de VEKAID, sa date et ses sources.", "Projets et agents"],
+        "en": ["Next action", "No active mission", "Add a local mission to set your next action.", "The first mission still open in your local list.", "Resume mission", "Daily briefing", "Read the VEKAID edition, its date and sources.", "Projects and agents"],
+        "ar": ["الإجراء التالي", "لا توجد مهمة نشطة", "أضف مهمة محلية لتحديد الإجراء التالي.", "أول مهمة ما زالت مفتوحة في قائمتك المحلية.", "متابعة المهمة", "الموجز اليومي", "اطّلع على إصدار VEKAID وتاريخه ومصادره.", "المشروعات والوكلاء"],
+        "de": ["Nächster Schritt", "Keine aktive Aufgabe", "Füge eine lokale Aufgabe hinzu, um den nächsten Schritt festzulegen.", "Die erste noch offene Aufgabe in deiner lokalen Liste.", "Aufgabe fortsetzen", "Tagesbriefing", "Lies die VEKAID-Ausgabe mit Datum und Quellen.", "Projekte und Agenten"],
+        "es": ["Siguiente acción", "No hay misiones activas", "Añade una misión local para definir tu siguiente acción.", "La primera misión que sigue abierta en tu lista local.", "Continuar misión", "Boletín del día", "Consulta la edición de VEKAID, su fecha y sus fuentes.", "Proyectos y agentes"],
+        "hi": ["अगला कदम", "कोई सक्रिय मिशन नहीं", "अगला कदम तय करने के लिए एक स्थानीय मिशन जोड़ें।", "आपकी स्थानीय सूची में पहला खुला मिशन।", "मिशन जारी रखें", "दैनिक बुलेटिन", "VEKAID का अंक, उसकी तारीख और स्रोत देखें।", "प्रोजेक्ट और एजेंट"],
+        "id": ["Langkah berikutnya", "Tidak ada misi aktif", "Tambahkan misi lokal untuk menentukan langkah berikutnya.", "Misi pertama yang masih terbuka di daftar lokalmu.", "Lanjutkan misi", "Buletin harian", "Baca edisi VEKAID, tanggal, dan sumbernya.", "Proyek dan agen"],
+        "it": ["Prossima azione", "Nessuna missione attiva", "Aggiungi una missione locale per decidere la prossima azione.", "La prima missione ancora aperta nel tuo elenco locale.", "Riprendi la missione", "Bollettino del giorno", "Consulta l’edizione di VEKAID, la data e le fonti.", "Progetti e agenti"],
+        "ja": ["次のアクション", "進行中のミッションはありません", "次に取り組むミッションを端末に追加してください。", "端末内の一覧で最初の未完了ミッションです。", "ミッションを再開", "今日のブリーフィング", "VEKAIDのブリーフィングを日付と出典とともに確認できます。", "プロジェクトとエージェント"],
+        "ko": ["다음 행동", "진행 중인 미션 없음", "다음 행동을 정하려면 기기에 미션을 추가하세요.", "기기에 저장된 목록에서 첫 번째로 완료되지 않은 미션입니다.", "미션 이어서 진행", "오늘의 브리핑", "VEKAID 브리핑의 내용, 날짜, 출처를 확인하세요.", "프로젝트 및 에이전트"],
+        "nl": ["Volgende actie", "Geen actieve missie", "Voeg een lokale missie toe om je volgende actie te bepalen.", "De eerste nog open missie in je lokale lijst.", "Missie hervatten", "Dagelijkse briefing", "Bekijk de VEKAID-editie, de datum en de bronnen.", "Projecten en agents"],
+        "pt": ["Próxima ação", "Nenhuma missão ativa", "Adiciona uma missão local para definir a próxima ação.", "A primeira missão ainda aberta na tua lista local.", "Retomar missão", "Boletim do dia", "Consulta a edição de VEKAID, a data e as fontes.", "Projetos e agentes"],
+        "ru": ["Следующий шаг", "Нет активных задач", "Добавь локальную задачу, чтобы определить следующий шаг.", "Первая незавершённая задача из твоего списка на устройстве.", "Продолжить задачу", "Сводка дня", "Открой сводку VEKAID с датой выпуска и источниками.", "Проекты и агенты"],
+        "tr": ["Sonraki adım", "Etkin görev yok", "Sonraki adımı belirlemek için bir yerel görev ekle.", "Yerel listendeki ilk açık görev.", "Göreve devam et", "Günlük bülten", "VEKAID bültenini, tarihini ve kaynaklarını incele.", "Projeler ve ajanlar"],
+        "vi": ["Việc tiếp theo", "Không có nhiệm vụ đang thực hiện", "Thêm nhiệm vụ trên thiết bị để xác định việc tiếp theo.", "Nhiệm vụ chưa hoàn tất đầu tiên trong danh sách trên thiết bị.", "Tiếp tục nhiệm vụ", "Bản tin hôm nay", "Đọc bản tin VEKAID, ngày phát hành và nguồn tin.", "Dự án và tác nhân"],
+        "zh-Hans": ["下一步", "没有进行中的任务", "添加本地任务，确定下一步行动。", "本地列表中第一个尚未完成的任务。", "继续任务", "每日简报", "阅读 VEKAID 简报，并查看日期和来源。", "项目与智能体"],
     ]
 }

@@ -78,42 +78,9 @@ public struct RootView: View {
                         }
                     }
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(language.text(.quickAccess)).font(.headline).accessibilityAddTraits(.isHeader)
-                    destination(language.text(.openWork), icon: "briefcase", tab: .work)
-                    destination(language.text(.openAcademy), icon: "graduationcap", tab: .academy)
-                    destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
-                    NavigationLink {
-                        NativeBriefingView()
-                    } label: {
-                        Label(language.text(.readBriefing), systemImage: "newspaper")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                    NavigationLink {
-                        GuardianAuditsView()
-                    } label: {
-                        Label("VEKAID Guardian", systemImage: "checkmark.shield")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                    NavigationLink {
-                        NativeEcosystemView()
-                    } label: {
-                        Label("Projets et agents", systemImage: "square.grid.2x2")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                    NavigationLink {
-                        NativeGitHubSnapshotView()
-                    } label: {
-                        Label("GitHub", systemImage: "point.3.connected.trianglepath.dotted")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                    NavigationLink {
-                        NativeWorkspaceView()
-                    } label: {
-                        Label(language.text(.openWorkspace), systemImage: "tray.full")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                }
+                nextMissionPanel
+                briefingEntry
+                quickAccess
             }
             .padding(VEKAIDTheme.pageInset)
             .frame(maxWidth: 620, alignment: .leading)
@@ -122,6 +89,100 @@ public struct RootView: View {
         }
         .background { VEKAIDAtmosphere() }
         .navigationTitle(language.text(.today)).navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var nextMissionPanel: some View {
+        VEKAIDPanel {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(language.text(.nextAction))
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                switch NativeMissionNext.resolve(missions, loaded: loaded, failed: failed) {
+                case .loading:
+                    ProgressView(language.text(.loadingMissions))
+                case .unavailable:
+                    Text(language.text(.storageProtected)).foregroundStyle(VEKAIDTheme.muted)
+                case .empty:
+                    Text(language.text(.noActiveMission)).font(.title3.weight(.semibold))
+                    Text(language.text(.startLocalMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                    Button(language.text(.newMission)) { selection = .work }
+                        .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                case .resume(let mission):
+                    Text(verbatim: mission.title).font(.title3.weight(.semibold))
+                    Text(language.text(.whyThisMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                    NavigationLink {
+                        missionEditor(mission)
+                    } label: {
+                        Label(language.text(.resumeMission), systemImage: "arrow.forward")
+                    }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var briefingEntry: some View {
+        NavigationLink {
+            NativeBriefingView()
+        } label: {
+            VEKAIDPanel {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: "newspaper").foregroundStyle(VEKAIDTheme.muted)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(language.text(.dailyBriefing)).font(.headline)
+                        Text(language.text(.briefingProvenance)).font(.subheadline)
+                            .foregroundStyle(VEKAIDTheme.muted)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .accessibilityElement(children: .combine)
+            }
+        }.buttonStyle(.plain)
+    }
+
+    private var quickAccess: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(language.text(.quickAccess)).font(.headline).accessibilityAddTraits(.isHeader)
+            VEKAIDPanel {
+                VStack(spacing: 0) {
+                    destination(language.text(.openWork), icon: "briefcase", tab: .work)
+                    Divider()
+                    destination(language.text(.openAcademy), icon: "graduationcap", tab: .academy)
+                    Divider()
+                    destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
+                    Divider()
+                    NavigationLink { GuardianAuditsView() } label: {
+                        quickRow("VEKAID Guardian", icon: "checkmark.shield")
+                    }
+                    Divider()
+                    NavigationLink { NativeEcosystemView() } label: {
+                        quickRow(language.text(.projectsAndAgents), icon: "square.grid.2x2")
+                    }
+                    Divider()
+                    NavigationLink { NativeGitHubSnapshotView() } label: {
+                        quickRow("GitHub", icon: "point.3.connected.trianglepath.dotted")
+                    }
+                    Divider()
+                    NavigationLink { NativeWorkspaceView() } label: {
+                        quickRow(language.text(.openWorkspace), icon: "tray.full")
+                    }
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func quickRow(_ label: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Label(label, systemImage: icon)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+                .foregroundStyle(VEKAIDTheme.muted).accessibilityHidden(true)
+        }
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
     }
 
     private var missionHeadline: some View {
@@ -143,9 +204,8 @@ public struct RootView: View {
         Button {
             selection = tab
         } label: {
-            Label(label, systemImage: icon)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+            quickRow(label, icon: icon)
+        }
     }
 
     private var work: some View {
@@ -179,13 +239,7 @@ public struct RootView: View {
                 }
                 ForEach(results) { mission in
                     NavigationLink {
-                        NativeMissionEditor(mission: mission) { updated in
-                            guard let i = missions.firstIndex(where: { $0.id == updated.id }),
-                                  missions[i] == mission else { return false }
-                            var next = missions
-                            next[i] = updated
-                            return save(next)
-                        }
+                        missionEditor(mission)
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: mission.title).font(.headline)
@@ -202,8 +256,30 @@ public struct RootView: View {
         .navigationTitle(language.text(.work))
     }
 
+    private func missionEditor(_ mission: Mission) -> some View {
+        NativeMissionEditor(mission: mission) { updated in
+            guard let i = missions.firstIndex(where: { $0.id == updated.id }),
+                  missions[i] == mission else { return false }
+            var next = missions
+            next[i] = updated
+            return save(next)
+        }
+    }
+
     private var settings: some View {
         List {
+            Section {
+                NavigationLink {
+                    NativeLocalProfileView()
+                } label: {
+                    Label("Profil local", systemImage: "person.crop.circle")
+                }
+                NavigationLink {
+                    GitHubAuthView()
+                } label: {
+                    Label("Identité GitHub", systemImage: "person.badge.key")
+                }
+            }
             NativeLanguageSettings(selection: $preferredLanguage, language: language)
             Section(language.text(.accessibility)) {
                 Toggle(language.text(.reduceMotion), isOn: $appReduceMotion)

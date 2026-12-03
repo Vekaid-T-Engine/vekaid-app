@@ -8,6 +8,17 @@ struct Mission: Codable, Identifiable, Equatable {
     var evidence: String?
 }
 
+/// A local continuation cue, never inferred priority, urgency or externally sourced status.
+enum NativeMissionNext: Equatable {
+    case loading, unavailable, empty, resume(Mission)
+
+    static func resolve(_ missions: [Mission], loaded: Bool, failed: Bool) -> Self {
+        if failed { return .unavailable }
+        guard loaded else { return .loading }
+        return missions.first(where: { !$0.completed }).map(Self.resume) ?? .empty
+    }
+}
+
 enum NativeMissionFilter: String, CaseIterable, Identifiable {
     case all, active, done
     var id: String { rawValue }
