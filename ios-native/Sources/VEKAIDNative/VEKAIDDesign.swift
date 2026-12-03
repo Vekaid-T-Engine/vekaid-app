@@ -123,11 +123,13 @@ struct VEKAIDActionStyle: ButtonStyle {
 /// Shared historical V geometry for the launch screen, icon and in-app radar.
 struct VEKAIDMark: Shape {
     static let silver = LinearGradient(stops: [
-        .init(color: .white, location: 0),
-        .init(color: Color(white: 0.97), location: 0.37),
-        .init(color: Color(white: 0.84), location: 0.78),
-        .init(color: Color(white: 0.67), location: 1)
-    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+        .init(color: Color(white: 0.97), location: 0),
+        .init(color: Color(white: 0.84), location: 0.29),
+        .init(color: Color(white: 0.62), location: 0.49),
+        .init(color: Color(white: 0.89), location: 0.65),
+        .init(color: Color(white: 0.95), location: 0.84),
+        .init(color: Color(white: 0.53), location: 1)
+    ], startPoint: UnitPoint(x: 0.42, y: 0.17), endPoint: UnitPoint(x: 0.59, y: 0.86))
 
     func path(in rect: CGRect) -> Path {
         let side = min(rect.width, rect.height)
