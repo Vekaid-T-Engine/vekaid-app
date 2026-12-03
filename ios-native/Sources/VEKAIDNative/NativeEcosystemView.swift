@@ -9,7 +9,8 @@ struct NativeEcosystemView: View {
     @State private var catalog: NativeEcosystemCatalog?
     @State private var failed = false
 
-    init(initialQuery: String = "") {
+    init(initialQuery: String = "", showAgents: Bool = false) {
+        _area = State(initialValue: showAgents ? .agent : .project)
         _query = State(initialValue: initialQuery)
     }
 

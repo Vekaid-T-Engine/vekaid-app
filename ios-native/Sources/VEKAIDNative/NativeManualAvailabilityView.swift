@@ -7,6 +7,8 @@ struct NativeManualAvailabilityView: View {
     @State private var picking = false
     @State private var reading = false
     @State private var invalid = false
+    @State private var storageError = false
+    @State private var candidate: NativeManualAvailability?
 
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
 
@@ -24,14 +26,31 @@ struct NativeManualAvailabilityView: View {
                     Text(tr("Export invalide ou non plus récent. Le rapport affiché n’a pas changé.",
                             "Invalid or not newer. The displayed report has not changed."))
                 }
+                if storageError {
+                    Text(tr("Impossible d’accéder au rapport local. Aucune modification enregistrée.",
+                            "Local report unavailable. No changes were saved."))
+                }
                 if let report {
                     LabeledContent(tr("Exporté le", "Exported on"), value: report.exportedAt.formatted())
-                    Button(tr("Retirer de l’affichage", "Clear from view"), role: .destructive) {
-                        self.report = nil
-                        invalid = false
+                    Button(tr("Effacer la copie locale", "Delete local copy"), role: .destructive) {
+                        updateStore { store in
+                            try store.clear()
+                            self.report = nil
+                        }
                     }.disabled(reading)
                 } else {
                     Text(tr("Aucun rapport chargé.", "No report loaded.")).foregroundStyle(.secondary)
+                }
+                if let candidate {
+                    LabeledContent(tr("Export sélectionné", "Selected export"), value: candidate.exportedAt.formatted())
+                    Button(tr("Enregistrer sur cet iPhone", "Save on this iPhone")) {
+                        updateStore { store in
+                            try store.apply(candidate)
+                            self.report = candidate
+                            self.candidate = nil
+                        }
+                    }
+                    Button(tr("Annuler l’import", "Cancel import"), role: .cancel) { self.candidate = nil }
                 }
             }
             Section(tr("Sept services", "Seven services")) {
@@ -53,15 +72,19 @@ struct NativeManualAvailabilityView: View {
             }
         }
         .navigationTitle(tr("Disponibilité IA", "AI availability"))
+        .task {
+            updateStore { report = try $0.read() }
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
             reading = true
             invalid = false
+            candidate = nil
             let previous = report?.exportedAt
             Task { @MainActor in
                 defer { reading = false }
                 do {
-                    report = try await Task.detached(priority: .userInitiated) {
+                    candidate = try await Task.detached(priority: .userInitiated) {
                         let scoped = url.startAccessingSecurityScopedResource()
                         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                         let bytes = try NativeLocalLiveReportStore.readBounded(url, maxBytes: NativeManualAvailability.maxBytes)
@@ -69,6 +92,15 @@ struct NativeManualAvailabilityView: View {
                     }.value
                 } catch { invalid = true }
             }
+        }
+    }
+
+    private func updateStore(_ change: (NativeManualAvailabilityStore) throws -> Void) {
+        do {
+            try change(NativeManualAvailabilityStore.local())
+            storageError = false
+        } catch {
+            storageError = true
         }
     }
 

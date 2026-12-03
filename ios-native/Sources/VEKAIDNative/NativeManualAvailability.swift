@@ -76,3 +76,62 @@ struct NativeManualAvailability: Equatable, Sendable {
         return formatter.string(from: date) == value
     }
 }
+
+/// Dedicated on-device store; imported files are never modified.
+struct NativeManualAvailabilityStore: Sendable {
+    let path: URL
+
+    static func local() throws -> Self {
+        var folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                  appropriateFor: nil, create: true)
+            .appendingPathComponent("VEKAID-Local", isDirectory: true)
+            .appendingPathComponent("ManualAvailability", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #if os(iOS)
+        var policy = URLResourceValues()
+        policy.isExcludedFromBackup = true
+        try folder.setResourceValues(policy)
+        #endif
+        return Self(path: folder.appendingPathComponent("observations-v1.json"))
+    }
+
+    func read() throws -> NativeManualAvailability? {
+        do {
+            return try NativeManualAvailability.decode(
+                NativeLocalLiveReportStore.readBounded(path, maxBytes: NativeManualAvailability.maxBytes))
+        } catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {
+            return nil
+        }
+    }
+
+    func apply(_ report: NativeManualAvailability, now: Date = .now) throws {
+        if let prior = try read(), report.exportedAt <= prior.exportedAt {
+            throw NativeManualAvailability.Rejection.notNewer
+        }
+        guard report.exportedAt <= now.addingTimeInterval(300) else {
+            throw NativeManualAvailability.Rejection.invalid
+        }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let rows: [[String: Any]] = report.observations.map { row in
+            ["id": row.id.rawValue, "state": row.state.rawValue,
+             "observed_at": row.observedAt.map { formatter.string(from: $0) as Any } ?? NSNull(),
+             "reset": row.resetLocal ?? "", "note": row.note]
+        }
+        let data = try JSONSerialization.data(withJSONObject: [
+            "schema": "vekaid.cooldowns.manual.v1", "exported_at": formatter.string(from: report.exportedAt),
+            "observations": rows
+        ], options: [.sortedKeys])
+        _ = try NativeManualAvailability.decode(data)
+        #if os(iOS)
+        try data.write(to: path, options: [.atomic, .completeFileProtection])
+        #else
+        try data.write(to: path, options: [.atomic])
+        #endif
+    }
+
+    func clear() throws {
+        do { try FileManager.default.removeItem(at: path) }
+        catch let error as CocoaError where [.fileNoSuchFile, .fileReadNoSuchFile].contains(error.code) {}
+    }
+}

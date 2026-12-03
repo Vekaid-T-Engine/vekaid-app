@@ -104,7 +104,8 @@ public struct RootView: View {
         case .academy: selection = .academy
         case .live: selection = .intelligence; intelligenceRoutes = [.live]
         case .profile: selection = .you
-        case .briefing, .guardian, .ecosystem, .github, .workspace, .playbook:
+        case .briefing, .guardian, .ecosystem, .github, .workspace, .playbook,
+             .projects, .agents, .evidence, .studio, .release:
             selection = .home
             homeCommands = [command]
         }
@@ -118,6 +119,11 @@ public struct RootView: View {
         case .github: NativeGitHubSnapshotView()
         case .workspace: NativeWorkspaceView()
         case .playbook: NativePublicPlaybookView()
+        case .projects: NativeEcosystemView()
+        case .agents: NativeEcosystemView(showAgents: true)
+        case .evidence: NativeSkillEvidenceView(language: language)
+        case .studio: NativeStudioView(language: language)
+        case .release: NativeReleaseView(language: language)
         case .today, .missions, .academy, .live, .profile:
             // These are reached by selecting their own tab, not by pushing.
             EmptyView()

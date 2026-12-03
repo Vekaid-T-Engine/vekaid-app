@@ -44,4 +44,24 @@ final class NativeManualAvailabilityTests: XCTestCase {
         XCTAssertThrowsError(try NativeManualAvailability.decode(data, previous: date.addingTimeInterval(60)))
         XCTAssertNoThrow(try NativeManualAvailability.decode(data, previous: date.addingTimeInterval(-60)))
     }
+    func testStoredReportSurvivesFreshSessionAndRefusesStaleWrites() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("observations.json")
+        let store = NativeManualAvailabilityStore(path: path)
+        XCTAssertNil(try store.read())
+        let value = try NativeManualAvailability.decode(export())
+        XCTAssertThrowsError(try store.apply(value, now: value.exportedAt.addingTimeInterval(-360)))
+        XCTAssertNil(try store.read())
+        try store.apply(value, now: value.exportedAt)
+        let first = try Data(contentsOf: path)
+        let reopened = NativeManualAvailabilityStore(path: path)
+        XCTAssertEqual(try reopened.read(), value)
+        XCTAssertThrowsError(try reopened.apply(value, now: value.exportedAt))
+        XCTAssertEqual(try Data(contentsOf: path), first)
+        try reopened.clear()
+        XCTAssertNil(try reopened.read())
+    }
+
 }

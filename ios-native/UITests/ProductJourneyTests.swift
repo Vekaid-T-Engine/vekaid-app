@@ -52,6 +52,30 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testNativeGlobalSearchOpensReleaseChecklist() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let search = app.buttons["native-hero-search"]
+        waitFor(search)
+        search.tap()
+        let field = app.textFields["native-command-query"]
+        waitFor(field)
+        field.tap()
+        field.typeText("publication checklist")
+        let result = app.buttons["native-command-release"]
+        waitFor(result)
+        result.tap()
+        waitFor(app.navigationBars["Release & Discover"])
+        capture(app, "14-Release-via-recherche")
+    }
+
+    @MainActor
     func testNativeGlobalSearchOpensActualGitHubView() {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -90,6 +114,33 @@ final class ProductJourneyTests: XCTestCase {
         search.tap()
         waitFor(app.textFields["native-command-query"])
         capture(app, "07-Recherche-apres-lancement")
+    }
+
+    @MainActor
+    func testAcademyCloudCareerOpensARealLesson() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Académie", in: app)
+        let catalogue = app.descendants(matching: .any)["academy-career-library"].firstMatch
+        for _ in 0..<3 where !catalogue.isHittable { app.swipeUp() }
+        waitFor(catalogue)
+        catalogue.tap()
+        let cloud = app.descendants(matching: .any)["academy-career-open-2"].firstMatch
+        for _ in 0..<4 where !cloud.isHittable { app.swipeUp() }
+        waitFor(cloud)
+        cloud.tap()
+        let lesson = app.descendants(matching: .any)["academy-career-lesson-8"].firstMatch
+        for _ in 0..<3 where !lesson.isHittable { app.swipeUp() }
+        waitFor(lesson)
+        lesson.tap()
+        waitFor(app.staticTexts["Comprendre"])
+        capture(app, "15-Academy-Parcours-Cloud")
     }
 
     @MainActor

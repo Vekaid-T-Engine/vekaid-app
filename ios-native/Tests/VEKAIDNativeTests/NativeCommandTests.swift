@@ -39,4 +39,18 @@ final class NativeCommandTests: XCTestCase {
         XCTAssertEqual(NativeCommand.results("GitHub", language: english).first, .github)
         XCTAssertEqual(NativeCommand.results(String(repeating: "x", count: 10_000), language: english), [])
     }
+    func testEditorialDestinationsSearchInAllSixteenLocales() {
+        let additions: [NativeCommand] = [.projects, .agents, .evidence, .studio, .release]
+        XCTAssertEqual(NativeShellLocale.supported.count, 16)
+        for code in NativeShellLocale.supported {
+            let locale = language(code)
+            for route in additions {
+                XCTAssertTrue(NativeCommand.results(route.title(locale), language: locale).contains(route), "\(code): \(route)")
+            }
+        }
+        XCTAssertEqual(NativeCommand.results("技能与佐证", language: language("zh-Hans")), [.evidence])
+        XCTAssertEqual(NativeCommand.results("الوكلاء", language: language("ar")).first, .agents)
+        XCTAssertEqual(NativeCommand.results("publication checklist", language: language("fr")), [.release])
+    }
+
 }

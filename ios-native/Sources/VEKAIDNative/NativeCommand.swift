@@ -4,6 +4,7 @@ import Foundation
 /// neither commands that mutate data nor any private content.
 enum NativeCommand: String, CaseIterable, Identifiable {
     case today, missions, briefing, academy, live, guardian, ecosystem, github, workspace, playbook, profile
+    case projects, agents, evidence, studio, release
     var id: String { rawValue }
 
     func title(_ language: NativeShellLocale) -> String {
@@ -19,6 +20,8 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .workspace: language.text(.workspaceMigration)
         case .playbook: "Engineering Playbook"
         case .profile: language.text(.you)
+        case .projects, .agents, .evidence, .studio, .release:
+            editorialCopy(language)
         }
     }
 
@@ -35,6 +38,11 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .workspace: "tray.full"
         case .playbook: "book.closed"
         case .profile: "person.crop.circle"
+        case .projects: "square.grid.2x2"
+        case .agents: "person.3"
+        case .evidence: "checkmark.seal"
+        case .studio: "film"
+        case .release: "checklist"
         }
     }
 
@@ -51,6 +59,41 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .workspace: "second brain espace de travail sauvegarde import export données"
         case .playbook: "guide prompt master workflow documentation"
         case .profile: "you settings paramètres réglages"
+        case .projects: "project portfolio"
+        case .agents: "agents directory registre"
+        case .evidence: "skills preuves competence evidence"
+        case .studio: "studio image media video audio"
+        case .release: "release discover publication checklist livraison"
+        }
+    }
+
+    private func editorialCopy(_ language: NativeShellLocale) -> String {
+        let row: (projects: String, agents: String, evidence: String, studio: String, release: String)
+        switch language.identifier {
+        case "en": row = ("Projects", "Agents", "Skills and evidence", "Media Studio", "Release & Discover")
+        case "ar": row = ("المشاريع", "الوكلاء", "المهارات والأدلة", "استوديو الوسائط", "الإصدار والاكتشاف")
+        case "de": row = ("Projekte", "Agenten", "Kompetenzen und Nachweise", "Medienstudio", "Release und Entdeckung")
+        case "es": row = ("Proyectos", "Agentes", "Competencias y evidencias", "Estudio multimedia", "Publicación y descubrimiento")
+        case "hi": row = ("परियोजनाएँ", "एजेंट", "कौशल और प्रमाण", "मीडिया स्टूडियो", "रिलीज़ और खोज")
+        case "id": row = ("Proyek", "Agen", "Keterampilan dan bukti", "Studio media", "Rilis dan penemuan")
+        case "it": row = ("Progetti", "Agenti", "Competenze e prove", "Studio multimediale", "Pubblicazione e scoperta")
+        case "ja": row = ("プロジェクト", "エージェント", "スキルと実績", "メディアスタジオ", "リリースと発見")
+        case "ko": row = ("프로젝트", "에이전트", "기술과 증빙", "미디어 스튜디오", "릴리스 및 탐색")
+        case "nl": row = ("Projecten", "Agenten", "Vaardigheden en bewijs", "Mediastudio", "Uitgave en ontdekking")
+        case "pt": row = ("Projetos", "Agentes", "Competências e evidências", "Estúdio de mídia", "Lançamento e descoberta")
+        case "ru": row = ("Проекты", "Агенты", "Навыки и подтверждения", "Медиастудия", "Выпуск и поиск")
+        case "tr": row = ("Projeler", "Ajanlar", "Beceriler ve kanıtlar", "Medya stüdyosu", "Yayın ve keşif")
+        case "vi": row = ("Dự án", "Tác nhân", "Kỹ năng và minh chứng", "Phòng sản xuất đa phương tiện", "Phát hành và khám phá")
+        case "zh-Hans": row = ("项目", "智能体", "技能与佐证", "媒体工作室", "发布与发现")
+        default: row = ("Projets", "Agents", "Compétences et preuves", "Studio image et média", "Release & Discover")
+        }
+        switch self {
+        case .projects: return row.projects
+        case .agents: return row.agents
+        case .evidence: return row.evidence
+        case .studio: return row.studio
+        case .release: return row.release
+        default: preconditionFailure("Not an editorial command")
         }
     }
 
@@ -58,10 +101,15 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         let french = NativeShellLocale.resolve("fr", systemIdentifier: "fr")
         let english = NativeShellLocale.resolve("en", systemIdentifier: "en")
         let terms = normalize(String(query.prefix(160))).split(whereSeparator: \.isWhitespace)
-        return allCases.filter { route in
+        let matches = allCases.filter { route in
             let candidate = normalize([route.title(language), route.title(french), route.title(english), route.aliases].joined(separator: " "))
             return terms.allSatisfy { candidate.contains($0) }
         }
+        let titleQuery = terms.joined(separator: " ")
+        guard !titleQuery.isEmpty else { return matches }
+        // Keep stable catalogue ordering within both groups; Return opens the exact localized title first.
+        return matches.filter { normalize($0.title(language)) == titleQuery }
+             + matches.filter { normalize($0.title(language)) != titleQuery }
     }
 
     // Drop accents on Latin letters only. Japanese dakuten and Arabic marks have

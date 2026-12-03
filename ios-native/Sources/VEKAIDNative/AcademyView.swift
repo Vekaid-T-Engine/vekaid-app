@@ -78,10 +78,12 @@ struct AcademyView: View {
                     Label(language.text("Parcours certifications"), systemImage: "checkmark.seal")
                 }
                 NavigationLink {
-                    AcademyCareerView(items: index.careers, language: language, onSelect: select)
+                    AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
+                        detail(lesson, language)
+                    }
                 } label: {
                     Label(language.text("Parcours métiers"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                }
+                }.accessibilityIdentifier("academy-career-library")
                 let shell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
                 NavigationLink {
                     NativeSkillEvidenceView(language: shell)
@@ -359,11 +361,11 @@ private struct AcademyLessonView: View {
     }
 }
 
-private struct AcademyCareerView: View {
+private struct AcademyCareerView<LessonDestination: View>: View {
     let items: [AcademyCareer]
     let language: AcademyLanguage
-    let onSelect: (String) -> Void
-    @Environment(\.dismiss) private var dismiss
+    @Binding var progress: AcademyProgress
+    let destination: (AcademyLesson) -> LessonDestination
 
     var body: some View {
         List {
@@ -373,16 +375,45 @@ private struct AcademyCareerView: View {
                         Text(language.text(item.name)).font(.headline)
                         Text(language.text(item.skills)).font(.subheadline).foregroundStyle(.secondary)
                         Text(language.text(item.practice))
-                        Button(language.text("Explorer les cours")) {
-                            onSelect(item.query)
-                            dismiss()
+                        NavigationLink {
+                            lessons(for: item)
+                        } label: {
+                            Label(language.text("Explorer les cours"), systemImage: "books.vertical")
                         }
+                        .accessibilityIdentifier("academy-career-open-\(item.id)")
                     }
                     .padding(.vertical, 6)
                 }
             }
         }
         .navigationTitle(language.text("Parcours métiers"))
+    }
+
+    private func lessons(for item: AcademyCareer) -> some View {
+        List {
+            Section(language.text("Pratiquer")) {
+                Text(language.text(item.practice))
+            }
+            Section(language.text("Explorer les cours")) {
+                let lessons = AcademyCareerCurriculum.lessons(for: item, in: language)
+                if lessons.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
+                ForEach(lessons) { lesson in
+                    NavigationLink {
+                        destination(lesson)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(lesson.title).font(.headline)
+                            Text(lesson.topic).font(.subheadline)
+                            Text(language.text(progress.reviews[lesson.id] != nil ? "Déjà étudiée" : "À découvrir"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityIdentifier("academy-career-lesson-\(lesson.id)")
+                }
+            }
+        }
+        .navigationTitle(language.text(item.name))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

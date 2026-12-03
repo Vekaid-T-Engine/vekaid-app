@@ -13,6 +13,23 @@ struct AcademyCareer: Decodable, Identifiable {
     let name, skills, practice, query: String
 }
 
+/// Ordered links to the existing Academy corpus (stable web release lesson IDs).
+/// A path is an editorial selection, not an additional course or qualification.
+enum AcademyCareerCurriculum {
+    private static let lessonIDs: [Int: [Int]] = [
+        0: [0, 2, 33, 34, 15],             // support, access, Linux services, evidence
+        1: [1, 28, 29, 30, 0],              // trust boundaries, IP, DNS, transport, diagnosis
+        2: [3, 8, 19, 20, 9, 48],           // review, release/rollback, cloud services and reliability
+        3: [5, 7, 9, 24, 26, 8],            // authn/authz, secrets, IAM, MFA, safe releases
+        4: [31, 25, 16, 27, 32, 15]         // CIA, Zero Trust, privacy, detection, incident response
+    ]
+
+    static func lessons(for career: AcademyCareer, in language: AcademyLanguage) -> [AcademyLesson] {
+        let index = Dictionary(grouping: language.lessons, by: \.id)
+        return (lessonIDs[career.id] ?? []).compactMap { index[$0]?.first }
+    }
+}
+
 struct AcademyCertification: Decodable, Identifiable {
     let id, name, type, domain: String
     let priority: Int
