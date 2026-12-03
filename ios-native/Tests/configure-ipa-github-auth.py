@@ -16,7 +16,14 @@ ARCHIVE_PLIST = "Payload/VEKAID.app/Info.plist"
 
 
 def config(env):
-    raw = env.get(ENV_KEY, "")
+    # The checked-in value is the public client identifier of VEKAID's project-owned OAuth app.
+    # An Actions variable may be provided for release reproducibility but cannot silently select a different app.
+    configured_file = Path(__file__).resolve().parents[1] / "Config" / "github-oauth-client-id.txt"
+    source_id = configured_file.read_text(encoding="ascii").strip() if configured_file.is_file() else ""
+    override = env.get(ENV_KEY, "")
+    if source_id and override and source_id != override:
+        raise ValueError("The Actions variable differs from the reviewed project OAuth App.")
+    raw = source_id or override
     required = env.get(REQUIRED_KEY, "false")
     if required not in ("true", "false"):
         raise ValueError("Invalid OAuth requirement flag.")
