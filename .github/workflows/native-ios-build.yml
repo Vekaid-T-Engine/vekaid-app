@@ -37,3 +37,30 @@ jobs:
           name: VEKAID-iOS-Simulator
           path: ios-native/VEKAID-simulator.zip
           if-no-files-found: error
+      - name: Build unsigned Release for iPhone
+        run: |
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath device-build \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Verify and package iPhone IPA
+        run: |
+          APP=device-build/Build/Products/Release-iphoneos/VEKAID.app
+          test -f "$APP/Info.plist"
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
+          test "$(xcrun lipo -archs "$APP/$EXEC")" = arm64
+          test "$(/usr/libexec/PlistBuddy -c 'Print DTPlatformName' "$APP/Info.plist")" = iphoneos
+          xcrun vtool -show-build "$APP/$EXEC" | awk '$1 == "platform" && $2 == "IOS" { found = 1 } END { exit !found }'
+          test ! -e "$APP/_CodeSignature"
+          test ! -e "$APP/embedded.mobileprovision"
+          mkdir -p Payload
+          ditto "$APP" Payload/VEKAID.app
+          ditto -c -k --keepParent Payload VEKAID.ipa
+          unzip -tq VEKAID.ipa
+          unzip -Z1 VEKAID.ipa | awk -v file="Payload/VEKAID.app/$EXEC" '$0 == file { found = 1 } END { exit !found }'
+          shasum -a 256 VEKAID.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iPhone-ARM64-unsigned
+          path: ios-native/VEKAID.ipa
+          if-no-files-found: error
+          retention-days: 7
