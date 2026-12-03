@@ -68,4 +68,33 @@ final class NativeWorkspaceTests: XCTestCase {
         XCTAssertThrowsError(try store.save(bad))
         XCTAssertEqual(try store.load(), sample)
     }
+    func testCreateEditAndRoundTripLocalWorkspaceAcrossAllGroups() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = NativeWorkspaceStore(path: dir.appendingPathComponent("workspace.json"))
+        for group in NativeWorkspace.Group.allCases {
+            let created = try NativeWorkspace.edited(store.load(), group: group, replacing: nil,
+                                                    title: " Nouvelle note ", body: "Contenu local")
+            try store.save(created)
+            let initial = try XCTUnwrap(try store.load()[group].first)
+            XCTAssertEqual(initial.title, "Nouvelle note")
+            let edited = try NativeWorkspace.edited(store.load(), group: group, replacing: initial,
+                                                   title: "Modifiée", body: "Mis à jour")
+            try store.save(edited)
+            let actual = try XCTUnwrap(try store.load()[group].first)
+            XCTAssertEqual(actual.id, initial.id)
+            XCTAssertEqual(actual.date, initial.date)
+            XCTAssertEqual(actual.body, "Mis à jour")
+            XCTAssertThrowsError(try NativeWorkspace.edited(store.load(), group: group, replacing: initial,
+                                                            title: "Périmée", body: "")) {
+                XCTAssertEqual($0 as? NativeWorkspace.Rejection, .changed)
+            }
+        }
+        let snapshot = try store.load()
+        XCTAssertEqual(snapshot.count, 3)
+        XCTAssertThrowsError(try NativeWorkspace.edited(snapshot, group: .notes, replacing: nil, title: " ", body: ""))
+        XCTAssertEqual(try store.load(), snapshot)
+    }
+
 }

@@ -298,13 +298,25 @@ public struct RootView: View {
                 }
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
             }
+            if loaded && !failed {
+                Section(language.text(.data)) {
+                    NavigationLink {
+                        NativeMissionImportView(missions: missions, language: language) { plan in
+                            guard let proposal = try? plan.apply(to: missions) else { return false }
+                            return save(proposal)
+                        }
+                    } label: {
+                        Label(NativeMissionImportView.title(language), systemImage: "square.and.arrow.down")
+                    }
+                }
+            }
         }
         .searchable(text: $missionSearch, prompt: Text(language.text(.searchMission)))
         .navigationTitle(language.text(.work))
     }
 
     private func missionEditor(_ mission: Mission) -> some View {
-        NativeMissionEditor(mission: mission) { updated in
+        NativeMissionEditor(mission: mission, language: language) { updated in
             guard let i = missions.firstIndex(where: { $0.id == updated.id }),
                   missions[i] == mission else { return false }
             var next = missions

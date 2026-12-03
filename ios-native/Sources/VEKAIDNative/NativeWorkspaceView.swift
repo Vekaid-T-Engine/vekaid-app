@@ -36,6 +36,11 @@ struct NativeWorkspaceView: View {
             if ready {
                 ForEach(NativeWorkspace.Group.allCases) { group in
                     Section {
+                        NavigationLink {
+                            edit(group, nil)
+                        } label: {
+                            Label("Ajouter une entrée", systemImage: "plus")
+                        }
                         let entries = filtered(snapshot[group])
                         if entries.isEmpty {
                             Text(query.isEmpty ? "Aucune entrée enregistrée" : "Aucun résultat")
@@ -43,14 +48,7 @@ struct NativeWorkspaceView: View {
                         }
                         ForEach(entries) { entry in
                             NavigationLink {
-                                ScrollView {
-                                    VStack(alignment: .leading, spacing: 16) {
-                                        Text(entry.title).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                                        Text(entry.date).font(.footnote).foregroundStyle(.secondary)
-                                        Text(verbatim: entry.body).textSelection(.enabled)
-                                            .fixedSize(horizontal: false, vertical: true)
-                                    }.frame(maxWidth: .infinity, alignment: .leading).padding(20)
-                                }.navigationTitle(groupTitle(group))
+                                edit(group, entry)
                             } label: {
                                 Text(entry.title).lineLimit(3)
                             }
@@ -117,6 +115,23 @@ struct NativeWorkspaceView: View {
         }
     }
 
+    private func edit(_ group: NativeWorkspace.Group, _ entry: NativeWorkspace.Entry?) -> some View {
+        WorkspaceEntryEditor(section: groupTitle(group), entry: entry) { title, body in
+            guard let store else { return false }
+            do {
+                let fresh = try store.load()
+                snapshot = fresh
+                let proposal = try NativeWorkspace.edited(fresh, group: group, replacing: entry,
+                                                          title: title, body: body)
+                try store.save(proposal)
+                snapshot = proposal
+                // An outstanding import preview can no longer be replayed over this edit.
+                pending = nil
+                return true
+            } catch { return false }
+        }
+    }
+
     private func filtered(_ entries: [NativeWorkspace.Entry]) -> [NativeWorkspace.Entry] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return entries }
@@ -151,6 +166,51 @@ struct NativeWorkspaceView: View {
     }
 }
 
+
+private struct WorkspaceEntryEditor: View {
+    @Environment(\.dismiss) private var dismiss
+    let section: LocalizedStringKey
+    let entry: NativeWorkspace.Entry?
+    let save: (String, String) -> Bool
+    @State private var title: String
+    @State private var content: String
+    @State private var failed = false
+
+    init(section: LocalizedStringKey, entry: NativeWorkspace.Entry?, save: @escaping (String, String) -> Bool) {
+        self.section = section
+        self.entry = entry
+        self.save = save
+        _title = State(initialValue: entry?.title ?? "")
+        _content = State(initialValue: entry?.body ?? "")
+    }
+
+    private var valid: Bool {
+        (1...200).contains(title.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count)
+            && content.utf16.count <= 20_000
+    }
+
+    var body: some View {
+        Form {
+            Section(section) {
+                TextField("Titre", text: $title)
+                if let entry { Text(verbatim: entry.date).font(.footnote).foregroundStyle(.secondary) }
+                TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel("Contenu")
+            }
+            if failed {
+                Text("Échec de l’enregistrement. L’entrée existante n’a pas été modifiée.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle(entry == nil ? "Nouvelle entrée" : "Modifier l’entrée")
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Enregistrer") {
+                    if save(title, content) { dismiss() } else { failed = true }
+                }.disabled(!valid || (entry?.title == title && entry?.body == content))
+            }
+        }
+    }
+}
 
 private struct WorkspaceExport: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }

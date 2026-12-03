@@ -32,7 +32,7 @@ enum NativeWorkspace {
         var conflicts = 0
     }
     enum Rejection: Error, Equatable {
-        case size, schema, duplicates, groupLimit
+        case size, schema, duplicates, groupLimit, changed
     }
     static let maxBytes = 5_000_000
     static let groupLimit = 1_000
@@ -107,6 +107,26 @@ enum NativeWorkspace {
         }
         _ = try encode(outcome.snapshot) // check limits before proposing a commit
         return outcome
+    }
+
+    /// Local annotations only; this does not change remote Guardian audit evidence.
+    static func edited(_ snapshot: Snapshot, group: Group, replacing expected: Entry?,
+                       title: String, body: String, now: Date = Date(), newID: UUID = UUID()) throws -> Snapshot {
+        try validate(snapshot)
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        var next = snapshot
+        if let expected {
+            guard let index = next[group].firstIndex(where: { $0.id == expected.id }),
+                  next[group][index] == expected else { throw Rejection.changed }
+            next[group][index] = Entry(id: expected.id, date: expected.date, title: cleanTitle, body: body)
+        } else {
+            let time = ISO8601DateFormatter()
+            time.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            next[group].insert(Entry(id: newID.uuidString, date: time.string(from: now),
+                                    title: cleanTitle, body: body), at: 0)
+        }
+        _ = try encode(next)
+        return next
     }
 
     static func boundedRead(_ url: URL) throws -> Data {
