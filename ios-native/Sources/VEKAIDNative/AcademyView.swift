@@ -1,41 +1,485 @@
 import SwiftUI
-struct AcademyLesson: Identifiable {
-    let id: String
-    let title: String
-    let explanation: String
-    let example: String
-    let question: String
-    let answer: String
-    let reference: String
-}
+import Foundation
+import UniformTypeIdentifiers
+
 struct AcademyView: View {
-    static let lessons = [
-        AcademyLesson(id: "python", title: "Python — permissions", explanation: "Un dictionnaire associe des clés à des valeurs. Un ensemble contient des éléments distincts. all vérifie chaque condition, mais renvoie vrai sur une collection vide.", example: "bool(chain) and all(action in permissions.get(role, set()) for role in chain)", question: "Pourquoi vérifier que chain n’est pas vide ?", answer: "Pour empêcher une autorisation accidentelle lorsque all reçoit une collection vide.", reference: "https://docs.python.org/3/library/functions.html#all"),
-        AcademyLesson(id: "dns", title: "Réseaux — DNS", explanation: "DNS associe notamment les noms de domaine à des adresses IP. Un échec DNS ne signifie pas nécessairement une panne réseau.", example: "nslookup example.com", question: "Que vérifier si une adresse IP répond mais pas son nom ?", answer: "La résolution DNS, le serveur configuré et les réponses obtenues.", reference: "https://www.rfc-editor.org/rfc/rfc1034"),
-        AcademyLesson(id: "git", title: "DevOps — Git", explanation: "Un commit enregistre un état du projet. Une branche permet d’isoler des modifications avant leur intégration.", example: "git status", question: "Quelle commande consulter avant de préparer un commit ?", answer: "git status, puis git diff pour examiner les changements.", reference: "https://git-scm.com/docs/git-status")
-    ]
+    @Environment(\.locale) private var systemLocale
+    @State private var catalogue: AcademyIndex?
+    @State private var language: AcademyLanguage?
+    @AppStorage("vekaid.native.academy.locale.v1") private var chosenLocale = ""
+    @State private var query = ""
+    @State private var progress = AcademyProgress()
+    @State private var dataFailed = false
+    @State private var persistenceFailed = false
+    @State private var storeURL: URL?
+    @State private var importing = false
+    @State private var importPreview: AcademyWebImport.Preview?
+    @State private var importError: String?
+    @State private var importNotice: String?
+
     var body: some View {
-        List(Self.lessons) { lesson in
-            NavigationLink(lesson.title) { AcademyLessonView(lesson: lesson) }
+        Group {
+            if let catalogue, let language {
+                library(catalogue, language)
+                    .environment(\.locale, Locale(identifier: language.locale))
+                    .environment(\.layoutDirection, language.locale == "ar" ? .rightToLeft : .leftToRight)
+            } else if dataFailed {
+                VStack(spacing: 16) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .accessibilityHidden(true)
+                    Text("Impossible de charger les données.")
+                    Button("Réessayer", action: load)
+                }
+                .padding()
+            } else {
+                ProgressView()
+            }
         }
-        .navigationTitle("Academy")
+        .navigationTitle(language?.text("Academy") ?? "Academy")
+        .task(id: chosenLocale + systemLocale.identifier) { load() }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            do {
+                let url = try result.get()
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let catalogue, let storeURL, !persistenceFailed else { return }
+                let bytes = try AcademyWebImport.readSelectedFile(url)
+                let disk = try AcademyProgress.read(at: storeURL)
+                importPreview = try AcademyWebImport.plan(bytes, current: disk, catalogue: catalogue)
+                importNotice = nil
+            } catch let error as CocoaError where error.code == .userCancelled {
+                // A dismissed file picker has no side effect.
+            } catch {
+                importPreview = nil
+                importError = importMessage(error)
+            }
+        }
+        .sheet(isPresented: Binding(get: { importPreview != nil }, set: { if !$0 { importPreview = nil } })) {
+            if let preview = importPreview {
+                AcademyImportPreview(preview: preview, confirm: commitImport, cancel: { importPreview = nil })
+            }
+        }
+        .alert("Importer la progression Academy", isPresented: Binding(get: { importError != nil },
+              set: { if !$0 { importError = nil } })) {
+            Button("Fermer", role: .cancel) { importError = nil }
+        } message: {
+            Text(importError ?? "")
+        }
+    }
+
+    private func library(_ index: AcademyIndex, _ language: AcademyLanguage) -> some View {
+        List {
+            reviewSection(language)
+            Section {
+                NavigationLink {
+                    AcademyCertificationView(index: index, language: language, progress: $progress,
+                                             disabled: persistenceFailed, save: save, onReview: select)
+                } label: {
+                    Label(language.text("Parcours certifications"), systemImage: "checkmark.seal")
+                }
+                NavigationLink {
+                    AcademyCareerView(items: index.careers, language: language, onSelect: select)
+                } label: {
+                    Label(language.text("Parcours métiers"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                }
+                Picker(selection: $chosenLocale) {
+                    Text(systemLocale.localizedString(forIdentifier: systemLocale.identifier) ?? systemLocale.identifier)
+                        .tag("")
+                    ForEach(index.locales, id: \.self) { tag in
+                        Text(Locale(identifier: tag).localizedString(forIdentifier: tag) ?? tag).tag(tag)
+                    }
+                } label: {
+                    Label(language.text("Langue"), systemImage: "globe")
+                }
+            }
+            Section {
+                let hits = language.results(query)
+                if hits.isEmpty {
+                    Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
+                }
+                ForEach(hits) { lesson in
+                    NavigationLink {
+                        detail(lesson, language)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(lesson.title).font(.headline)
+                            Text(lesson.topic).font(.subheadline)
+                            Text(language.text(progress.reviews[lesson.id] != nil ? "Déjà étudiée" : "À découvrir"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 6)
+                    }
+                }
+            } header: {
+                Label(language.text("Fiche pédagogique"), systemImage: "books.vertical")
+            }
+            Section("Sauvegarde Web v23") {
+                Button { importing = true } label: {
+                    Label("Importer la progression Academy", systemImage: "square.and.arrow.down")
+                }
+                .disabled(persistenceFailed || storeURL == nil)
+                Text("Choisissez la sauvegarde JSON exportée depuis VEKAID Web 23.50.1. Seules les révisions absentes de cet iPhone seront ajoutées.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if let importNotice { Text(importNotice).font(.footnote) }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .searchable(text: $query, prompt: Text(language.text("Rechercher une compétence")))
+    }
+
+    private func reviewSection(_ language: AcademyLanguage) -> some View {
+        let due = progress.due(in: language.lessons)
+        let studied = language.lessons.filter { progress.reviews[$0.id] != nil }.count
+        return Section {
+            AcademyReviewCard(due: due.count, studied: studied, total: language.lessons.count, language: language)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            if let next = due.first ?? language.lessons.first {
+                NavigationLink {
+                    detail(next, language)
+                } label: {
+                    Label(language.text("Commencer une révision"), systemImage: "clock.arrow.circlepath")
+                }
+            }
+            if persistenceFailed {
+                Button(language.text("Enregistrement impossible. Réessaie."), action: load)
+            }
+        } header: {
+            Text(language.text("Session quotidienne"))
+        } footer: {
+            Text(language.text("Cours, exercices et révisions hors connexion"))
+        }
+    }
+
+    private func detail(_ lesson: AcademyLesson, _ language: AcademyLanguage) -> some View {
+        AcademyLessonView(lesson: lesson, language: language, disabled: persistenceFailed) { isCorrect in
+            var next = progress
+            let review = AcademyReview.answer(correct: isCorrect, prior: next.reviews[lesson.id], now: Date())
+            next.reviews[lesson.id] = review
+            return save(next) ? review : nil
+        }
+    }
+
+    private func load() {
+        do {
+            let index = try AcademyCatalog.index()
+            let code = AcademyCatalog.preferredLocale(chosenLocale.isEmpty ? systemLocale.identifier : chosenLocale,
+                                                       supported: index.locales)
+            let pack = try AcademyCatalog.language(code, index: index)
+            catalogue = index
+            language = pack
+            dataFailed = false
+        } catch {
+            if catalogue == nil { dataFailed = true }
+        }
+        do {
+            let target = try AcademyProgress.url()
+            progress = try AcademyProgress.read(at: target)
+            storeURL = target
+            persistenceFailed = false
+        } catch {
+            // Keep the last in-memory data. Never overwrite an unreadable progress file.
+            storeURL = nil
+            persistenceFailed = true
+        }
+    }
+
+    private func save(_ next: AcademyProgress) -> Bool {
+        guard let storeURL, !persistenceFailed else { return false }
+        do {
+            try next.write(at: storeURL)
+            progress = next
+            return true
+        } catch {
+            persistenceFailed = true
+            return false
+        }
+    }
+
+    private func commitImport() {
+        guard let preview = importPreview, let storeURL, !persistenceFailed else { return }
+        importPreview = nil
+        do {
+            progress = try preview.commit(at: storeURL)
+            importNotice = "\(preview.additions.count) révision(s) importée(s)."
+        } catch {
+            load()
+            importError = importMessage(error)
+        }
+    }
+
+    private func importMessage(_ error: Error) -> String {
+        switch error as? AcademyWebImport.Rejection {
+        case .changed: return "La progression de cet appareil a changé depuis l’aperçu. Recommencez l’import."
+        case .size: return "Le fichier est vide, non pris en charge ou dépasse 5 Mo."
+        case .format, .curriculum: return "Cette sauvegarde n’est pas compatible avec le catalogue Academy vérifié (VEKAID Web 23.50.1)."
+        case .duplicate, .inconsistent, .malformed: return "La progression du fichier est incomplète ou incohérente. Aucune donnée n’a été importée."
+        case nil: return "Impossible de lire ou d’enregistrer la progression. La sauvegarde source reste intacte."
+        }
+    }
+
+    private func select(_ term: String) { query = term }
+}
+
+private struct AcademyImportPreview: View {
+    let preview: AcademyWebImport.Preview
+    let confirm: () -> Void
+    let cancel: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                LabeledContent("Révisions à ajouter", value: preview.additions.count.formatted())
+                LabeledContent("Révisions déjà présentes et conservées", value: preview.keptCount.formatted())
+                Text("Aucune révision existante ni progression de certification ne sera remplacée. Le fichier source n’est pas envoyé et reste inchangé.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if preview.hasChanges {
+                    Button("Confirmer l’import", action: confirm).buttonStyle(.borderedProminent)
+                }
+            }
+            .navigationTitle("Aperçu de l’import")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer", action: cancel) } }
+        }
     }
 }
+
+private struct AcademyReviewCard: View {
+    let due, studied, total: Int
+    let language: AcademyLanguage
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Image(systemName: "books.vertical")
+                .font(.title3.weight(.semibold))
+                .accessibilityHidden(true)
+            Text(language.label("{n} fiches à réviser", numbers: [due]))
+                .font(.title2.weight(.semibold))
+            Text(language.label("{n} / {n} étudiées · pas une certification", numbers: [studied, total]))
+                .font(.subheadline)
+                .foregroundStyle(contrast == .increased ? .white : .white.opacity(0.82))
+            ProgressView(value: Double(studied), total: Double(max(1, total)))
+                .tint(.white)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(.white)
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            let frame = RoundedRectangle(cornerRadius: 24, style: .continuous)
+            frame.fill(LinearGradient(colors: [Color(white: 0.145), Color(white: 0.052)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+            frame.strokeBorder(.white.opacity(contrast == .increased ? 0.56 : 0.19), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct AcademyLessonView: View {
     let lesson: AcademyLesson
-    @State private var reveal = false
+    let language: AcademyLanguage
+    let disabled: Bool
+    let submit: (Bool) -> AcademyReview?
+    @State private var correctFirst = Bool.random()
+    @State private var review: AcademyReview?
+    @State private var saveFailed = false
+    @AccessibilityFocusState private var resultFocused: Bool
+
     var body: some View {
         List {
-            Section("Comprendre") { Text(lesson.explanation) }
-            Section("Exemple") { Text(lesson.example).font(.system(.body, design: .monospaced)).textSelection(.enabled) }
-            Section("Exercice") {
-                Text(lesson.question)
-                Button(reveal ? "Masquer la correction" : "Afficher la correction") { reveal.toggle() }
-                if reveal { Text(lesson.answer) }
+            Section(language.text("Comprendre")) {
+                Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
+                Text(lesson.explanation).textSelection(.enabled)
             }
-            Section("Documentation") {
-                if let url = URL(string: lesson.reference) { Link("Référence officielle", destination: url) }
+            Section(language.text("Vérifier")) {
+                Text(lesson.question).font(.headline)
+                ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
+                    Button(correct ? lesson.correct : lesson.incorrect) {
+                        guard review == nil, !disabled, !saveFailed else { return }
+                        review = submit(correct)
+                        saveFailed = review == nil
+                        resultFocused = true
+                    }
+                    .disabled(review != nil || disabled || saveFailed)
+                }
+                if let review {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Label(review.correct ? lesson.correct : language.text("À revoir aujourd’hui."),
+                              systemImage: review.correct ? "checkmark.circle" : "arrow.clockwise")
+                        if !review.correct { Text(lesson.correct) }
+                        if review.correct {
+                            let days = Int(review.due.timeIntervalSince(review.reviewedAt) / 86_400)
+                            let label = language.label("Correct. Prochaine révision dans {n} jour(s).", numbers: [days])
+                            if language.locale == "fr" || !language.fallbackUI.contains("Correct. Prochaine révision dans {n} jour(s).") {
+                                Text(label).foregroundStyle(.secondary)
+                            } else {
+                                Label(review.due.formatted(.dateTime.day().month().year()
+                                    .locale(Locale(identifier: language.locale))), systemImage: "calendar.badge.clock")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityFocused($resultFocused)
+                }
+                if saveFailed || disabled {
+                    Text(language.text("Enregistrement impossible. Réessaie."))
+                        .accessibilityFocused($resultFocused)
+                }
             }
-        }.navigationTitle(lesson.title)
+            Section(language.text("Pratiquer")) {
+                Text(lesson.practice).textSelection(.enabled)
+            }
+            Section(language.text("Source")) {
+                if let url = lesson.reference {
+                    Link(destination: url) {
+                        Label(url.host ?? url.absoluteString, systemImage: "arrow.up.right.square")
+                    }
+                    Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
+                } else {
+                    Text(language.text("Source : référentiel universel VEKAID, 25/11/2026 ; exercices pédagogiques complémentaires."))
+                        .foregroundStyle(.secondary)
+                }
+                if lesson.source == "machine" {
+                    Text(language.text("Traduction automatique"))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                if lesson.source == "fallback" { Text(language.text("Certaines fiches restent en français.")).foregroundStyle(.secondary) }
+            }
+        }
+        .navigationTitle(lesson.title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct AcademyCareerView: View {
+    let items: [AcademyCareer]
+    let language: AcademyLanguage
+    let onSelect: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            Section(language.text("Choisir un objectif professionnel")) {
+                ForEach(items) { item in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(language.text(item.name)).font(.headline)
+                        Text(language.text(item.skills)).font(.subheadline).foregroundStyle(.secondary)
+                        Text(language.text(item.practice))
+                        Button(language.text("Explorer les cours")) {
+                            onSelect(item.query)
+                            dismiss()
+                        }
+                    }
+                    .padding(.vertical, 6)
+                }
+            }
+        }
+        .navigationTitle(language.text("Parcours métiers"))
+    }
+}
+
+private struct AcademyCertificationView: View {
+    enum Filter: String, CaseIterable {
+        case all, free, course, verify, paid
+        var title: String {
+            switch self {
+            case .all: return "Toutes les ressources"
+            case .free: return "Qualifications et badges gratuits"
+            case .course: return "Cours et labs gratuits"
+            case .verify: return "À vérifier"
+            case .paid: return "Préparation gratuite, examen payant"
+            }
+        }
+        func matches(_ type: String) -> Bool {
+            switch self {
+            case .all: return true
+            case .free: return ["certification", "qualification", "badge"].contains(type)
+            default: return rawValue == type
+            }
+        }
+    }
+
+    let index: AcademyIndex
+    let language: AcademyLanguage
+    @Binding var progress: AcademyProgress
+    let disabled: Bool
+    let save: (AcademyProgress) -> Bool
+    let onReview: (String) -> Void
+    @State private var filter = Filter.all
+    @State private var query = ""
+    @State private var saveFailed = false
+    @Environment(\.dismiss) private var dismiss
+
+    private var filtered: [AcademyCertification] {
+        index.certifications.filter { item in
+            filter.matches(item.type) && language.matches(query, in: [item.name, item.domain, item.note, language.text(item.note)])
+        }.sorted { ($0.priority, $0.id) < ($1.priority, $1.id) }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Text(language.text("Vérifie les conditions officielles avant inscription. Aucun paiement requis pour utiliser ce répertoire."))
+                Text(index.certificationChecked).font(.caption).foregroundStyle(.secondary)
+                Picker(language.text("Type"), selection: $filter) {
+                    ForEach(Filter.allCases, id: \.self) { option in Text(language.text(option.title)).tag(option) }
+                }
+            }
+            Section {
+                if filtered.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
+                ForEach(filtered) { item in card(item) }
+                if saveFailed { Text(language.text("Enregistrement impossible. Réessaie.")) }
+            } header: {
+                Text(language.text("Formations, badges et certifications"))
+            }
+        }
+        .searchable(text: $query, prompt: Text(language.text("Rechercher une certification")))
+        .navigationTitle(language.text("Certification Center"))
+    }
+
+    private func card(_ item: AcademyCertification) -> some View {
+        let types = [
+            "certification": "Certification gratuite", "qualification": "Qualification pratique",
+            "badge": "Badge / attestation de cours", "course": "Cours ou lab gratuit",
+            "verify": "Conditions à vérifier", "paid": "Examen payant"
+        ]
+        return VStack(alignment: .leading, spacing: 9) {
+            Text(item.name).font(.headline)
+            Text(language.text(types[item.type] ?? "Conditions à vérifier"))
+                .font(.caption).foregroundStyle(.secondary)
+            Text("\(language.text("Priorité")) \(item.priority.formatted(.number.locale(Locale(identifier: language.locale))))")
+                .font(.caption).foregroundStyle(.secondary)
+            Text(language.text(item.note))
+            Link(destination: item.url) {
+                Label(language.text(item.linkKind == "catalogue" ? "Ouvrir le catalogue officiel" : "Ouvrir la formation officielle"),
+                      systemImage: "arrow.up.right.square")
+            }
+            ShareLink(item: item.url)
+            Picker(language.text("Progression"), selection: status(for: item.id)) {
+                ForEach(AcademyCertificationStatus.allCases, id: \.self) { state in
+                    Text(language.text(state.label)).tag(state)
+                }
+            }
+            .disabled(disabled || saveFailed)
+            .accessibilityLabel(Text(language.text("Progression") + " " + item.name))
+            Button(language.text("Réviser dans Academy")) {
+                onReview(item.query)
+                dismiss()
+            }
+        }
+        .buttonStyle(.borderless)
+        .padding(.vertical, 6)
+    }
+
+    private func status(for id: String) -> Binding<AcademyCertificationStatus> {
+        Binding {
+            progress.certifications[id] ?? .todo
+        } set: { value in
+            var next = progress
+            next.certifications[id] = value
+            saveFailed = !save(next)
+        }
     }
 }

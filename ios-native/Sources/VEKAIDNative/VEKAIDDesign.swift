@@ -1,0 +1,186 @@
+import SwiftUI
+
+private struct VEKAIDReduceMotionKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var vekaidReduceMotion: Bool {
+        get { self[VEKAIDReduceMotionKey.self] }
+        set { self[VEKAIDReduceMotionKey.self] = newValue }
+    }
+}
+
+enum VEKAIDTheme {
+    static let pageInset: CGFloat = 18
+    static let sectionGap: CGFloat = 26
+    static let cardInset: CGFloat = 16
+    static let corner: CGFloat = 20
+
+    // Role colors derived from the effective dark web surface, not older tinted variants.
+    static let backdrop = Color(red: 5 / 255, green: 5 / 255, blue: 5 / 255)
+    static let ink = Color(white: 0.98)
+    static let muted = Color(white: 0.72)
+    static let paper = Color(white: 0.94)
+    static let onPaper = Color(white: 0.07)
+}
+
+struct VEKAIDAtmosphere: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                VEKAIDTheme.backdrop
+                if contrast != .increased && !reduceTransparency {
+                    Image("Atmosphere", bundle: .module)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                        .clipped()
+                        .opacity(0.65)
+                    LinearGradient(
+                        colors: [.black.opacity(0.18), .black.opacity(0.72), .black.opacity(0.96)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
+struct VEKAIDPanel<Content: View>: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        let solid = contrast == .increased || reduceTransparency
+        let shape = RoundedRectangle(cornerRadius: VEKAIDTheme.corner, style: .continuous)
+        content
+            .foregroundStyle(VEKAIDTheme.ink)
+            .padding(VEKAIDTheme.cardInset)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                shape.fill(
+                    LinearGradient(
+                        colors: [Color(white: 0.115).opacity(solid ? 1 : 0.94),
+                                 Color(white: 0.047).opacity(solid ? 1 : 0.88)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
+                )
+                .shadow(color: .black.opacity(solid ? 0 : 0.4), radius: 16, y: 8)
+            }
+            .overlay {
+                shape.strokeBorder(Color.white.opacity(solid ? 0.54 : 0.18), lineWidth: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+}
+
+struct VEKAIDActionStyle: ButtonStyle {
+    enum Emphasis: Equatable { case primary, secondary }
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+    @Environment(\.colorSchemeContrast) private var contrast
+    let emphasis: Emphasis
+
+    func makeBody(configuration: Configuration) -> some View {
+        let primary = emphasis == .primary
+        let highContrast = contrast == .increased
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .frame(minWidth: 48, minHeight: 48)
+            .background(shape.fill(primary ? VEKAIDTheme.paper : Color(white: 0.11)))
+            .overlay {
+                shape.strokeBorder(Color.white.opacity(highContrast ? 0.72 : 0.22))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(shape)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.86 : 1) : 0.68)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
+    }
+}
+
+/// Same normalized coordinates as the production launch SVG.
+struct VEKAIDMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        let side = min(rect.width, rect.height)
+        let x = rect.midX - side / 2
+        let y = rect.midY - side / 2
+        return Path { path in
+            path.move(to: CGPoint(x: x + side * 34 / 160, y: y + side * 34 / 160))
+            path.addLine(to: CGPoint(x: x + side * 80 / 160, y: y + side * 128 / 160))
+            path.addLine(to: CGPoint(x: x + side * 126 / 160, y: y + side * 34 / 160))
+        }
+    }
+}
+
+/// Decorative only. A scan animation is not evidence of hardware or agent status.
+struct VEKAIDOrbit: View {
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+    @Environment(\.colorSchemeContrast) private var contrast
+    var sweep: Double = 0
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            let stroke = contrast == .increased ? 0.32 : 0.18
+            let phase = reduceMotion ? 0.0 : min(1.0, max(0.0, sweep))
+            ZStack {
+                Circle()
+                    .fill(RadialGradient(colors: [.white.opacity(0.10), .clear],
+                                         center: .center, startRadius: 0, endRadius: side * 0.5))
+                    .frame(width: side, height: side)
+                ForEach([0.48, 0.66, 0.84, 0.98], id: \.self) { ring in
+                    Circle()
+                        .strokeBorder(.white.opacity(stroke), lineWidth: 1)
+                        .frame(width: side * CGFloat(ring), height: side * CGFloat(ring))
+                }
+                Circle()
+                    .trim(from: 0, to: 0.17)
+                    .stroke(.white.opacity(0.60), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+                    .frame(width: side * 0.84, height: side * 0.84)
+                    .rotationEffect(.degrees(-38 + phase * 300))
+                Circle()
+                    .fill(.white)
+                    .frame(width: 4, height: 4)
+                    .offset(x: side * 0.33)
+                    .rotationEffect(.degrees(-27 + phase * 175))
+                Circle()
+                    .fill(.white.opacity(0.65))
+                    .frame(width: 3, height: 3)
+                    .offset(x: side * 0.42)
+                    .rotationEffect(.degrees(142 - phase * 130))
+                VEKAIDMark()
+                    .stroke(VEKAIDTheme.ink,
+                            style: StrokeStyle(lineWidth: max(2, side * 0.043), lineCap: .round, lineJoin: .round))
+                    .frame(width: side * 0.59, height: side * 0.59)
+                    .shadow(color: .white.opacity(0.23), radius: 9)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}

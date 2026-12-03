@@ -1,0 +1,71 @@
+import Foundation
+import XCTest
+@testable import VEKAIDNative
+
+final class NativeWorkspaceTests: XCTestCase {
+    private func entry(_ id: String, _ body: String = "") -> NativeWorkspace.Entry {
+        .init(id: id, date: "2026-11-30T12:31:45.123Z", title: "Mise à jour", body: body)
+    }
+
+    func testRealV21ExportShapeAndConflictPreviewAreNonDestructive() throws {
+        let web = Data(#"{"version":21,"data":{"notes":[{"id":"abc","date":"2026-11-30T12:31:45.123Z","title":"Mise à jour","body":"Texte web"}],"studio":[],"audit":[]}}"#.utf8)
+        let imported = try NativeWorkspace.decode(web)
+        XCTAssertEqual(imported[.notes].first?.body, "Texte web")
+        var local = NativeWorkspace.Snapshot()
+        local[.notes] = [entry("abc", "Texte natif")]
+        let preview = try NativeWorkspace.merge(local: local, incoming: imported)
+        XCTAssertEqual(preview.conflicts, 1)
+        XCTAssertEqual(preview.added, 0)
+        XCTAssertEqual(preview.snapshot, local)
+    }
+
+    func testMergeReplayIsIdempotentAndAllGroupsPreserved() throws {
+        var incoming = NativeWorkspace.Snapshot()
+        incoming[.notes] = [entry("note", "<b>local</b>")]
+        incoming[.audit] = [entry("audit")]
+        let first = try NativeWorkspace.merge(local: .init(), incoming: incoming)
+        let replay = try NativeWorkspace.merge(local: first.snapshot, incoming: incoming)
+        XCTAssertEqual(first.added, 2)
+        XCTAssertEqual(replay.added, 0)
+        XCTAssertEqual(replay.unchanged, 2)
+        XCTAssertEqual(replay.snapshot, incoming)
+        XCTAssertEqual(try NativeWorkspace.decode(NativeWorkspace.encode(incoming)), incoming)
+    }
+
+    func testUnknownFieldsAndWrongVersionsAreRejected() {
+        let cases = [
+            #"{"version":20,"data":{"notes":[],"studio":[],"audit":[]}}"#,
+            #"{"version":"21","data":{"notes":[],"studio":[],"audit":[]}}"#,
+            #"{"version":true,"data":{"notes":[],"studio":[],"audit":[]}}"#,
+            #"{"version":21,"data":{"notes":[],"studio":[],"audit":[],"auth":[]}}"#,
+            #"{"version":21,"data":{"notes":[{"id":"a","date":"2026-11-30T12:31:45.123Z","title":"a","body":"","token":"not accepted"}],"studio":[],"audit":[]}}"#
+        ]
+        for value in cases { XCTAssertThrowsError(try NativeWorkspace.decode(Data(value.utf8))) }
+    }
+
+    func testLimitDuplicateAndOversizedInputFailClosed() throws {
+        XCTAssertThrowsError(try NativeWorkspace.decode(Data(repeating: 0x20, count: NativeWorkspace.maxBytes + 1)))
+        var sample = NativeWorkspace.Snapshot()
+        sample[.studio] = [entry("a"), entry("a", "Different")]
+        XCTAssertThrowsError(try NativeWorkspace.encode(sample)) { error in
+            XCTAssertEqual(error as? NativeWorkspace.Rejection, .duplicates)
+        }
+        sample[.studio] = (0...NativeWorkspace.groupLimit).map { entry("s\($0)") }
+        XCTAssertThrowsError(try NativeWorkspace.encode(sample))
+    }
+
+    func testPersistenceRoundTripAndInvalidSaveNeverOverwrites() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = NativeWorkspaceStore(path: dir.appendingPathComponent("workspace.json"))
+        XCTAssertEqual(try store.load().count, 0)
+        var sample = NativeWorkspace.Snapshot()
+        sample[.studio] = [entry("one")]
+        try store.save(sample)
+        var bad = sample
+        bad[.studio] += [entry("one", "duplicate")]
+        XCTAssertThrowsError(try store.save(bad))
+        XCTAssertEqual(try store.load(), sample)
+    }
+}

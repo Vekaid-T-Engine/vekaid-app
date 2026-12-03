@@ -2,31 +2,30 @@ import SwiftUI
 
 struct LaunchIdent: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var progress: CGFloat = 0
+    @State private var progress = 0.0
+    @ScaledMetric(relativeTo: .title3) private var identSize = 196.0
+
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 20) {
-                ZStack {
-                    Circle().stroke(.white.opacity(0.14), lineWidth: 1).frame(width: 132, height: 132)
-                    Circle().stroke(.white.opacity(0.3 * (1 - progress)), lineWidth: 1)
-                        .frame(width: 100 + 60 * progress, height: 100 + 60 * progress)
-                    Path { p in
-                        p.move(to: CGPoint(x: 18, y: 12))
-                        p.addLine(to: CGPoint(x: 60, y: 100))
-                        p.addLine(to: CGPoint(x: 102, y: 12))
-                    }.trim(from: 0, to: reduceMotion ? 1 : progress)
-                        .stroke(.white, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-                        .frame(width: 120, height: 112)
-                }
-                Text("VEKAID").font(.system(size: 21, weight: .medium)).tracking(9)
-                    .opacity(reduceMotion ? 1 : Double(progress))
-            }.foregroundStyle(.white)
+            VEKAIDAtmosphere()
+            VStack(spacing: 18) {
+                VEKAIDOrbit(sweep: progress)
+                    .frame(width: min(identSize, 236), height: min(identSize, 236))
+                Text(verbatim: "VEKAID")
+                    .font(.headline.weight(.semibold))
+                    .tracking(6)
+                    .foregroundStyle(VEKAIDTheme.ink)
+                    .opacity(reduceMotion ? 1 : 0.65 + 0.35 * progress)
+            }
         }
         .accessibilityHidden(true)
+        .allowsHitTesting(false)
         .onAppear {
-            if reduceMotion { progress = 1 }
-            else { withAnimation(.easeOut(duration: 0.65)) { progress = 1 } }
+            if reduceMotion {
+                progress = 1
+            } else {
+                withAnimation(.easeOut(duration: 0.72)) { progress = 1 }
+            }
         }
     }
 }

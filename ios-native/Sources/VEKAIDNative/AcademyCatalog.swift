@@ -1,0 +1,116 @@
+import Foundation
+
+struct AcademyLesson: Codable, Identifiable {
+    let id: Int
+    let topic, title, explanation, question, correct, incorrect, practice: String
+    let reference: URL?
+    let source: String
+    let searchTerms: [String]
+}
+
+struct AcademyCareer: Decodable, Identifiable {
+    let id: Int
+    let name, skills, practice, query: String
+}
+
+struct AcademyCertification: Decodable, Identifiable {
+    let id, name, type, domain: String
+    let priority: Int
+    let url: URL
+    let note, query, linkKind: String
+}
+
+struct AcademyIndex: Decodable {
+    let schema: Int
+    let sourceCommit: String
+    let locales: [String]
+    let lessonCount: Int
+    let careers: [AcademyCareer]
+    let certifications: [AcademyCertification]
+    let certificationChecked: String
+}
+
+struct AcademyLanguage: Decodable {
+    let locale: String
+    let lessons: [AcademyLesson]
+    let ui: [String: String]
+    let fallbackUI: [String]
+
+    func text(_ key: String) -> String { ui[key] ?? key }
+
+    func label(_ key: String, numbers: [Int]) -> String {
+        var rest = text(key)
+        var output = ""
+        for value in numbers {
+            guard let match = rest.range(of: "{n}") else { break }
+            output += rest[..<match.lowerBound]
+            output += value.formatted(.number.locale(Locale(identifier: locale)))
+            rest.removeSubrange(..<match.upperBound)
+        }
+        return output + rest
+    }
+
+    func results(_ query: String) -> [AcademyLesson] {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return lessons }
+        return lessons.filter {
+            matches(query, in: [$0.topic, $0.title, $0.explanation, $0.question, $0.correct,
+                               $0.incorrect, $0.practice] + $0.searchTerms)
+        }
+    }
+
+    func matches(_ query: String, in fields: [String]) -> Bool {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return true }
+        return fields.contains {
+            $0.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+                     locale: Locale(identifier: locale)) != nil
+        }
+    }
+}
+
+enum AcademyDataError: Error { case missingResource, unexpectedSchema }
+
+enum AcademyCatalog {
+    private static func read<T: Decodable>(_ resource: String, as type: T.Type) throws -> T {
+        guard let url = Bundle.module.url(forResource: resource, withExtension: "json") else {
+            throw AcademyDataError.missingResource
+        }
+        return try JSONDecoder().decode(type, from: Data(contentsOf: url))
+    }
+
+    static func index() throws -> AcademyIndex {
+        let value = try read("Academy-index", as: AcademyIndex.self)
+        guard value.schema == 1, value.lessonCount > 0, Set(value.locales).count == 16,
+              value.locales.contains("fr"), Set(value.certifications.map(\.id)).count == value.certifications.count,
+              value.certifications.allSatisfy({ isPublicDocumentation($0.url) })
+        else { throw AcademyDataError.unexpectedSchema }
+        return value
+    }
+
+    static func preferredLocale(_ identifier: String, supported: [String]) -> String {
+        let tag = identifier.replacingOccurrences(of: "_", with: "-")
+        if let match = supported.first(where: { $0.caseInsensitiveCompare(tag) == .orderedSame }) { return match }
+        let components = tag.lowercased().split(separator: "-")
+        if components.first == "zh" {
+            if components.contains("hant") || components.contains("tw") || components.contains("hk") ||
+                components.contains("mo") { return "fr" }
+            return "zh-Hans"
+        }
+        if let primary = components.first, supported.contains(String(primary)) { return String(primary) }
+        return "fr"
+    }
+
+    static func language(_ code: String, index: AcademyIndex) throws -> AcademyLanguage {
+        guard index.locales.contains(code) else { throw AcademyDataError.unexpectedSchema }
+        let value = try read("Academy-\(code)", as: AcademyLanguage.self)
+        guard value.locale == code, value.lessons.map(\.id) == Array(0..<index.lessonCount),
+              value.lessons.allSatisfy({ $0.correct != $0.incorrect && ($0.reference.map(isPublicDocumentation) ?? true) })
+        else { throw AcademyDataError.unexpectedSchema }
+        return value
+    }
+
+    private static func isPublicDocumentation(_ url: URL) -> Bool {
+        url.scheme == "https" && url.host != nil && url.user == nil && url.password == nil
+    }
+}

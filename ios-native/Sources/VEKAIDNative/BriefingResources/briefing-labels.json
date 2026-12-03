@@ -1,0 +1,137 @@
+{
+  "ar": {
+    "Copie locale": "نسخة محلية",
+    "Première édition en attente": "المسألة الأولى قيد النظر",
+    "Synchronisée": "متزامنة",
+    "Veille · Actualités mondiales": "إحاطة يومية؛ أخبار عالمية",
+    "Vérification des mises à jour…": "تحقق من المستجدات",
+    "Édition ancienne": "إصدار قديم",
+    "Édition du": "إصدار"
+  },
+  "de": {
+    "Copie locale": "Lokale Kopie",
+    "Première édition en attente": "Erste Ausgabe ausstehend",
+    "Synchronisée": "Synchronisiert",
+    "Veille · Actualités mondiales": "Daily Briefing · Weltnachrichten",
+    "Vérification des mises à jour…": "Suche nach Updates...",
+    "Édition ancienne": "Ältere Ausgabe",
+    "Édition du": "Ausgabe vom"
+  },
+  "en": {
+    "Copie locale": "Local copy",
+    "Première édition en attente": "Waiting for first edition",
+    "Synchronisée": "Synced",
+    "Veille · Actualités mondiales": "Daily Briefing · Global news",
+    "Vérification des mises à jour…": "Check for updates...",
+    "Édition ancienne": "Old edition",
+    "Édition du": "Edition dated"
+  },
+  "es": {
+    "Copie locale": "Copia local",
+    "Première édition en attente": "Primera cuestión pendiente",
+    "Synchronisée": "Sincronizado",
+    "Veille · Actualités mondiales": "Información diaria · Noticias globales",
+    "Vérification des mises à jour…": "Revisa las actualizaciones...",
+    "Édition ancienne": "Edición anterior",
+    "Édition du": "Edición del"
+  },
+  "hi": {
+    "Copie locale": "स्थानीय प्रतिलिपि",
+    "Première édition en attente": "पहला मुद्दा लंबित",
+    "Synchronisée": "सिंक्रनाइज़",
+    "Veille · Actualités mondiales": "डेली ब्रीफिंग",
+    "Vérification des mises à jour…": "अद्यतन की जाँच करें...",
+    "Édition ancienne": "पुराना संस्करण",
+    "Édition du": "संस्करण"
+  },
+  "id": {
+    "Copie locale": "Salinan lokal",
+    "Première édition en attente": "Masalah pertama tertunda",
+    "Synchronisée": "Disinkronkan",
+    "Veille · Actualités mondiales": "Laporan Harian",
+    "Vérification des mises à jour…": "Periksa pemutakhiran...",
+    "Édition ancienne": "Edisi lama",
+    "Édition du": "Edisi"
+  },
+  "it": {
+    "Copie locale": "Copia locale",
+    "Première édition en attente": "Prima questione in sospeso",
+    "Synchronisée": "Sincronizzazione",
+    "Veille · Actualités mondiales": "Briefing giornaliero · Notizie globali",
+    "Vérification des mises à jour…": "Controlla gli aggiornamenti...",
+    "Édition ancienne": "Edizione precedente",
+    "Édition du": "Edizione del"
+  },
+  "ja": {
+    "Copie locale": "ローカルコピー",
+    "Première édition en attente": "最初の問題の終了",
+    "Synchronisée": "同期",
+    "Veille · Actualités mondiales": "デイリーブリーフ・グローバルニュース",
+    "Vérification des mises à jour…": "アップデートの確認",
+    "Édition ancienne": "過去の号",
+    "Édition du": "発行日"
+  },
+  "ko": {
+    "Copie locale": "지역 복사",
+    "Première édition en attente": "첫 번째 문제",
+    "Synchronisée": "동기화",
+    "Veille · Actualités mondiales": "Daily Briefing · 글로벌 뉴스",
+    "Vérification des mises à jour…": "자주 묻는 질문",
+    "Édition ancienne": "이전 호",
+    "Édition du": "발행일"
+  },
+  "nl": {
+    "Copie locale": "Lokale kopie",
+    "Première édition en attente": "Eerste probleem",
+    "Synchronisée": "Gesynchroniseerd",
+    "Veille · Actualités mondiales": "Dagelijkse briefing",
+    "Vérification des mises à jour…": "Controleren op updates...",
+    "Édition ancienne": "Oudere editie",
+    "Édition du": "Editie van"
+  },
+  "pt": {
+    "Copie locale": "Cópia local",
+    "Première édition en attente": "Primeira edição pendente",
+    "Synchronisée": "Sincronizado",
+    "Veille · Actualités mondiales": "Briefing diário · Notícias globais",
+    "Vérification des mises à jour…": "Verificar as actualizações...",
+    "Édition ancienne": "Edição anterior",
+    "Édition du": "Edição de"
+  },
+  "ru": {
+    "Copie locale": "Местная копия",
+    "Première édition en attente": "Первый вопрос на рассмотрении",
+    "Synchronisée": "Синхронизированный",
+    "Veille · Actualités mondiales": "Ежедневный брифинг · Глобальные новости",
+    "Vérification des mises à jour…": "Проверьте обновления...",
+    "Édition ancienne": "Устаревший выпуск",
+    "Édition du": "Выпуск от"
+  },
+  "tr": {
+    "Copie locale": "Yerel kopya",
+    "Première édition en attente": "İlk sorun",
+    "Synchronisée": "Synchronized",
+    "Veille · Actualités mondiales": "Daily Briefing · Global News",
+    "Vérification des mises à jour…": "Güncellemeler için kontrol edin...",
+    "Édition ancienne": "Eski sayı",
+    "Édition du": "Sayı tarihi"
+  },
+  "vi": {
+    "Copie locale": "Bản địa",
+    "Première édition en attente": "Số đầu đang chờ",
+    "Synchronisée": "Đồng bộ hoá",
+    "Veille · Actualités mondiales": "Tin tức toàn cầu mỗi ngày",
+    "Vérification des mises à jour…": "Kiểm tra cập nhật...",
+    "Édition ancienne": "Bản tin cũ",
+    "Édition du": "Bản tin ngày"
+  },
+  "zh-Hans": {
+    "Copie locale": "本地副本",
+    "Première édition en attente": "等待首期简报",
+    "Synchronisée": "已同步",
+    "Veille · Actualités mondiales": "每日简报 · 全球新闻",
+    "Vérification des mises à jour…": "检查更新...",
+    "Édition ancienne": "旧版简报",
+    "Édition du": "发布日期"
+  }
+}

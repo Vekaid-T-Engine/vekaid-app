@@ -1,52 +1,55 @@
 import SwiftUI
 import Foundation
-struct Mission: Codable, Identifiable {
-    var id = UUID()
-    var title: String
-    var completed = false
-}
+
 public struct RootView: View {
+    private enum SectionID: String {
+        case home, work, academy, intelligence, you
+    }
     @AppStorage("vekaid.native.missions.v1") private var stored = Data()
+    @AppStorage("vekaid.native.reduceMotion.v1") private var appReduceMotion = false
     @State private var missions: [Mission] = []
     @State private var title = ""
+    @State private var missionFilter: NativeMissionFilter = .all
+    @State private var missionSearch = ""
     @State private var failed = false
     @State private var loaded = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selection: SectionID = .home
+    @Environment(\.locale) private var systemLocale
+    @AppStorage(NativeShellLocale.preferenceKey) private var preferredLanguage = ""
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @State private var showIdent = true
+
     public init() {}
+
+    private var language: NativeShellLocale {
+        .resolve(preferredLanguage, systemIdentifier: systemLocale.identifier)
+    }
+
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+    private var openMissions: Int { missions.filter { !$0.completed }.count }
+
     public var body: some View {
-        TabView {
-            NavigationStack { List { Text("VEKAID Engineering Workspace"); Text("\(missions.filter { !$0.completed }.count) missions actives") }.navigationTitle("Aujourd’hui") }.tabItem { Label("Accueil", systemImage: "house") }
-            NavigationStack {
-                List {
-                    Section("Nouvelle mission") {
-                        TextField("Titre", text: $title)
-                        Button("Ajouter") {
-                            let value = title.trimmingCharacters(in: .whitespacesAndNewlines)
-                            guard !value.isEmpty else { return }
-                            missions.append(Mission(title: value))
-                            title = ""
-                            save()
-                        }.disabled(!loaded || failed || title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                    Section("Missions") {
-                        ForEach($missions) { $mission in
-                            Toggle(mission.title, isOn: $mission.completed)
-                                .disabled(failed)
-                                .onChange(of: mission.completed) { _ in save() }
-                        }
-                    }
-                    if failed { Text("Erreur de stockage : données conservées, modifications bloquées.").foregroundStyle(.secondary) }
-                }.navigationTitle("Work")
-            }.tabItem { Label("Work", systemImage: "briefcase") }
-            NavigationStack { AcademyView() }.tabItem { Label("Learn", systemImage: "graduationcap") }
-            NavigationStack { NativeLiveView() }.tabItem { Label("Intel", systemImage: "antenna.radiowaves.left.and.right") }
-            NavigationStack { Text("Prototype natif · stockage indépendant").navigationTitle("You") }.tabItem { Label("You", systemImage: "gearshape") }
-        }.tint(.primary).preferredColorScheme(.dark)
-        .overlay { if showIdent && !reduceMotion { LaunchIdent().transition(.opacity).allowsHitTesting(false) } }
+        TabView(selection: $selection) {
+            NavigationStack { home }.tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
+            NavigationStack { work }.tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
+            NavigationStack { AcademyView() }
+                .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
+            NavigationStack { NativeLiveView() }
+                .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right") }.tag(SectionID.intelligence)
+            NavigationStack { settings }.tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
+        }
+        .nativeShellLocale(language)
+        .tint(VEKAIDTheme.ink)
+        .environment(\.vekaidReduceMotion, appReduceMotion)
+        .preferredColorScheme(.dark)
+        .overlay {
+            if showIdent && !reduceMotion {
+                LaunchIdent().transition(.opacity).allowsHitTesting(false)
+            }
+        }
         .task(id: reduceMotion) {
             guard showIdent else { return }
-            if !reduceMotion { try? await Task.sleep(nanoseconds: 850_000_000) }
+            if !reduceMotion { try? await Task.sleep(nanoseconds: 740_000_000) } // Ident duration only; no data load waits on it.
             guard !Task.isCancelled else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { showIdent = false }
         }
@@ -58,9 +61,165 @@ public struct RootView: View {
             catch { failed = true }
         }
     }
-    private func save() {
-        guard loaded, !failed else { return }
-        do { stored = try JSONEncoder().encode(missions) }
-        catch { failed = true }
+
+    private var home: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
+                VEKAIDPanel {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .center, spacing: 12) {
+                            missionHeadline
+                            Spacer(minLength: 0)
+                            VEKAIDOrbit().frame(width: 106, height: 106)
+                        }
+                        VStack(alignment: .leading, spacing: 12) {
+                            missionHeadline
+                            VEKAIDOrbit().frame(width: 100, height: 100)
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(language.text(.quickAccess)).font(.headline).accessibilityAddTraits(.isHeader)
+                    destination(language.text(.openWork), icon: "briefcase", tab: .work)
+                    destination(language.text(.openAcademy), icon: "graduationcap", tab: .academy)
+                    destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
+                    NavigationLink {
+                        NativeBriefingView()
+                    } label: {
+                        Label(language.text(.readBriefing), systemImage: "newspaper")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    NavigationLink {
+                        GuardianAuditsView()
+                    } label: {
+                        Label("VEKAID Guardian", systemImage: "checkmark.shield")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    NavigationLink {
+                        NativeWorkspaceView()
+                    } label: {
+                        Label(language.text(.openWorkspace), systemImage: "tray.full")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                }
+            }
+            .padding(VEKAIDTheme.pageInset)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
+
+        }
+        .background { VEKAIDAtmosphere() }
+        .navigationTitle(language.text(.today)).navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var missionHeadline: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("VEKAID").font(.caption.weight(.semibold)).tracking(5).accessibilityHidden(true)
+            Text(language.text(.missionControl)).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            if failed {
+                Text(language.text(.storageUnavailable))
+            } else if loaded {
+                Text(language.activeMissionCount(openMissions)).monospacedDigit()
+            } else {
+                ProgressView().accessibilityLabel(Text(language.text(.loadingMissions)))
+            }
+        }
+        .foregroundStyle(VEKAIDTheme.ink)
+    }
+
+    private func destination(_ label: String, icon: String, tab: SectionID) -> some View {
+        Button {
+            selection = tab
+        } label: {
+            Label(label, systemImage: icon)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+    }
+
+    private var work: some View {
+        List {
+            Section("Nouvelle mission") {
+                TextField("Titre", text: $title)
+                Button("Ajouter") {
+                    guard let value = NativeMissionChanges.title(title),
+                          missions.count < NativeMissionChanges.maxCount else { return }
+                    if save(missions + [Mission(title: value)]) { title = "" }
+                }.disabled(!loaded || failed || NativeMissionChanges.title(title) == nil
+                           || missions.count >= NativeMissionChanges.maxCount)
+                if missions.count >= NativeMissionChanges.maxCount {
+                    Text("Limite de création atteinte. Les missions existantes restent consultables.")
+                        .foregroundStyle(.secondary)
+                } else if title.utf16.count > NativeMissionChanges.maxTitle {
+                    Text("Le titre ne peut pas dépasser 200 caractères.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Section("Missions") {
+                Picker("Filtre", selection: $missionFilter) {
+                    Text("Toutes").tag(NativeMissionFilter.all)
+                    Text("Actives").tag(NativeMissionFilter.active)
+                    Text("Terminées").tag(NativeMissionFilter.done)
+                }
+                let results = missionFilter.apply(missions, query: missionSearch)
+                if loaded && !failed && results.isEmpty {
+                    Text(missions.isEmpty ? "Aucune mission enregistrée" : "Aucune mission ne correspond au filtre.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(results) { mission in
+                    NavigationLink {
+                        NativeMissionEditor(mission: mission) { updated in
+                            guard let i = missions.firstIndex(where: { $0.id == updated.id }),
+                                  missions[i] == mission else { return false }
+                            var next = missions
+                            next[i] = updated
+                            return save(next)
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(verbatim: mission.title).font(.headline)
+                            Text(mission.completed ? "Terminée" : "Active").font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                    }.disabled(failed)
+                }
+                if failed { Text("Erreur de stockage : données conservées, modifications bloquées.").foregroundStyle(.secondary) }
+            }
+        }
+        .searchable(text: $missionSearch, prompt: Text("Rechercher une mission"))
+        .navigationTitle(language.text(.work))
+    }
+
+    private var settings: some View {
+        List {
+            NativeLanguageSettings(selection: $preferredLanguage, language: language)
+            Section(language.text(.accessibility)) {
+                Toggle(language.text(.reduceMotion), isOn: $appReduceMotion)
+                if systemReduceMotion {
+                    Text(language.text(.systemReduceMotion))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Section(language.text(.data)) {
+                NavigationLink {
+                    NativeWorkspaceView()
+                } label: {
+                    Label(language.text(.workspaceMigration), systemImage: "tray.full")
+                }
+                Text(language.text(.separateStorage))
+                    .foregroundStyle(.secondary)
+            }
+        }.navigationTitle(language.text(.you))
+    }
+
+    private func save(_ proposal: [Mission]) -> Bool {
+        guard loaded, !failed else { return false }
+        do {
+            let bytes = try JSONEncoder().encode(proposal)
+            guard bytes.count <= 5_000_000 else { return false }
+            stored = bytes
+            missions = proposal
+            return true
+        } catch { failed = true; return false }
     }
 }
