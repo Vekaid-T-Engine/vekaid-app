@@ -133,7 +133,15 @@ final class ProductJourneyTests: XCTestCase {
         let release = app.staticTexts["Release & Discover"]
         waitFor(release)
         release.tap()
-        waitFor(app.staticTexts["Checklist de livraison"])
+        waitFor(app.navigationBars["Release & Discover"])
+        let importer = app.buttons["Importer la checklist du Web"]
+        waitFor(importer)
+        XCTAssertTrue(importer.isEnabled, "Le stockage local doit être prêt")
+        // SwiftUI does not expose this section's header as a StaticText on iOS 18.5.
+        // Assert a real checklist control from the accessibility tree instead.
+        let build = app.switches["release-check-build"]
+        waitFor(build)
+        XCTAssertTrue(build.isHittable)
         capture(app, "09-Release-et-Decouverte")
     }
 
