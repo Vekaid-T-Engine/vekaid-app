@@ -298,6 +298,14 @@ public struct RootView: View {
                 }
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
             }
+            Section {
+                NavigationLink { NativeStudioView(language: language) } label: {
+                    Label("Studio", systemImage: "film")
+                }
+                NavigationLink { NativeReleaseView(language: language) } label: {
+                    Label("Release & Discover", systemImage: "checklist")
+                }
+            }
             if loaded && !failed {
                 Section(language.text(.data)) {
                     NavigationLink {

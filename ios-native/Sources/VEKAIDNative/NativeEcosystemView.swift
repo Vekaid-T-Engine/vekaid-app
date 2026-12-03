@@ -5,9 +5,13 @@ struct NativeEcosystemView: View {
         case project, agent, directory
     }
     @State private var area: Area = .project
-    @State private var query = ""
+    @State private var query: String
     @State private var catalog: NativeEcosystemCatalog?
     @State private var failed = false
+
+    init(initialQuery: String = "") {
+        _query = State(initialValue: initialQuery)
+    }
 
     var body: some View {
         List {

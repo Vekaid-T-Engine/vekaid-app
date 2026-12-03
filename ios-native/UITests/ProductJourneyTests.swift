@@ -115,6 +115,29 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testWorkOpensStudioAndReleaseChecklist() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Travail", in: app)
+        let studio = app.staticTexts["Studio"]
+        if !studio.isHittable { app.swipeUp() }
+        waitFor(studio)
+        studio.tap()
+        waitFor(app.staticTexts["Image Studio"])
+        let release = app.staticTexts["Release & Discover"]
+        waitFor(release)
+        release.tap()
+        waitFor(app.staticTexts["Checklist de livraison"])
+        capture(app, "09-Release-et-Decouverte")
+    }
+
+    @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.tabBars.buttons[title]
         waitFor(item)
