@@ -52,6 +52,34 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testWorkMissionEditorUsesArabicCopy() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA",
+            "-vekaid.native.academy.locale.v1", "ar",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("العمل", in: app)
+        let field = app.textFields["native-mission-new-title"]
+        waitFor(field)
+        let title = "RTL " + String(UUID().uuidString.prefix(6))
+        field.tap()
+        field.typeText(title)
+        let add = app.buttons["native-mission-new-save"]
+        waitFor(add)
+        add.tap()
+        let mission = app.staticTexts[title]
+        if !mission.isHittable { app.swipeUp() }
+        waitFor(mission)
+        mission.tap()
+        waitFor(app.navigationBars["تفاصيل المهمة"])
+        waitFor(app.buttons["حفظ"])
+        capture(app, "16-Travail-Detail-Arabe")
+    }
+
+    @MainActor
     func testNativeGlobalSearchOpensReleaseChecklist() {
         let app = XCUIApplication()
         app.launchArguments = [

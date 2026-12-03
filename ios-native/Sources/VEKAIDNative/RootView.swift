@@ -270,12 +270,14 @@ public struct RootView: View {
         List {
             Section(language.text(.newMission)) {
                 TextField(language.text(.missionTitle), text: $title)
+                    .accessibilityIdentifier("native-mission-new-title")
                 Button(language.text(.addMission)) {
                     guard let value = NativeMissionChanges.title(title),
                           missions.count < NativeMissionChanges.maxCount else { return }
                     if save(missions + [Mission(title: value)]) { title = "" }
                 }.disabled(!loaded || failed || NativeMissionChanges.title(title) == nil
                            || missions.count >= NativeMissionChanges.maxCount)
+                    .accessibilityIdentifier("native-mission-new-save")
                 if missions.count >= NativeMissionChanges.maxCount {
                     Text(language.text(.missionLimit))
                         .foregroundStyle(.secondary)

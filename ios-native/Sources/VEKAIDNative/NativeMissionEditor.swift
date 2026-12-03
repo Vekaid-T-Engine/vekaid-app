@@ -4,7 +4,7 @@ struct NativeMissionEditor: View {
     @Environment(\.dismiss) private var dismiss
     let mission: Mission
     let language: NativeShellLocale
-    private var fr: Bool { language.identifier == "fr" }
+    private var copy: NativeMissionEditorCopy { NativeMissionEditorCopy(language) }
     let write: (Mission) -> Bool
     @State private var title: String
     @State private var outcome: String
@@ -40,38 +40,41 @@ struct NativeMissionEditor: View {
         Form {
             Section(language.text(.missions)) {
                 TextField(language.text(.missionTitle), text: $title)
+                    .accessibilityLabel(Text(language.text(.missionTitle)))
                 Toggle(language.text(.completedStatus), isOn: $completed)
             }
-            Section(fr ? "Contexte" : "Context") {
-                notes(fr ? "Contexte de la mission" : "Mission context", $context)
+            Section(copy.text(.context)) {
+                notes(copy.text(.contextPrompt), $context)
             }
-            Section(fr ? "Résultat attendu" : "Expected outcome") {
-                TextField(fr ? "Un résultat observable" : "An observable outcome", text: $outcome, axis: .vertical)
+            Section(copy.text(.outcome)) {
+                TextField(copy.text(.outcomePrompt), text: $outcome, axis: .vertical)
+                    .accessibilityLabel(Text(copy.text(.outcomePrompt)))
                     .lineLimit(2...5)
             }
-            Section(fr ? "Exécution et vérification" : "Execution and verification") {
-                notes(fr ? "Contraintes" : "Constraints", $constraints)
-                notes(fr ? "Critères d’acceptation" : "Acceptance criteria", $acceptance)
-                notes(fr ? "Tests" : "Tests", $tests)
+            Section(copy.text(.verification)) {
+                notes(copy.text(.constraints), $constraints)
+                notes(copy.text(.acceptance), $acceptance)
+                notes(copy.text(.tests), $tests)
             }
-            Section(fr ? "Preuve" : "Evidence") {
-                TextField(fr ? "Note, référence ou lien" : "Note, reference or link", text: $evidence, axis: .vertical)
+            Section(copy.text(.evidence)) {
+                TextField(copy.text(.evidencePrompt), text: $evidence, axis: .vertical)
+                    .accessibilityLabel(Text(copy.text(.evidencePrompt)))
                     .lineLimit(2...5)
-                Text(fr ? "Aucun lien n’est ouvert automatiquement." : "Links are never opened automatically.")
+                Text(copy.text(.linkPolicy))
                     .font(.footnote).foregroundStyle(.secondary)
             }
             if updated == nil {
-                Text(fr ? "Titre : 1 à 200 caractères. Chaque note : 4 000 caractères au plus." : "Title: 1 to 200 characters. Each note: up to 4,000 characters.")
+                Text(copy.text(.limits))
                     .foregroundStyle(.secondary)
             }
             if failed {
-                Text(fr ? "Échec de l’enregistrement. La mission n’a pas été modifiée." : "Could not save. The mission was not changed.")
+                Text(copy.text(.saveFailure))
             }
         }
-        .navigationTitle(fr ? "Détail de mission" : "Mission details")
+        .navigationTitle(copy.text(.details))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button(fr ? "Enregistrer" : "Save") {
+                Button(copy.text(.save)) {
                     guard let updated else { return }
                     if write(updated) { dismiss() } else { failed = true }
                 }.disabled(updated == nil || updated == mission)
@@ -80,6 +83,7 @@ struct NativeMissionEditor: View {
     }
     private func notes(_ label: String, _ value: Binding<String>) -> some View {
         TextField(label, text: value, axis: .vertical)
+            .accessibilityLabel(Text(label))
             .lineLimit(2...5)
     }
 }
