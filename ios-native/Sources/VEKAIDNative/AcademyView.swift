@@ -82,6 +82,12 @@ struct AcademyView: View {
                 } label: {
                     Label(language.text("Parcours métiers"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                 }
+                let shell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
+                NavigationLink {
+                    NativeSkillEvidenceView(language: shell)
+                } label: {
+                    Label(NativeSkillEvidenceView.title(shell), systemImage: "list.bullet.clipboard")
+                }
                 Picker(selection: $chosenLocale) {
                     Text(systemLocale.localizedString(forIdentifier: systemLocale.identifier) ?? systemLocale.identifier)
                         .tag("")

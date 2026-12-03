@@ -92,6 +92,29 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testAcademyOpensTheLocalSkillsEvidenceRegister() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Académie", in: app)
+        let evidence = app.staticTexts["Preuves de compétences"]
+        if !evidence.isHittable { app.swipeUp() }
+        waitFor(evidence)
+        evidence.tap()
+        let git = app.staticTexts["Git"]
+        waitFor(git)
+        git.tap()
+        waitFor(app.buttons["Enregistrer la preuve"])
+        XCTAssertFalse(app.buttons["Enregistrer la preuve"].isEnabled)
+        capture(app, "08-Registre-preuves-Git")
+    }
+
+    @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.tabBars.buttons[title]
         waitFor(item)

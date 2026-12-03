@@ -1,0 +1,67 @@
+import Foundation
+import XCTest
+@testable import VEKAIDNative
+
+final class NativeSkillEvidenceTests: XCTestCase {
+    let timestamp = Date(timeIntervalSince1970: 1_790_000_000)
+
+    func testRealV23FieldsAndAllSkillAndTypeValues() throws {
+        let expected = ["Git", "JavaScript", "Sécurité", "DevOps", "Linux", "Réseaux", "Python",
+                        "Active Directory", "Docker", "Cloud"]
+        XCTAssertEqual(NativeSkill.allCases.map(\.rawValue), expected)
+        let web = Data(#"{"format":"vekaid.backup.v23","version":"23.50.1","schemaVersion":2,"skills":[{"id":"1790000000000-0.123","skill":"Réseaux","source":"Git / PR","proof":"Test de connectivité","ref":"https://example.com/pull/42","createdAt":"2026-12-03T11:00:00.001Z"}],"tickets":[]}"#.utf8)
+        let plan = try NativeEvidenceRegister.importWeb(web, current: [])
+        let item = try XCTUnwrap(plan.additions.first)
+        XCTAssertEqual(item.skill, .networks)
+        XCTAssertEqual(item.source, .pullRequest)
+        XCTAssertEqual(item.proof, "Test de connectivité")
+        XCTAssertEqual(item.ref, "https://example.com/pull/42")
+        XCTAssertEqual(try plan.apply(to: []), [item])
+        let repeated = try NativeEvidenceRegister.importWeb(web, current: [item])
+        XCTAssertTrue(repeated.additions.isEmpty)
+        XCTAssertEqual(repeated.kept, 1)
+    }
+
+    func testConflictAndStalePreviewNeverReplaceLocalData() throws {
+        let id = UUID()
+        let local = try NativeEvidenceRegister.make(skill: .git, kind: .test, proof: "local", reference: "", at: timestamp, id: id)
+        let incoming = try NativeEvidenceRegister.make(skill: .git, kind: .test, proof: "ancien export", reference: "", at: timestamp, id: id)
+        let plan = try NativeEvidenceRegister.importWeb(backup([incoming]), current: [local])
+        XCTAssertEqual(try plan.apply(to: [local]), [local])
+        XCTAssertThrowsError(try plan.apply(to: [incoming])) {
+            XCTAssertEqual($0 as? NativeEvidenceRegister.Failure, .changed)
+        }
+    }
+
+    func testPersistentProtectedStoreRoundTripAndInvalidSave() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = NativeEvidenceStore(path: directory.appendingPathComponent("evidence.json"))
+        XCTAssertEqual(try store.load(), [])
+        let proof = try NativeEvidenceRegister.make(skill: .python, kind: .project, proof: "  Rapport 🧪  ",
+                                                    reference: " v1 ", at: timestamp)
+        XCTAssertEqual(proof.proof, "Rapport 🧪")
+        XCTAssertEqual(proof.ref, "v1")
+        try store.save([proof])
+        XCTAssertThrowsError(try store.save([proof, proof]))
+        XCTAssertEqual(try store.load(), [proof])
+    }
+
+    func testMalformedDuplicatesAndOversizedInputFailClosed() throws {
+        XCTAssertThrowsError(try NativeEvidenceRegister.make(skill: .linux, kind: .lab, proof: "\n ", reference: ""))
+        XCTAssertThrowsError(try NativeEvidenceRegister.make(skill: .linux, kind: .lab, proof: "A",
+                                                             reference: String(repeating: "A", count: 1001)))
+        XCTAssertThrowsError(try NativeEvidenceRegister.importWeb(Data(repeating: 0, count: 5_000_001), current: []))
+        let proof = try NativeEvidenceRegister.make(skill: .linux, kind: .lab, proof: "A", reference: "")
+        XCTAssertThrowsError(try NativeEvidenceRegister.importWeb(backup([proof, proof]), current: []))
+        XCTAssertThrowsError(try NativeEvidenceRegister.importWeb(backup([proof], schema: 3), current: []))
+    }
+
+    private func backup(_ items: [NativeSkillEvidence], schema: Int = 2) throws -> Data {
+        try JSONSerialization.data(withJSONObject: [
+            "format": "vekaid.backup.v23", "version": "23.50.1", "schemaVersion": schema,
+            "skills": try JSONSerialization.jsonObject(with: JSONEncoder().encode(items))
+        ])
+    }
+}
