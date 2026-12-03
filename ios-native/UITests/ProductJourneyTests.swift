@@ -200,6 +200,27 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testIntelligenceOpensReadOnlyClaudeObservations() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Veille", in: app)
+        let route = app.descendants(matching: .any)["intelligence-route-claude"].firstMatch
+        if !route.isHittable { app.swipeUp() }
+        waitFor(route)
+        route.tap()
+        waitFor(app.navigationBars["Sessions Claude"])
+        waitFor(app.buttons["claude-observations-import"])
+        waitFor(app.staticTexts["Aucun rapport importé."])
+        capture(app, "12-Sessions-Claude")
+    }
+
+    @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.tabBars.buttons[title]
         waitFor(item)

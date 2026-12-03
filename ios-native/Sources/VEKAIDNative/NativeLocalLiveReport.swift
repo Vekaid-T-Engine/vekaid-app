@@ -100,18 +100,18 @@ struct NativeLocalLiveReportStore {
         return Self(path: folder.appendingPathComponent("live-report-v1.json"))
     }
 
-    static func readBounded(_ url: URL) throws -> Data {
-        guard url.isFileURL else { throw NativeLocalLiveReport.Failure.invalid }
+    static func readBounded(_ url: URL, maxBytes: Int = NativeLocalLiveReport.maxBytes) throws -> Data {
+        guard url.isFileURL, (1...120_000).contains(maxBytes) else { throw NativeLocalLiveReport.Failure.invalid }
         let attr = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
         guard attr.isRegularFile == true, attr.isSymbolicLink != true else { throw NativeLocalLiveReport.Failure.invalid }
-        guard let size = attr.fileSize, (1...NativeLocalLiveReport.maxBytes).contains(size) else {
+        guard let size = attr.fileSize, (1...maxBytes).contains(size) else {
             throw NativeLocalLiveReport.Failure.oversized
         }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var data = Data()
-        while data.count <= NativeLocalLiveReport.maxBytes {
-            let cap = NativeLocalLiveReport.maxBytes + 1 - data.count
+        while data.count <= maxBytes {
+            let cap = maxBytes + 1 - data.count
             guard let chunk = try handle.read(upToCount: cap), !chunk.isEmpty else { return data }
             data.append(chunk)
         }
