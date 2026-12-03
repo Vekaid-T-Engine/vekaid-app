@@ -146,6 +146,28 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testLiveOpensOfflineWindowsReportWithoutPairing() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Veille", in: app)
+        let entry = app.staticTexts["Rapport Windows hors ligne"]
+        if !entry.isHittable { app.swipeUp() }
+        waitFor(entry)
+        entry.tap()
+        waitFor(app.navigationBars["Rapport Windows"])
+        let importer = app.buttons["live-report-import"]
+        waitFor(importer)
+        XCTAssertTrue(importer.isEnabled)
+        capture(app, "10-Rapport-Windows-hors-ligne")
+    }
+
+    @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.tabBars.buttons[title]
         waitFor(item)

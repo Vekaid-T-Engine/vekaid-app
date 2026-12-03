@@ -126,6 +126,12 @@ struct NativeLiveView: View {
     @State private var invitation = ""
     @State private var photo: PhotosPickerItem?
     @State private var showCameraScanner = false
+    @AppStorage(NativeShellLocale.preferenceKey) private var languageSelection = ""
+    @Environment(\.locale) private var locale
+    private var reportLabel: String {
+        NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier).identifier == "fr"
+            ? "Rapport Windows hors ligne" : "Offline Windows report"
+    }
     @Environment(\.scenePhase) private var phase
     var body: some View {
         List {
@@ -137,6 +143,12 @@ struct NativeLiveView: View {
                     .disabled(device.busy || photo != nil)
                 PhotosPicker("Lire un QR depuis une photo", selection: $photo, matching: .images)
                 Button("Associer cet appareil") { let value = invitation; invitation = ""; Task { await device.pair(value) } }.disabled(invitation.isEmpty || device.busy)
+            }
+            Section {
+                NavigationLink { NativeLocalLiveReportView() } label: {
+                    Label(reportLabel, systemImage: "doc.badge.clock")
+                }
+                .accessibilityIdentifier("live-local-report")
             }
             Section("Matériel") {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
