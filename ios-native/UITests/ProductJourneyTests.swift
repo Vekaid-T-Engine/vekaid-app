@@ -219,6 +219,7 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(app.staticTexts["Aucun rapport chargé."])
     }
 
+    @MainActor
     func testIntelligenceOpensReadOnlyClaudeObservations() {
         let app = XCUIApplication()
         app.launchArguments = [
