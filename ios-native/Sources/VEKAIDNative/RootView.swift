@@ -123,19 +123,12 @@ public struct RootView: View {
     private var home: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
-                VEKAIDPanel {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .center, spacing: 12) {
-                            missionHeadline
-                            Spacer(minLength: 0)
-                            VEKAIDOrbit().frame(width: 106, height: 106)
-                        }
-                        VStack(alignment: .leading, spacing: 12) {
-                            missionHeadline
-                            VEKAIDOrbit().frame(width: 100, height: 100)
-                        }
-                    }
-                }
+                NativeMissionHero(title: language.text(.missionControl),
+                                  searchLabel: NativeCommandCopy(language).title,
+                                  onSearch: {
+                                      pendingCommand = nil
+                                      commandSearch = true
+                                  }, status: missionStatus)
                 nextMissionPanel
                 briefingEntry
                 quickAccess
@@ -243,19 +236,15 @@ public struct RootView: View {
         .contentShape(Rectangle())
     }
 
-    private var missionHeadline: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("VEKAID").font(.caption.weight(.semibold)).tracking(5).accessibilityHidden(true)
-            Text(language.text(.missionControl)).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-            if failed {
-                Text(language.text(.storageUnavailable))
-            } else if loaded {
-                Text(language.activeMissionCount(openMissions)).monospacedDigit()
-            } else {
-                ProgressView().accessibilityLabel(Text(language.text(.loadingMissions)))
-            }
+    @ViewBuilder
+    private func missionStatus() -> some View {
+        if failed {
+            Text(language.text(.storageUnavailable))
+        } else if loaded {
+            Text(language.activeMissionCount(openMissions))
+        } else {
+            ProgressView().accessibilityLabel(Text(language.text(.loadingMissions)))
         }
-        .foregroundStyle(VEKAIDTheme.ink)
     }
 
     private func destination(_ label: String, icon: String, tab: SectionID) -> some View {

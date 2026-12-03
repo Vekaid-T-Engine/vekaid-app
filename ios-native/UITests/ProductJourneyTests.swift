@@ -60,7 +60,7 @@ final class ProductJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let search = app.buttons["native-command-open"]
+        let search = app.buttons["native-hero-search"]
         waitFor(search)
         search.tap()
         let field = app.textFields["native-command-query"]
