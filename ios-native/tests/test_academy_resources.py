@@ -39,11 +39,27 @@ class AcademyResources(unittest.TestCase):
         self.assertEqual(self.index['coverage']['de']['lessons'], {'machine': 49})
         self.assertEqual(self.index['coverage']['ar']['lessons'], {'machine': 49})
 
-    def test_certifications_and_careers_are_real_mirrors(self):
-        self.assertEqual(len(self.index['certifications']), 38)
+    def test_preserves_every_web_certification_and_adds_only_official_dp700(self):
+        ref = self.index['sourceCommit']
+        raw = subprocess.check_output(
+            ['git', 'show', f'{ref}:certifications.js'], cwd=BASE.parent, text=True, encoding='utf-8')
+        prefix = 'window.VEKAID_CERTIFICATIONS='
+        self.assertTrue(raw.startswith(prefix))
+        web_items = json.loads(raw[len(prefix):].strip().removesuffix(';'))['items']
+        self.assertEqual(len(web_items), 38)
+
+        certifications = self.index['certifications']
+        self.assertEqual(len(certifications), len(web_items) + 1)
+        self.assertEqual(len({x['id'] for x in certifications}), len(certifications))
+        self.assertEqual([x for x in certifications if x['id'] != 'dp700'], web_items)
+        extra = next(x for x in certifications if x['id'] == 'dp700')
+        official = 'https://learn.microsoft.com/en-us/'
+        self.assertEqual(extra['url'], official + 'credentials/certifications/fabric-data-engineer-associate/')
+        self.assertEqual(extra['preparationURL'], official + 'training/courses/dp-700t00')
+        self.assertEqual(extra['studyGuideURL'], official + 'credentials/certifications/resources/study-guides/dp-700')
+        self.assertEqual(extra['type'], 'paid')
+        self.assertTrue(all(x['url'].startswith('https://') for x in certifications))
         self.assertEqual(len(self.index['careers']), 5)
-        self.assertTrue(all(x['url'].startswith('https://') for x in self.index['certifications']))
-        self.assertEqual(len({x['id'] for x in self.index['certifications']}), 38)
         self.assertTrue(all(x['query'] for x in self.index['careers']))
 
     def test_all_ui_count_placeholders_preserved(self):
