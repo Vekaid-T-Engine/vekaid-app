@@ -19,8 +19,15 @@ final class NativeLocalContinuityTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: file), content)
         }
         let review = AcademyReview.answer(correct: true, prior: nil, now: Date())
-        try AcademyProgress(reviews: [1: review]).write(at: file)
+        let valid = AcademyProgress(reviews: [1: review])
+        try valid.write(at: file)
+        XCTAssertEqual(try AcademyProgress.read(at: file), valid)
         XCTAssertEqual(count(), .count(1))
+
+        let link = directory.appendingPathComponent("academy-alias.json")
+        try manager.createSymbolicLink(at: link, withDestinationURL: file)
+        XCTAssertThrowsError(try AcademyProgress.read(at: link))
+        XCTAssertEqual(try AcademyProgress.read(at: file), valid)
     }
 
     func testDeviceNetworkStatesAndScopeAreLocalizedWithoutImplyingSync() {

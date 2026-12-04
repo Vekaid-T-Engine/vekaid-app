@@ -53,9 +53,11 @@ struct AcademyProgress: Codable, Equatable {
         let limit = 256 * 1024
         let raw: Data
         do {
-            let attrs = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
-            guard attrs.isRegularFile == true, attrs.isSymbolicLink != true,
-                  let size = attrs.fileSize, (1...limit).contains(size) else { throw AcademyDataError.unexpectedSchema }
+            // Query the path fresh after atomic replacement; a reused URL can cache resource values on iOS.
+            let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+            guard attrs[.type] as? FileAttributeType == .typeRegular,
+                  let size = (attrs[.size] as? NSNumber)?.intValue,
+                  (1...limit).contains(size) else { throw AcademyDataError.unexpectedSchema }
             let file = try FileHandle(forReadingFrom: url)
             defer { try? file.close() }
             var buffer = Data()
@@ -65,7 +67,7 @@ struct AcademyProgress: Codable, Equatable {
                 buffer.append(chunk)
             }
             raw = buffer
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
             return AcademyProgress()
         }
         guard (1...limit).contains(raw.count) else { throw AcademyDataError.unexpectedSchema }
