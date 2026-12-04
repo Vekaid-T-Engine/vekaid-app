@@ -163,7 +163,7 @@ public struct RootView: View {
         case .guardian: GuardianAuditsView()
         case .ecosystem: NativeEcosystemView(language: language)
         case .github: NativeGitHubSnapshotView(language: language)
-        case .workspace: NativeWorkspaceView()
+        case .workspace: NativeWorkspaceView(language: language)
         case .playbook: NativePublicPlaybookView()
         case .projects: NativeEcosystemView(language: language)
         case .agents: NativeEcosystemView(language: language, showAgents: true)
@@ -283,7 +283,7 @@ public struct RootView: View {
                         quickRow("GitHub", icon: "point.3.connected.trianglepath.dotted")
                     }
                     Divider()
-                    NavigationLink { NativeWorkspaceView() } label: {
+                    NavigationLink { NativeWorkspaceView(language: language) } label: {
                         quickRow(language.text(.openWorkspace), icon: "tray.full")
                     }
                 }.buttonStyle(.plain)
@@ -468,7 +468,7 @@ public struct RootView: View {
             }
             Section(language.text(.data)) {
                 NavigationLink {
-                    NativeWorkspaceView()
+                    NativeWorkspaceView(language: language)
                 } label: {
                     Label(language.text(.workspaceMigration), systemImage: "tray.full")
                 }

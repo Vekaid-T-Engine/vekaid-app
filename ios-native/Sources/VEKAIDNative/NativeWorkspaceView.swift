@@ -2,6 +2,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct NativeWorkspaceView: View {
+    let language: NativeShellLocale
+    private func tr(_ key: NativeWorkspaceCopy.Key) -> String {
+        NativeWorkspaceCopy.text(key, language.identifier)
+    }
+
     @State private var snapshot = NativeWorkspace.Snapshot()
     @State private var store: NativeWorkspaceStore?
     @State private var ready = false
@@ -9,26 +14,27 @@ struct NativeWorkspaceView: View {
     @State private var exporting = false
     @State private var exportDocument: WorkspaceExport?
     @State private var pending: NativeWorkspace.Merge?
-    @State private var message: LocalizedStringKey?
+    @State private var message: String?
     @State private var query = ""
 
     var body: some View {
         List {
-            Section("Stockage local") {
-                Text("Les données restent sur cet appareil. Pour les récupérer depuis le web, exportez le fichier Workspace JSON depuis VEKAID, puis choisissez-le ici.")
+            Section(tr(.local)) {
+                Text(tr(.migration))
                     .foregroundStyle(.secondary)
                 Button { importing = true } label: {
-                    Label("Importer une sauvegarde Workspace", systemImage: "square.and.arrow.down")
+                    Label(tr(.importBackup), systemImage: "square.and.arrow.down")
                 }
+                .accessibilityIdentifier("native-workspace-import")
                 .disabled(!ready)
                 Button {
                     do {
                         guard let store else { return }
                         exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
                         exporting = true
-                    } catch { message = "La sauvegarde n’a pas pu être préparée." }
+                    } catch { message = tr(.exportError) }
                 } label: {
-                    Label("Exporter une sauvegarde Workspace", systemImage: "square.and.arrow.up")
+                    Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
                 }
                 .disabled(!ready)
                 if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
@@ -39,11 +45,11 @@ struct NativeWorkspaceView: View {
                         NavigationLink {
                             edit(group, nil)
                         } label: {
-                            Label("Ajouter une entrée", systemImage: "plus")
+                            Label(tr(.add), systemImage: "plus")
                         }
                         let entries = filtered(snapshot[group])
                         if entries.isEmpty {
-                            Text(query.isEmpty ? "Aucune entrée enregistrée" : "Aucun résultat")
+                            Text(tr(query.isEmpty ? .empty : .noResults))
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(entries) { entry in
@@ -60,7 +66,7 @@ struct NativeWorkspaceView: View {
             }
         }
         .navigationTitle("Workspace")
-        .searchable(text: $query, prompt: Text("Rechercher dans les entrées"))
+        .searchable(text: $query, prompt: Text(tr(.search)))
         .task {
             guard store == nil else { return }
             do {
@@ -69,7 +75,7 @@ struct NativeWorkspaceView: View {
                 store = storage
                 ready = true
             } catch {
-                message = "Stockage indisponible. Aucun fichier existant n’a été modifié."
+                message = tr(.storageError)
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
@@ -83,13 +89,13 @@ struct NativeWorkspaceView: View {
                 snapshot = try store.load()
                 let preview = try NativeWorkspace.merge(local: snapshot, incoming: imported)
                 if preview.added == 0 {
-                    message = "Aucun ajout. Les entrées locales et les conflits sont conservés sans changement."
+                    message = tr(.noChanges)
                 } else {
                     pending = preview
                 }
             } catch {
                 if (error as? CocoaError)?.code != .userCancelled {
-                    message = "Import refusé : fichier illisible, trop volumineux ou incompatible. Aucune entrée modifiée."
+                    message = tr(.invalidImport)
                 }
             }
         }
@@ -97,26 +103,26 @@ struct NativeWorkspaceView: View {
                       contentType: .json, defaultFilename: "vekaid-workspace") { result in
             defer { exportDocument = nil }
             switch result {
-            case .success: message = "Sauvegarde exportée."
+            case .success: message = tr(.exportDone)
             case .failure(let error):
                 if (error as? CocoaError)?.code != .userCancelled {
-                    message = "Échec de l’export. Le Workspace local reste intact."
+                    message = tr(.exportFailed)
                 }
             }
         }
-        .confirmationDialog("Confirmer l’importation", isPresented: Binding(
+        .confirmationDialog(tr(.importTitle), isPresented: Binding(
             get: { pending != nil },
             set: { if !$0 { pending = nil } }
         ), titleVisibility: .visible, presenting: pending) { preview in
-            Button("Ajouter \(preview.added) entrées") { save(preview) }
-            Button("Annuler", role: .cancel) { pending = nil }
+            Button(tr(.importAction)) { save(preview) }
+            Button(tr(.cancel), role: .cancel) { pending = nil }
         } message: { preview in
-            Text("\(preview.unchanged) entrées identiques, \(preview.conflicts) conflits. Les données existantes ne seront pas écrasées.")
+            Text(NativeWorkspaceCopy.counts(.counts, language.identifier, [preview.added, preview.unchanged, preview.conflicts]))
         }
     }
 
     private func edit(_ group: NativeWorkspace.Group, _ entry: NativeWorkspace.Entry?) -> some View {
-        WorkspaceEntryEditor(section: groupTitle(group), entry: entry) { title, body in
+        WorkspaceEntryEditor(section: groupTitle(group), language: language, entry: entry) { title, body in
             guard let store else { return false }
             do {
                 let fresh = try store.load()
@@ -139,11 +145,11 @@ struct NativeWorkspaceView: View {
             $0.title.localizedStandardContains(term) || $0.body.localizedStandardContains(term)
         }
     }
-    private func groupTitle(_ group: NativeWorkspace.Group) -> LocalizedStringKey {
+    private func groupTitle(_ group: NativeWorkspace.Group) -> String {
         switch group {
         case .notes: return "Second Brain"
         case .studio: return "Studio"
-        case .audit: return "Journal de sécurité"
+        case .audit: return NativeWorkspaceCopy.auditTitle(language.identifier)
         }
     }
     private func save(_ preview: NativeWorkspace.Merge) {
@@ -152,15 +158,15 @@ struct NativeWorkspaceView: View {
             let latest = try store.load()
             guard latest == snapshot else {
                 snapshot = latest
-                message = "Le Workspace a changé depuis l’aperçu. Relancez l’import pour vérifier les nouveaux ajouts."
+                message = tr(.stale)
                 pending = nil
                 return
             }
             try store.save(preview.snapshot)
             snapshot = preview.snapshot
-            message = "Import terminé : \(preview.added) nouvelles entrées. Aucun conflit écrasé."
+            message = NativeWorkspaceCopy.counts(.imported, language.identifier, [preview.added])
         } catch {
-            message = "Enregistrement impossible. Les entrées existantes sont conservées."
+            message = tr(.saveError)
         }
         pending = nil
     }
@@ -169,15 +175,20 @@ struct NativeWorkspaceView: View {
 
 private struct WorkspaceEntryEditor: View {
     @Environment(\.dismiss) private var dismiss
-    let section: LocalizedStringKey
+    let section: String
+    let language: NativeShellLocale
+    private func tr(_ key: NativeWorkspaceCopy.Key) -> String {
+        NativeWorkspaceCopy.text(key, language.identifier)
+    }
     let entry: NativeWorkspace.Entry?
     let save: (String, String) -> Bool
     @State private var title: String
     @State private var content: String
     @State private var failed = false
 
-    init(section: LocalizedStringKey, entry: NativeWorkspace.Entry?, save: @escaping (String, String) -> Bool) {
+    init(section: String, language: NativeShellLocale, entry: NativeWorkspace.Entry?, save: @escaping (String, String) -> Bool) {
         self.section = section
+        self.language = language
         self.entry = entry
         self.save = save
         _title = State(initialValue: entry?.title ?? "")
@@ -192,19 +203,19 @@ private struct WorkspaceEntryEditor: View {
     var body: some View {
         Form {
             Section(section) {
-                TextField("Titre", text: $title)
+                TextField(tr(.title), text: $title)
                 if let entry { Text(verbatim: entry.date).font(.footnote).foregroundStyle(.secondary) }
-                TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel("Contenu")
+                TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel(tr(.body))
             }
             if failed {
-                Text("Échec de l’enregistrement. L’entrée existante n’a pas été modifiée.")
+                Text(tr(.entryError))
                     .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(entry == nil ? "Nouvelle entrée" : "Modifier l’entrée")
+        .navigationTitle(tr(entry == nil ? .newEntry : .editEntry))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Enregistrer") {
+                Button(tr(.save)) {
                     if save(title, content) { dismiss() } else { failed = true }
                 }.disabled(!valid || (entry?.title == title && entry?.body == content))
             }

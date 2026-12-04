@@ -98,3 +98,25 @@ final class NativeWorkspaceTests: XCTestCase {
     }
 
 }
+
+extension NativeWorkspaceTests {
+    func testWorkspaceCopyCoversEverySupportedLanguage() {
+        for code in NativeShellLocale.supported {
+            XCTAssertTrue(NativeWorkspaceCopy.complete(code), code)
+            let preview = NativeWorkspaceCopy.counts(.counts, code, [12, 3, 5])
+            let imported = NativeWorkspaceCopy.counts(.imported, code, [12])
+            XCTAssertEqual(preview.filter { $0 == "\u{2068}" }.count, 3, code)
+            XCTAssertEqual(imported.filter { $0 == "\u{2068}" }.count, 1, code)
+            XCTAssertFalse(preview.contains("%@") || imported.contains("%@"), code)
+        }
+    }
+
+    func testWorkspaceChineseCopyAndArabicDirectionalIsolation() {
+        XCTAssertEqual(NativeWorkspaceCopy.text(.importBackup, "zh-Hans"), "导入 Workspace 备份")
+        XCTAssertEqual(NativeWorkspaceCopy.auditTitle("zh-Hans"), "安全日志")
+        let ar = NativeWorkspaceCopy.counts(.counts, "ar", [12, 3, 5])
+        let formatted = 12.formatted(.number.locale(Locale(identifier: "ar")))
+        XCTAssertTrue(ar.contains("\u{2068}" + formatted + "\u{2069}"))
+        XCTAssertEqual(NativeWorkspaceCopy.text(.save, "unknown"), "Save")
+    }
+}
