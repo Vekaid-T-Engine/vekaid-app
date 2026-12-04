@@ -3,6 +3,8 @@ import SwiftUI
 import VisionKit
 
 struct NativeInvitationScanner: View {
+    let language: NativeShellLocale
+    private func copy(_ key: NativeLiveCopy.Key) -> String { NativeLiveCopy.text(key, language.identifier) }
     let onCode: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var cameraAuthorized: Bool?
@@ -15,10 +17,10 @@ struct NativeInvitationScanner: View {
                 if !DataScannerViewController.isSupported {
                     fallback
                 } else if cameraAuthorized == nil {
-                    ProgressView("Autorisation de la caméra")
+                    ProgressView(copy(.cameraPermission))
                 } else if cameraAuthorized == true && DataScannerViewController.isAvailable && !scannerUnavailable {
                     VStack(spacing: 0) {
-                        Text(invalidCode ? "Ce QR n’est pas une invitation VEKAID valide." : "Touchez le QR de l’invitation dans le viseur.")
+                        Text(invalidCode ? copy(.invalidQR) : copy(.scannerInstruction))
                             .font(.subheadline)
                             .padding()
                         ScannerController(onCode: onCode, onUnavailable: { scannerUnavailable = true },
@@ -28,8 +30,8 @@ struct NativeInvitationScanner: View {
                     fallback
                 }
             }
-            .navigationTitle("Scanner une invitation")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
+            .navigationTitle(copy(.scannerTitle))
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(copy(.closeScanner)) { dismiss() } } }
         }
         .task {
             guard DataScannerViewController.isSupported else { return }
@@ -45,7 +47,7 @@ struct NativeInvitationScanner: View {
     }
 
     private var fallback: some View {
-        Text("Caméra indisponible. Fermez cet écran pour choisir une photo du QR ou coller le lien privé.")
+        Text(copy(.scannerUnavailable))
             .padding()
     }
 }

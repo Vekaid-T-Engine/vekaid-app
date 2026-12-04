@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct NativeGitHubSnapshotView: View {
+    let language: NativeShellLocale
     @State private var snapshot: NativeGitHubSnapshot?
     @State private var importing = false
     @State private var failure = false
@@ -16,7 +17,16 @@ struct NativeGitHubSnapshotView: View {
                 Button { importing = true } label: {
                     Label("Importer un instantané JSON", systemImage: "tray.and.arrow.down")
                 }
-                Text("Lecture locale. Aucun compte GitHub connecté et aucune synchronisation automatique.")
+                NavigationLink {
+                    GitHubAuthView(language: language)
+                } label: {
+                    Label(GitHubAuthCopy.text(.account, language.identifier), systemImage: "person.badge.key")
+                }
+                .accessibilityIdentifier("github-snapshot-account")
+                .accessibilityIdentifier("github-snapshot-account")
+                Text(language.identifier == "fr"
+                     ? "Les instantanés importés restent locaux. La connexion GitHub ne les synchronise pas."
+                     : "Imported snapshots stay local. Signing in to GitHub does not sync them.")
                     .foregroundStyle(.secondary)
                 if failure { Text("Instantané refusé. Les données déjà ouvertes sont conservées.") }
             }

@@ -153,7 +153,7 @@ public struct RootView: View {
         case .briefing: NativeBriefingView()
         case .guardian: GuardianAuditsView()
         case .ecosystem: NativeEcosystemView()
-        case .github: NativeGitHubSnapshotView()
+        case .github: NativeGitHubSnapshotView(language: language)
         case .workspace: NativeWorkspaceView()
         case .playbook: NativePublicPlaybookView()
         case .projects: NativeEcosystemView()
@@ -270,7 +270,7 @@ public struct RootView: View {
                         quickRow(language.text(.projectsAndAgents), icon: "square.grid.2x2")
                     }
                     Divider()
-                    NavigationLink { NativeGitHubSnapshotView() } label: {
+                    NavigationLink { NativeGitHubSnapshotView(language: language) } label: {
                         quickRow("GitHub", icon: "point.3.connected.trianglepath.dotted")
                     }
                     Divider()

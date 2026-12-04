@@ -143,8 +143,6 @@ struct NativeLiveView: View {
     @AppStorage(NativeShellLocale.preferenceKey) private var languageSelection = ""
     @Environment(\.locale) private var locale
     private var language: NativeShellLocale { NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier) }
-    private var fr: Bool { language.identifier == "fr" }
-    private func tr(_ french: String, _ english: String) -> String { fr ? french : english }
     private func copy(_ key: NativeLiveCopy.Key) -> String { NativeLiveCopy.text(key, language.identifier) }
 
     private var connectionStatus: String {
@@ -155,10 +153,9 @@ struct NativeLiveView: View {
         case .received: return copy(.received)
         case .unavailable: return copy(.unavailable)
         case .keyRejected: return copy(.keyRejected)
-        case .keyRemovalFailed: return tr("Impossible d’effacer la clé du trousseau.", "The key could not be removed from Keychain.")
-        case .pairFailed: return tr("Association impossible. Vérifiez Tailscale et utilisez une invitation neuve.",
-                                    "Pairing failed. Check Tailscale and use a new invitation.")
-        case .disconnected: return tr("Appareil dissocié sur cet iPhone.", "Device unpaired on this iPhone.")
+        case .keyRemovalFailed: return copy(.keyRemovalFailed)
+        case .pairFailed: return copy(.pairFailed)
+        case .disconnected: return copy(.disconnected)
         }
     }
 
@@ -195,23 +192,27 @@ struct NativeLiveView: View {
                     Button(copy(.refresh)) { Task { await device.refresh() } }.disabled(!device.canRefresh)
                     Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
                 }
-                SecureField(tr("Lien d’invitation privé", "Private invitation link"), text: $invitation)
+                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
                     .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
-                Button(tr("Scanner un QR avec la caméra", "Scan a QR with the camera")) { showCameraScanner = true }
                     .disabled(device.busy || photo != nil)
-                PhotosPicker(tr("Lire un QR depuis une photo", "Read a QR from a photo"), selection: $photo, matching: .images)
+                Button(copy(.scanCamera)) { showCameraScanner = true }
+                    .disabled(device.busy || photo != nil)
+                    .accessibilityIdentifier("native-live-camera")
+                PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)
+                    .disabled(device.busy || photo != nil)
+                    .accessibilityIdentifier("native-live-photo")
                 if let qrStatus {
-                    Text(qrStatus ? tr("Invitation détectée. Confirmez l’association.", "Invitation detected. Confirm pairing.")
-                                  : tr("QR non reconnu", "QR not recognized"))
+                    Text(qrStatus ? copy(.found)
+                                  : copy(.invalidQR))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Button(tr("Associer cet appareil", "Pair this device")) {
+                Button(copy(.pair)) {
                     let value = invitation
                     invitation = ""
                     qrStatus = nil
                     Task { await device.pair(value) }
                 }
-                .disabled(invitation.isEmpty || device.busy)
+                .disabled(NativeInvitationCandidate.accepted(invitation) == nil || device.busy || photo != nil)
                 .accessibilityIdentifier("native-live-pair")
             }
             Section {
@@ -265,7 +266,7 @@ struct NativeLiveView: View {
             while !Task.isCancelled { await device.refresh(); do { try await Task.sleep(nanoseconds: device.refreshDelay) } catch { return } }
         }
         .sheet(isPresented: $showCameraScanner) {
-            NativeInvitationScanner { value in
+            NativeInvitationScanner(language: language) { value in
                 invitation = value
                 qrStatus = true
                 showCameraScanner = false
@@ -273,9 +274,12 @@ struct NativeLiveView: View {
         }
         .onChange(of: photo) { item in
             guard let item else { return }
+            // Do not reuse a previous invitation if the newly selected photo fails to decode.
+            invitation = ""
+            qrStatus = nil
             Task {
                 defer { photo = nil }
-                guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else { return }
+                guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else { qrStatus = false; return }
                 let request = VNDetectBarcodesRequest(); request.symbologies = [.qr]
                 guard (try? VNImageRequestHandler(data: data).perform([request])) != nil,
                       let results = request.results, results.count == 1,

@@ -70,7 +70,7 @@ struct NativeIntelligenceHub: View {
             case .code: NativeCodeIntelligenceView(language: language)
             case .workshop: NativeLegacyWorkshopView(language: language)
             case .ecosystem: NativeEcosystemView()
-            case .github: NativeGitHubSnapshotView()
+            case .github: NativeGitHubSnapshotView(language: language)
             case .claude: NativeClaudeObservationsView(language: language)
             case .availability: NativeManualAvailabilityView(language: language)
             }

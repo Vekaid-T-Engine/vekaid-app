@@ -129,6 +129,10 @@ final class ProductJourneyTests: XCTestCase {
         result.tap()
         waitFor(app.navigationBars["GitHub"])
         capture(app, "06-GitHub-via-recherche")
+        let account = app.descendants(matching: .any)["github-snapshot-account"].firstMatch
+        waitFor(account)
+        account.tap()
+        waitFor(app.descendants(matching: .any)["github-auth-no-config"].firstMatch)
     }
 
     @MainActor
