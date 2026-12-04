@@ -33,6 +33,7 @@ public struct RootView: View {
     @State private var pendingCommand: NativeCommand?
     @State private var importedGitHubSnapshot: NativeGitHubSnapshot?
     @State private var homeCommands: [NativeCommand] = []
+    @State private var academyRoutes: [AcademyRoute] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
     @AppStorage(NativeOnboarding.completedKey) private var onboardingCompleted = false
     // React immediately even if a defaults domain overrides the saved value during this launch.
@@ -103,7 +104,7 @@ public struct RootView: View {
                 work.vekaidSectionEntrance(started: sectionEntrance(.work)).toolbar { commandToolbar }
             }
                 .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
-            NavigationStack {
+            NavigationStack(path: $academyRoutes) {
                 AcademyView(preselectingCybersecurity: academyPrefersSecurity)
                     .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
             }
@@ -179,7 +180,9 @@ public struct RootView: View {
         switch command {
         case .today: selection = .home; homeCommands.removeAll()
         case .missions: selection = .work
-        case .academy: selection = .academy
+        case .academy: selection = .academy; academyRoutes.removeAll()
+        case .certifications: selection = .academy; academyRoutes = [.certifications]
+        case .security: selection = .intelligence; intelligenceRoutes = [.security]
         case .live: selection = .intelligence; intelligenceRoutes = [.live]
         case .profile: selection = .you
         case .briefing, .guardian, .ecosystem, .github, .workspace, .playbook,
@@ -202,7 +205,7 @@ public struct RootView: View {
         case .evidence: NativeSkillEvidenceView(language: language)
         case .studio: NativeStudioView(language: language)
         case .release: NativeReleaseView(language: language)
-        case .today, .missions, .academy, .live, .profile:
+        case .today, .missions, .academy, .certifications, .live, .security, .profile:
             // These are reached by selecting their own tab, not by pushing.
             EmptyView()
         }

@@ -53,4 +53,16 @@ final class NativeCommandTests: XCTestCase {
         XCTAssertEqual(NativeCommand.results("publication checklist", language: language("fr")), [.release])
     }
 
+    func testSecurityAndCertificationsAreSeparateDestinationsAcrossAllLocales() {
+        for code in NativeShellLocale.supported {
+            let locale = language(code)
+            XCTAssertEqual(NativeCommand.results(NativeCommand.security.title(locale), language: locale).first, .security, code)
+            XCTAssertEqual(NativeCommand.results(NativeCommand.certifications.title(locale), language: locale).first, .certifications, code)
+        }
+        XCTAssertEqual(NativeCommand.results("securite", language: language("fr")).first, .security)
+        XCTAssertEqual(NativeCommand.results("certification center", language: language("fr")).first, .certifications)
+        XCTAssertEqual(NativeCommand.results("认证中心", language: language("zh-Hans")).first, .certifications)
+        XCTAssertEqual(NativeCommand.results("مركز الأمان", language: language("ar")).first, .security)
+    }
+
 }

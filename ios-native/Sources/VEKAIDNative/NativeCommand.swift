@@ -3,7 +3,7 @@ import Foundation
 /// A route from the command palette to a real native screen. This index contains
 /// neither commands that mutate data nor any private content.
 enum NativeCommand: String, CaseIterable, Identifiable {
-    case today, missions, briefing, academy, live, guardian, ecosystem, github, workspace, playbook, profile
+    case today, missions, briefing, academy, certifications, live, security, guardian, ecosystem, github, workspace, playbook, profile
     case projects, agents, evidence, studio, release
     var id: String { rawValue }
 
@@ -13,6 +13,8 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .missions: language.text(.missions)
         case .briefing: language.text(.dailyBriefing)
         case .academy: language.text(.academy)
+        case .certifications: Self.certificationTitles[language.identifier] ?? "Certification Center"
+        case .security: NativeSecurityEvidenceCopy.text(.title, language.identifier)
         case .live: language.text(.openIntel)
         case .guardian: "VEKAID Guardian"
         case .ecosystem: language.text(.projectsAndAgents)
@@ -31,6 +33,8 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .missions: "briefcase"
         case .briefing: "newspaper"
         case .academy: "graduationcap"
+        case .certifications: "checkmark.seal"
+        case .security: "shield"
         case .live: "antenna.radiowaves.left.and.right"
         case .guardian: "checkmark.shield"
         case .ecosystem: "square.grid.2x2"
@@ -52,6 +56,8 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .missions: "work task ticket travail tâches"
         case .briefing: "intel news cyber veille actualités mondiales"
         case .academy: "learn cours bibliothèque"
+        case .certifications: "certification certifications examens exams parcours certifications"
+        case .security: "sécurité security audit"
         case .live: "live intelligence windows diagnostic appairage"
         case .guardian: "maintenance diagnostics sécurité security audit"
         case .ecosystem: "projects agents projets roles rôles"
@@ -66,6 +72,15 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .release: "release discover publication checklist livraison"
         }
     }
+
+    private static let certificationTitles = [
+        "fr": "Centre de certification", "en": "Certification Center", "ar": "مركز الشهادات",
+        "de": "Zertifizierungszentrum", "es": "Centro de certificación", "hi": "प्रमाणन केंद्र",
+        "id": "Pusat Sertifikasi", "it": "Centro di certificazione", "ja": "認定センター",
+        "ko": "인증센터", "nl": "Certificeringscentrum", "pt": "Centro de Certificação",
+        "ru": "Центр сертификации", "tr": "Sertifika Merkezi", "vi": "Trung tâm chứng chỉ",
+        "zh-Hans": "认证中心",
+    ]
 
     private func editorialCopy(_ language: NativeShellLocale) -> String {
         let row: (projects: String, agents: String, evidence: String, studio: String, release: String)

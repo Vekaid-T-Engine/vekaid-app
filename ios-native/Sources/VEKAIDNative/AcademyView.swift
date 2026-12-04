@@ -2,6 +2,8 @@ import SwiftUI
 import Foundation
 import UniformTypeIdentifiers
 
+enum AcademyRoute: Hashable { case certifications }
+
 struct AcademyView: View {
     @Environment(\.locale) private var systemLocale
     @State private var catalogue: AcademyIndex?
@@ -55,6 +57,23 @@ struct AcademyView: View {
             }
         }
         .navigationTitle(shell.text(.academy))
+        .navigationDestination(for: AcademyRoute.self) { route in
+            switch route {
+            case .certifications:
+                if let catalogue, let language {
+                    AcademyCertificationView(index: catalogue, language: language, progress: $progress,
+                                             disabled: persistenceFailed, save: save) { lesson in
+                        detail(lesson, language)
+                    }
+                    .environment(\.locale, Locale(identifier: language.locale))
+                    .environment(\.layoutDirection, language.locale == "ar" ? .rightToLeft : .leftToRight)
+                } else if dataFailed {
+                    Button(migration(.retry), action: load)
+                } else {
+                    ProgressView()
+                }
+            }
+        }
         .task(id: chosenLocale + systemLocale.identifier) { load() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
@@ -100,12 +119,7 @@ struct AcademyView: View {
         List {
             reviewSection(language)
             Section {
-                NavigationLink {
-                    AcademyCertificationView(index: index, language: language, progress: $progress,
-                                             disabled: persistenceFailed, save: save) { lesson in
-                        detail(lesson, language)
-                    }
-                } label: {
+                NavigationLink(value: AcademyRoute.certifications) {
                     Label(language.text("Parcours certifications"), systemImage: "checkmark.seal")
                 }
                 NavigationLink {

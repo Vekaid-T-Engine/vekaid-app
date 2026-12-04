@@ -139,6 +139,48 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testNativeGlobalSearchOpensSecurityAndCertificationCenter() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let hero = app.buttons["native-hero-search"]
+        waitFor(hero)
+        hero.tap()
+        let query = app.textFields["native-command-query"]
+        waitFor(query)
+        query.tap()
+        query.typeText("securite")
+        let security = app.buttons["native-command-security"]
+        waitFor(security)
+        security.tap()
+        waitFor(app.navigationBars["Centre de sécurité"])
+        waitFor(app.staticTexts["OWASP ZAP"])
+
+        openTab("Accueil", in: app)
+        waitFor(hero)
+        hero.tap()
+        waitFor(query)
+        query.tap()
+        query.typeText("certification center")
+        let certifications = app.buttons["native-command-certifications"]
+        waitFor(certifications)
+        certifications.tap()
+        waitFor(app.navigationBars["Certification Center"])
+        let catalogSearch = app.textFields["academy-certification-search"]
+        waitFor(catalogSearch)
+        catalogSearch.tap()
+        catalogSearch.typeText("dp700")
+        catalogSearch.typeText("\n")
+        waitFor(app.staticTexts["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"])
+    }
+
+    @MainActor
     func testNativeGlobalSearchOpensActualGitHubView() {
         let app = XCUIApplication()
         app.launchArguments = [
