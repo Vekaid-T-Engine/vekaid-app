@@ -14,7 +14,11 @@ struct NativeOnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
                 HStack(spacing: 10) {
-                    VEKAIDMark().fill(VEKAIDMark.silver).frame(width: 26, height: 26)
+                    // VEKAIDMark is an open path. Filling it closes the V into a triangle.
+                    VEKAIDMark()
+                        .stroke(VEKAIDMark.silver,
+                                style: StrokeStyle(lineWidth: 26 * 18 / 160, lineCap: .round, lineJoin: .round))
+                        .frame(width: 26, height: 26)
                     Text("VEKAID")
                         .font(.subheadline.monospaced().weight(.semibold))
                         .tracking(4)
