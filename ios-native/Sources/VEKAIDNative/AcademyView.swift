@@ -13,7 +13,10 @@ struct AcademyView: View {
     @State private var persistenceFailed = false
     @State private var storeURL: URL?
     @State private var importing = false
-    @State private var importPreview: AcademyWebImport.Preview?
+    @State private var importPreview: AcademyNativeBackup.Preview?
+    @State private var exportDocument: AcademyBackupDocument?
+    @State private var exporting = false
+    @State private var backupNotice: AcademyNativeBackupCopy.Key?
     @State private var importError: AcademyMigrationCopy.Key?
     @State private var importedCount: Int?
     @State private var focusCybersecurity: Bool
@@ -27,6 +30,10 @@ struct AcademyView: View {
     }
     private func migration(_ key: AcademyMigrationCopy.Key) -> String {
         AcademyMigrationCopy.text(key, locale: shell.identifier)
+    }
+
+    private func backup(_ key: AcademyNativeBackupCopy.Key) -> String {
+        AcademyNativeBackupCopy.text(key, locale: shell.identifier)
     }
 
     var body: some View {
@@ -57,13 +64,23 @@ struct AcademyView: View {
                 guard let catalogue, let storeURL, !persistenceFailed else { return }
                 let bytes = try AcademyWebImport.readSelectedFile(url)
                 let disk = try AcademyProgress.read(at: storeURL)
-                importPreview = try AcademyWebImport.plan(bytes, current: disk, catalogue: catalogue)
+                importPreview = try AcademyNativeBackup.plan(bytes, current: disk, catalogue: catalogue)
                 importedCount = nil
+                backupNotice = nil
             } catch let error as CocoaError where error.code == .userCancelled {
                 // A dismissed file picker has no side effect.
             } catch {
                 importPreview = nil
                 importError = importMessage(error)
+            }
+        }
+        .fileExporter(isPresented: $exporting, document: exportDocument,
+                      contentType: .json, defaultFilename: "vekaid-academy") { result in
+            defer { exportDocument = nil }
+            switch result {
+            case .success: backupNotice = .exported
+            case .failure(let error):
+                if (error as? CocoaError)?.code != .userCancelled { backupNotice = .exportFailed }
             }
         }
         .sheet(isPresented: Binding(get: { importPreview != nil }, set: { if !$0 { importPreview = nil } })) {
@@ -115,13 +132,21 @@ struct AcademyView: View {
                 }
             }
             Section {
-                DisclosureGroup(migration(.section)) {
+                DisclosureGroup(backup(.title)) {
                     Button { importing = true } label: {
                         Label(migration(.importProgress), systemImage: "square.and.arrow.down")
                     }
                     .disabled(persistenceFailed || storeURL == nil)
                     .accessibilityIdentifier("academy-import-progress")
-                    Text(migration(.instructions)).font(.footnote).foregroundStyle(.secondary)
+                    Button(action: prepareExport) {
+                        Label(backup(.export), systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(persistenceFailed || storeURL == nil)
+                    .accessibilityIdentifier("academy-export-progress")
+                    Text(backup(.instructions)).font(.footnote).foregroundStyle(.secondary)
+                    if let backupNotice {
+                        Text(backup(backupNotice)).font(.footnote).foregroundStyle(.secondary)
+                    }
                     if let importedCount {
                         LabeledContent(migration(.imported), value: importedCount.formatted(.number.locale(shell.locale)))
                             .font(.footnote)
@@ -231,12 +256,24 @@ struct AcademyView: View {
         }
     }
 
+    private func prepareExport() {
+        guard let catalogue, let storeURL, !persistenceFailed else { return }
+        backupNotice = nil
+        do {
+            exportDocument = AcademyBackupDocument(bytes: try AcademyNativeBackup.encode(
+                AcademyProgress.read(at: storeURL), catalogue: catalogue
+            ))
+            exporting = true
+        } catch { backupNotice = .exportFailed }
+    }
+
     private func commitImport() {
         guard let preview = importPreview, let storeURL, !persistenceFailed else { return }
         importPreview = nil
         do {
             progress = try preview.commit(at: storeURL)
-            importedCount = preview.additions.count
+            if preview.isNative { backupNotice = .restored }
+            else { importedCount = preview.reviewAdditions }
         } catch {
             load()
             importError = importMessage(error)
@@ -255,8 +292,24 @@ struct AcademyView: View {
 
 }
 
+private struct AcademyBackupDocument: FileDocument {
+    static let readableContentTypes: [UTType] = [.json]
+    let bytes: Data
+
+    init(bytes: Data) { self.bytes = bytes }
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents,
+              !bytes.isEmpty, bytes.count <= AcademyNativeBackup.maxBytes
+        else { throw AcademyWebImport.Rejection.size }
+        self.bytes = bytes
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: bytes)
+    }
+}
+
 private struct AcademyImportPreview: View {
-    let preview: AcademyWebImport.Preview
+    let preview: AcademyNativeBackup.Preview
     let language: NativeShellLocale
     let confirm: () -> Void
     let cancel: () -> Void
@@ -268,8 +321,14 @@ private struct AcademyImportPreview: View {
     var body: some View {
         NavigationStack {
             List {
-                LabeledContent(copy(.adding), value: preview.additions.count.formatted(.number.locale(language.locale)))
-                LabeledContent(copy(.kept), value: preview.keptCount.formatted(.number.locale(language.locale)))
+                LabeledContent(copy(.adding), value: preview.reviewAdditions.formatted(.number.locale(language.locale)))
+                LabeledContent(copy(.kept), value: preview.keptReviews.formatted(.number.locale(language.locale)))
+                if preview.isNative {
+                    LabeledContent(AcademyNativeBackupCopy.text(.certificationAdditions, locale: language.identifier),
+                                   value: preview.certificationAdditions.formatted(.number.locale(language.locale)))
+                    LabeledContent(AcademyNativeBackupCopy.text(.certificationKept, locale: language.identifier),
+                                   value: preview.keptCertifications.formatted(.number.locale(language.locale)))
+                }
                 Text(copy(.privacy))
                     .font(.footnote).foregroundStyle(.secondary)
                 if preview.hasChanges {

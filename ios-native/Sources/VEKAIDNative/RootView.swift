@@ -30,6 +30,7 @@ public struct RootView: View {
     @State private var showIdent = true
     @State private var commandSearch = false
     @State private var pendingCommand: NativeCommand?
+    @State private var importedGitHubSnapshot: NativeGitHubSnapshot?
     @State private var homeCommands: [NativeCommand] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
     @AppStorage(NativeOnboarding.completedKey) private var onboardingCompleted = false
@@ -107,7 +108,7 @@ public struct RootView: View {
             }
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
             NavigationStack(path: $intelligenceRoutes) {
-                NativeIntelligenceHub(language: language)
+                NativeIntelligenceHub(language: language, snapshot: $importedGitHubSnapshot)
                     .vekaidSectionEntrance(started: sectionEntrance(.intelligence))
                     .toolbar { commandToolbar }
             }
@@ -192,7 +193,7 @@ public struct RootView: View {
         case .briefing: NativeBriefingView()
         case .guardian: GuardianAuditsView()
         case .ecosystem: NativeEcosystemView(language: language)
-        case .github: NativeGitHubSnapshotView(language: language)
+        case .github: NativeGitHubSnapshotView(language: language, snapshot: $importedGitHubSnapshot)
         case .workspace: NativeWorkspaceView(language: language)
         case .playbook: NativePublicPlaybookView()
         case .projects: NativeEcosystemView(language: language)
@@ -217,6 +218,11 @@ public struct RootView: View {
                                   }, status: missionStatus)
                 nextMissionPanel
                 briefingEntry
+                NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
+                                       active: selection == .home) {
+                    intelligenceRoutes.removeAll()
+                    selection = .intelligence
+                }
                 NativeTodaySummaryView(language: language,
                                        missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                     missionSearch = ""
@@ -309,7 +315,7 @@ public struct RootView: View {
                         quickRow(language.text(.projectsAndAgents), icon: "square.grid.2x2")
                     }
                     Divider()
-                    NavigationLink { NativeGitHubSnapshotView(language: language) } label: {
+                    NavigationLink { NativeGitHubSnapshotView(language: language, snapshot: $importedGitHubSnapshot) } label: {
                         quickRow("GitHub", icon: "point.3.connected.trianglepath.dotted")
                     }
                     Divider()

@@ -131,8 +131,9 @@ struct VEKAIDActionStyle: ButtonStyle {
             .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
-            .frame(minWidth: NativeTouchTargets.minimum(48, enlarged: enlarged),
-                   minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
+            .frame(minWidth: 48, minHeight: 48)
+            .frame(minWidth: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil,
+                   minHeight: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil)
             .background(shape.fill(primary ? VEKAIDTheme.paper : Color(white: 0.11)))
             .overlay {
                 shape.strokeBorder(Color.white.opacity(highContrast ? 0.72 : 0.22))

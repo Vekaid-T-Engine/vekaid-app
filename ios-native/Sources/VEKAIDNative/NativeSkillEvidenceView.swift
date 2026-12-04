@@ -3,7 +3,6 @@ import UniformTypeIdentifiers
 
 struct NativeSkillEvidenceView: View {
     let language: NativeShellLocale
-    private var fr: Bool { language.identifier == "fr" }
     @State private var records: [NativeSkillEvidence] = []
     @State private var store: NativeEvidenceStore?
     @State private var notice: String?
@@ -17,12 +16,14 @@ struct NativeSkillEvidenceView: View {
         NativeEvidenceBackupCopy.text(key, language.identifier)
     }
 
+    private func copy(_ key: NativeSkillEvidenceCopy.Key) -> String {
+        NativeSkillEvidenceCopy.text(key, language)
+    }
+
     var body: some View {
         List {
             Section {
-                Text(fr
-                     ? "Les preuves décrivent des résultats observables, pas un niveau ni une certification."
-                     : "Evidence describes observable results, not a score or certification.")
+                Text(copy(.introduction))
                 Button(backupCopy(.importBackup)) { choosing = true }
                     .accessibilityIdentifier("native-skills-evidence-import")
                     .disabled(store == nil || reading || exporting)
@@ -38,17 +39,17 @@ struct NativeSkillEvidenceView: View {
                 ForEach(NativeSkill.allCases) { skill in
                     let selected = records.filter { $0.skill == skill }
                     NavigationLink {
-                        SkillEvidenceDetail(skill: skill, french: fr, existing: selected) { entry in
+                        SkillEvidenceDetail(skill: skill, language: language, existing: selected) { entry in
                             try write(entry)
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(skill.title(french: fr)).font(.headline)
+                            Text(NativeSkillEvidenceCopy.skillTitle(skill, language)).font(.headline)
                             if selected.isEmpty {
-                                Text(fr ? "À documenter" : "Not documented yet")
+                                Text(copy(.toDocument))
                                     .font(.subheadline).foregroundStyle(.secondary)
                             } else {
-                                LabeledContent(fr ? "Preuves" : "Evidence", value: selected.count.formatted())
+                                LabeledContent(copy(.evidence), value: selected.count.formatted(.number.locale(language.locale)))
                                     .font(.subheadline).foregroundStyle(.secondary)
                             }
                         }
@@ -64,8 +65,7 @@ struct NativeSkillEvidenceView: View {
                 records = try storage.load()
                 store = storage
             } catch {
-                notice = fr ? "Registre local indisponible. Aucune donnée modifiée."
-                            : "Local evidence is unavailable. No data was changed."
+                notice = copy(.storageUnavailable)
             }
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
@@ -95,21 +95,20 @@ struct NativeSkillEvidenceView: View {
                 if (error as? CocoaError)?.code != .userCancelled { exportFailure() }
             }
         }
-        .confirmationDialog(fr ? "Aperçu de l’import" : "Import preview",
+        .confirmationDialog(NativeReleaseCopy.text(.importPreview, language: language),
                             isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } }),
                             titleVisibility: .visible, presenting: preview) { plan in
             if !plan.additions.isEmpty {
-                Button(fr ? "Ajouter les preuves" : "Add evidence") { importRecords(plan) }
+                Button(NativeWorkspaceCopy.text(.importAction, language.identifier)) { importRecords(plan) }
             }
-            Button(fr ? "Fermer" : "Close", role: .cancel) { preview = nil }
+            Button(NativeReleaseCopy.text(.close, language: language), role: .cancel) { preview = nil }
         } message: { plan in
-            Text(fr ? "\(plan.additions.count) à ajouter, \(plan.kept) preuves déjà présentes et conservées."
-                    : "\(plan.additions.count) to add, \(plan.kept) existing records kept.")
+            Text(NativeReleaseCopy.preview(added: plan.additions.count, kept: plan.kept, language: language))
         }
     }
 
     static func title(_ language: NativeShellLocale) -> String {
-        language.identifier == "fr" ? "Preuves de compétences" : "Skills evidence"
+        NativeSkillEvidenceCopy.text(.title, language)
     }
 
     private func prepareExport() {
@@ -138,10 +137,8 @@ struct NativeSkillEvidenceView: View {
             let proposal = try plan.apply(to: store.load())
             try store.save(proposal)
             records = proposal
-            notice = fr ? "Import terminé ; les preuves existantes ont été conservées."
-                        : "Import complete; existing evidence was kept."
-        } catch { notice = fr ? "Import non effectué. Sélectionne à nouveau le fichier."
-                              : "Nothing was imported. Select the file again." }
+            notice = NativeWorkspaceCopy.counts(.imported, language.identifier, [plan.additions.count])
+        } catch { notice = backupCopy(.retryImport) }
         preview = nil
     }
 }
@@ -164,7 +161,7 @@ private struct SkillEvidenceBackupDocument: FileDocument {
 
 private struct SkillEvidenceDetail: View {
     let skill: NativeSkill
-    let french: Bool
+    let language: NativeShellLocale
     let existing: [NativeSkillEvidence]
     let save: (NativeSkillEvidence) throws -> Void
     @State private var kind = NativeEvidenceKind.lab
@@ -172,31 +169,35 @@ private struct SkillEvidenceDetail: View {
     @State private var reference = ""
     @State private var notice: String?
 
+    private func copy(_ key: NativeSkillEvidenceCopy.Key) -> String {
+        NativeSkillEvidenceCopy.text(key, language)
+    }
+
     var body: some View {
         Form {
-            Section(french ? "Documenter un résultat" : "Document an outcome") {
-                Picker("Type", selection: $kind) {
+            Section(copy(.documentOutcome)) {
+                Picker(copy(.type), selection: $kind) {
                     ForEach(NativeEvidenceKind.allCases) { item in
-                        Text(item.title(french: french)).tag(item)
+                        Text(NativeSkillEvidenceCopy.kindTitle(item, language)).tag(item)
                     }
                 }
-                TextField(french ? "Ce que la preuve démontre" : "What the evidence shows", text: $proof, axis: .vertical)
+                TextField(copy(.proofPrompt), text: $proof, axis: .vertical)
                     .lineLimit(2...5)
-                TextField(french ? "Référence (facultative)" : "Reference (optional)", text: $reference)
-                Button(french ? "Enregistrer la preuve" : "Save evidence", action: commit)
+                TextField(copy(.referencePrompt), text: $reference)
+                Button(copy(.save), action: commit)
                     .disabled(proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                               proof.utf16.count > NativeEvidenceRegister.maxProof ||
                               reference.utf16.count > NativeEvidenceRegister.maxReference)
                 if let notice { Text(notice).foregroundStyle(.secondary) }
             }
-            Section(french ? "Historique" : "History") {
+            Section(copy(.history)) {
                 if existing.isEmpty {
-                    Text(french ? "Aucune preuve enregistrée." : "No evidence recorded.")
+                    Text(copy(.noEvidence))
                         .foregroundStyle(.secondary)
                 }
                 ForEach(existing.sorted { $0.createdAt > $1.createdAt }) { item in
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(item.source.title(french: french)).font(.headline)
+                        Text(NativeSkillEvidenceCopy.kindTitle(item.source, language)).font(.headline)
                         Text(verbatim: item.proof).textSelection(.enabled)
                         if !item.ref.isEmpty {
                             // References are displayed as literal text, never fetched or opened automatically.
@@ -206,7 +207,7 @@ private struct SkillEvidenceDetail: View {
                 }
             }
         }
-        .navigationTitle(skill.title(french: french))
+        .navigationTitle(NativeSkillEvidenceCopy.skillTitle(skill, language))
     }
 
     private func commit() {
@@ -214,9 +215,9 @@ private struct SkillEvidenceDetail: View {
             try save(NativeEvidenceRegister.make(skill: skill, kind: kind, proof: proof, reference: reference))
             proof = ""
             reference = ""
-            notice = french ? "Preuve enregistrée sur cet appareil." : "Evidence saved on this device."
+            notice = copy(.saved)
         } catch {
-            notice = french ? "Impossible d’enregistrer la preuve." : "Could not save evidence."
+            notice = copy(.saveFailure)
         }
     }
 }

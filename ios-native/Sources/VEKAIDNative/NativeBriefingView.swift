@@ -32,7 +32,8 @@ struct NativeBriefingView: View {
                     ForEach(Array(reading.edition.items.enumerated()), id: \.offset) { _, article in
                         let content = article.localized(language)
                         NavigationLink {
-                            NativeBriefingDetail(article: article, content: content, linkLabel: text("Source"))
+                            NativeBriefingDetail(article: article, content: content, linkLabel: text("Source"),
+                                                 controlLanguage: language)
                         } label: {
                             VStack(alignment: .leading, spacing: 7) {
                                 Text(verbatim: content.category).font(.caption.weight(.semibold))
@@ -130,6 +131,11 @@ private struct NativeBriefingDetail: View {
     let article: NativeBriefingArticle
     let content: NativeBriefingContent
     let linkLabel: String
+    let controlLanguage: String
+    #if os(iOS) && canImport(AVFoundation)
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var speech = NativeBriefingSpeechPlayer()
+    #endif
 
     var body: some View {
         List {
@@ -137,6 +143,18 @@ private struct NativeBriefingDetail: View {
                 Text(verbatim: content.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Text(verbatim: content.category + " · " + article.source + " · " + article.date)
                     .font(.subheadline).foregroundStyle(.secondary)
+                #if os(iOS) && canImport(AVFoundation)
+                if speech.isPlaying || speech.availableVoice(for: content.language) != nil {
+                    Button {
+                        if speech.isPlaying { speech.stop() } else { speech.play(content) }
+                    } label: {
+                        Label(NativeBriefingSpeech.title(controlLanguage, stopping: speech.isPlaying),
+                              systemImage: speech.isPlaying ? "stop.fill" : "speaker.wave.2")
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("briefing-read-aloud")
+                }
+                #endif
                 Text(verbatim: content.summary).textSelection(.enabled)
             }
             ForEach(Array(content.sections.enumerated()), id: \.offset) { _, section in
@@ -155,6 +173,12 @@ private struct NativeBriefingDetail: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        #if os(iOS) && canImport(AVFoundation)
+        .onDisappear { speech.stop() }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { speech.stop() }
+        }
+        #endif
         .environment(\.locale, Locale(identifier: content.language))
         .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
     }

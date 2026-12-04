@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 struct NativeGitHubSnapshotView: View {
     let language: NativeShellLocale
-    @State private var snapshot: NativeGitHubSnapshot?
+    @Binding var snapshot: NativeGitHubSnapshot?
     @State private var importing = false
     @State private var failure = false
     @State private var query = ""

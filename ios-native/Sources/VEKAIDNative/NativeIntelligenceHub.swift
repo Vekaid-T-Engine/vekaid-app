@@ -6,6 +6,8 @@ enum NativeIntelligenceRoute: String, Hashable {
 
 struct NativeIntelligenceHub: View {
     let language: NativeShellLocale
+    @Binding var snapshot: NativeGitHubSnapshot?
+    @Environment(\.vekaidLargerTouchTargets) private var largerTouchTargets
     @State private var previewReader = NativeBriefingRepository()
     @State private var previewReading: NativeBriefingRead?
 
@@ -74,7 +76,7 @@ struct NativeIntelligenceHub: View {
                             Divider()
                             row(.claude, title: "Claude", icon: "doc.text.magnifyingglass")
                             Divider()
-                            row(.availability, title: language.identifier == "fr" ? "Disponibilité IA" : "AI availability",
+                            row(.availability, title: NativeManualAvailabilityCopy.text(.title, language),
                                 icon: "clock.badge.questionmark")
                         }
                     }
@@ -102,7 +104,7 @@ struct NativeIntelligenceHub: View {
             case .code: NativeCodeIntelligenceView(language: language)
             case .workshop: NativeLegacyWorkshopView(language: language)
             case .ecosystem: NativeEcosystemView(language: language)
-            case .github: NativeGitHubSnapshotView(language: language)
+            case .github: NativeGitHubSnapshotView(language: language, snapshot: $snapshot)
             case .claude: NativeClaudeObservationsView(language: language)
             case .availability: NativeManualAvailabilityView(language: language)
             }
@@ -128,7 +130,7 @@ struct NativeIntelligenceHub: View {
                     .foregroundStyle(VEKAIDTheme.muted)
                     .accessibilityHidden(true)
             }
-            .frame(minHeight: 48)
+            .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: largerTouchTargets))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

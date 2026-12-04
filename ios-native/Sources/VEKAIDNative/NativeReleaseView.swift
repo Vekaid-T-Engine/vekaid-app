@@ -8,6 +8,10 @@ struct NativeReleaseView: View {
     }
     @State private var store: NativeReleaseStore?
     @State private var records: [NativeReleaseEntry] = []
+    private enum ImportSource { case web, native }
+    @State private var importSource = ImportSource.web
+    @State private var exporting = false
+    @State private var exportDocument: ReleaseBackupDocument?
     @State private var choosing = false
     @State private var preview: NativeReleaseChecklist.Preview?
     @State private var reading = false
@@ -19,8 +23,14 @@ struct NativeReleaseView: View {
                 Text(tr(.steps))
                 Text(tr(.introduction))
                     .foregroundStyle(.secondary)
-                Button(tr(.importWeb)) { choosing = true }
+                Button(tr(.importWeb)) { choose(.web) }
                     .disabled(store == nil || reading)
+                Button(backupCopy(.importFile)) { choose(.native) }
+                    .disabled(store == nil || reading)
+                    .accessibilityIdentifier("release-backup-import")
+                Button(backupCopy(.export), action: prepareExport)
+                    .disabled(store == nil || reading)
+                    .accessibilityIdentifier("release-backup-export")
                 if reading { ProgressView() }
                 if let notice { Text(notice).foregroundStyle(.secondary) }
             }
@@ -52,15 +62,29 @@ struct NativeReleaseView: View {
             reading = true
             notice = nil
             let baseline = records
+            let source = importSource
             Task { @MainActor in
                 defer { reading = false }
                 do {
                     preview = try await Task.detached(priority: .userInitiated) {
                         let scoped = url.startAccessingSecurityScopedResource()
                         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                        return try NativeReleaseChecklist.plan(AcademyWebImport.readSelectedFile(url), local: baseline)
+                        let data = try AcademyWebImport.readSelectedFile(url)
+                        switch source {
+                        case .web: return try NativeReleaseChecklist.plan(data, local: baseline)
+                        case .native: return try NativeReleaseChecklist.planNative(data, local: baseline)
+                        }
                     }.value
                 } catch { failure() }
+            }
+        }
+        .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .json,
+                      defaultFilename: "vekaid-release-checklist") { result in
+            defer { exportDocument = nil }
+            switch result {
+            case .success: notice = backupCopy(.exported)
+            case .failure(let error):
+                if (error as? CocoaError)?.code != .userCancelled { notice = backupCopy(.exportFailed) }
             }
         }
         .confirmationDialog(tr(.importPreview),
@@ -73,6 +97,25 @@ struct NativeReleaseView: View {
         } message: { plan in
             Text(NativeReleaseCopy.preview(added: plan.added.count, kept: plan.kept, language: language))
         }
+    }
+
+    private func backupCopy(_ key: NativeReleaseBackupCopy.Key) -> String {
+        NativeReleaseBackupCopy.text(key, language)
+    }
+
+    private func choose(_ source: ImportSource) {
+        importSource = source
+        choosing = true
+    }
+
+    private func prepareExport() {
+        guard let store else { return }
+        do {
+            let bytes = try NativeReleaseChecklist.encodeBackup(store.load())
+            exportDocument = ReleaseBackupDocument(bytes: bytes)
+            exporting = true
+            notice = nil
+        } catch { notice = backupCopy(.exportFailed) }
     }
 
     private func status(_ check: NativeReleaseCheck) -> Binding<Bool> {
@@ -100,6 +143,16 @@ struct NativeReleaseView: View {
 
     private func failure() {
         notice = tr(.failure)
+    }
+}
+
+private struct ReleaseBackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let bytes: Data
+    init(bytes: Data) { self.bytes = bytes }
+    init(configuration: ReadConfiguration) throws { throw CocoaError(.fileReadNoPermission) }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: bytes)
     }
 }
 

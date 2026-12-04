@@ -44,10 +44,18 @@ enum NativeReleaseChecklist {
             return live + added
         }
     }
+    private static let nativeFormat = "vekaid.release.native.v1"
+    private static let nativeSchema = 1
+
     private struct Header: Decodable {
         let format: String
         let schemaVersion: Int
-        let version: String
+        let version: String?
+    }
+    private struct NativeBackup: Encodable {
+        let format = NativeReleaseChecklist.nativeFormat
+        let schemaVersion = NativeReleaseChecklist.nativeSchema
+        let releases: [NativeReleaseEntry]
     }
     private struct Backup: Decodable {
         let releases: [NativeReleaseEntry]
@@ -61,19 +69,43 @@ enum NativeReleaseChecklist {
             releases = entries
         }
     }
+    static func encodeBackup(_ entries: [NativeReleaseEntry]) throws -> Data {
+        try validate(entries)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try encoder.encode(NativeBackup(releases: entries.sorted { $0.id.rawValue < $1.id.rawValue }))
+    }
+
+    /// The Web import retains its prior exact format; native backups carry their own schema.
     static func plan(_ data: Data, local: [NativeReleaseEntry]) throws -> Preview {
-        guard !data.isEmpty, data.count <= AcademyWebImport.maxBytes else { throw Rejection.invalid }
-        let decoder = JSONDecoder()
-        guard let header = try? decoder.decode(Header.self, from: data),
-              header.format == "vekaid.backup.v23", header.schemaVersion == 2,
+        let header = try header(of: data)
+        guard header.format == "vekaid.backup.v23", header.schemaVersion == 2,
               header.version == AcademyWebImport.webVersion else { throw Rejection.incompatible }
-        let remote = try decoder.decode(Backup.self, from: data).releases
+        return try additivePreview(data, local: local)
+    }
+
+    static func planNative(_ data: Data, local: [NativeReleaseEntry]) throws -> Preview {
+        let header = try header(of: data)
+        guard header.format == nativeFormat, header.schemaVersion == nativeSchema,
+              header.version == nil else { throw Rejection.incompatible }
+        return try additivePreview(data, local: local)
+    }
+
+    private static func header(of data: Data) throws -> Header {
+        guard !data.isEmpty, data.count <= AcademyWebImport.maxBytes else { throw Rejection.invalid }
+        guard let header = try? JSONDecoder().decode(Header.self, from: data) else { throw Rejection.incompatible }
+        return header
+    }
+
+    private static func additivePreview(_ data: Data, local: [NativeReleaseEntry]) throws -> Preview {
+        let remote = try JSONDecoder().decode(Backup.self, from: data).releases
         try validate(remote)
         try validate(local)
         let existing = Set(local.map(\.id))
         let additions = remote.filter { !existing.contains($0.id) }
         return Preview(baseline: local, added: additions, kept: remote.count - additions.count)
     }
+
     static func set(_ check: NativeReleaseCheck, done: Bool, entries: [NativeReleaseEntry], now: Date = Date()) throws -> [NativeReleaseEntry] {
         try validate(entries)
         let entry = NativeReleaseEntry(id: check, title: check.copy(french: true).title,

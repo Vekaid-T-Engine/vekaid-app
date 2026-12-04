@@ -10,60 +10,63 @@ struct NativeManualAvailabilityView: View {
     @State private var storageError = false
     @State private var candidate: NativeManualAvailability?
 
-    private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
+    private func tr(_ key: NativeManualAvailabilityCopy.Key) -> String {
+        NativeManualAvailabilityCopy.text(key, language)
+    }
+
+    private func timestamp(_ date: Date) -> String {
+        date.formatted(.dateTime.year().month().day().hour().minute().locale(language.locale))
+    }
 
     var body: some View {
         List {
             Section {
-                Text(tr("Suivi manuel historique. Aucun quota réel consulté. Une heure de reprise ne confirme pas la disponibilité.",
-                        "Historical manual reports. No live quotas checked. A reset estimate is not proof of availability."))
+                Text(tr(.introduction))
                     .foregroundStyle(.secondary)
-                Button(tr("Importer le suivi Web", "Import Web availability report")) { picking = true }
+                Button(tr(.importWeb)) { picking = true }
                     .disabled(reading)
                     .accessibilityIdentifier("manual-availability-import")
                 if reading { ProgressView() }
                 if invalid {
-                    Text(tr("Export invalide ou non plus récent. Le rapport affiché n’a pas changé.",
-                            "Invalid or not newer. The displayed report has not changed."))
+                    Text(tr(.invalid))
                 }
                 if storageError {
-                    Text(tr("Impossible d’accéder au rapport local. Aucune modification enregistrée.",
-                            "Local report unavailable. No changes were saved."))
+                    Text(tr(.storageError))
                 }
                 if let report {
-                    LabeledContent(tr("Exporté le", "Exported on"), value: report.exportedAt.formatted())
-                    Button(tr("Effacer la copie locale", "Delete local copy"), role: .destructive) {
+                    LabeledContent(tr(.exported), value: timestamp(report.exportedAt))
+                    Button(tr(.clear), role: .destructive) {
                         updateStore { store in
                             try store.clear()
                             self.report = nil
                         }
                     }.disabled(reading)
                 } else {
-                    Text(tr("Aucun rapport chargé.", "No report loaded.")).foregroundStyle(.secondary)
+                    Text(tr(.noReport)).foregroundStyle(.secondary)
                 }
                 if let candidate {
-                    LabeledContent(tr("Export sélectionné", "Selected export"), value: candidate.exportedAt.formatted())
-                    Button(tr("Enregistrer sur cet iPhone", "Save on this iPhone")) {
+                    LabeledContent(tr(.selected), value: timestamp(candidate.exportedAt))
+                    Button(tr(.save)) {
                         updateStore { store in
                             try store.apply(candidate)
                             self.report = candidate
                             self.candidate = nil
                         }
                     }
-                    Button(tr("Annuler l’import", "Cancel import"), role: .cancel) { self.candidate = nil }
+                    Button(tr(.cancel), role: .cancel) { self.candidate = nil }
                 }
             }
-            Section(tr("Sept services", "Seven services")) {
+            Section(tr(.services)) {
                 ForEach(NativeManualAvailability.Service.allCases, id: \.self) { service in
                     let row = report?.observations.first { $0.id == service }
                     VStack(alignment: .leading, spacing: 5) {
                         Text(verbatim: service.title).font(.headline)
                         Text(label(row?.state ?? .unknown))
                         if let at = row?.observedAt {
-                            LabeledContent(tr("Observé le", "Observed on"), value: at.formatted())
+                            LabeledContent(tr(.observed), value: timestamp(at))
                         }
                         if let reset = row?.resetLocal {
-                            LabeledContent(tr("Reprise à confirmer (heure Web sans fuseau)", "Reset to confirm (Web local time, no zone)"),
+                            LabeledContent(tr(.reset),
                                            value: reset.replacingOccurrences(of: "T", with: " "))
                         }
                         if let note = row?.note, !note.isEmpty { Text(verbatim: note) }
@@ -71,7 +74,7 @@ struct NativeManualAvailabilityView: View {
                 }
             }
         }
-        .navigationTitle(tr("Disponibilité IA", "AI availability"))
+        .navigationTitle(tr(.title))
         .task {
             updateStore { report = try $0.read() }
         }
@@ -105,11 +108,6 @@ struct NativeManualAvailabilityView: View {
     }
 
     private func label(_ status: NativeManualAvailability.Status) -> String {
-        switch status {
-        case .unknown: return tr("Non vérifié", "Unverified")
-        case .available: return tr("Disponible au moment déclaré", "Available when reported")
-        case .cooldown: return tr("Cooldown déclaré", "Cooldown reported")
-        case .unavailable: return tr("Indisponibilité déclarée", "Unavailability reported")
-        }
+        NativeManualAvailabilityCopy.status(status, language)
     }
 }
