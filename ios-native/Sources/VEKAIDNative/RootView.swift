@@ -1,5 +1,8 @@
 import SwiftUI
 import Foundation
+#if os(iOS)
+import UIKit
+#endif
 
 public struct RootView: View {
     private enum SectionID: String {
@@ -416,20 +419,19 @@ public struct RootView: View {
 
     private var contrastSetting: some View {
         let title = NativeTextScale.text(.contrast, locale: language.identifier)
-        return HStack(spacing: 12) {
+        #if os(iOS)
+        HStack(spacing: 12) {
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(true)
             Spacer(minLength: 0)
-            // Expose the actual native switch, not a row-wide element whose centre is not tappable.
-            Toggle(isOn: $appIncreasedContrast) { Text(title) }
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .fixedSize()
-                .frame(minWidth: 44, minHeight: 44)
-                .accessibilityLabel(Text(title))
-                .accessibilityIdentifier("native-high-contrast")
+            NativeContrastSwitch(isOn: $appIncreasedContrast, title: title)
+                .frame(width: 62, height: 44)
         }
+        #else
+        Toggle(title, isOn: $appIncreasedContrast)
+            .accessibilityIdentifier("native-high-contrast")
+        #endif
     }
 
     private var settings: some View {
@@ -494,3 +496,57 @@ public struct RootView: View {
         } catch { failed = true; return false }
     }
 }
+
+#if os(iOS)
+// Put the localized name on the UIKit switch itself. SwiftUI's List can
+// otherwise expose a full-width accessibility switch even when the Toggle is
+// placed in an intrinsically sized frame; that frame does not match hit testing.
+private struct NativeContrastSwitch: UIViewRepresentable {
+    @Binding var isOn: Bool
+    let title: String
+
+    final class Control: UISwitch {
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            let dx = max(0, (44 - bounds.width) / 2)
+            let dy = max(0, (44 - bounds.height) / 2)
+            return bounds.insetBy(dx: -dx, dy: -dy).contains(point)
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var selection: Binding<Bool>
+        init(_ selection: Binding<Bool>) { self.selection = selection }
+
+        @objc func changed(_ sender: UISwitch) {
+            selection.wrappedValue = sender.isOn
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator($isOn) }
+
+    func makeUIView(context: Context) -> UIView {
+        let host = UIView()
+        host.isAccessibilityElement = false
+        let control = Control()
+        control.translatesAutoresizingMaskIntoConstraints = false
+        control.accessibilityIdentifier = "native-high-contrast"
+        control.accessibilityLabel = title
+        control.setOn(isOn, animated: false)
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        host.addSubview(control)
+        NSLayoutConstraint.activate([
+            control.centerXAnchor.constraint(equalTo: host.centerXAnchor),
+            control.centerYAnchor.constraint(equalTo: host.centerYAnchor)
+        ])
+        return host
+    }
+
+    func updateUIView(_ host: UIView, context: Context) {
+        context.coordinator.selection = $isOn
+        guard let control = host.subviews.first as? Control else { return }
+        control.accessibilityLabel = title
+        if control.isOn != isOn { control.setOn(isOn, animated: false) }
+    }
+}
+#endif

@@ -480,6 +480,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     let destination: (AcademyLesson) -> LessonDestination
     @State private var filter = Filter.all
     @State private var query = ""
+    @FocusState private var searchFocused: Bool
     @State private var saveFailed = false
     private var filtered: [AcademyCertification] {
         index.certifications.filter { item in
@@ -491,6 +492,20 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     var body: some View {
         List {
             Section {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                    let prompt = language.text("Rechercher une certification")
+                    TextField(prompt, text: $query)
+                        .accessibilityLabel(Text(prompt))
+                        .accessibilityIdentifier("academy-certification-search")
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .submitLabel(.search)
+                        .focused($searchFocused)
+                        .onSubmit { searchFocused = false }
+                }
+                .frame(minHeight: 44)
                 Text(language.text("Vérifie les conditions officielles avant inscription. Aucun paiement requis pour utiliser ce répertoire."))
                 Text(index.certificationChecked).font(.caption).foregroundStyle(.secondary)
                 Picker(language.text("Type"), selection: $filter) {
@@ -508,7 +523,6 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                 Text(language.text("Formations, badges et certifications"))
             }
         }
-        .searchable(text: $query, prompt: Text(language.text("Rechercher une certification")))
         .navigationTitle(language.text("Certification Center"))
     }
 

@@ -208,13 +208,14 @@ final class ProductJourneyTests: XCTestCase {
         if !catalogue.isHittable { app.swipeUp() }
         waitFor(catalogue)
         catalogue.tap()
-        let search = app.searchFields.firstMatch
+        waitFor(app.navigationBars["Certification Center"])
+        let search = app.textFields["academy-certification-search"]
         waitFor(search)
+        XCTAssertTrue(search.isHittable, "The catalogue search must be available without a reveal gesture.")
         search.tap()
         search.typeText("dp700")
-        if app.keyboards.firstMatch.exists && app.keyboards.buttons["Rechercher"].exists {
-            app.keyboards.buttons["Rechercher"].tap()
-        }
+        XCTAssertEqual(search.value as? String, "dp700")
+        search.typeText("\n")
         let card = app.staticTexts["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"]
         waitFor(card)
         waitFor(app.staticTexts["Examen payant"])
