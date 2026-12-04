@@ -11,8 +11,10 @@ public struct RootView: View {
     @AppStorage("vekaid.native.missions.v1") private var stored = Data()
     @AppStorage("vekaid.native.reduceMotion.v1") private var appReduceMotion = false
     @AppStorage("vekaid.native.increasedContrast.v1") private var appIncreasedContrast = false
+    @AppStorage(NativeTouchTargets.preferenceKey) private var largerTouchTargets = false
     @AppStorage(NativeTextScale.preferenceKey) private var textScale: NativeTextScale = .system
     @Environment(\.dynamicTypeSize) private var systemTextSize
+    @Environment(\.defaultMinListRowHeight) private var inheritedListRowHeight
     @State private var missions: [Mission] = []
     @State private var title = ""
     @State private var missionFilter: NativeMissionFilter = .all
@@ -21,6 +23,7 @@ public struct RootView: View {
     @State private var failed = false
     @State private var loaded = false
     @State private var selection: SectionID = .home
+    @State private var sectionEntranceStarted: TimeInterval?
     @Environment(\.locale) private var systemLocale
     @AppStorage(NativeShellLocale.preferenceKey) private var preferredLanguage = ""
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -69,6 +72,8 @@ public struct RootView: View {
         }
         .environment(\.vekaidReduceMotion, appReduceMotion)
         .environment(\.vekaidIncreasedContrast, appIncreasedContrast)
+        .environment(\.vekaidLargerTouchTargets, largerTouchTargets)
+        .environment(\.defaultMinListRowHeight, NativeTouchTargets.minimum(inheritedListRowHeight, enlarged: largerTouchTargets))
         .task(id: reduceMotion) {
             guard showIdent else { return }
             if !reduceMotion { try? await Task.sleep(nanoseconds: NativeLaunchMotion.durationMS * 1_000_000) } // Ident duration only; no data load waits on it.
@@ -88,21 +93,46 @@ public struct RootView: View {
         TabView(selection: $selection) {
             NavigationStack(path: $homeCommands) {
                 home
+                    .vekaidSectionEntrance(started: sectionEntrance(.home))
                     .toolbar { commandToolbar }
                     .navigationDestination(for: NativeCommand.self, destination: commandDestination)
             }.tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
-            NavigationStack { work.toolbar { commandToolbar } }
+            NavigationStack {
+                work.vekaidSectionEntrance(started: sectionEntrance(.work)).toolbar { commandToolbar }
+            }
                 .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
-            NavigationStack { AcademyView(preselectingCybersecurity: academyPrefersSecurity).toolbar { commandToolbar } }
+            NavigationStack {
+                AcademyView(preselectingCybersecurity: academyPrefersSecurity)
+                    .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
+            }
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
             NavigationStack(path: $intelligenceRoutes) {
                 NativeIntelligenceHub(language: language)
+                    .vekaidSectionEntrance(started: sectionEntrance(.intelligence))
                     .toolbar { commandToolbar }
             }
                 .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right") }.tag(SectionID.intelligence)
-            NavigationStack { settings.toolbar { commandToolbar } }
+            NavigationStack {
+                settings.vekaidSectionEntrance(started: sectionEntrance(.you)).toolbar { commandToolbar }
+            }
                 .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
         }
+        .onChange(of: selection) { _ in
+            sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime
+        }
+        .onChange(of: reduceMotion) { reduced in
+            if reduced { sectionEntranceStarted = nil }
+        }
+        .task(id: sectionEntranceStarted) {
+            guard sectionEntranceStarted != nil else { return }
+            try? await Task.sleep(nanoseconds: NativeSectionMotion.durationMS * 1_000_000)
+            guard !Task.isCancelled else { return }
+            sectionEntranceStarted = nil
+        }
+    }
+
+    private func sectionEntrance(_ tab: SectionID) -> TimeInterval? {
+        selection == tab ? sectionEntranceStarted : nil
     }
 
     private func finishOnboarding(_ goal: NativeOnboarding.Goal?) {
@@ -254,7 +284,7 @@ public struct RootView: View {
                     Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
                         .accessibilityHidden(true)
                 }
-                .frame(minHeight: 44)
+                .frame(minHeight: NativeTouchTargets.minimum(44, enlarged: largerTouchTargets))
                 .accessibilityElement(children: .combine)
             }
         }.buttonStyle(.plain)
@@ -298,7 +328,7 @@ public struct RootView: View {
             Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
                 .foregroundStyle(VEKAIDTheme.muted).accessibilityHidden(true)
         }
-        .frame(minHeight: 48)
+        .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: largerTouchTargets))
         .contentShape(Rectangle())
     }
 
@@ -327,6 +357,8 @@ public struct RootView: View {
             Section(language.text(.newMission)) {
                 TextField(language.text(.missionTitle), text: $title)
                     .focused($workTitleFocused)
+                    .submitLabel(.done)
+                    .onSubmit { workTitleFocused = false }
                     .accessibilityIdentifier("native-mission-new-title")
                 Button(language.text(.addMission)) {
                     guard let value = NativeMissionChanges.title(title),
@@ -461,6 +493,16 @@ public struct RootView: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 contrastSetting
                 Toggle(language.text(.reduceMotion), isOn: $appReduceMotion)
+                Toggle(NativeTouchTargets.title(language.identifier), isOn: $largerTouchTargets)
+                    .accessibilityIdentifier("native-larger-touch-targets")
+                Button(NativeTouchTargets.resetTitle(language.identifier)) {
+                    textScale = .system
+                    appIncreasedContrast = false
+                    appReduceMotion = false
+                    largerTouchTargets = false
+                }
+                .accessibilityIdentifier("native-reset-accessibility")
+                .disabled(textScale == .system && !appIncreasedContrast && !appReduceMotion && !largerTouchTargets)
                 if systemReduceMotion {
                     Text(language.text(.systemReduceMotion))
                         .foregroundStyle(.secondary)

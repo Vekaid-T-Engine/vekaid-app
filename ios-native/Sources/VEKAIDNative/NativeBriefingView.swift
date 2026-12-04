@@ -1,3 +1,6 @@
+import Foundation
+
+#if canImport(SwiftUI)
 import SwiftUI
 
 struct NativeBriefingView: View {
@@ -76,14 +79,14 @@ struct NativeBriefingView: View {
                 }
                 LabeledContent(text("Source"), value: reading.source.label)
                 if reading.location == .bundle {
-                    Text("Édition intégrée à l’application · briefing-live 34dbf3d")
+                    Text(text("Édition intégrée à l’application · briefing-live 34dbf3d"))
                         .font(.caption).foregroundStyle(.secondary)
                 } else if reading.location != .network {
                     Text(text("Copie locale")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             if let checkedAt {
-                Text("Dernière vérification")
+                Text(text("Dernière vérification"))
                     .font(.caption).foregroundStyle(.secondary)
                 Text(checkedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
                     .font(.caption).foregroundStyle(.secondary)
@@ -94,7 +97,7 @@ struct NativeBriefingView: View {
                         .font(.caption)
                 }
             }
-            if cacheWriteFailed { Text("Édition validée, mais la copie locale n’a pas pu être enregistrée.").font(.caption) }
+            if cacheWriteFailed { Text(text("Édition validée, mais la copie locale n’a pas pu être enregistrée.")).font(.caption) }
         }
         .padding(.vertical, 8)
     }
@@ -104,13 +107,7 @@ struct NativeBriefingView: View {
     }
 
     private func failureMessage(_ reason: NativeBriefingFailure) -> String {
-        switch reason {
-        case .rateLimited: return "Limite GitHub atteinte."
-        case .malformed, .oversized: return "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée."
-        case .deniedOrigin: return "Adresse ou redirection refusée."
-        case .connection: return "Connexion indisponible."
-        case .unexpectedHTTP, .cache: return "Édition indisponible."
-        }
+        NativeBriefingLabels.failure(reason, language: language)
     }
 
     private func text(_ key: String) -> String { NativeBriefingLabels.lookup(key, language: language) }
@@ -163,6 +160,8 @@ private struct NativeBriefingDetail: View {
     }
 }
 
+#endif
+
 enum NativeBriefingLabels {
     private static let data: [String: [String: String]] = {
         guard let url = Bundle.module.url(forResource: "briefing-labels", withExtension: "json"),
@@ -172,4 +171,16 @@ enum NativeBriefingLabels {
     }()
 
     static func lookup(_ key: String, language: String) -> String { data[language]?[key] ?? key }
+
+    static func failure(_ reason: NativeBriefingFailure, language: String) -> String {
+        let key: String
+        switch reason {
+        case .rateLimited: key = "Limite GitHub atteinte."
+        case .malformed, .oversized: key = "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée."
+        case .deniedOrigin: key = "Adresse ou redirection refusée."
+        case .connection: key = "Connexion indisponible."
+        case .unexpectedHTTP, .cache: key = "Édition indisponible."
+        }
+        return lookup(key, language: language)
+    }
 }

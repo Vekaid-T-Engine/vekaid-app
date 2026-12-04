@@ -1,6 +1,11 @@
+import Foundation
 import SwiftUI
 
 private struct VEKAIDReduceMotionKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+private struct VEKAIDLargerTouchTargetsKey: EnvironmentKey {
     static let defaultValue = false
 }
 
@@ -9,6 +14,11 @@ private struct VEKAIDIncreasedContrastKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
+    var vekaidLargerTouchTargets: Bool {
+        get { self[VEKAIDLargerTouchTargetsKey.self] }
+        set { self[VEKAIDLargerTouchTargetsKey.self] = newValue }
+    }
+
     var vekaidIncreasedContrast: Bool {
         get { self[VEKAIDIncreasedContrastKey.self] }
         set { self[VEKAIDIncreasedContrastKey.self] = newValue }
@@ -110,6 +120,7 @@ struct VEKAIDActionStyle: ButtonStyle {
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     private var highContrast: Bool { systemContrast == .increased || appContrast }
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
     let emphasis: Emphasis
 
     func makeBody(configuration: Configuration) -> some View {
@@ -120,7 +131,8 @@ struct VEKAIDActionStyle: ButtonStyle {
             .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
-            .frame(minWidth: 48, minHeight: 48)
+            .frame(minWidth: NativeTouchTargets.minimum(48, enlarged: enlarged),
+                   minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
             .background(shape.fill(primary ? VEKAIDTheme.paper : Color(white: 0.11)))
             .overlay {
                 shape.strokeBorder(Color.white.opacity(highContrast ? 0.72 : 0.22))
@@ -207,5 +219,38 @@ struct VEKAIDOrbit: View {
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+}
+
+/// Only the selected root's content moves. Keeping the same view identity preserves
+/// NavigationStack, input, and scroll state, and leaves system tab/navigation bars alone.
+private struct VEKAIDSectionEntrance: ViewModifier {
+    let started: TimeInterval?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+
+    func body(content: Content) -> some View {
+        let reduce = appReduceMotion || systemReduceMotion
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: started == nil || reduce)) { _ in
+            let pose = started.map {
+                NativeSectionMotion.sample(
+                    elapsed: ProcessInfo.processInfo.systemUptime - $0,
+                    reduceMotion: reduce,
+                    increasedContrast: appContrast || systemContrast == .increased
+                )
+            } ?? .resting
+            content
+                .scaleEffect(CGFloat(pose.scale))
+                .offset(y: CGFloat(pose.offsetY))
+                .opacity(pose.opacity)
+        }
+    }
+}
+
+extension View {
+    func vekaidSectionEntrance(started: TimeInterval?) -> some View {
+        modifier(VEKAIDSectionEntrance(started: started))
     }
 }

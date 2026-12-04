@@ -81,8 +81,8 @@ struct GitHubAuthView: View {
         GitHubAuthCopy.text(key, language.identifier)
     }
 
-    private func tr(_ fr: String, _ en: String) -> String {
-        language.identifier == "fr" ? fr : en
+    private func phaseCopy(_ key: GitHubAuthPhaseCopy.Key) -> String {
+        GitHubAuthPhaseCopy.text(key, language.identifier)
     }
 
     @Environment(\.openURL) private var openURL
@@ -133,60 +133,60 @@ struct GitHubAuthView: View {
             Button(copy(.checkSession)) { restore(config) }
             Button(copy(.disconnect), role: .destructive) { disconnect(config) }
         case .requesting, .checking:
-            ProgressView(tr("Vérification en cours…", "Verifying…"))
-            Button(tr("Annuler", "Cancel"), role: .cancel, action: cancel)
+            ProgressView(phaseCopy(.verifying))
+            Button(phaseCopy(.cancel), role: .cancel, action: cancel)
         case .challenge(let challenge):
-            Text(tr("Sur github.com, saisis ce code. Ne le partage pas et n’utilise aucun code reçu d’un tiers.", "Enter this code on github.com. Do not share it or enter a code sent by anyone else."))
+            Text(phaseCopy(.challenge))
             Text(verbatim: challenge.user_code).font(.title2.monospaced().weight(.semibold))
                 .textSelection(.enabled).privacySensitive().environment(\.layoutDirection, .leftToRight)
-            Button(tr("Ouvrir github.com pour autoriser", "Open github.com to authorize")) { openURL(GitHubAuthProtocol.verificationURL) }
-            Button(tr("Annuler", "Cancel"), role: .cancel, action: cancel)
+            Button(phaseCopy(.authorize)) { openURL(GitHubAuthProtocol.verificationURL) }
+            Button(phaseCopy(.cancel), role: .cancel, action: cancel)
         case .confirmed(let identity, let expiration):
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 if expiration > context.date {
-                    Label(tr("Identité GitHub vérifiée", "GitHub identity verified"), systemImage: "checkmark.shield")
+                    Label(phaseCopy(.verified), systemImage: "checkmark.shield")
                     Text(verbatim: "@" + identity.login)
                 } else {
-                    Text(tr("La session locale a expiré.", "The local session has expired."))
+                    Text(phaseCopy(.expiredSession))
                 }
             }
             Button(copy(.disconnect), role: .destructive) { disconnect(config) }
         case .error(let error):
             Text(message(error))
-            Button(tr("Retour", "Back")) { cancel() }
+            Button(phaseCopy(.back)) { cancel() }
             if error == .unexpectedPermissions || error == .unauthorized {
-                Link(tr("Vérifier les autorisations dans GitHub", "Review authorizations on GitHub"),
+                Link(phaseCopy(.review),
                      destination: GitHubAuthProtocol.authorizationsURL)
             }
         }
     }
 
     private func repositoryRows(_ config: GitHubAuthConfiguration, identity: GitHubAuthIdentity) -> some View {
-        Section(tr("Mes dépôts publics", "My public repositories")) {
-            Button(tr("Afficher mes dépôts publics", "Load my public repositories")) {
+        Section(phaseCopy(.repositories)) {
+            Button(phaseCopy(.loadRepositories)) {
                 fetchRepositories(config, identity: identity, page: 1)
             }
             .disabled(fetchingRepositories)
             .accessibilityIdentifier("github-auth-public-repos")
             if fetchingRepositories { ProgressView() }
             if repositoryError {
-                Text(tr("Impossible de lire les dépôts pour le moment.", "Could not load repositories right now."))
+                Text(phaseCopy(.repositoryFailure))
                     .foregroundStyle(.secondary)
             }
             if let repositories {
                 if repositories.isEmpty {
-                    Text(tr("Aucun dépôt public détenu par ce compte.", "No public repositories owned by this account."))
+                    Text(phaseCopy(.noRepositories))
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(repositories) { repo in
                         Link(destination: repo.url) { Label(repo.name, systemImage: "arrow.up.right.square") }
                     }
                     if nextPage {
-                        Button(tr("Afficher la suite", "Load more")) {
+                        Button(phaseCopy(.loadMore)) {
                             fetchRepositories(config, identity: identity, page: repositoryPage + 1)
                         }.disabled(fetchingRepositories)
                     } else if repositoryPage == GitHubAuthorizedRepositories.pageLimit {
-                        Text(tr("Affichage limité aux dépôts publics récents.", "Showing recent public repositories only."))
+                        Text(phaseCopy(.recentOnly))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -356,15 +356,6 @@ struct GitHubAuthView: View {
     }
 
     private func message(_ error: GitHubAuthError) -> String {
-        switch error {
-        case .unexpectedPermissions: return tr("GitHub a renvoyé des permissions supplémentaires. Le jeton a été refusé.", "GitHub returned extra permissions. The credential was rejected.")
-        case .unauthorized: return tr("Aucune session locale valide. Tu peux te reconnecter.", "No valid local session. You can connect again.")
-        case .refused: return tr("Autorisation refusée sur GitHub.", "Authorization was denied on GitHub.")
-        case .expired: return tr("La demande ou la session a expiré. Tu peux recommencer.", "The request or session has expired. You can try again.")
-        case .protectedStorage: return tr("Le trousseau n’a pas pu être utilisé. Aucune connexion n’est confirmée.", "The Keychain could not be used. No connection has been confirmed.")
-        case .invalidConfiguration: return tr("Le flux appareil n’est pas disponible pour ce client GitHub.", "Device sign-in is unavailable for this GitHub client.")
-        case .unavailable, .network: return tr("GitHub est indisponible pour le moment. Aucun compte n’a été vérifié.", "GitHub is temporarily unavailable. No account has been verified.")
-        case .invalidResponse: return tr("Réponse GitHub inattendue. Aucun compte n’a été vérifié.", "Unexpected GitHub response. No account has been verified.")
-        }
+        phaseCopy(GitHubAuthPhaseCopy.key(for: error))
     }
 }

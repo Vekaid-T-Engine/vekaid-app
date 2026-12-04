@@ -8,14 +8,18 @@ struct NativeGitHubSnapshotView: View {
     @State private var failure = false
     @State private var query = ""
 
+    private func copy(_ key: NativeGitHubSnapshotCopy.Key) -> String {
+        NativeGitHubSnapshotCopy.text(key, language.identifier)
+    }
+
     var body: some View {
         List {
             Section("GitHub") {
                 Link(destination: NativeGitHubSnapshot.publicRepository) {
-                    Label("Dépôt public VEKAID", systemImage: "arrow.up.right.square")
+                    Label(copy(.publicRepo), systemImage: "arrow.up.right.square")
                 }
                 Button { importing = true } label: {
-                    Label("Importer un instantané JSON", systemImage: "tray.and.arrow.down")
+                    Label(copy(.importJSON), systemImage: "tray.and.arrow.down")
                 }
                 NavigationLink {
                     GitHubAuthView(language: language)
@@ -23,24 +27,21 @@ struct NativeGitHubSnapshotView: View {
                     Label(GitHubAuthCopy.text(.account, language.identifier), systemImage: "person.badge.key")
                 }
                 .accessibilityIdentifier("github-snapshot-account")
-                .accessibilityIdentifier("github-snapshot-account")
-                Text(language.identifier == "fr"
-                     ? "Les instantanés importés restent locaux. La connexion GitHub ne les synchronise pas."
-                     : "Imported snapshots stay local. Signing in to GitHub does not sync them.")
+                Text(copy(.localOnly))
                     .foregroundStyle(.secondary)
-                if failure { Text("Instantané refusé. Les données déjà ouvertes sont conservées.") }
+                if failure { Text(copy(.rejected)) }
             }
             if let snapshot {
-                Section("Instantané local · non synchronisé") {
+                Section(copy(.localSnapshot)) {
                     Text(verbatim: snapshot.repository)
                     if let observed = snapshot.observationDate {
-                        LabeledContent("Date de l’observation") {
+                        LabeledContent(copy(.date)) {
                             Text(observed, format: .dateTime.day().month().year().hour().minute())
                         }
                     }
                     let entries = filtered(snapshot.pullRequests)
                     if entries.isEmpty {
-                        Text(query.isEmpty ? "Aucune pull request dans ce fichier." : "Aucun résultat.")
+                        Text(query.isEmpty ? copy(.empty) : copy(.noResults))
                             .foregroundStyle(.secondary)
                     }
                     ForEach(entries) { item in
@@ -53,7 +54,7 @@ struct NativeGitHubSnapshotView: View {
                             }.padding(.vertical, 4)
                         }
                     }
-                    Button("Fermer l’instantané") {
+                    Button(copy(.close)) {
                         self.snapshot = nil
                         query = ""
                         failure = false
@@ -62,7 +63,7 @@ struct NativeGitHubSnapshotView: View {
             }
         }
         .navigationTitle("GitHub")
-        .searchable(text: $query, prompt: Text("Rechercher une pull request"))
+        .searchable(text: $query, prompt: Text(copy(.search)))
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
                 snapshot = try NativeGitHubSnapshot.read(from: result.get())

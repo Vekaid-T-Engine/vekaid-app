@@ -267,6 +267,11 @@ final class ProductJourneyTests: XCTestCase {
         if !evidence.isHittable { app.swipeUp() }
         waitFor(evidence)
         evidence.tap()
+        let export = app.buttons["native-skills-evidence-export"]
+        waitFor(export)
+        XCTAssertTrue(export.isEnabled)
+        XCTAssertTrue(app.buttons["native-skills-evidence-import"].exists)
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "sans chiffrement")).firstMatch.exists)
         let git = app.staticTexts["Git"]
         waitFor(git)
         git.tap()

@@ -65,3 +65,45 @@ final class NativeSkillEvidenceTests: XCTestCase {
         ])
     }
 }
+
+extension NativeSkillEvidenceTests {
+    func testNativeBackupRestoresWithoutChangingLocalRecordsAndIsReplaySafe() throws {
+        let id = UUID()
+        let current = try NativeEvidenceRegister.make(skill: .git, kind: .test, proof: "local", reference: "", at: timestamp, id: id)
+        let conflict = try NativeEvidenceRegister.make(skill: .git, kind: .test, proof: "conflict", reference: "", at: timestamp, id: id)
+        let novel = try NativeEvidenceRegister.make(skill: .linux, kind: .lab, proof: "preuve 🧪", reference: "ref", at: timestamp)
+        let bytes = try NativeEvidenceRegister.exportBackup([conflict, novel])
+        XCTAssertThrowsError(try NativeEvidenceRegister.importWeb(bytes, current: []), "Distinct native format")
+
+        let plan = try NativeEvidenceRegister.importBackup(bytes, current: [current])
+        XCTAssertEqual(plan.kept, 1)
+        let merged = try plan.apply(to: [current])
+        XCTAssertEqual(merged, [current, novel])
+        XCTAssertThrowsError(try plan.apply(to: [conflict]))
+
+        let replay = try NativeEvidenceRegister.importBackup(bytes, current: merged)
+        XCTAssertEqual(replay.additions, [])
+        XCTAssertEqual(replay.kept, 2)
+        XCTAssertEqual(try replay.apply(to: merged), merged)
+    }
+
+    func testNativeBackupRejectsUnknownSchemaAndAllowsEmptyExport() throws {
+        let bytes = try NativeEvidenceRegister.exportBackup([])
+        let plan = try NativeEvidenceRegister.importBackup(bytes, current: [])
+        XCTAssertEqual(try plan.apply(to: []), [])
+        let invalid = Data(#"{"format":"vekaid.skills-evidence.backup","schemaVersion":2,"skills":[]}"#.utf8)
+        XCTAssertThrowsError(try NativeEvidenceRegister.importBackup(invalid, current: []))
+        let fakeWeb = Data(#"{"format":"vekaid.backup.v23","schemaVersion":2,"skills":[]}"#.utf8)
+        XCTAssertThrowsError(try NativeEvidenceRegister.importBackup(fakeWeb, current: []))
+    }
+}
+
+extension NativeSkillEvidenceTests {
+    func testBackupControlsAreLocalizedAndDisclosePlaintext() {
+        for locale in NativeShellLocale.supported {
+            XCTAssertTrue(NativeEvidenceBackupCopy.isComplete(locale), locale)
+        }
+        XCTAssertTrue(NativeEvidenceBackupCopy.text(.warning, "fr").contains("sans chiffrement"))
+        XCTAssertTrue(NativeEvidenceBackupCopy.text(.warning, "zh-Hans").contains("未加密"))
+    }
+}

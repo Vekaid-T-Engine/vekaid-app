@@ -107,6 +107,8 @@ extension NativeWorkspaceTests {
             let imported = NativeWorkspaceCopy.counts(.imported, code, [12])
             XCTAssertEqual(preview.filter { $0 == "\u{2068}" }.count, 3, code)
             XCTAssertEqual(imported.filter { $0 == "\u{2068}" }.count, 1, code)
+            XCTAssertEqual(preview.filter { $0 == "\u{2069}" }.count, 3, code)
+            XCTAssertEqual(imported.filter { $0 == "\u{2069}" }.count, 1, code)
             XCTAssertFalse(preview.contains("%@") || imported.contains("%@"), code)
         }
     }
@@ -115,8 +117,8 @@ extension NativeWorkspaceTests {
         XCTAssertEqual(NativeWorkspaceCopy.text(.importBackup, "zh-Hans"), "导入 Workspace 备份")
         XCTAssertEqual(NativeWorkspaceCopy.auditTitle("zh-Hans"), "安全日志")
         let ar = NativeWorkspaceCopy.counts(.counts, "ar", [12, 3, 5])
-        let formatted = 12.formatted(.number.locale(Locale(identifier: "ar")))
-        XCTAssertTrue(ar.contains("\u{2068}" + formatted + "\u{2069}"))
+        let groups = ar.components(separatedBy: "\u{2068}").dropFirst().compactMap { $0.split(separator: "\u{2069}").first }
+        XCTAssertEqual(groups.map { $0.compactMap(\.wholeNumberValue) }, [[1, 2], [3], [5]])
         XCTAssertEqual(NativeWorkspaceCopy.text(.save, "unknown"), "Save")
     }
 }

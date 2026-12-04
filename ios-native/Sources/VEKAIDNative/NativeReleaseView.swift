@@ -3,7 +3,9 @@ import UniformTypeIdentifiers
 
 struct NativeReleaseView: View {
     let language: NativeShellLocale
-    private var fr: Bool { language.identifier == "fr" }
+    private func tr(_ key: NativeReleaseCopy.Key) -> String {
+        NativeReleaseCopy.text(key, language: language)
+    }
     @State private var store: NativeReleaseStore?
     @State private var records: [NativeReleaseEntry] = []
     @State private var choosing = false
@@ -14,19 +16,18 @@ struct NativeReleaseView: View {
     var body: some View {
         List {
             Section {
-                Text("Build → Test → Secure → Deploy → Discover → Prove")
-                Text(fr ? "Suivi manuel sur cet appareil. Vérifie les services externes avant de cocher." :
-                          "Manual checklist on this device. Verify external services before marking them done.")
+                Text(tr(.steps))
+                Text(tr(.introduction))
                     .foregroundStyle(.secondary)
-                Button(fr ? "Importer la checklist du Web" : "Import Web checklist") { choosing = true }
+                Button(tr(.importWeb)) { choosing = true }
                     .disabled(store == nil || reading)
                 if reading { ProgressView() }
                 if let notice { Text(notice).foregroundStyle(.secondary) }
             }
             if store != nil {
-                Section(fr ? "Checklist de livraison" : "Release checklist") {
+                Section(tr(.checklist)) {
                     ForEach(NativeReleaseCheck.allCases) { check in
-                        let copy = check.copy(french: fr)
+                        let copy = NativeReleaseCopy.check(check, language: language)
                         Toggle(isOn: status(check)) {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(copy.title).font(.headline)
@@ -62,16 +63,15 @@ struct NativeReleaseView: View {
                 } catch { failure() }
             }
         }
-        .confirmationDialog(fr ? "Aperçu de l’import" : "Import preview",
+        .confirmationDialog(tr(.importPreview),
                             isPresented: Binding(get: { preview != nil }, set: { if !$0 { preview = nil } }),
                             titleVisibility: .visible, presenting: preview) { plan in
             if !plan.added.isEmpty {
-                Button(fr ? "Ajouter les vérifications" : "Add checks") { apply(plan) }
+                Button(tr(.addChecks)) { apply(plan) }
             }
-            Button(fr ? "Fermer" : "Close", role: .cancel) { preview = nil }
+            Button(tr(.close), role: .cancel) { preview = nil }
         } message: { plan in
-            Text(fr ? "\(plan.added.count) à ajouter, \(plan.kept) conservée(s)." :
-                       "\(plan.added.count) to add, \(plan.kept) kept.")
+            Text(NativeReleaseCopy.preview(added: plan.added.count, kept: plan.kept, language: language))
         }
     }
 
@@ -94,31 +94,31 @@ struct NativeReleaseView: View {
             let next = try plan.apply(to: store.load())
             try store.save(next)
             records = next
-            notice = fr ? "Import terminé ; la checklist locale reste prioritaire." :
-                          "Import complete; existing local checks were kept."
+            notice = tr(.imported)
         } catch { failure() }
     }
 
     private func failure() {
-        notice = fr ? "Opération impossible. Aucune vérification enregistrée n’a été modifiée." :
-                      "Could not finish. No saved checks were changed."
+        notice = tr(.failure)
     }
 }
 
 struct NativeStudioView: View {
     let language: NativeShellLocale
-    private var fr: Bool { language.identifier == "fr" }
+    private func tr(_ key: NativeReleaseCopy.Key) -> String {
+        NativeReleaseCopy.text(key, language: language)
+    }
     private var routes: [(name: String, query: String, detail: String, icon: String)] {
         [
-            ("Image Studio", "Image Studio", fr ? "Briefs, références, variantes, retouche et QA visuel." : "Briefs, references, variants, retouching and visual QA.", "photo"),
-            ("AI Video Factory", "AI Video Factory", fr ? "Préparation et traitement technique vidéo." : "Video preparation and processing.", "film"),
-            ("Shortform Studio", "Shortform Studio", fr ? "Script, storyboard, direction créative." : "Scripts, storyboards and creative direction.", "rectangle.stack"),
-            (fr ? "Voix & audio" : "Voice and audio", "voix", fr ? "Voix, narration et assets sonores." : "Voice, narration and sound assets.", "waveform")
+            ("Image Studio", "Image Studio", tr(.imageDetail), "photo"),
+            ("AI Video Factory", "AI Video Factory", tr(.videoDetail), "film"),
+            ("Shortform Studio", "Shortform Studio", tr(.shortformDetail), "rectangle.stack"),
+            (tr(.voiceName), "voix", tr(.voiceDetail), "waveform")
         ]
     }
     var body: some View {
         List {
-            Section(fr ? "Création visuelle & média" : "Visual and media projects") {
+            Section(tr(.studioSection)) {
                 ForEach(routes.indices, id: \.self) { index in
                     let route = routes[index]
                     NavigationLink {

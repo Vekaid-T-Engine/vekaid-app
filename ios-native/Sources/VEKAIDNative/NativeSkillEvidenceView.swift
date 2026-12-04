@@ -8,8 +8,14 @@ struct NativeSkillEvidenceView: View {
     @State private var store: NativeEvidenceStore?
     @State private var notice: String?
     @State private var choosing = false
+    @State private var exporting = false
+    @State private var exportDocument: SkillEvidenceBackupDocument?
     @State private var reading = false
     @State private var preview: NativeEvidenceRegister.Import?
+
+    private func backupCopy(_ key: NativeEvidenceBackupCopy.Key) -> String {
+        NativeEvidenceBackupCopy.text(key, language.identifier)
+    }
 
     var body: some View {
         List {
@@ -17,8 +23,14 @@ struct NativeSkillEvidenceView: View {
                 Text(fr
                      ? "Les preuves décrivent des résultats observables, pas un niveau ni une certification."
                      : "Evidence describes observable results, not a score or certification.")
-                Button(fr ? "Importer les preuves du Web" : "Import Web evidence") { choosing = true }
-                    .disabled(store == nil || reading)
+                Button(backupCopy(.importBackup)) { choosing = true }
+                    .accessibilityIdentifier("native-skills-evidence-import")
+                    .disabled(store == nil || reading || exporting)
+                Button(backupCopy(.exportBackup), action: prepareExport)
+                    .accessibilityIdentifier("native-skills-evidence-export")
+                    .disabled(store == nil || reading || exporting)
+                Text(backupCopy(.warning))
+                    .font(.footnote).foregroundStyle(.secondary)
                 if reading { ProgressView() }
                 if let notice { Text(notice).foregroundStyle(.secondary) }
             }
@@ -67,11 +79,20 @@ struct NativeSkillEvidenceView: View {
                     preview = try await Task.detached(priority: .userInitiated) {
                         let scoped = url.startAccessingSecurityScopedResource()
                         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                        return try NativeEvidenceRegister.importWeb(AcademyWebImport.readSelectedFile(url),
+                        return try NativeEvidenceRegister.importBackup(AcademyWebImport.readSelectedFile(url),
                                                                    current: baseline)
                     }.value
-                } catch { notice = fr ? "Sauvegarde Web incompatible. Import annulé."
-                                      : "Incompatible Web backup. Nothing was imported." }
+                } catch { notice = backupCopy(.rejected) }
+            }
+        }
+        .fileExporter(isPresented: $exporting, document: exportDocument,
+                      contentType: .json, defaultFilename: "vekaid-preuves") { result in
+            defer { exportDocument = nil }
+            switch result {
+            case .success:
+                notice = backupCopy(.exported)
+            case .failure(let error):
+                if (error as? CocoaError)?.code != .userCancelled { exportFailure() }
             }
         }
         .confirmationDialog(fr ? "Aperçu de l’import" : "Import preview",
@@ -89,6 +110,19 @@ struct NativeSkillEvidenceView: View {
 
     static func title(_ language: NativeShellLocale) -> String {
         language.identifier == "fr" ? "Preuves de compétences" : "Skills evidence"
+    }
+
+    private func prepareExport() {
+        guard let store else { return }
+        do {
+            exportDocument = SkillEvidenceBackupDocument(bytes: try NativeEvidenceRegister.exportBackup(store.load()))
+            notice = nil
+            exporting = true
+        } catch { exportFailure() }
+    }
+
+    private func exportFailure() {
+        notice = backupCopy(.exportFailed)
     }
 
     private func write(_ entry: NativeSkillEvidence) throws {
@@ -109,6 +143,22 @@ struct NativeSkillEvidenceView: View {
         } catch { notice = fr ? "Import non effectué. Sélectionne à nouveau le fichier."
                               : "Nothing was imported. Select the file again." }
         preview = nil
+    }
+}
+
+private struct SkillEvidenceBackupDocument: FileDocument {
+    static let readableContentTypes: [UTType] = [.json]
+    let bytes: Data
+
+    init(bytes: Data) { self.bytes = bytes }
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents,
+              !bytes.isEmpty, bytes.count <= AcademyWebImport.maxBytes
+        else { throw NativeEvidenceRegister.Failure.limit }
+        self.bytes = bytes
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: bytes)
     }
 }
 

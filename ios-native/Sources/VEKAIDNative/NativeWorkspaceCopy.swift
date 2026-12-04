@@ -21,9 +21,18 @@ enum NativeWorkspaceCopy {
     }
 
     static func counts(_ key: Key, _ code: String, _ values: [Int]) -> String {
+        let template = text(key, code)
+        let pieces = template.components(separatedBy: "%@")
+        guard pieces.count == values.count + 1 else { return template }
         let locale = Locale(identifier: code)
-        let strings = values.map { "\u{2068}" + $0.formatted(.number.locale(locale)) + "\u{2069}" }
-        return String(format: text(key, code), locale: locale, arguments: strings.map { $0 as CVarArg })
+        // Direct substitution avoids Foundation adding a second isolate around each
+        // formatted object argument on iOS for right-to-left locales.
+        var result = pieces[0]
+        for (index, value) in values.enumerated() {
+            result += NativeLocalizedCount.isolated(value, locale: locale)
+            result += pieces[index + 1]
+        }
+        return result
     }
 
     static func auditTitle(_ code: String) -> String {

@@ -71,3 +71,22 @@ final class NativeLocalLiveReportTests: XCTestCase {
         XCTAssertThrowsError(try NativeLocalLiveReportStore.readBounded(link))
     }
 }
+
+extension NativeLocalLiveReportTests {
+    func testOfflineReportCopyCoversAllLocalesAndDisclosesLocalScope() {
+        for locale in NativeShellLocale.supported {
+            XCTAssertTrue(NativeOfflineReportCopy.isComplete(locale), locale)
+            XCTAssertTrue(NativeLiveCopy.hasCompleteCopy(locale), locale)
+            for key in NativeOfflineReportCopy.Key.allCases {
+                let copy = NativeOfflineReportCopy.text(key, locale)
+                XCTAssertFalse(copy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if locale != "en" {
+                    XCTAssertNotEqual(copy, NativeOfflineReportCopy.text(key, "en"), locale)
+                }
+            }
+        }
+        let disclosure = NativeOfflineReportCopy.text(.intro, "zh-Hans")
+        XCTAssertTrue(disclosure.contains("仅保存在这部 iPhone"))
+        XCTAssertTrue(disclosure.contains("不会连接电脑"))
+    }
+}

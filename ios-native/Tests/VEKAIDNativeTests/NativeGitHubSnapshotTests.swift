@@ -39,3 +39,21 @@ final class NativeGitHubSnapshotTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: path), fixture)
     }
 }
+
+extension NativeGitHubSnapshotTests {
+    func testSnapshotCopyIsCompleteAndDoesNotImplySync() {
+        for locale in NativeShellLocale.supported {
+            XCTAssertTrue(NativeGitHubSnapshotCopy.isComplete(locale), locale)
+            for key in NativeGitHubSnapshotCopy.Key.allCases {
+                let text = NativeGitHubSnapshotCopy.text(key, locale)
+                XCTAssertFalse(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                if locale != "en" {
+                    XCTAssertNotEqual(text, NativeGitHubSnapshotCopy.text(key, "en"), locale)
+                }
+            }
+        }
+        let notice = NativeGitHubSnapshotCopy.text(.localOnly, "zh-Hans")
+        XCTAssertTrue(notice.contains("仅保存在本机"))
+        XCTAssertTrue(notice.contains("不会同步"))
+    }
+}

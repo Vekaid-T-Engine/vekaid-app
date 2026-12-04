@@ -59,9 +59,18 @@ enum NativeEvidenceRegister {
         }
     }
 
+    private static let nativeBackupFormat = "vekaid.skills-evidence.backup"
+    private static let nativeBackupVersion = 1
+
+    private struct NativeBackup: Encodable {
+        let format = NativeEvidenceRegister.nativeBackupFormat
+        let schemaVersion = NativeEvidenceRegister.nativeBackupVersion
+        let skills: [NativeSkillEvidence]
+    }
+
     private struct Header: Decodable {
         let format: String
-        let version: String
+        let version: String?
         let schemaVersion: Int
     }
     private struct Body: Decodable {
@@ -110,12 +119,31 @@ enum NativeEvidenceRegister {
         return bytes
     }
 
+    static func exportBackup(_ entries: [NativeSkillEvidence]) throws -> Data {
+        try validate(entries)
+        let bytes = try JSONEncoder().encode(NativeBackup(skills: entries))
+        guard bytes.count <= AcademyWebImport.maxBytes else { throw Failure.limit }
+        return bytes
+    }
+
     static func importWeb(_ data: Data, current: [NativeSkillEvidence]) throws -> Import {
+        try prepareImport(data, current: current, allowNative: false)
+    }
+
+    static func importBackup(_ data: Data, current: [NativeSkillEvidence]) throws -> Import {
+        try prepareImport(data, current: current, allowNative: true)
+    }
+
+    private static func prepareImport(_ data: Data, current: [NativeSkillEvidence],
+                                      allowNative: Bool) throws -> Import {
         guard !data.isEmpty, data.count <= AcademyWebImport.maxBytes else { throw Failure.limit }
         let decoder = JSONDecoder()
-        guard let header = try? decoder.decode(Header.self, from: data),
-              header.schemaVersion == 2, header.format == "vekaid.backup.v23",
-              header.version == AcademyWebImport.webVersion else { throw Failure.incompatible }
+        guard let header = try? decoder.decode(Header.self, from: data) else { throw Failure.incompatible }
+        let web = header.schemaVersion == 2 && header.format == "vekaid.backup.v23" &&
+                  header.version == AcademyWebImport.webVersion
+        let native = allowNative && header.schemaVersion == nativeBackupVersion &&
+                     header.format == nativeBackupFormat && header.version == nil
+        guard web || native else { throw Failure.incompatible }
         let source = try decoder.decode(Body.self, from: data).skills
         try validate(source)
         let existing = Set(current.map(\.id))

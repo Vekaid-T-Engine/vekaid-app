@@ -36,5 +36,11 @@ final class NativeLiveLocaleJourneyTests: XCTestCase {
         shot.name = "Live-no-invitation-zh-Hans"
         shot.lifetime = .keepAlways
         add(shot)
+        offline.tap()
+        XCTAssertTrue(app.navigationBars["Windows 报告"].waitForExistence(timeout: 8))
+        let file = app.buttons["live-report-import"]
+        XCTAssertTrue(file.waitForExistence(timeout: 8))
+        XCTAssertEqual(file.label, "选择 JSON 文件")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "不会连接电脑")).firstMatch.exists)
     }
 }
