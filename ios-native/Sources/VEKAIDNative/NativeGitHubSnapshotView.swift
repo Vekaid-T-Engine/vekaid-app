@@ -27,6 +27,12 @@ struct NativeGitHubSnapshotView: View {
                     Label(GitHubAuthCopy.text(.account, language.identifier), systemImage: "person.badge.key")
                 }
                 .accessibilityIdentifier("github-snapshot-account")
+                NavigationLink {
+                    NativeEcosystemView(language: language, showDirectory: true)
+                } label: {
+                    Label(NativeEcosystemCopy.text(.registry, language.identifier), systemImage: "folder")
+                }
+                .accessibilityIdentifier("github-open-offline-directory")
                 Text(copy(.localOnly))
                     .foregroundStyle(.secondary)
                 if failure { Text(copy(.rejected)) }

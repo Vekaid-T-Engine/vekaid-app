@@ -6,13 +6,14 @@ struct NativeEcosystemView: View {
     }
     let language: NativeShellLocale
     @State private var area: Area = .project
+    @State private var directoryFilter: NativeEcosystemCatalog.DirectoryFilter = .all
     @State private var query: String
     @State private var catalog: NativeEcosystemCatalog?
     @State private var failed = false
 
-    init(language: NativeShellLocale, initialQuery: String = "", showAgents: Bool = false) {
+    init(language: NativeShellLocale, initialQuery: String = "", showAgents: Bool = false, showDirectory: Bool = false) {
         self.language = language
-        _area = State(initialValue: showAgents ? .agent : .project)
+        _area = State(initialValue: showDirectory ? .directory : (showAgents ? .agent : .project))
         _query = State(initialValue: initialQuery)
     }
 
@@ -83,20 +84,38 @@ struct NativeEcosystemView: View {
                             Label(copy(.playbook), systemImage: "book.closed")
                         }
                     }
-                    Section(copy(.folders)) {
-                        ForEach(catalog.folders.filter { self.matches($0.name, $0.description) }) { row in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: row.name).font(.headline)
-                                Text(verbatim: row.description).foregroundStyle(.secondary)
+                    let inventory = catalog.directory(matching: query, filter: directoryFilter)
+                    Section {
+                        Picker(copy(.selector), selection: $directoryFilter) {
+                            Text(copy(.registry)).tag(NativeEcosystemCatalog.DirectoryFilter.all)
+                            Text(copy(.folders)).tag(NativeEcosystemCatalog.DirectoryFilter.folders)
+                            Text(copy(.documents)).tag(NativeEcosystemCatalog.DirectoryFilter.files)
+                        }
+                        .accessibilityIdentifier("ecosystem-directory-filter")
+                        if inventory.folders.isEmpty && inventory.files.isEmpty {
+                            Text(copy(.empty))
+                        }
+                    }
+                    if !inventory.folders.isEmpty {
+                        Section(copy(.folders)) {
+                            ForEach(inventory.folders) { row in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(verbatim: row.name).font(.headline)
+                                    Text(verbatim: row.description).foregroundStyle(.secondary)
+                                    Text(verbatim: NativeEcosystemCatalog.referenceBranch(forFolder: row.name))
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }
-                    Section(copy(.documents)) {
-                        ForEach(catalog.files.filter { self.matches($0.label, $0.path) }) { row in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: row.label).font(.headline)
-                                Text(verbatim: row.branch + " / " + row.path)
-                                    .font(.footnote).foregroundStyle(.secondary)
+                    if !inventory.files.isEmpty {
+                        Section(copy(.documents)) {
+                            ForEach(inventory.files) { row in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(verbatim: row.label).font(.headline)
+                                    Text(verbatim: row.branch + " / " + row.path)
+                                        .font(.footnote).foregroundStyle(.secondary)
+                                }
                             }
                         }
                     }

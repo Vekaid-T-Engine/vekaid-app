@@ -21,6 +21,34 @@ struct NativeEcosystemCatalog: Decodable {
     let folders: [Folder]
     let files: [File]
 
+    enum DirectoryFilter: String, CaseIterable {
+        case all, folders, files
+    }
+
+    /// The Web inventory is archived metadata, not a live repository or signed-in session.
+    static func referenceBranch(forFolder path: String) -> String {
+        switch path {
+        case "unreal-video-studio": return "feature/unreal-video-studio-memory-qc"
+        case "coordination": return "claude/pensive-tesla-toj4jk"
+        case "shortform-studio": return "codex/shortform-studio-operationnel"
+        default: return "main"
+        }
+    }
+
+    func directory(matching query: String, filter: DirectoryFilter) -> (folders: [Folder], files: [File]) {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        func matches(_ fields: String...) -> Bool {
+            term.isEmpty || fields.joined(separator: " ").localizedStandardContains(term)
+        }
+        let matchingFolders = filter == .files ? [] : folders.filter {
+            matches($0.name, $0.description, Self.referenceBranch(forFolder: $0.name))
+        }
+        let matchingFiles = filter == .folders ? [] : files.filter {
+            matches($0.label, $0.path, $0.branch)
+        }
+        return (matchingFolders, matchingFiles)
+    }
+
     static func local() throws -> Self {
         guard let url = Bundle.module.url(forResource: "ecosystem-web-baseline", withExtension: "json") else {
             throw CocoaError(.fileNoSuchFile)

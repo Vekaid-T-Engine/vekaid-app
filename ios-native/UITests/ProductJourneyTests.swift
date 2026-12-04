@@ -142,6 +142,14 @@ final class ProductJourneyTests: XCTestCase {
         result.tap()
         waitFor(app.navigationBars["GitHub"])
         capture(app, "06-GitHub-via-recherche")
+        let directory = app.descendants(matching: .any)["github-open-offline-directory"].firstMatch
+        waitFor(directory)
+        directory.tap()
+        waitFor(app.navigationBars["Écosystème"])
+        waitFor(app.descendants(matching: .any)["ecosystem-directory-filter"].firstMatch)
+        waitFor(app.staticTexts["agent-registry"])
+        app.navigationBars["Écosystème"].buttons.firstMatch.tap()
+        waitFor(app.navigationBars["GitHub"])
         let account = app.descendants(matching: .any)["github-snapshot-account"].firstMatch
         waitFor(account)
         account.tap()

@@ -10,7 +10,8 @@ permissions:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 28
+    # Full UI tests and artifacts completed at the old 28-minute cutoff.
+    timeout-minutes: 32
     defaults:
       run:
         working-directory: ios-native
