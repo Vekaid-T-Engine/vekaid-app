@@ -476,7 +476,10 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
             }
             Section {
                 if filtered.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
-                ForEach(filtered) { item in card(item) }
+                ForEach(filtered) { item in
+                    card(item)
+                    revisionRow(item)
+                }
                 if saveFailed { Text(language.text("Enregistrement impossible. Réessaie.")) }
             } header: {
                 Text(language.text("Formations, badges et certifications"))
@@ -511,45 +514,49 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
             }
             .disabled(disabled || saveFailed)
             .accessibilityLabel(Text(language.text("Progression") + " " + item.name))
-            let related = AcademyCertificationPractice.lessons(for: item, in: language)
-            if related.isEmpty {
-                // There may be an official link, but no matching lesson in Academy's own library.
-                Label(language.text("Aucun résultat"), systemImage: "book.closed")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .accessibilityLabel(language.text("Réviser dans Academy") + " : " + language.text("Aucun résultat"))
-            } else {
-                NavigationLink {
-                    List {
-                        Section {
-                            Text(item.name).font(.headline)
-                            Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
-                        }
-                        Section(language.text("Fiche pédagogique")) {
-                            ForEach(related) { lesson in
-                                NavigationLink {
-                                    destination(lesson)
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 5) {
-                                        Text(lesson.title).font(.headline)
-                                        Text(lesson.topic).font(.subheadline)
-                                        Text(language.text(progress.reviews[lesson.id] != nil ? "Déjà étudiée" : "À découvrir"))
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                                .accessibilityIdentifier("academy-certification-lesson-\(lesson.id)")
-                            }
-                        }
-                    }
-                    .navigationTitle(language.text("Réviser dans Academy"))
-                    .navigationBarTitleDisplayMode(.inline)
-                } label: {
-                    Label(language.text("Réviser dans Academy"), systemImage: "books.vertical")
-                }
-                .accessibilityIdentifier("academy-certification-review-\(item.id)")
-            }
         }
         .buttonStyle(.borderless)
         .padding(.vertical, 6)
+    }
+
+    // A real list-row navigation link, separate from the card's progress picker and share link.
+    @ViewBuilder private func revisionRow(_ item: AcademyCertification) -> some View {
+        let related = AcademyCertificationPractice.lessons(for: item, in: language)
+        if related.isEmpty {
+            // There may be an official link, but no matching lesson in Academy's own library.
+            Label(language.text("Aucun résultat"), systemImage: "book.closed")
+                .font(.caption).foregroundStyle(.secondary)
+                .accessibilityLabel(language.text("Réviser dans Academy") + " : " + language.text("Aucun résultat"))
+        } else {
+            NavigationLink {
+                List {
+                    Section {
+                        Text(item.name).font(.headline)
+                        Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
+                    }
+                    Section(language.text("Fiche pédagogique")) {
+                        ForEach(related) { lesson in
+                            NavigationLink {
+                                destination(lesson)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(lesson.title).font(.headline)
+                                    Text(lesson.topic).font(.subheadline)
+                                    Text(language.text(progress.reviews[lesson.id] != nil ? "Déjà étudiée" : "À découvrir"))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                            .accessibilityIdentifier("academy-certification-lesson-\(lesson.id)")
+                        }
+                    }
+                }
+                .navigationTitle(language.text("Réviser dans Academy"))
+                .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                Label(language.text("Réviser dans Academy"), systemImage: "books.vertical")
+            }
+            .accessibilityIdentifier("academy-certification-review-\(item.id)")
+        }
     }
 
     private func status(for id: String) -> Binding<AcademyCertificationStatus> {

@@ -23,6 +23,8 @@ public struct RootView: View {
     @State private var homeCommands: [NativeCommand] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
     @AppStorage(NativeOnboarding.completedKey) private var onboardingCompleted = false
+    // React immediately even if a defaults domain overrides the saved value during this launch.
+    @State private var enteredAppDuringThisLaunch = false
     @State private var academyPrefersSecurity = false
 
 
@@ -37,7 +39,7 @@ public struct RootView: View {
 
     public var body: some View {
         Group {
-            if onboardingCompleted {
+            if onboardingCompleted || enteredAppDuringThisLaunch {
                 mainTabs
             } else {
                 NativeOnboardingView(language: language, finish: finishOnboarding)
@@ -113,6 +115,7 @@ public struct RootView: View {
             homeCommands = [.briefing]
         }
         onboardingCompleted = true
+        enteredAppDuringThisLaunch = true
     }
 
     private var commandToolbar: some ToolbarContent {
