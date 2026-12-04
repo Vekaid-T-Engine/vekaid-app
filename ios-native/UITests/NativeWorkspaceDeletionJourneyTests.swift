@@ -68,4 +68,48 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         XCTAssertTrue(add.isHittable)
         XCTAssertFalse(row.exists)
     }
+    @MainActor
+    func testGlobalSearchOpensSecondBrainAndSharesTheWorkspaceNotes() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES",
+            "-vekaid.native.onboarding.v1.completed", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let search = app.buttons["native-hero-search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 12))
+        search.tap()
+        let query = app.textFields["native-command-query"]
+        XCTAssertTrue(query.waitForExistence(timeout: 8))
+        query.tap()
+        query.typeText("Second Brain")
+        let result = app.buttons["native-command-secondBrain"]
+        XCTAssertTrue(result.waitForExistence(timeout: 8))
+        result.tap()
+        let brain = app.navigationBars["Second Brain"]
+        XCTAssertTrue(brain.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["native-workspace-import"].exists)
+        let addNote = app.staticTexts["Ajouter une entrée"].firstMatch
+        XCTAssertTrue(addNote.waitForExistence(timeout: 8))
+        addNote.tap()
+        let name = "Note de recette " + String(UUID().uuidString.prefix(8))
+        let title = app.textFields["Titre"]
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        title.tap()
+        title.typeText(name)
+        app.buttons["Enregistrer"].tap()
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 8))
+
+        brain.buttons.firstMatch.tap()
+        let workspaceLink = app.descendants(matching: .any)["native-home-open-workspace"].firstMatch
+        XCTAssertTrue(workspaceLink.waitForExistence(timeout: 8))
+        workspaceLink.tap()
+        XCTAssertTrue(app.navigationBars["Workspace"].waitForExistence(timeout: 8))
+        if !app.staticTexts[name].isHittable { app.swipeUp() }
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 8))
+    }
+
 }

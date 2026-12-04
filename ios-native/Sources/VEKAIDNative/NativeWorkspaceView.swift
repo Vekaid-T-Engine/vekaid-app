@@ -3,6 +3,12 @@ import UniformTypeIdentifiers
 
 struct NativeWorkspaceView: View {
     let language: NativeShellLocale
+    let notesOnly: Bool
+
+    init(language: NativeShellLocale, notesOnly: Bool = false) {
+        self.language = language
+        self.notesOnly = notesOnly
+    }
     private func tr(_ key: NativeWorkspaceCopy.Key) -> String {
         NativeWorkspaceCopy.text(key, language.identifier)
     }
@@ -19,28 +25,37 @@ struct NativeWorkspaceView: View {
 
     var body: some View {
         List {
-            Section(tr(.local)) {
-                Text(tr(.migration))
-                    .foregroundStyle(.secondary)
-                Button { importing = true } label: {
-                    Label(tr(.importBackup), systemImage: "square.and.arrow.down")
+            if notesOnly {
+                Section {
+                    Label(tr(.local), systemImage: "internaldrive")
+                        .foregroundStyle(.secondary)
+                    if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
+                    if !ready && message == nil { ProgressView() }
                 }
-                .accessibilityIdentifier("native-workspace-import")
-                .disabled(!ready)
-                Button {
-                    do {
-                        guard let store else { return }
-                        exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
-                        exporting = true
-                    } catch { message = tr(.exportError) }
-                } label: {
-                    Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
+            } else {
+                Section(tr(.local)) {
+                    Text(tr(.migration))
+                        .foregroundStyle(.secondary)
+                    Button { importing = true } label: {
+                        Label(tr(.importBackup), systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("native-workspace-import")
+                    .disabled(!ready)
+                    Button {
+                        do {
+                            guard let store else { return }
+                            exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
+                            exporting = true
+                        } catch { message = tr(.exportError) }
+                    } label: {
+                        Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(!ready)
+                    if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
                 }
-                .disabled(!ready)
-                if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
             }
             if ready {
-                ForEach(NativeWorkspace.Group.allCases) { group in
+                ForEach(notesOnly ? [NativeWorkspace.Group.notes] : NativeWorkspace.Group.allCases) { group in
                     Section {
                         NavigationLink {
                             edit(group, nil)
@@ -65,7 +80,7 @@ struct NativeWorkspaceView: View {
                 }
             }
         }
-        .navigationTitle("Workspace")
+        .navigationTitle(notesOnly ? "Second Brain" : "Workspace")
         .searchable(text: $query, prompt: Text(tr(.search)))
         .task {
             guard store == nil else { return }

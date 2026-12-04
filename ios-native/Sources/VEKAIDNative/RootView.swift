@@ -186,7 +186,7 @@ public struct RootView: View {
         case .security: selection = .intelligence; intelligenceRoutes = [.security]
         case .live: selection = .intelligence; intelligenceRoutes = [.live]
         case .profile: selection = .you
-        case .briefing, .guardian, .ecosystem, .github, .workspace, .playbook,
+        case .briefing, .guardian, .ecosystem, .github, .workspace, .secondBrain, .playbook,
              .projects, .agents, .evidence, .studio, .release:
             selection = .home
             homeCommands = [command]
@@ -200,6 +200,7 @@ public struct RootView: View {
         case .ecosystem: NativeEcosystemView(language: language)
         case .github: NativeGitHubSnapshotView(language: language, snapshot: $importedGitHubSnapshot)
         case .workspace: NativeWorkspaceView(language: language)
+        case .secondBrain: NativeWorkspaceView(language: language, notesOnly: true)
         case .playbook: NativePublicPlaybookView()
         case .projects: NativeEcosystemView(language: language)
         case .agents: NativeEcosystemView(language: language, showAgents: true)

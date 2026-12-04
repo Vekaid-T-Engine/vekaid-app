@@ -65,4 +65,13 @@ final class NativeCommandTests: XCTestCase {
         XCTAssertEqual(NativeCommand.results("مركز الأمان", language: language("ar")).first, .security)
     }
 
+    func testSecondBrainHasItsOwnReadOnlyNavigationResult() {
+        for code in NativeShellLocale.supported {
+            let locale = language(code)
+            XCTAssertEqual(NativeCommand.results("Second Brain", language: locale).first, .secondBrain)
+        }
+        XCTAssertEqual(NativeCommand.results("workspace sauvegarde", language: language("fr")), [.workspace])
+        XCTAssertTrue(NativeCommand.results("supprimer notes", language: language("fr")).isEmpty)
+    }
+
 }

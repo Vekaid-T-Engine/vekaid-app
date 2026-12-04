@@ -3,7 +3,7 @@ import Foundation
 /// A route from the command palette to a real native screen. This index contains
 /// neither commands that mutate data nor any private content.
 enum NativeCommand: String, CaseIterable, Identifiable {
-    case today, missions, briefing, academy, certifications, live, security, guardian, ecosystem, github, workspace, playbook, profile
+    case today, missions, briefing, academy, certifications, live, security, guardian, ecosystem, github, workspace, secondBrain, playbook, profile
     case projects, agents, evidence, studio, release
     var id: String { rawValue }
 
@@ -20,6 +20,7 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .ecosystem: language.text(.projectsAndAgents)
         case .github: "GitHub"
         case .workspace: language.text(.workspaceMigration)
+        case .secondBrain: "Second Brain"
         case .playbook: NativeEcosystemCopy.text(.playbook, language.identifier)
         case .profile: language.text(.you)
         case .projects, .agents, .evidence, .studio, .release:
@@ -40,6 +41,7 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .ecosystem: "square.grid.2x2"
         case .github: "point.3.connected.trianglepath.dotted"
         case .workspace: "tray.full"
+        case .secondBrain: "note.text"
         case .playbook: "book.closed"
         case .profile: "person.crop.circle"
         case .projects: "square.grid.2x2"
@@ -62,7 +64,8 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .guardian: "maintenance diagnostics sécurité security audit"
         case .ecosystem: "projects agents projets roles rôles"
         case .github: "snapshot instantané dépôt repository"
-        case .workspace: "second brain espace de travail sauvegarde import export données"
+        case .workspace: "espace de travail sauvegarde import export données"
+        case .secondBrain: "second brain notes mémos fiches"
         case .playbook: "engineering playbook guide prompt master workflow documentation"
         case .profile: "you settings paramètres réglages"
         case .projects: "project portfolio"
