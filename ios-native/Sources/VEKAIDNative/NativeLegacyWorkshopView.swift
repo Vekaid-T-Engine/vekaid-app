@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 struct NativeLegacyWorkshopView: View {
     private enum Area: String, CaseIterable {
-        case lab, notes, flow, portfolio
+        case lab, architecture, notes, flow, portfolio
     }
 
     let language: NativeShellLocale
@@ -12,7 +12,18 @@ struct NativeLegacyWorkshopView: View {
     @State private var state: NativeLegacyWorkshop.State?
     @State private var text = ""
     @State private var explanation = ""
+    private struct Removal: Identifiable {
+        let id = UUID()
+        let baseline: NativeLegacyWorkshop.State
+        let index: Int
+        let portfolio: Bool
+    }
+
     @State private var choosing = false
+    @State private var confirmExport = false
+    @State private var exporting = false
+    @State private var exportDocument: WorkshopDocument?
+    @State private var pendingRemoval: Removal?
     @State private var busy = false
     @State private var preview: NativeLegacyWorkshop.Plan?
     @State private var notice: String?
@@ -32,6 +43,7 @@ struct NativeLegacyWorkshopView: View {
                 if state != nil {
                     Picker(tr("Parcours", "View"), selection: $area) {
                         Text(tr("Mini-lab", "Mini-lab")).tag(Area.lab)
+                        Text("Architecture").tag(Area.architecture)
                         Text(tr("Revues de code", "Code reviews")).tag(Area.notes)
                         Text(tr("Journal des actions", "Action journal")).tag(Area.flow)
                         Text(tr("Portfolio", "Portfolio")).tag(Area.portfolio)
@@ -42,16 +54,27 @@ struct NativeLegacyWorkshopView: View {
             if let state {
                 switch area {
                 case .lab: labs(state)
+                case .architecture: architecture
                 case .notes: notes(state)
                 case .flow: journal(state.flow, portfolio: false)
                 case .portfolio: journal(state.proof, portfolio: true)
                 }
                 Section {
-                    Button(tr("Importer l’atelier du Web", "Import the web workshop")) { choosing = true }
+                    Button(tr("Importer un atelier", "Import a workshop")) { choosing = true }
                         .disabled(busy)
                         .accessibilityIdentifier("native-legacy-workshop-import")
-                    Text(tr("N’importe que cet atelier ; les réponses et entrées présentes sont conservées.",
-                            "Imports only this workshop; existing answers and entries are kept."))
+                    Button(tr("Exporter cet atelier", "Export this workshop")) { confirmExport = true }
+                        .disabled(busy)
+                        .accessibilityIdentifier("native-legacy-workshop-export")
+                        .confirmationDialog(tr("Exporter une copie JSON ?", "Export a JSON copy?"), isPresented: $confirmExport,
+                                            titleVisibility: .visible) {
+                            Button(tr("Choisir où enregistrer", "Choose where to save"), action: prepareExport)
+                        } message: {
+                            Text(tr("La copie n’est pas chiffrée et peut contenir tes notes, extraits de code et preuves. Enregistre-la dans un emplacement privé.",
+                                    "The copy is not encrypted and may contain your notes, code snippets and evidence. Save it somewhere private."))
+                        }
+                    Text(tr("Sauvegardes Web ou iOS de cet atelier uniquement ; les entrées présentes sont conservées.",
+                            "Web or iOS backup of this workshop only; existing entries are kept."))
                         .foregroundStyle(.secondary)
                 }
             } else if notice == nil {
@@ -87,6 +110,25 @@ struct NativeLegacyWorkshopView: View {
                     notice = tr("Import refusé. Aucune donnée modifiée.", "Import refused. No data was changed.")
                 }
             }
+        }
+        .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .json,
+                      defaultFilename: "vekaid-atelier") { result in
+            defer { exportDocument = nil }
+            switch result {
+            case .success: notice = tr("Copie de l’atelier exportée.", "Workshop copy exported.")
+            case .failure: notice = tr("Export non terminé.", "Export not completed.")
+            }
+        }
+        .alert(item: $pendingRemoval) { item in
+            Alert(title: Text(tr("Retirer cette entrée locale ?", "Remove this local entry?")),
+                  message: Text(tr("Les sauvegardes et données Web ne sont pas modifiées.", "Backups and Web data are unchanged.")),
+                  primaryButton: .destructive(Text(tr("Retirer", "Remove"))) {
+                      var next = item.baseline
+                      if item.portfolio { next.proof.remove(at: item.index) }
+                      else { next.flow.remove(at: item.index) }
+                      commit(next, baseline: item.baseline)
+                  },
+                  secondaryButton: .cancel())
         }
         .confirmationDialog(tr("Aperçu de l’import", "Import preview"), isPresented:
             Binding(get: { preview != nil }, set: { if !$0 { preview = nil } }),
@@ -129,6 +171,18 @@ struct NativeLegacyWorkshopView: View {
         }
     }
 
+    private var architecture: some View {
+        Section {
+            Text(tr("Carte conceptuelle : relations à vérifier dans les dépôts, pas un état des systèmes.",
+                    "Conceptual map: relationships to check in the repositories, not system status."))
+                .foregroundStyle(.secondary)
+            DisclosureGroup("Mission Control") { Text(tr("Missions → Agents → GitHub", "Missions → Agents → GitHub")) }
+            DisclosureGroup("Core Instructions") { Text(tr("Instructions → Agents", "Instructions → Agents")) }
+            DisclosureGroup("Production Lab") { Text("Production → Unreal Engine") }
+            DisclosureGroup("Systems Lab") { Text(tr("Systèmes → Réseaux → Sécurité", "Systems → Networks → Security")) }
+        }
+    }
+
     @ViewBuilder private func notes(_ current: NativeLegacyWorkshop.State) -> some View {
         Section(tr("Nouvelle revue locale", "New local review")) {
             TextField(tr("Extrait de code", "Code excerpt"), text: $text, axis: .vertical)
@@ -166,7 +220,21 @@ struct NativeLegacyWorkshopView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(verbatim: rows[i].text).privacySensitive()
                 Text(verbatim: String(rows[i].date.prefix(10))).font(.caption).foregroundStyle(.secondary)
+                Button(tr("Retirer", "Remove"), role: .destructive) {
+                    guard let current = state else { return }
+                    pendingRemoval = Removal(baseline: current, index: i, portfolio: portfolio)
+                }.buttonStyle(.borderless)
             }
+        }
+    }
+
+    private func prepareExport() {
+        guard let current = state else { return }
+        do {
+            exportDocument = WorkshopDocument(bytes: try NativeLegacyWorkshop.export(current))
+            exporting = true
+        } catch {
+            notice = tr("Export refusé. Aucune donnée modifiée.", "Export refused. No data was changed.")
         }
     }
 
@@ -198,5 +266,20 @@ struct NativeLegacyWorkshopView: View {
             Question(subject: tr("Sécurité", "Security"), prompt: tr("Comment afficher du texte JSON non fiable ?", "How do you display untrusted JSON as text?"), options: ["innerHTML", "eval", "textContent"], correct: 2, reason: tr("textContent affiche le texte sans interpréter du HTML.", "textContent displays text without interpreting HTML.")),
             Question(subject: "DevOps", prompt: tr("Quelle preuve est la plus utile après une correction ?", "Which evidence is most useful after a fix?"), options: [tr("Un test reproductible", "A reproducible test"), tr("Une promesse", "A promise"), tr("Une capture seule", "A screenshot alone")], correct: 0, reason: tr("Un test reproductible permet de vérifier le comportement.", "A reproducible test lets you verify the behavior."))
         ]
+    }
+}
+
+private struct WorkshopDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let bytes: Data
+
+    init(bytes: Data) { self.bytes = bytes }
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents,
+              (1...AcademyWebImport.maxBytes).contains(bytes.count) else { throw CocoaError(.fileReadCorruptFile) }
+        self.bytes = bytes
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: bytes)
     }
 }

@@ -28,17 +28,29 @@ enum NativeLegacyWorkshop {
         let legacy: Legacy
     }
     private struct Legacy: Decodable { let intel: String? }
+    private struct Export: Codable {
+        let format: String
+        let schemaVersion: Int
+        let workshop: State
+    }
+    private static let exportFormat = "vekaid.native.workshop"
     static let maxEntries = 250
     static let maxText = 4_000
 
     static func plan(_ bytes: Data, current: State) throws -> Plan {
         guard !bytes.isEmpty, bytes.count <= AcademyWebImport.maxBytes else { throw Rejection.limit }
         let decoder = JSONDecoder()
-        guard let backup = try? decoder.decode(Backup.self, from: bytes),
-              backup.format == "vekaid.backup.v23", backup.schemaVersion == 2,
-              backup.version == AcademyWebImport.webVersion else { throw Rejection.incompatible }
-        guard let raw = backup.legacy.intel, !raw.isEmpty else { throw Rejection.absent }
-        let source = try decoder.decode(State.self, from: Data(raw.utf8))
+        let source: State
+        if let native = try? decoder.decode(Export.self, from: bytes) {
+            guard native.format == exportFormat, native.schemaVersion == 1 else { throw Rejection.incompatible }
+            source = native.workshop
+        } else {
+            guard let backup = try? decoder.decode(Backup.self, from: bytes),
+                  backup.format == "vekaid.backup.v23", backup.schemaVersion == 2,
+                  backup.version == AcademyWebImport.webVersion else { throw Rejection.incompatible }
+            guard let raw = backup.legacy.intel, !raw.isEmpty else { throw Rejection.absent }
+            source = try decoder.decode(State.self, from: Data(raw.utf8))
+        }
         try validate(source)
         try validate(current)
         var merged = current
@@ -87,6 +99,13 @@ enum NativeLegacyWorkshop {
         let format = ISO8601DateFormatter()
         format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return format
+    }
+
+    static func export(_ state: State) throws -> Data {
+        try validate(state)
+        let bytes = try JSONEncoder().encode(Export(format: exportFormat, schemaVersion: 1, workshop: state))
+        guard bytes.count <= AcademyWebImport.maxBytes else { throw Rejection.limit }
+        return bytes
     }
 
     static func encoded(_ state: State) throws -> Data {

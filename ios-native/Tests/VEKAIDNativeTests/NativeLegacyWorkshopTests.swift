@@ -52,3 +52,15 @@ final class NativeLegacyWorkshopTests: XCTestCase {
         XCTAssertEqual(try storage.load(), intervening)
     }
 }
+
+extension NativeLegacyWorkshopTests {
+    func testNativeExportIsScopedAndCanBeReimportedWithoutOverwriting() throws {
+        let workshop = NativeLegacyWorkshop.State(answers: ["2": 2], notes: [review], flow: [row])
+        let bytes = try NativeLegacyWorkshop.export(workshop)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+        XCTAssertEqual(Set(object.keys), ["format", "schemaVersion", "workshop"])
+        let restored = try NativeLegacyWorkshop.plan(bytes, current: .init())
+        XCTAssertEqual(restored.result, workshop)
+        XCTAssertEqual(try NativeLegacyWorkshop.plan(bytes, current: workshop).added, 0)
+    }
+}
