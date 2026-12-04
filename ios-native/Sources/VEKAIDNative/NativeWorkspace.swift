@@ -129,6 +129,16 @@ enum NativeWorkspace {
         return next
     }
 
+    /// Delete only the entry the user saw, never a newer version or a matching ID in another group.
+    static func removing(_ snapshot: Snapshot, group: Group, expected: Entry) throws -> Snapshot {
+        try validate(snapshot)
+        guard let index = snapshot[group].firstIndex(where: { $0.id == expected.id }),
+              snapshot[group][index] == expected else { throw Rejection.changed }
+        var copy = snapshot
+        copy[group].remove(at: index)
+        return copy
+    }
+
     static func boundedRead(_ url: URL) throws -> Data {
         let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
         guard values.isRegularFile == true, let size = values.fileSize,

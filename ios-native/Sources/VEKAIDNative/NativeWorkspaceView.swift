@@ -122,7 +122,8 @@ struct NativeWorkspaceView: View {
     }
 
     private func edit(_ group: NativeWorkspace.Group, _ entry: NativeWorkspace.Entry?) -> some View {
-        WorkspaceEntryEditor(section: groupTitle(group), language: language, entry: entry) { title, body in
+        WorkspaceEntryEditor(section: groupTitle(group), language: language, entry: entry,
+                             remove: { expected in try remove(group, expected) }) { title, body in
             guard let store else { return false }
             do {
                 let fresh = try store.load()
@@ -136,6 +137,16 @@ struct NativeWorkspaceView: View {
                 return true
             } catch { return false }
         }
+    }
+
+    private func remove(_ group: NativeWorkspace.Group, _ expected: NativeWorkspace.Entry) throws {
+        guard let store else { throw CocoaError(.fileWriteUnknown) }
+        let fresh = try store.load()
+        snapshot = fresh
+        let updated = try NativeWorkspace.removing(fresh, group: group, expected: expected)
+        try store.save(updated)
+        snapshot = updated
+        pending = nil
     }
 
     private func filtered(_ entries: [NativeWorkspace.Entry]) -> [NativeWorkspace.Entry] {
@@ -181,15 +192,20 @@ private struct WorkspaceEntryEditor: View {
         NativeWorkspaceCopy.text(key, language.identifier)
     }
     let entry: NativeWorkspace.Entry?
+    let remove: (NativeWorkspace.Entry) throws -> Void
     let save: (String, String) -> Bool
+    @State private var confirmRemoval = false
+    @State private var removalError: NativeWorkspaceCopy.Key?
     @State private var title: String
     @State private var content: String
     @State private var failed = false
 
-    init(section: String, language: NativeShellLocale, entry: NativeWorkspace.Entry?, save: @escaping (String, String) -> Bool) {
+    init(section: String, language: NativeShellLocale, entry: NativeWorkspace.Entry?,
+         remove: @escaping (NativeWorkspace.Entry) throws -> Void, save: @escaping (String, String) -> Bool) {
         self.section = section
         self.language = language
         self.entry = entry
+        self.remove = remove
         self.save = save
         _title = State(initialValue: entry?.title ?? "")
         _content = State(initialValue: entry?.body ?? "")
@@ -207,10 +223,35 @@ private struct WorkspaceEntryEditor: View {
                 if let entry { Text(verbatim: entry.date).font(.footnote).foregroundStyle(.secondary) }
                 TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel(tr(.body))
             }
+            if let removalError {
+                Text(tr(removalError))
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.updatesFrequently)
+            }
             if failed {
                 Text(tr(.entryError))
                     .foregroundStyle(.secondary)
             }
+            if entry != nil {
+                Button(tr(.deleteEntry), role: .destructive) { confirmRemoval = true }
+                    .accessibilityIdentifier("native-workspace-delete")
+            }
+        }
+        .alert(tr(.deleteQuestion), isPresented: $confirmRemoval) {
+            Button(tr(.cancel), role: .cancel) {}
+            Button(tr(.deleteEntry), role: .destructive) {
+                guard let entry else { return }
+                do {
+                    try remove(entry)
+                    dismiss()
+                } catch NativeWorkspace.Rejection.changed {
+                    removalError = .deleteChanged
+                } catch {
+                    removalError = .saveError
+                }
+            }
+        } message: {
+            if let entry { Text(verbatim: entry.title) }
         }
         .navigationTitle(tr(entry == nil ? .newEntry : .editEntry))
         .toolbar {

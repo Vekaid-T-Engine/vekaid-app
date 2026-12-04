@@ -100,6 +100,37 @@ final class NativeWorkspaceTests: XCTestCase {
 }
 
 extension NativeWorkspaceTests {
+    func testDeletePersistsForExactlyOneEntryAndPreservesTheOtherGroups() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = NativeWorkspaceStore(path: dir.appendingPathComponent("workspace.json"))
+        for group in NativeWorkspace.Group.allCases {
+            var snapshot = NativeWorkspace.Snapshot()
+            for item in NativeWorkspace.Group.allCases { snapshot[item] = [entry("shared"), entry("kept")] }
+            try store.save(snapshot)
+            let after = try NativeWorkspace.removing(store.load(), group: group, expected: entry("shared"))
+            try store.save(after)
+            snapshot[group] = [entry("kept")]
+            XCTAssertEqual(try store.load(), snapshot, group.rawValue)
+        }
+    }
+
+    func testDeleteRefusesStaleOrReplayedConfirmation() throws {
+        var changed = NativeWorkspace.Snapshot()
+        changed[.notes] = [entry("same", "Concurrent edit")]
+        for stale in [entry("same"), entry("missing")] {
+            XCTAssertThrowsError(try NativeWorkspace.removing(changed, group: .notes, expected: stale)) {
+                XCTAssertEqual($0 as? NativeWorkspace.Rejection, .changed)
+            }
+        }
+        let removed = try NativeWorkspace.removing(changed, group: .notes, expected: entry("same", "Concurrent edit"))
+        XCTAssertThrowsError(try NativeWorkspace.removing(removed, group: .notes, expected: entry("same", "Concurrent edit"))) {
+            XCTAssertEqual($0 as? NativeWorkspace.Rejection, .changed)
+        }
+        XCTAssertEqual(changed[.notes], [entry("same", "Concurrent edit")])
+    }
+
     func testWorkspaceCopyCoversEverySupportedLanguage() {
         for code in NativeShellLocale.supported {
             XCTAssertTrue(NativeWorkspaceCopy.complete(code), code)
@@ -116,6 +147,8 @@ extension NativeWorkspaceTests {
     func testWorkspaceChineseCopyAndArabicDirectionalIsolation() {
         XCTAssertEqual(NativeWorkspaceCopy.text(.importBackup, "zh-Hans"), "导入 Workspace 备份")
         XCTAssertEqual(NativeWorkspaceCopy.auditTitle("zh-Hans"), "安全日志")
+        XCTAssertEqual(NativeWorkspaceCopy.text(.deleteEntry, "zh-Hans"), "删除条目")
+        XCTAssertEqual(NativeWorkspaceCopy.text(.deleteEntry, "ar"), "حذف الإدخال")
         let ar = NativeWorkspaceCopy.counts(.counts, "ar", [12, 3, 5])
         let groups = ar.components(separatedBy: "\u{2068}").dropFirst().compactMap { $0.split(separator: "\u{2069}").first }
         XCTAssertEqual(groups.map { $0.compactMap(\.wholeNumberValue) }, [[1, 2], [3], [5]])
