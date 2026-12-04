@@ -23,7 +23,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: VEKAID
         INFOPLIST_KEY_UILaunchScreen_Generation: NO
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
-        INFOPLIST_KEY_NSCameraUsageDescription: "Scanner le QR d’une invitation privée pour associer votre appareil à VEKAID."
+        INFOPLIST_KEY_NSCameraUsageDescription: "VEKAID uses the camera to scan an invitation QR code to pair your device."
         TARGETED_DEVICE_FAMILY: "1,2"
   VEKAIDHostedTests:
     type: bundle.unit-test

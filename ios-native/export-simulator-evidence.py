@@ -10,6 +10,7 @@ import zlib
 
 CAPTURES = frozenset({
     "01-Accueil", "02-Travail", "03-Academie", "04-Live", "05-Profil",
+    "21-Registre-GitHub-hors-ligne",
     "06-GitHub-via-recherche", "07-Recherche-apres-lancement", "08-Registre-preuves-Git",
     "09-Release-et-Decouverte", "10-Rapport-Windows-hors-ligne", "11-Veille-Sources",
     "12-Sessions-Claude", "13-Import-Missions-Atlas", "14-Release-via-recherche",
