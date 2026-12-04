@@ -1,6 +1,12 @@
 import SwiftUI
 
 struct NativeLocalProfileView: View {
+    let language: NativeShellLocale
+
+    private func copy(_ key: NativeProfileCopy.Key) -> String {
+        NativeProfileCopy.text(key, language.identifier)
+    }
+
     @AppStorage(NativeLocalProfile.storageKey) private var data = Data()
     @State private var alias = ""
     @State private var focus = ""
@@ -13,32 +19,34 @@ struct NativeLocalProfileView: View {
 
     var body: some View {
         Form {
-            Section("Profil sur cet appareil") {
-                Text("Ce profil n’est pas un compte. Aucun identifiant ni donnée n’est envoyé.")
+            Section(copy(.title)) {
+                Text(copy(.localOnly))
                     .foregroundStyle(.secondary)
-                TextField("Nom d’affichage", text: $alias).disabled(blocked)
-                TextField("Objectif de travail", text: $focus).disabled(blocked)
+                TextField(copy(.name), text: $alias).disabled(blocked)
+                    .accessibilityIdentifier("native-profile-display-name")
+                TextField(copy(.goal), text: $focus).disabled(blocked)
+                    .accessibilityIdentifier("native-profile-work-goal")
                 if blocked {
-                    Text("Impossible de lire le profil. Le profil existant n’a pas été modifié.")
+                    Text(copy(.unreadable))
                 } else {
-                    Button("Enregistrer le profil") {
+                    Button(copy(.save)) {
                         guard let candidate,
                               let encoded = try? JSONEncoder().encode(candidate) else { return }
                         data = encoded
                         saved = true
                     }.disabled(!loaded || candidate == nil)
-                    if saved { Text("Profil local enregistré.").foregroundStyle(.secondary) }
+                    if saved { Text(copy(.saved)).foregroundStyle(.secondary) }
                 }
             }
             if !data.isEmpty && !blocked {
                 Section {
-                    Button("Retirer le profil de cet appareil", role: .destructive) { confirmDelete = true }
+                    Button(copy(.remove), role: .destructive) { confirmDelete = true }
                 }
             }
         }
-        .navigationTitle("Profil local")
-        .confirmationDialog("Retirer uniquement le profil local ?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Retirer le profil", role: .destructive) {
+        .navigationTitle(copy(.title))
+        .confirmationDialog(copy(.confirmRemoval), isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button(copy(.confirm), role: .destructive) {
                 alias = ""; focus = ""; data = Data(); saved = false
             }
         }

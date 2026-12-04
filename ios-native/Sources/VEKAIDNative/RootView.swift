@@ -390,14 +390,14 @@ public struct RootView: View {
         List {
             Section {
                 NavigationLink {
-                    NativeLocalProfileView()
+                    NativeLocalProfileView(language: language)
                 } label: {
-                    Label("Profil local", systemImage: "person.crop.circle")
+                    Label(NativeProfileCopy.text(.title, language.identifier), systemImage: "person.crop.circle")
                 }
                 NavigationLink {
                     GitHubAuthView()
                 } label: {
-                    Label("Identité GitHub", systemImage: "person.badge.key")
+                    Label(NativeProfileCopy.text(.github, language.identifier), systemImage: "person.badge.key")
                 }
             }
             NativeLanguageSettings(selection: $preferredLanguage, language: language)
