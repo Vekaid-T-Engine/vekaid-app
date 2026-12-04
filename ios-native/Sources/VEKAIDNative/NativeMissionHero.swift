@@ -39,7 +39,7 @@ struct NativeMissionHero<Status: View>: View {
                         }
                     }
                 }
-                .frame(height: 198)
+                .frame(height: 164)
                 .frame(maxWidth: .infinity)
                 .background { MissionSignalField().padding(.horizontal, -12) }
             }

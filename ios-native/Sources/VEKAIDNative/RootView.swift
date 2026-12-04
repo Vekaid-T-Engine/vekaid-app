@@ -178,6 +178,12 @@ public struct RootView: View {
                                   }, status: missionStatus)
                 nextMissionPanel
                 briefingEntry
+                NativeTodaySummaryView(language: language,
+                                       missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
+                    missionSearch = ""
+                    missionFilter = filter
+                    selection = .work
+                }
                 quickAccess
             }
             .padding(VEKAIDTheme.pageInset)
@@ -203,8 +209,11 @@ public struct RootView: View {
                 case .empty:
                     Text(language.text(.noActiveMission)).font(.title3.weight(.semibold))
                     Text(language.text(.startLocalMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
-                    Button(language.text(.newMission)) { selection = .work }
-                        .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    Button(language.text(.newMission)) {
+                        missionFilter = .all
+                        missionSearch = ""
+                        selection = .work
+                    }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                 case .resume(let mission):
                     Text(verbatim: mission.title).font(.title3.weight(.semibold))
                     Text(language.text(.whyThisMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
@@ -328,7 +337,7 @@ public struct RootView: View {
                     Text(language.text(.allMissions)).tag(NativeMissionFilter.all)
                     Text(language.text(.activeStatus)).tag(NativeMissionFilter.active)
                     Text(language.text(.completedStatus)).tag(NativeMissionFilter.done)
-                }
+                }.accessibilityIdentifier("native-mission-filter")
                 let results = missionFilter.apply(missions, query: missionSearch)
                 if loaded && !failed && results.isEmpty {
                     Text(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches))
