@@ -316,6 +316,10 @@ final class ProductJourneyTests: XCTestCase {
         briefing.tap()
         waitFor(app.buttons["Recharger"])
         openTab("Profil", in: app)
+        let network = app.descendants(matching: .any)["native-health-network"].firstMatch
+        for _ in 0..<4 where !network.isHittable { app.swipeUp() }
+        XCTAssertTrue(network.isHittable)
+        XCTAssertTrue(app.descendants(matching: .any)["native-health-academy"].firstMatch.exists)
         let version = app.descendants(matching: .any)["native-app-version"].firstMatch
         if !version.isHittable { app.swipeUp() }
         waitFor(version)

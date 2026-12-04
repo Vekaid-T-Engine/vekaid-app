@@ -50,13 +50,25 @@ struct AcademyProgress: Codable, Equatable {
     }
 
     static func read(at url: URL) throws -> AcademyProgress {
+        let limit = 256 * 1024
         let raw: Data
         do {
-            raw = try Data(contentsOf: url)
+            let attrs = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+            guard attrs.isRegularFile == true, attrs.isSymbolicLink != true,
+                  let size = attrs.fileSize, (1...limit).contains(size) else { throw AcademyDataError.unexpectedSchema }
+            let file = try FileHandle(forReadingFrom: url)
+            defer { try? file.close() }
+            var buffer = Data()
+            while buffer.count <= limit {
+                guard let chunk = try file.read(upToCount: min(65_536, limit + 1 - buffer.count)),
+                      !chunk.isEmpty else { break }
+                buffer.append(chunk)
+            }
+            raw = buffer
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
             return AcademyProgress()
         }
-        guard raw.count <= 256 * 1024 else { throw AcademyDataError.unexpectedSchema }
+        guard (1...limit).contains(raw.count) else { throw AcademyDataError.unexpectedSchema }
         let decoded = try JSONDecoder().decode(AcademyProgress.self, from: raw)
         try decoded.validate()
         return decoded

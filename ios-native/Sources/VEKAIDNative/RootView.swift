@@ -448,6 +448,8 @@ public struct RootView: View {
                 Text(language.text(.separateStorage))
                     .foregroundStyle(.secondary)
             }
+            NativeLocalContinuitySection(language: language,
+                                         missions: failed ? .unavailable : (loaded ? .count(missions.count) : .loading))
             if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
                let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
                 LabeledContent("VEKAID", value: "\(version) (\(build))")
