@@ -2,6 +2,17 @@ import XCTest
 @testable import VEKAIDNative
 
 final class NativeMissionTests: XCTestCase {
+    func testWorkPreviewShowsRealOutcomeThenContextWithoutPersistingDerivedData() throws {
+        let mission = Mission(title: "Recette", outcome: "  Approuver le menu\n",
+                              context: "Information secondaire")
+        XCTAssertEqual(mission.workPreview, "Approuver le menu")
+        let data = try JSONEncoder().encode(mission)
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("workPreview"))
+        XCTAssertEqual(try JSONDecoder().decode(Mission.self, from: data), mission)
+        XCTAssertEqual(Mission(title: "A", outcome: " ", context: "  ملاحظة  ").workPreview, "ملاحظة")
+        XCTAssertNil(Mission(title: "A", evidence: "Ce lien n’est pas un résultat").workPreview)
+    }
+
     func testOriginalMissionFixtureIsReadableWithoutReset() throws {
         let fixture = Data(#"[{"id":"D0F603BE-78E7-4DB6-9A3D-07AADCA1E695","title":"Migration","completed":true}]"#.utf8)
         let old = try XCTUnwrap(try JSONDecoder().decode([Mission].self, from: fixture).first)

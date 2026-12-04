@@ -49,6 +49,7 @@ struct NativeMissionEditor: View {
             Section(copy.text(.outcome)) {
                 TextField(copy.text(.outcomePrompt), text: $outcome, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.outcomePrompt)))
+                    .accessibilityIdentifier("native-mission-outcome")
                     .lineLimit(2...5)
             }
             Section(copy.text(.verification)) {

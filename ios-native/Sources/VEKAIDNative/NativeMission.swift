@@ -13,6 +13,13 @@ struct Mission: Codable, Identifiable, Equatable, Sendable {
     var webSourceID: String?
     var webCreatedAt: String?
     var webUpdatedAt: String?
+
+    /// The ticket list surfaces the same outcome/context precedence as VEKAID Web.
+    /// No sorting, storage or migration change, and the original note stays intact.
+    var workPreview: String? {
+        [outcome, context].compactMap { $0 }
+            .compactMap(NativeMissionChanges.note).first
+    }
 }
 
 /// A local continuation cue, never inferred priority, urgency or externally sourced status.

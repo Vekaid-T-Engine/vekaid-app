@@ -371,6 +371,12 @@ public struct RootView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: mission.title).font(.headline)
+                            if let preview = mission.workPreview {
+                                Text(verbatim: preview)
+                                    .font(.subheadline)
+                                    .foregroundStyle(VEKAIDTheme.muted)
+                                    .lineLimit(systemTextSize.isAccessibilitySize ? nil : 2)
+                            }
                             Text(mission.completed ? language.text(.completedStatus) : language.text(.activeStatus)).font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -392,6 +398,8 @@ public struct RootView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { VEKAIDAtmosphere() }
         .searchable(text: $missionSearch, prompt: Text(language.text(.searchMission)))
         .navigationTitle(language.text(.work))
     }

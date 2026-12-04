@@ -30,6 +30,16 @@ final class ProductJourneyTests: XCTestCase {
         if !mission.isHittable { app.swipeUp() }
         waitFor(mission)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4), "Le clavier se ferme après l’enregistrement.")
+        mission.tap()
+        let outcomeField = app.descendants(matching: .any)["native-mission-outcome"].firstMatch
+        waitFor(outcomeField)
+        outcomeField.tap()
+        let outcome = "Verifier la publication " + String(UUID().uuidString.prefix(6))
+        outcomeField.typeText(outcome)
+        app.buttons["Enregistrer"].tap()
+        let preview = app.staticTexts[outcome]
+        if !preview.isHittable { app.swipeUp() }
+        waitFor(preview)
         capture(app, "02-Travail")
 
         app.terminate()
@@ -37,6 +47,8 @@ final class ProductJourneyTests: XCTestCase {
         openTab("Travail", in: app)
         if !app.staticTexts[title].isHittable { app.swipeUp() }
         waitFor(app.staticTexts[title])
+        if !app.staticTexts[outcome].isHittable { app.swipeUp() }
+        waitFor(app.staticTexts[outcome])
 
         openTab("Académie", in: app)
         waitFor(app.staticTexts["Parcours certifications"])
