@@ -33,6 +33,9 @@ final class NativeTextScaleJourneyTests: XCTestCase {
         let contrast = app.switches["native-high-contrast"]
         for _ in 0..<3 where !contrast.isHittable { app.swipeUp() }
         XCTAssertTrue(contrast.isHittable)
+        XCTAssertEqual(contrast.label, "Contraste renforcé")
+        XCTAssertLessThan(contrast.frame.width, selector.frame.width / 2,
+                          "The accessibility element must identify the native switch, not the entire row.")
         let before = contrast.value as? String
         XCTAssertTrue(before == "0" || before == "1")
         contrast.tap()

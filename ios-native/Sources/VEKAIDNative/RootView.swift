@@ -414,6 +414,24 @@ public struct RootView: View {
         }
     }
 
+    private var contrastSetting: some View {
+        let title = NativeTextScale.text(.contrast, locale: language.identifier)
+        return HStack(spacing: 12) {
+            Text(title)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+            Spacer(minLength: 0)
+            // Expose the actual native switch, not a row-wide element whose centre is not tappable.
+            Toggle(isOn: $appIncreasedContrast) { Text(title) }
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .fixedSize()
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel(Text(title))
+                .accessibilityIdentifier("native-high-contrast")
+        }
+    }
+
     private var settings: some View {
         List {
             Section {
@@ -439,8 +457,7 @@ public struct RootView: View {
                 .accessibilityIdentifier("native-text-scale")
                 Text(NativeTextScale.text(.floorHint, locale: language.identifier))
                     .font(.footnote).foregroundStyle(.secondary)
-                Toggle(NativeTextScale.text(.contrast, locale: language.identifier), isOn: $appIncreasedContrast)
-                    .accessibilityIdentifier("native-high-contrast")
+                contrastSetting
                 Toggle(language.text(.reduceMotion), isOn: $appReduceMotion)
                 if systemReduceMotion {
                     Text(language.text(.systemReduceMotion))
