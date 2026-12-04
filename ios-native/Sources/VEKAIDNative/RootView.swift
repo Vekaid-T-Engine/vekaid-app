@@ -192,7 +192,7 @@ public struct RootView: View {
     @ViewBuilder private func commandDestination(_ command: NativeCommand) -> some View {
         switch command {
         case .briefing: NativeBriefingView()
-        case .guardian: GuardianAuditsView()
+        case .guardian: GuardianAuditsView(language: language)
         case .ecosystem: NativeEcosystemView(language: language)
         case .github: NativeGitHubSnapshotView(language: language, snapshot: $importedGitHubSnapshot)
         case .workspace: NativeWorkspaceView(language: language)
@@ -308,7 +308,7 @@ public struct RootView: View {
                     Divider()
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
                     Divider()
-                    NavigationLink { GuardianAuditsView() } label: {
+                    NavigationLink { GuardianAuditsView(language: language) } label: {
                         quickRow("VEKAID Guardian", icon: "checkmark.shield")
                     }
                     Divider()

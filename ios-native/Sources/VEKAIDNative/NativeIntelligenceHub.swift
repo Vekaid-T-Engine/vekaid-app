@@ -99,7 +99,7 @@ struct NativeIntelligenceHub: View {
             switch route {
             case .briefing: NativeBriefingView()
             case .live: NativeLiveView()
-            case .guardian: GuardianAuditsView()
+            case .guardian: GuardianAuditsView(language: language)
             case .security: NativeSecurityEvidenceView(language: language)
             case .code: NativeCodeIntelligenceView(language: language)
             case .workshop: NativeLegacyWorkshopView(language: language)

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 private final class GuardianNoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask,
@@ -12,64 +13,106 @@ private final class GuardianNoRedirect: NSObject, URLSessionTaskDelegate {
 
 @MainActor
 struct GuardianAuditsView: View {
+    let language: NativeShellLocale
+    private func tr(_ key: NativeGuardianCopy.Key) -> String {
+        NativeGuardianCopy.text(key, language.identifier)
+    }
     private enum Phase { case idle, loading, ready, unavailable, rateLimited, invalid }
     @State private var phase = Phase.idle
     @State private var report: GuardianReport?
     @State private var request: Task<Void, Never>?
     @State private var generation = UUID()
+    @State private var choosingReport = false
+    @State private var localReport: String?
+    @State private var invalidLocalReport = false
 
     var body: some View {
         List {
-            Section("Audits du code") {
-                Text("Guardian consulte les audits publics de VEKAID sur GitHub. Ces rapports ne mesurent ni ton iPhone ni l’état de tes agents.")
+            Section(tr(.audits)) {
+                Text(tr(.disclosure))
                     .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("guardian-disclosure")
                 Button(action: refresh) {
-                    Label("Consulter les audits sur GitHub", systemImage: "arrow.clockwise")
-                }.disabled(phase == .loading)
+                    Label(tr(.refresh), systemImage: "arrow.clockwise")
+                }
+                .accessibilityIdentifier("guardian-refresh")
+                .disabled(phase == .loading)
                 if phase == .loading {
-                    ProgressView("Consultation de GitHub…")
-                    Button("Annuler", role: .cancel, action: cancel)
+                    ProgressView(tr(.loading))
+                    Button(tr(.cancel), role: .cancel, action: cancel)
                 }
                 switch phase {
-                case .idle: Text("Aucun audit consulté pour l’instant.")
-                case .unavailable: Text(report == nil ? "GitHub est indisponible. Réessaie plus tard." :
-                        "GitHub est indisponible. Le dernier résultat consulté est affiché ci-dessous.")
-                case .rateLimited: Text("Limite GitHub atteinte. Aucune relance automatique.")
-                case .invalid: Text("Réponse GitHub non reconnue. Aucun résultat n’a été remplacé.")
+                case .idle: Text(tr(.idle))
+                case .unavailable:
+                    Text(tr(.unavailable))
+                    if report != nil { Text(tr(.stale)).foregroundStyle(.secondary) }
+                case .rateLimited: Text(tr(.rateLimited))
+                case .invalid: Text(tr(.invalid))
                 case .ready, .loading: EmptyView()
                 }
                 if let url = URL(string: GuardianAuditSource.history) {
-                    Link("Historique officiel du workflow", destination: url)
+                    Link(tr(.allAudits), destination: url)
                 }
             }
             if let report {
-                Section("Dernière consultation") {
+                Section(tr(.checked)) {
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(report.checkedAt.formatted(date: .abbreviated, time: .shortened)).monospacedDigit()
+                            Text(dateLabel(report.checkedAt)).monospacedDigit()
                             if context.date.timeIntervalSince(report.checkedAt) > 900 {
-                                Text("Résultats conservés en mémoire. Actualise pour vérifier s’ils ont changé.")
+                                Text(tr(.stale))
                                     .foregroundStyle(.secondary)
                             }
                         }
                     }
                     if report.audits.isEmpty {
-                        Text("GitHub ne renvoie aucun audit pour ce workflow.")
+                        Text(tr(.empty))
                     } else {
-                        LabeledContent("Réussis", value: report.passed.formatted())
-                        LabeledContent("Échoués", value: report.failed.formatted())
-                        LabeledContent("Autres états", value: report.other.formatted())
+                        LabeledContent(tr(.passedCount), value: report.passed.formatted(.number.locale(language.locale)))
+                        LabeledContent(tr(.failedCount), value: report.failed.formatted(.number.locale(language.locale)))
+                        LabeledContent(tr(.otherCount), value: report.other.formatted(.number.locale(language.locale)))
                     }
                 }
                 if !report.audits.isEmpty {
-                    Section("Dernier audit de main dans les résultats") {
+                    Section(tr(.main)) {
                         if let main = report.latestMain { auditRow(main) }
-                        else { Text("Aucun audit de main dans les résultats reçus.") }
+                        else { Text(tr(.noMain)) }
                     }
-                    Section("Historique reçu") {
+                    Section(tr(.history)) {
                         ForEach(report.audits) { audit in auditRow(audit) }
                     }
                 }
+            }
+            Section(tr(.inspection)) {
+                Text(tr(.tasksUnavailable)).foregroundStyle(.secondary)
+                if let url = URL(string: "https://chatgpt.com/schedules") {
+                    Link(tr(.openTasks), destination: url)
+                }
+                DisclosureGroup(tr(.analysis)) {
+                    Text(tr(.unreviewed)).foregroundStyle(.secondary)
+                    Button { choosingReport = true } label: {
+                        Label(tr(.importReport), systemImage: "doc.badge.plus")
+                    }
+                    .accessibilityIdentifier("guardian-local-report-import")
+                    if invalidLocalReport {
+                        Text(tr(.invalidReport)).accessibilityAddTraits(.updatesFrequently)
+                    }
+                    if let localReport {
+                        Text(verbatim: localReport).textSelection(.enabled)
+                    }
+                }
+                .accessibilityIdentifier("guardian-local-analysis")
+            }
+        }
+        .fileImporter(isPresented: $choosingReport, allowedContentTypes: [.json]) { result in
+            do {
+                let url = try result.get()
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                localReport = try GuardianLocalAnalysis.read(url)
+                invalidLocalReport = false
+            } catch {
+                if (error as? CocoaError)?.code != .userCancelled { invalidLocalReport = true }
             }
         }
         .navigationTitle("VEKAID Guardian")
@@ -79,34 +122,38 @@ struct GuardianAuditsView: View {
     private func auditRow(_ audit: GuardianAudit) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             let display = status(audit.state)
-            Label(display.0, systemImage: display.1).font(.subheadline.weight(.semibold))
-            Text(audit.branch).font(.subheadline)
-                .accessibilityLabel("Branche : \(audit.branch)")
-            Text(audit.updatedAt.formatted(date: .abbreviated, time: .shortened))
+            Label(tr(NativeGuardianCopy.stateKey(audit.state)), systemImage: display).font(.subheadline.weight(.semibold))
+            Text(verbatim: audit.branch).font(.subheadline)
+                .accessibilityLabel(tr(.branch) + ": " + audit.branch)
+            Text(dateLabel(audit.updatedAt))
                 .font(.caption).monospacedDigit().foregroundStyle(.secondary)
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 if context.date.timeIntervalSince(audit.updatedAt) > 36 * 3600 {
-                    Text("Audit ancien : plus de 36 heures").font(.caption).foregroundStyle(.secondary)
+                    Text(tr(.old)).font(.caption).foregroundStyle(.secondary)
                 }
             }
             if let sha = audit.sha {
-                Text("Commit : \(sha)").font(.caption.monospaced()).foregroundStyle(.secondary)
+                Text(verbatim: sha).font(.caption.monospaced()).foregroundStyle(.secondary)
             }
             if let url = audit.link {
-                Link("Ouvrir le rapport GitHub", destination: url)
-                    .accessibilityHint("Rapport du workflow pour la branche \(audit.branch)")
+                Link(tr(.viewReport), destination: url)
+                    .accessibilityHint(tr(.branch) + ": " + audit.branch)
             }
         }.padding(.vertical, 4)
     }
 
-    private func status(_ state: GuardianAudit.State) -> (LocalizedStringKey, String) {
+    private func dateLabel(_ value: Date) -> String {
+        value.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: language.locale))
+    }
+
+    private func status(_ state: GuardianAudit.State) -> String {
         switch state {
-        case .passed: return ("Réussi", "checkmark.circle")
-        case .failed: return ("Échec", "exclamationmark.circle")
-        case .running: return ("En cours", "clock")
-        case .cancelled: return ("Annulé", "xmark.circle")
-        case .skipped: return ("Ignoré", "minus.circle")
-        case .unknown: return ("État inconnu", "questionmark.circle")
+        case .passed: return "checkmark.circle"
+        case .failed: return "exclamationmark.circle"
+        case .running: return "clock"
+        case .cancelled: return "xmark.circle"
+        case .skipped: return "minus.circle"
+        case .unknown: return "questionmark.circle"
         }
     }
 
