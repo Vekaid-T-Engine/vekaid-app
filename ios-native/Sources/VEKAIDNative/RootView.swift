@@ -349,6 +349,9 @@ public struct RootView: View {
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
             }
             Section {
+                NavigationLink { NativeWorkBoardView(language: language) } label: {
+                    Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
+                }.accessibilityIdentifier("native-work-board-open")
                 NavigationLink { NativeStudioView(language: language) } label: {
                     Label("Studio", systemImage: "film")
                 }
