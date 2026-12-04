@@ -18,7 +18,7 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .ecosystem: language.text(.projectsAndAgents)
         case .github: "GitHub"
         case .workspace: language.text(.workspaceMigration)
-        case .playbook: "Engineering Playbook"
+        case .playbook: NativeEcosystemCopy.text(.playbook, language.identifier)
         case .profile: language.text(.you)
         case .projects, .agents, .evidence, .studio, .release:
             editorialCopy(language)
@@ -57,7 +57,7 @@ enum NativeCommand: String, CaseIterable, Identifiable {
         case .ecosystem: "projects agents projets roles rôles"
         case .github: "snapshot instantané dépôt repository"
         case .workspace: "second brain espace de travail sauvegarde import export données"
-        case .playbook: "guide prompt master workflow documentation"
+        case .playbook: "engineering playbook guide prompt master workflow documentation"
         case .profile: "you settings paramètres réglages"
         case .projects: "project portfolio"
         case .agents: "agents directory registre"
