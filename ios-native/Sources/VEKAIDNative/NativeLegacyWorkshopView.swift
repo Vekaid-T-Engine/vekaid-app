@@ -1,0 +1,202 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct NativeLegacyWorkshopView: View {
+    private enum Area: String, CaseIterable {
+        case lab, notes, flow, portfolio
+    }
+
+    let language: NativeShellLocale
+    @State private var area: Area = .lab
+    @State private var store: NativeLegacyWorkshopStore?
+    @State private var state: NativeLegacyWorkshop.State?
+    @State private var text = ""
+    @State private var explanation = ""
+    @State private var choosing = false
+    @State private var busy = false
+    @State private var preview: NativeLegacyWorkshop.Plan?
+    @State private var notice: String?
+
+    private var french: Bool { language.identifier == "fr" }
+    private func tr(_ fr: String, _ en: String) -> String { french ? fr : en }
+    static func title(_ language: NativeShellLocale) -> String {
+        language.identifier == "fr" ? "Atelier historique" : "Legacy workshop"
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Text(tr("Mini-lab, revues et journaux de la version Web. Les données restent sur cet appareil.",
+                        "The Web edition’s mini-lab, reviews and journals. Data stays on this device."))
+                    .foregroundStyle(.secondary)
+                if state != nil {
+                    Picker(tr("Parcours", "View"), selection: $area) {
+                        Text(tr("Mini-lab", "Mini-lab")).tag(Area.lab)
+                        Text(tr("Revues de code", "Code reviews")).tag(Area.notes)
+                        Text(tr("Journal des actions", "Action journal")).tag(Area.flow)
+                        Text(tr("Portfolio", "Portfolio")).tag(Area.portfolio)
+                    }
+                    .onChange(of: area) { _ in text = ""; explanation = "" }
+                }
+            }
+            if let state {
+                switch area {
+                case .lab: labs(state)
+                case .notes: notes(state)
+                case .flow: journal(state.flow, portfolio: false)
+                case .portfolio: journal(state.proof, portfolio: true)
+                }
+                Section {
+                    Button(tr("Importer l’atelier du Web", "Import the web workshop")) { choosing = true }
+                        .disabled(busy)
+                        .accessibilityIdentifier("native-legacy-workshop-import")
+                    Text(tr("N’importe que cet atelier ; les réponses et entrées présentes sont conservées.",
+                            "Imports only this workshop; existing answers and entries are kept."))
+                        .foregroundStyle(.secondary)
+                }
+            } else if notice == nil {
+                ProgressView()
+            }
+            if let notice { Text(notice).foregroundStyle(.secondary) }
+        }
+        .navigationTitle(Self.title(language))
+        .task {
+            do {
+                let onDisk = try NativeLegacyWorkshopStore.appStore()
+                state = try onDisk.load()
+                store = onDisk
+            } catch {
+                notice = tr("Atelier illisible. Aucune donnée modifiée.", "Workshop unavailable. No data was changed.")
+            }
+        }
+        .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
+            guard let baseline = state, case .success(let url) = result else { return }
+            busy = true
+            notice = nil
+            Task { @MainActor in
+                defer { busy = false }
+                do {
+                    preview = try await Task.detached(priority: .userInitiated) {
+                        let scoped = url.startAccessingSecurityScopedResource()
+                        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                        return try NativeLegacyWorkshop.plan(AcademyWebImport.readSelectedFile(url), current: baseline)
+                    }.value
+                } catch NativeLegacyWorkshop.Rejection.absent {
+                    notice = tr("Cette sauvegarde ne contient pas l’atelier historique.", "This backup does not contain the legacy workshop.")
+                } catch {
+                    notice = tr("Import refusé. Aucune donnée modifiée.", "Import refused. No data was changed.")
+                }
+            }
+        }
+        .confirmationDialog(tr("Aperçu de l’import", "Import preview"), isPresented:
+            Binding(get: { preview != nil }, set: { if !$0 { preview = nil } }),
+            titleVisibility: .visible, presenting: preview) { plan in
+            if plan.added > 0 {
+                Button(tr("Ajouter sans écraser", "Add without overwriting")) {
+                    commit(plan.result, baseline: plan.baseline)
+                }
+            }
+            Button(tr("Fermer", "Close"), role: .cancel) { preview = nil }
+        } message: { plan in
+            Text(tr("\(plan.added) ajouts, \(plan.kept) entrées existantes conservées.",
+                    "\(plan.added) additions, \(plan.kept) existing entries kept."))
+        }
+    }
+
+    @ViewBuilder private func labs(_ current: NativeLegacyWorkshop.State) -> some View {
+        Section {
+            Text(tr("Réponses correctes : \(NativeLegacyWorkshop.correctAnswers(current))/4. Ce n’est pas une certification.",
+                    "Correct answers: \(NativeLegacyWorkshop.correctAnswers(current))/4. This is not a certification."))
+        }
+        ForEach(questions.indices, id: \.self) { i in
+            let q = questions[i]
+            Section(q.subject) {
+                Text(q.prompt)
+                ForEach(q.options.indices, id: \.self) { answer in
+                    Button {
+                        var next = current
+                        next.answers[String(i)] = answer
+                        commit(next, baseline: current)
+                    } label: {
+                        Label(q.options[answer], systemImage: current.answers[String(i)] == answer ? "largecircle.fill.circle" : "circle")
+                    }.accessibilityIdentifier("native-workshop-answer-\(i)-\(answer)")
+                }
+                if let answer = current.answers[String(i)] {
+                    Text((answer == q.correct ? tr("Correct. ", "Correct. ") : tr("À revoir. ", "Try again. ")) + q.reason)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func notes(_ current: NativeLegacyWorkshop.State) -> some View {
+        Section(tr("Nouvelle revue locale", "New local review")) {
+            TextField(tr("Extrait de code", "Code excerpt"), text: $text, axis: .vertical)
+                .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
+            TextField(tr("Explication technique", "Technical explanation"), text: $explanation, axis: .vertical)
+                .privacySensitive()
+            Button(tr("Enregistrer la revue", "Save review")) {
+                var next = current
+                next.notes.append(.init(code: text, explanation: explanation))
+                if commit(next, baseline: current) { text = ""; explanation = "" }
+            }.disabled(!NativeLegacyWorkshop.validText(text) || !NativeLegacyWorkshop.validText(explanation))
+        }
+        ForEach(current.notes.indices, id: \.self) { i in
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: current.notes[i].code).font(.body.monospaced())
+                Text(verbatim: current.notes[i].explanation).foregroundStyle(.secondary)
+            }.privacySensitive()
+        }
+    }
+
+    @ViewBuilder private func journal(_ rows: [NativeLegacyWorkshop.Entry], portfolio: Bool) -> some View {
+        Section(portfolio ? tr("Nouvelle étude de cas", "New case study") : tr("Nouvelle action", "New action")) {
+            TextField(portfolio ? tr("Projet, contribution, preuve et limites", "Project, contribution, evidence and limits") :
+                        tr("Action, résultat et prochaine étape", "Action, result and next step"),
+                      text: $text, axis: .vertical).privacySensitive()
+            Button(tr("Ajouter", "Add")) {
+                guard let current = state else { return }
+                let row = NativeLegacyWorkshop.Entry(text: text, date: NativeLegacyWorkshop.dateFormatter().string(from: .now))
+                var next = current
+                if portfolio { next.proof.append(row) } else { next.flow.append(row) }
+                if commit(next, baseline: current) { text = "" }
+            }.disabled(!NativeLegacyWorkshop.validText(text))
+        }
+        ForEach(rows.indices, id: \.self) { i in
+            VStack(alignment: .leading, spacing: 5) {
+                Text(verbatim: rows[i].text).privacySensitive()
+                Text(verbatim: String(rows[i].date.prefix(10))).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @discardableResult private func commit(_ candidate: NativeLegacyWorkshop.State, baseline: NativeLegacyWorkshop.State) -> Bool {
+        guard let store else { return false }
+        do {
+            try store.save(candidate, replacing: baseline)
+            state = candidate
+            notice = nil
+            return true
+        } catch {
+            notice = tr("Enregistrement refusé. Recharge l’atelier ou vérifie la taille des données.",
+                        "Save refused. Reopen the workshop or check the data size.")
+            return false
+        }
+    }
+
+    private struct Question {
+        let subject, prompt: String
+        let options: [String]
+        let correct: Int
+        let reason: String
+    }
+
+    private var questions: [Question] {
+        [
+            Question(subject: "Git", prompt: tr("Quel objet Git représente un instantané du projet ?", "Which Git object represents a project snapshot?"), options: [tr("Un commit", "A commit"), tr("Une issue", "An issue"), tr("Un quota", "A quota")], correct: 0, reason: tr("Un commit référence un arbre de fichiers et ses parents.", "A commit points to a file tree and its parents.")),
+            Question(subject: "JavaScript", prompt: tr("Quel mécanisme permet de réagir à un clic ?", "Which mechanism responds to a click?"), options: ["JSON.parse", "addEventListener", "localStorage"], correct: 1, reason: tr("Un écouteur reçoit un événement et déclenche une fonction.", "A listener receives an event and calls a function.")),
+            Question(subject: tr("Sécurité", "Security"), prompt: tr("Comment afficher du texte JSON non fiable ?", "How do you display untrusted JSON as text?"), options: ["innerHTML", "eval", "textContent"], correct: 2, reason: tr("textContent affiche le texte sans interpréter du HTML.", "textContent displays text without interpreting HTML.")),
+            Question(subject: "DevOps", prompt: tr("Quelle preuve est la plus utile après une correction ?", "Which evidence is most useful after a fix?"), options: [tr("Un test reproductible", "A reproducible test"), tr("Une promesse", "A promise"), tr("Une capture seule", "A screenshot alone")], correct: 0, reason: tr("Un test reproductible permet de vérifier le comportement.", "A reproducible test lets you verify the behavior."))
+        ]
+    }
+}

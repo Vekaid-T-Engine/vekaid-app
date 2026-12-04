@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum NativeIntelligenceRoute: String, Hashable {
-    case briefing, live, guardian, ecosystem, github, claude, availability, security, code
+    case briefing, live, guardian, ecosystem, github, claude, availability, security, code, workshop
 }
 
 struct NativeIntelligenceHub: View {
@@ -40,6 +40,8 @@ struct NativeIntelligenceHub: View {
                             Divider()
                             row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
                             Divider()
+                            row(.workshop, title: NativeLegacyWorkshopView.title(language), icon: "archivebox")
+                            Divider()
                             row(.ecosystem, title: language.text(.projectsAndAgents), icon: "square.grid.2x2")
                             Divider()
                             row(.github, title: "GitHub", icon: "point.3.connected.trianglepath.dotted")
@@ -66,6 +68,7 @@ struct NativeIntelligenceHub: View {
             case .guardian: GuardianAuditsView()
             case .security: NativeSecurityEvidenceView(language: language)
             case .code: NativeCodeIntelligenceView(language: language)
+            case .workshop: NativeLegacyWorkshopView(language: language)
             case .ecosystem: NativeEcosystemView()
             case .github: NativeGitHubSnapshotView()
             case .claude: NativeClaudeObservationsView(language: language)
