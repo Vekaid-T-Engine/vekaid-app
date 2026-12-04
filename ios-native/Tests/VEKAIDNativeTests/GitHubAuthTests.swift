@@ -80,4 +80,19 @@ final class GitHubAuthTests: XCTestCase {
             XCTAssertThrowsError(try GitHubAuthProtocol.parseIdentity(Data(json.utf8)))
         }
     }
+    func testIdentityConfirmationCannotReviveAnExpiredOrRevokedSession() throws {
+        let expiry = now.addingTimeInterval(1)
+        let credential = GitHubAuthCredential(token: token, expiresAt: expiry)
+        let payload = Data(#"{"id":123,"login":"example-login"}"#.utf8)
+        XCTAssertEqual(try GitHubAuthProtocol.verifiedIdentity(status: 200, data: payload,
+                                                               credential: credential, now: now).id, 123)
+        for (status, received, expected) in [(200, expiry, GitHubAuthError.expired),
+                                              (401, now, .unauthorized), (503, now, .unavailable)] {
+            XCTAssertThrowsError(try GitHubAuthProtocol.verifiedIdentity(status: status, data: payload,
+                                                                         credential: credential, now: received)) {
+                XCTAssertEqual($0 as? GitHubAuthError, expected)
+            }
+        }
+    }
+
 }

@@ -121,6 +121,16 @@ enum GitHubAuthProtocol {
         try decode(GitHubAuthIdentity.self, data).validate()
     }
 
+    // No HTTP success may revive an expired credential, including a response received
+    // after the credential expired while the device waited for the network.
+    static func verifiedIdentity(status: Int, data: Data, credential: GitHubAuthCredential,
+                                 now: Date) throws -> GitHubAuthIdentity {
+        guard credential.valid(at: now) else { throw GitHubAuthError.expired }
+        if status == 401 { throw GitHubAuthError.unauthorized }
+        guard status == 200 else { throw GitHubAuthError.unavailable }
+        return try parseIdentity(data)
+    }
+
     static func parsePoll(_ data: Data, now: Date) throws -> GitHubAuthPoll {
         let response = try decode(Response.self, data)
         if let error = response.error {

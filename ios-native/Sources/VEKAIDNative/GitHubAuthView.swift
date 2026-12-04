@@ -133,29 +133,29 @@ struct GitHubAuthView: View {
             Button(copy(.checkSession)) { restore(config) }
             Button(copy(.disconnect), role: .destructive) { disconnect(config) }
         case .requesting, .checking:
-            ProgressView("Vérification en cours…")
-            Button("Annuler", role: .cancel, action: cancel)
+            ProgressView(tr("Vérification en cours…", "Verifying…"))
+            Button(tr("Annuler", "Cancel"), role: .cancel, action: cancel)
         case .challenge(let challenge):
-            Text("Sur github.com, saisis ce code. Ne le partage pas et n’utilise aucun code reçu d’un tiers.")
+            Text(tr("Sur github.com, saisis ce code. Ne le partage pas et n’utilise aucun code reçu d’un tiers.", "Enter this code on github.com. Do not share it or enter a code sent by anyone else."))
             Text(verbatim: challenge.user_code).font(.title2.monospaced().weight(.semibold))
                 .textSelection(.enabled).privacySensitive().environment(\.layoutDirection, .leftToRight)
-            Button("Ouvrir github.com pour autoriser") { openURL(GitHubAuthProtocol.verificationURL) }
-            Button("Annuler", role: .cancel, action: cancel)
+            Button(tr("Ouvrir github.com pour autoriser", "Open github.com to authorize")) { openURL(GitHubAuthProtocol.verificationURL) }
+            Button(tr("Annuler", "Cancel"), role: .cancel, action: cancel)
         case .confirmed(let identity, let expiration):
             TimelineView(.periodic(from: .now, by: 60)) { context in
                 if expiration > context.date {
-                    Label("Identité GitHub vérifiée", systemImage: "checkmark.shield")
+                    Label(tr("Identité GitHub vérifiée", "GitHub identity verified"), systemImage: "checkmark.shield")
                     Text(verbatim: "@" + identity.login)
                 } else {
-                    Text("La session locale a expiré.")
+                    Text(tr("La session locale a expiré.", "The local session has expired."))
                 }
             }
             Button(copy(.disconnect), role: .destructive) { disconnect(config) }
         case .error(let error):
-            Text(Self.message(error))
-            Button("Retour") { cancel() }
+            Text(message(error))
+            Button(tr("Retour", "Back")) { cancel() }
             if error == .unexpectedPermissions || error == .unauthorized {
-                Link("Vérifier les autorisations dans GitHub",
+                Link(tr("Vérifier les autorisations dans GitHub", "Review authorizations on GitHub"),
                      destination: GitHubAuthProtocol.authorizationsURL)
             }
         }
@@ -301,16 +301,13 @@ struct GitHubAuthView: View {
             let keychain = GitHubAuthKeychain(clientID: config.clientID)
             do {
                 guard let credential = try keychain.read() else { throw GitHubAuthError.unauthorized }
-                guard credential.valid(at: Date()) else {
-                    try keychain.clear()
-                    throw GitHubAuthError.expired
-                }
                 let identity = try await verify(credential, GitHubAuthTransport())
                 try current(marker)
                 phase = .confirmed(identity, credential.expiresAt)
                 request = nil
             } catch {
-                if flowID == marker, error as? GitHubAuthError == .unauthorized {
+                if flowID == marker, !Task.isCancelled,
+                   let reason = error as? GitHubAuthError, [.unauthorized, .expired].contains(reason) {
                     do { try keychain.clear() } catch { failure(error, marker: marker); return }
                 }
                 failure(error, marker: marker)
@@ -319,10 +316,11 @@ struct GitHubAuthView: View {
     }
 
     private func verify(_ credential: GitHubAuthCredential, _ transport: GitHubAuthTransport) async throws -> GitHubAuthIdentity {
+        guard credential.valid(at: .now) else { throw GitHubAuthError.expired }
         let response = try await transport.send(GitHubAuthProtocol.identityRequest(credential))
-        if response.status == 401 { throw GitHubAuthError.unauthorized }
-        guard response.status == 200 else { throw GitHubAuthError.unavailable }
-        return try GitHubAuthProtocol.parseIdentity(response.data)
+        try Task.checkCancellation()
+        return try GitHubAuthProtocol.verifiedIdentity(status: response.status, data: response.data,
+                                                       credential: credential, now: .now)
     }
 
     private func current(_ marker: UUID) throws {
@@ -357,16 +355,16 @@ struct GitHubAuthView: View {
         else { phase = .error(error as? GitHubAuthError ?? .unavailable) }
     }
 
-    private static func message(_ error: GitHubAuthError) -> LocalizedStringKey {
+    private func message(_ error: GitHubAuthError) -> String {
         switch error {
-        case .unexpectedPermissions: return "GitHub a renvoyé des permissions supplémentaires. Le jeton a été refusé."
-        case .unauthorized: return "Aucune session locale valide. Tu peux te reconnecter."
-        case .refused: return "Autorisation refusée sur GitHub."
-        case .expired: return "La demande ou la session a expiré. Tu peux recommencer."
-        case .protectedStorage: return "Le trousseau n’a pas pu être utilisé. Aucune connexion n’est confirmée."
-        case .invalidConfiguration: return "Le flux appareil n’est pas disponible pour ce client GitHub."
-        case .unavailable, .network: return "GitHub est indisponible pour le moment. Aucun compte n’a été vérifié."
-        case .invalidResponse: return "Réponse GitHub inattendue. Aucun compte n’a été vérifié."
+        case .unexpectedPermissions: return tr("GitHub a renvoyé des permissions supplémentaires. Le jeton a été refusé.", "GitHub returned extra permissions. The credential was rejected.")
+        case .unauthorized: return tr("Aucune session locale valide. Tu peux te reconnecter.", "No valid local session. You can connect again.")
+        case .refused: return tr("Autorisation refusée sur GitHub.", "Authorization was denied on GitHub.")
+        case .expired: return tr("La demande ou la session a expiré. Tu peux recommencer.", "The request or session has expired. You can try again.")
+        case .protectedStorage: return tr("Le trousseau n’a pas pu être utilisé. Aucune connexion n’est confirmée.", "The Keychain could not be used. No connection has been confirmed.")
+        case .invalidConfiguration: return tr("Le flux appareil n’est pas disponible pour ce client GitHub.", "Device sign-in is unavailable for this GitHub client.")
+        case .unavailable, .network: return tr("GitHub est indisponible pour le moment. Aucun compte n’a été vérifié.", "GitHub is temporarily unavailable. No account has been verified.")
+        case .invalidResponse: return tr("Réponse GitHub inattendue. Aucun compte n’a été vérifié.", "Unexpected GitHub response. No account has been verified.")
         }
     }
 }
