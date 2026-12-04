@@ -42,7 +42,7 @@ jobs:
           xcodegen generate
       - name: Build native application
         run: xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination 'generic/platform=iOS Simulator' -derivedDataPath app-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
-      - name: Capture actual Simulator app launch
+      - name: Record Simulator app launch smoke logs
         run: |
           set -euo pipefail
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
@@ -58,21 +58,16 @@ jobs:
             -vekaid.native.onboarding.v1.completed NO -vekaid.native.reduceMotion.v1 YES \
             | tee simulator-evidence/launch.txt
           grep -Eq '^com\.vekaid\.app: [0-9]+$' simulator-evidence/launch.txt
-          sleep 2
-          xcrun simctl io "$DEVICE" screenshot simulator-evidence/vekaid-native-onboarding-fr.png
           xcrun simctl terminate "$DEVICE" "$ACTUAL_ID"
           xcrun simctl launch "$DEVICE" "$ACTUAL_ID" \
             -AppleLanguages '(fr)' -AppleLocale fr_FR -vekaid.native.academy.locale.v1 fr \
             -vekaid.native.onboarding.v1.completed YES -vekaid.native.reduceMotion.v1 YES \
             | tee -a simulator-evidence/launch.txt
           test "$(grep -Ec '^com\.vekaid\.app: [0-9]+$' simulator-evidence/launch.txt)" = 2
-          sleep 2
-          xcrun simctl io "$DEVICE" screenshot simulator-evidence/vekaid-native-home-fr.png
           git rev-parse HEAD > simulator-evidence/source-commit.txt
-          (cd simulator-evidence && shasum -a 256 ./*.png > screenshots.sha256)
       - uses: actions/upload-artifact@v4
         with:
-          name: VEKAID-iOS-Simulator-visual
+          name: VEKAID-iOS-Simulator-launch-log
           path: ios-native/simulator-evidence/
           if-no-files-found: error
           retention-days: 7

@@ -10,6 +10,11 @@ final class NativeOnboardingJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["native-onboarding-explore"].exists)
         XCTAssertFalse(app.textFields.firstMatch.exists)
         XCTAssertFalse(app.secureTextFields.firstMatch.exists)
+        XCTAssertEqual(app.state, .runningForeground)
+        let overview = XCTAttachment(screenshot: app.screenshot())
+        overview.name = "22-Onboarding-Premiere-Ouverture"
+        overview.lifetime = .keepAlways
+        add(overview)
         let choose = app.buttons["native-onboarding-choose"]
         tap(choose, in: app)
         let question = app.staticTexts["native-onboarding-goal-question"]

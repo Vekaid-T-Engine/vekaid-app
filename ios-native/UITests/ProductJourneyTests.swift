@@ -15,9 +15,28 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
 
         waitFor(app.staticTexts["Contrôle des missions"])
+        let workspaceLink = app.descendants(matching: .any)["native-home-open-workspace"].firstMatch
+        let missionsButton = app.buttons["native-home-open-missions"]
+        waitFor(workspaceLink)
+        waitFor(missionsButton)
+        XCTAssertTrue(workspaceLink.isHittable)
+        XCTAssertTrue(missionsButton.isHittable)
+        waitFor(app.descendants(matching: .any)["native-home-observed-sources"].firstMatch)
+        waitFor(app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "aucune activité en direct")
+        ).firstMatch)
         capture(app, "01-Accueil")
 
-        openTab("Travail", in: app)
+        workspaceLink.tap()
+        let workspace = app.navigationBars["Workspace"]
+        waitFor(workspace)
+        waitFor(app.descendants(matching: .any)["native-workspace-import"].firstMatch)
+        let back = workspace.buttons.firstMatch
+        waitFor(back)
+        back.tap()
+        waitFor(missionsButton)
+        XCTAssertTrue(missionsButton.isHittable)
+        missionsButton.tap()
         let field = app.textFields["Titre"]
         waitFor(field)
         let title = "Recette native " + String(UUID().uuidString.prefix(6))
@@ -154,6 +173,23 @@ final class ProductJourneyTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Référentiel public hors ligne"].exists)
         waitFor(app.staticTexts["agent-registry"])
         capture(app, "21-Registre-GitHub-hors-ligne")
+        filter.tap()
+        let filesOnly = app.buttons["Entrées de documentation"].firstMatch
+        waitFor(filesOnly)
+        filesOnly.tap()
+        XCTAssertTrue(filter.label.contains("Entrées de documentation"))
+        XCTAssertFalse(app.staticTexts["agent-registry"].exists)
+
+        let directorySearch = app.searchFields.firstMatch
+        waitFor(directorySearch)
+        directorySearch.tap()
+        directorySearch.typeText("CORE.md")
+        directorySearch.typeText("\n")
+        waitFor(app.staticTexts["Vekaid CORE"])
+        waitFor(app.staticTexts["codex/vekaid-core-prototype / vekaid-runtime/CORE.md"])
+        XCTAssertFalse(app.staticTexts["agent-registry"].exists)
+        let cancelSearch = app.buttons["Annuler"].firstMatch
+        if cancelSearch.exists && cancelSearch.isHittable { cancelSearch.tap() }
         app.navigationBars["Registre"].buttons.firstMatch.tap()
         waitFor(app.navigationBars["GitHub"])
         let account = app.descendants(matching: .any)["github-snapshot-account"].firstMatch

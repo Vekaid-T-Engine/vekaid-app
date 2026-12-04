@@ -216,14 +216,19 @@ public struct RootView: View {
                                   onSearch: {
                                       pendingCommand = nil
                                       commandSearch = true
-                                  }, status: missionStatus)
-                nextMissionPanel
-                briefingEntry
+                                  }, status: {
+                                      VStack(alignment: .leading, spacing: 10) {
+                                          missionStatus()
+                                          homePrimaryActions
+                                      }
+                                  })
                 NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
                                        active: selection == .home) {
                     intelligenceRoutes.removeAll()
                     selection = .intelligence
                 }
+                nextMissionPanel
+                briefingEntry
                 NativeTodaySummaryView(language: language,
                                        missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                     missionSearch = ""
@@ -240,6 +245,39 @@ public struct RootView: View {
         }
         .background { VEKAIDAtmosphere() }
         .navigationTitle(language.text(.today)).navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var homePrimaryActions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                homeMissionsAction
+                homeWorkspaceAction
+            }.fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 8) {
+                homeMissionsAction
+                homeWorkspaceAction
+            }
+        }
+    }
+
+    private var homeMissionsAction: some View {
+        Button {
+            selection = .work
+        } label: {
+            Label(language.text(.missions), systemImage: "briefcase")
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+        .accessibilityIdentifier("native-home-open-missions")
+    }
+
+    private var homeWorkspaceAction: some View {
+        NavigationLink(value: NativeCommand.workspace) {
+            Label(language.text(.openWorkspace), systemImage: "tray.full")
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+        .accessibilityIdentifier("native-home-open-workspace")
     }
 
     private var nextMissionPanel: some View {
