@@ -40,12 +40,24 @@ jobs:
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" "$APP"
           mkdir -p simulator-evidence
-          xcrun simctl launch "$DEVICE" "$ACTUAL_ID" | tee simulator-evidence/launch.txt
+          # These are isolated simulator launch overrides, not production defaults.
+          xcrun simctl launch "$DEVICE" "$ACTUAL_ID" \
+            -AppleLanguages '(fr)' -AppleLocale fr_FR -vekaid.native.academy.locale.v1 fr \
+            -vekaid.native.onboarding.v1.completed NO -vekaid.native.reduceMotion.v1 YES \
+            | tee simulator-evidence/launch.txt
           grep -Eq '^com\.vekaid\.app: [0-9]+$' simulator-evidence/launch.txt
-          sleep 3
-          xcrun simctl io "$DEVICE" screenshot simulator-evidence/vekaid-native-home.png
+          sleep 2
+          xcrun simctl io "$DEVICE" screenshot simulator-evidence/vekaid-native-onboarding-fr.png
+          xcrun simctl terminate "$DEVICE" "$ACTUAL_ID"
+          xcrun simctl launch "$DEVICE" "$ACTUAL_ID" \
+            -AppleLanguages '(fr)' -AppleLocale fr_FR -vekaid.native.academy.locale.v1 fr \
+            -vekaid.native.onboarding.v1.completed YES -vekaid.native.reduceMotion.v1 YES \
+            | tee -a simulator-evidence/launch.txt
+          test "$(grep -Ec '^com\.vekaid\.app: [0-9]+$' simulator-evidence/launch.txt)" = 2
+          sleep 2
+          xcrun simctl io "$DEVICE" screenshot simulator-evidence/vekaid-native-home-fr.png
           git rev-parse HEAD > simulator-evidence/source-commit.txt
-          shasum -a 256 simulator-evidence/vekaid-native-home.png > simulator-evidence/home.sha256
+          (cd simulator-evidence && shasum -a 256 ./*.png > screenshots.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: VEKAID-iOS-Simulator-visual
