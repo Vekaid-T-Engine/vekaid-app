@@ -3,6 +3,7 @@ import SwiftUI
 struct NativeMissionEditor: View {
     @Environment(\.dismiss) private var dismiss
     let mission: Mission
+    let creating: Bool
     let language: NativeShellLocale
     private var copy: NativeMissionEditorCopy { NativeMissionEditorCopy(language) }
     let write: (Mission) -> Bool
@@ -16,8 +17,9 @@ struct NativeMissionEditor: View {
     @State private var tests: String
     @State private var failed = false
 
-    init(mission: Mission, language: NativeShellLocale, write: @escaping (Mission) -> Bool) {
+    init(mission: Mission, language: NativeShellLocale, creating: Bool = false, write: @escaping (Mission) -> Bool) {
         self.mission = mission
+        self.creating = creating
         self.language = language
         self.write = write
         _title = State(initialValue: mission.title)
@@ -41,7 +43,10 @@ struct NativeMissionEditor: View {
             Section(language.text(.missions)) {
                 TextField(language.text(.missionTitle), text: $title)
                     .accessibilityLabel(Text(language.text(.missionTitle)))
-                Toggle(language.text(.completedStatus), isOn: $completed)
+                    .accessibilityIdentifier("native-mission-editor-title")
+                if !creating {
+                    Toggle(language.text(.completedStatus), isOn: $completed)
+                }
             }
             Section(copy.text(.context)) {
                 notes(copy.text(.contextPrompt), $context)
@@ -72,13 +77,13 @@ struct NativeMissionEditor: View {
                 Text(copy.text(.saveFailure))
             }
         }
-        .navigationTitle(copy.text(.details))
+        .navigationTitle(creating ? language.text(.newMission) : copy.text(.details))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(copy.text(.save)) {
                     guard let updated else { return }
                     if write(updated) { dismiss() } else { failed = true }
-                }.disabled(updated == nil || updated == mission)
+                }.disabled(updated == nil || (!creating && updated == mission))
             }
         }
     }

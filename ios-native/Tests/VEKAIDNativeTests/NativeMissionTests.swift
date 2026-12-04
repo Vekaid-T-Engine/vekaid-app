@@ -48,4 +48,30 @@ final class NativeMissionTests: XCTestCase {
         let last = Mission(title: "Vérifier")
         XCTAssertEqual(NativeMissionNext.resolve([done, first, last], loaded: true, failed: false), .resume(first))
     }
+    func testAppendingStructuredDraftPreservesExistingTicketsAndEveryNewField() throws {
+        let old = Mission(title: "Existante", completed: true, outcome: "Acquis")
+        let proposed = Mission(title: "  Nouvelle  ", outcome: " Livraison ", evidence: "Série 42",
+                               context: "Contexte", constraints: "Budget", acceptance: "Critères",
+                               tests: "Recette")
+        let saved = try XCTUnwrap(NativeMissionChanges.appendNew(proposed, to: [old]))
+        XCTAssertEqual(saved.first, old)
+        let bytes = try JSONEncoder().encode(saved)
+        XCTAssertEqual(try JSONDecoder().decode([Mission].self, from: bytes), saved)
+        let created = try XCTUnwrap(saved.last)
+        XCTAssertEqual(created.id, proposed.id)
+        XCTAssertEqual(created.title, "Nouvelle")
+        XCTAssertEqual(created.workPreview, "Livraison")
+        XCTAssertEqual(created.evidence, proposed.evidence)
+        XCTAssertEqual(created.context, proposed.context)
+        XCTAssertEqual(created.constraints, proposed.constraints)
+        XCTAssertEqual(created.acceptance, proposed.acceptance)
+        XCTAssertEqual(created.tests, proposed.tests)
+        XCTAssertFalse(created.completed)
+        XCTAssertNil(NativeMissionChanges.appendNew(proposed, to: saved))
+        XCTAssertNil(NativeMissionChanges.appendNew(Mission(title: " "), to: saved))
+        XCTAssertNil(NativeMissionChanges.appendNew(Mission(title: "A", tests: String(repeating: "a", count: 4001)), to: saved))
+        let limit = Array(repeating: old, count: NativeMissionChanges.maxCount)
+        XCTAssertNil(NativeMissionChanges.appendNew(proposed, to: limit))
+    }
+
 }

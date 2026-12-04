@@ -60,6 +60,17 @@ enum NativeMissionChanges {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return value.isEmpty ? nil : value
     }
+    static func appendNew(_ candidate: Mission, to current: [Mission]) -> [Mission]? {
+        guard current.count < maxCount, !current.contains(where: { $0.id == candidate.id }),
+              candidate.webSourceID == nil, !candidate.completed,
+              let validated = edit(candidate, title: candidate.title, outcome: candidate.outcome ?? "",
+                                   evidence: candidate.evidence ?? "", completed: false,
+                                   context: candidate.context, constraints: candidate.constraints,
+                                   acceptance: candidate.acceptance, tests: candidate.tests)
+        else { return nil }
+        return current + [validated]
+    }
+
     static func edit(_ older: Mission, title: String, outcome: String,
                      evidence: String, completed: Bool, context: String? = nil,
                      constraints: String? = nil, acceptance: String? = nil, tests: String? = nil) -> Mission? {

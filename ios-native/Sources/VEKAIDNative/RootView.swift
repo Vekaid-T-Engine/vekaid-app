@@ -18,6 +18,7 @@ public struct RootView: View {
     @Environment(\.defaultMinListRowHeight) private var inheritedListRowHeight
     @State private var missions: [Mission] = []
     @State private var title = ""
+    @State private var structuredDraftID = UUID()
     @State private var missionFilter: NativeMissionFilter = .all
     @State private var missionSearch = ""
     @FocusState private var workTitleFocused: Bool
@@ -403,6 +404,21 @@ public struct RootView: View {
     private var work: some View {
         List {
             Section(language.text(.newMission)) {
+                NavigationLink {
+                    NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
+                                        language: language, creating: true) { draft in
+                        guard let next = NativeMissionChanges.appendNew(draft, to: missions),
+                              save(next) else { return false }
+                        title = ""
+                        workTitleFocused = false
+                        structuredDraftID = UUID()
+                        return true
+                    }
+                } label: {
+                    Label(language.text(.newMission), systemImage: "square.and.pencil")
+                }
+                .disabled(!loaded || failed || missions.count >= NativeMissionChanges.maxCount)
+                .accessibilityIdentifier("native-work-create-structured")
                 TextField(language.text(.missionTitle), text: $title)
                     .focused($workTitleFocused)
                     .submitLabel(.done)

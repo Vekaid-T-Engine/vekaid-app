@@ -85,6 +85,58 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testStructuredWorkMissionCanBeCancelledAndCreatedWithOutcome() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Travail", in: app)
+        let create = app.descendants(matching: .any)["native-work-create-structured"].firstMatch
+        let title = app.textFields["native-mission-editor-title"]
+        let save = app.buttons["Enregistrer"]
+        waitFor(create)
+        create.tap()
+        waitFor(title)
+        XCTAssertFalse(save.isEnabled)
+        let abandoned = "Abandon " + String(UUID().uuidString.prefix(6))
+        title.tap()
+        title.typeText(abandoned)
+        let back = app.navigationBars["Nouvelle mission"].buttons.firstMatch
+        waitFor(back)
+        back.tap()
+        waitFor(create)
+        XCTAssertFalse(app.staticTexts[abandoned].exists)
+        create.tap()
+        waitFor(title)
+        XCTAssertFalse(save.isEnabled)
+
+        let task = "Mission structuree " + String(UUID().uuidString.prefix(6))
+        title.tap()
+        title.typeText(task)
+        let outcomeField = app.descendants(matching: .any)["native-mission-outcome"].firstMatch
+        if !outcomeField.isHittable { app.swipeUp() }
+        waitFor(outcomeField)
+        outcomeField.tap()
+        let outcome = "Verifier la recette " + String(UUID().uuidString.prefix(6))
+        outcomeField.typeText(outcome)
+        save.tap()
+
+        app.terminate()
+        app.launch()
+        openTab("Travail", in: app)
+        let preview = app.staticTexts[outcome]
+        for _ in 0..<4 where !preview.isHittable { app.swipeUp() }
+        waitFor(app.staticTexts[task])
+        waitFor(preview)
+        XCTAssertFalse(app.staticTexts[abandoned].exists)
+    }
+
+    @MainActor
     func testWorkMissionEditorUsesArabicCopy() {
         let app = XCUIApplication()
         app.launchArguments = [
