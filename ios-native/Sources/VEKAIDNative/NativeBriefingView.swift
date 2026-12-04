@@ -132,6 +132,8 @@ private struct NativeBriefingDetail: View {
     let content: NativeBriefingContent
     let linkLabel: String
     let controlLanguage: String
+    @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
+    @Environment(\.vekaidIncreasedContrast) private var increasedContrast
     #if os(iOS) && canImport(AVFoundation)
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var speech = NativeBriefingSpeechPlayer()
@@ -155,11 +157,11 @@ private struct NativeBriefingDetail: View {
                     .accessibilityIdentifier("briefing-read-aloud")
                 }
                 #endif
-                Text(verbatim: content.summary).textSelection(.enabled)
+                readingText(content.summary)
             }
             ForEach(Array(content.sections.enumerated()), id: \.offset) { _, section in
                 Section {
-                    Text(verbatim: section.body).textSelection(.enabled)
+                    readingText(section.body)
                 } header: {
                     Text(verbatim: section.heading).accessibilityAddTraits(.isHeader)
                 }
@@ -172,6 +174,8 @@ private struct NativeBriefingDetail: View {
                 Text(verbatim: linkLabel)
             }
         }
+        .scrollContentBackground(simplifiedReading ? .hidden : .automatic)
+        .background { if simplifiedReading { Color(white: increasedContrast ? 0 : 0.071) } }
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS) && canImport(AVFoundation)
         .onDisappear { speech.stop() }
@@ -181,6 +185,13 @@ private struct NativeBriefingDetail: View {
         #endif
         .environment(\.locale, Locale(identifier: content.language))
         .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
+    }
+
+    private func readingText(_ value: String) -> some View {
+        Text(verbatim: value)
+            .lineSpacing(NativeReadingMode.lineSpacing(simplifiedReading))
+            .textSelection(.enabled)
+            .listRowBackground(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : nil)
     }
 }
 

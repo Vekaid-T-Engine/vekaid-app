@@ -11,6 +11,7 @@ public struct RootView: View {
     @AppStorage("vekaid.native.missions.v1") private var stored = Data()
     @AppStorage("vekaid.native.reduceMotion.v1") private var appReduceMotion = false
     @AppStorage("vekaid.native.increasedContrast.v1") private var appIncreasedContrast = false
+    @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
     @AppStorage(NativeTouchTargets.preferenceKey) private var largerTouchTargets = false
     @AppStorage(NativeTextScale.preferenceKey) private var textScale: NativeTextScale = .system
     @Environment(\.dynamicTypeSize) private var systemTextSize
@@ -455,20 +456,19 @@ public struct RootView: View {
         }
     }
 
-    private var contrastSetting: some View {
-        let title = NativeTextScale.text(.contrast, locale: language.identifier)
+    private func accessibleSwitch(_ title: String, isOn: Binding<Bool>, identifier: String) -> some View {
         #if os(iOS)
         return HStack(spacing: 12) {
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(true)
             Spacer(minLength: 0)
-            NativeContrastSwitch(isOn: $appIncreasedContrast, title: title)
+            NativePreferenceSwitch(isOn: isOn, title: title, identifier: identifier)
                 .frame(width: 62, height: 44)
         }
         #else
-        return Toggle(title, isOn: $appIncreasedContrast)
-            .accessibilityIdentifier("native-high-contrast")
+        return Toggle(title, isOn: isOn)
+            .accessibilityIdentifier(identifier)
         #endif
     }
 
@@ -497,18 +497,22 @@ public struct RootView: View {
                 .accessibilityIdentifier("native-text-scale")
                 Text(NativeTextScale.text(.floorHint, locale: language.identifier))
                     .font(.footnote).foregroundStyle(.secondary)
-                contrastSetting
+                accessibleSwitch(NativeTextScale.text(.contrast, locale: language.identifier),
+                                 isOn: $appIncreasedContrast, identifier: "native-high-contrast")
                 Toggle(language.text(.reduceMotion), isOn: $appReduceMotion)
                 Toggle(NativeTouchTargets.title(language.identifier), isOn: $largerTouchTargets)
                     .accessibilityIdentifier("native-larger-touch-targets")
+                accessibleSwitch(NativeReadingMode.label(language.identifier),
+                                 isOn: $simplifiedReading, identifier: "native-simplified-reading")
                 Button(NativeTouchTargets.resetTitle(language.identifier)) {
                     textScale = .system
                     appIncreasedContrast = false
                     appReduceMotion = false
                     largerTouchTargets = false
+                    simplifiedReading = false
                 }
                 .accessibilityIdentifier("native-reset-accessibility")
-                .disabled(textScale == .system && !appIncreasedContrast && !appReduceMotion && !largerTouchTargets)
+                .disabled(textScale == .system && !appIncreasedContrast && !appReduceMotion && !largerTouchTargets && !simplifiedReading)
                 if systemReduceMotion {
                     Text(language.text(.systemReduceMotion))
                         .foregroundStyle(.secondary)
@@ -549,9 +553,10 @@ public struct RootView: View {
 // Put the localized name on the UIKit switch itself. SwiftUI's List can
 // otherwise expose a full-width accessibility switch even when the Toggle is
 // placed in an intrinsically sized frame; that frame does not match hit testing.
-private struct NativeContrastSwitch: UIViewRepresentable {
+private struct NativePreferenceSwitch: UIViewRepresentable {
     @Binding var isOn: Bool
     let title: String
+    let identifier: String
 
     final class Control: UISwitch {
         override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
@@ -578,7 +583,7 @@ private struct NativeContrastSwitch: UIViewRepresentable {
         host.isAccessibilityElement = false
         let control = Control()
         control.translatesAutoresizingMaskIntoConstraints = false
-        control.accessibilityIdentifier = "native-high-contrast"
+        control.accessibilityIdentifier = identifier
         control.accessibilityLabel = title
         control.setOn(isOn, animated: false)
         control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
@@ -593,6 +598,7 @@ private struct NativeContrastSwitch: UIViewRepresentable {
     func updateUIView(_ host: UIView, context: Context) {
         context.coordinator.selection = $isOn
         guard let control = host.subviews.first as? Control else { return }
+        control.accessibilityIdentifier = identifier
         control.accessibilityLabel = title
         if control.isOn != isOn { control.setOn(isOn, animated: false) }
     }
