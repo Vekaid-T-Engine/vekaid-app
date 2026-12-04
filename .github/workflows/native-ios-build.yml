@@ -76,6 +76,30 @@ jobs:
           path: ios-native/ProductJourney.xcresult/
           if-no-files-found: warn
           retention-days: 7
+      - name: Export allowlisted Simulator screenshots
+        id: journey-screens
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p test_simulator_evidence.py
+          export_dir=$(mktemp -d)
+          trap 'rm -rf -- "$export_dir"' EXIT
+          if ! xcrun xcresulttool export attachments --path ProductJourney.xcresult --output-path "$export_dir"; then
+            echo "::warning::Could not extract screenshots from the test result; the raw XCResult is retained above."
+            exit 0
+          fi
+          if ! python3 export-simulator-evidence.py "$export_dir" journey-screens "$(git rev-parse HEAD)"; then
+            echo "::warning::No verified allowlisted screenshots could be extracted; do not infer visual acceptance."
+            exit 0
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.journey-screens.outputs.published == 'true'
+        with:
+          name: VEKAID-iOS-Journey-screens
+          path: ios-native/journey-screens
+          if-no-files-found: error
+          retention-days: 7
       - name: Record actual Simulator launch motion
         run: |
           set -euo pipefail

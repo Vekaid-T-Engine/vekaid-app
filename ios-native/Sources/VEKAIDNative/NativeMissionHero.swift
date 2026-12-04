@@ -39,12 +39,49 @@ struct NativeMissionHero<Status: View>: View {
                         }
                     }
                 }
+                .padding(.vertical, 11)
                 .frame(height: 164)
+                .overlay { radarGuide }
                 .frame(maxWidth: .infinity)
                 .background { MissionSignalField().padding(.horizontal, -12) }
             }
         }
         .foregroundStyle(VEKAIDTheme.ink)
+    }
+
+    // The four words are decorative lettering from the Web radar and are not live states.
+    private var radarGuide: some View {
+        GeometryReader { proxy in
+            let center = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            let horizontal = min(105, max(0, center.x - 26))
+            if horizontal >= 84 {
+                ZStack {
+                    Path { p in
+                        for axis in [(CGPoint(x: center.x, y: center.y - 66), CGPoint(x: center.x, y: center.y - 34)),
+                                     (CGPoint(x: center.x, y: center.y + 34), CGPoint(x: center.x, y: center.y + 66)),
+                                     (CGPoint(x: center.x - 76, y: center.y), CGPoint(x: center.x - 46, y: center.y)),
+                                     (CGPoint(x: center.x + 46, y: center.y), CGPoint(x: center.x + 76, y: center.y))] {
+                            p.move(to: axis.0)
+                            p.addLine(to: axis.1)
+                        }
+                    }
+                    .stroke(.white.opacity(0.35), lineWidth: 0.6)
+                    radarInscription("SKILLS").position(x: center.x, y: 7)
+                    radarInscription("LAB").position(x: center.x, y: proxy.size.height - 7)
+                    radarInscription("FLOW").position(x: center.x - horizontal, y: center.y)
+                    radarInscription("CODE").position(x: center.x + horizontal, y: center.y)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private func radarInscription(_ label: String) -> some View {
+        Text(verbatim: label)
+            .font(.system(size: 8, weight: .medium, design: .monospaced))
+            .tracking(1.1)
+            .foregroundStyle(VEKAIDTheme.muted)
     }
 
     private var brand: some View {
