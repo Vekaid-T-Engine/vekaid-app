@@ -158,12 +158,12 @@ public struct RootView: View {
         switch command {
         case .briefing: NativeBriefingView()
         case .guardian: GuardianAuditsView()
-        case .ecosystem: NativeEcosystemView()
+        case .ecosystem: NativeEcosystemView(language: language)
         case .github: NativeGitHubSnapshotView(language: language)
         case .workspace: NativeWorkspaceView()
         case .playbook: NativePublicPlaybookView()
-        case .projects: NativeEcosystemView()
-        case .agents: NativeEcosystemView(showAgents: true)
+        case .projects: NativeEcosystemView(language: language)
+        case .agents: NativeEcosystemView(language: language, showAgents: true)
         case .evidence: NativeSkillEvidenceView(language: language)
         case .studio: NativeStudioView(language: language)
         case .release: NativeReleaseView(language: language)
@@ -272,7 +272,7 @@ public struct RootView: View {
                         quickRow("VEKAID Guardian", icon: "checkmark.shield")
                     }
                     Divider()
-                    NavigationLink { NativeEcosystemView() } label: {
+                    NavigationLink { NativeEcosystemView(language: language) } label: {
                         quickRow(language.text(.projectsAndAgents), icon: "square.grid.2x2")
                     }
                     Divider()

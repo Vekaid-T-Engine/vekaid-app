@@ -101,7 +101,7 @@ struct NativeIntelligenceHub: View {
             case .security: NativeSecurityEvidenceView(language: language)
             case .code: NativeCodeIntelligenceView(language: language)
             case .workshop: NativeLegacyWorkshopView(language: language)
-            case .ecosystem: NativeEcosystemView()
+            case .ecosystem: NativeEcosystemView(language: language)
             case .github: NativeGitHubSnapshotView(language: language)
             case .claude: NativeClaudeObservationsView(language: language)
             case .availability: NativeManualAvailabilityView(language: language)

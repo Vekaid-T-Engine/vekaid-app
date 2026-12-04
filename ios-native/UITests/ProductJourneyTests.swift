@@ -261,7 +261,13 @@ final class ProductJourneyTests: XCTestCase {
         XCTAssertTrue(studio.isHittable, "Studio est disponible avant de parcourir les missions.")
         XCTAssertTrue(app.descendants(matching: .any)["native-work-release-open"].firstMatch.isHittable)
         studio.tap()
+        let imageStudio = app.staticTexts["Image Studio"]
+        waitFor(imageStudio)
+        imageStudio.tap()
+        let ecosystem = app.navigationBars["Écosystème"]
+        waitFor(ecosystem)
         waitFor(app.staticTexts["Image Studio"])
+        ecosystem.buttons["Studio"].tap()
         let release = app.staticTexts["Release & Discover"]
         waitFor(release)
         release.tap()

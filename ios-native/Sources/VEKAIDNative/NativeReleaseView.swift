@@ -122,7 +122,7 @@ struct NativeStudioView: View {
                 ForEach(routes.indices, id: \.self) { index in
                     let route = routes[index]
                     NavigationLink {
-                        NativeEcosystemView(initialQuery: route.query)
+                        NativeEcosystemView(language: language, initialQuery: route.query)
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Label(route.name, systemImage: route.icon).font(.headline)
