@@ -25,6 +25,19 @@ targets:
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
         INFOPLIST_KEY_NSCameraUsageDescription: "Scanner le QR d’une invitation privée pour associer votre appareil à VEKAID."
         TARGETED_DEVICE_FAMILY: "1,2"
+  VEKAIDHostedTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [HostedTests]
+    dependencies:
+      - target: VEKAID
+      - package: VEKAIDNative
+        product: VEKAIDNative
+        link: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vekaid.app.hostedtests
+        GENERATE_INFOPLIST_FILE: YES
   VEKAIDUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -42,4 +55,5 @@ schemes:
         VEKAID: all
     test:
       targets:
+        - VEKAIDHostedTests
         - VEKAIDUITests
