@@ -5,6 +5,7 @@ struct NativeEcosystemView: View {
         case project, agent, directory
     }
     let language: NativeShellLocale
+    private let directoryOnly: Bool
     @State private var area: Area = .project
     @State private var directoryFilter: NativeEcosystemCatalog.DirectoryFilter = .all
     @State private var query: String
@@ -13,6 +14,7 @@ struct NativeEcosystemView: View {
 
     init(language: NativeShellLocale, initialQuery: String = "", showAgents: Bool = false, showDirectory: Bool = false) {
         self.language = language
+        self.directoryOnly = showDirectory
         _area = State(initialValue: showDirectory ? .directory : (showAgents ? .agent : .project))
         _query = State(initialValue: initialQuery)
     }
@@ -28,10 +30,12 @@ struct NativeEcosystemView: View {
                     Text(copy(.source))
                         .foregroundStyle(.secondary)
                     Text(verbatim: catalog.observed).font(.footnote).monospacedDigit()
-                    Picker(copy(.selector), selection: $area) {
-                        Text(copy(.projects)).tag(Area.project)
-                        Text(copy(.agents)).tag(Area.agent)
-                        Text(copy(.registry)).tag(Area.directory)
+                    if !directoryOnly {
+                        Picker(copy(.selector), selection: $area) {
+                            Text(copy(.projects)).tag(Area.project)
+                            Text(copy(.agents)).tag(Area.agent)
+                            Text(copy(.registry)).tag(Area.directory)
+                        }
                     }
                 }
                 switch area {
@@ -77,21 +81,29 @@ struct NativeEcosystemView: View {
                         }
                     }
                 case .directory:
-                    Section {
-                        NavigationLink {
-                            NativePublicPlaybookView()
-                        } label: {
-                            Label(copy(.playbook), systemImage: "book.closed")
+                    if !directoryOnly {
+                        Section {
+                            NavigationLink {
+                                NativePublicPlaybookView()
+                            } label: {
+                                Label(copy(.playbook), systemImage: "book.closed")
+                            }
                         }
                     }
                     let inventory = catalog.directory(matching: query, filter: directoryFilter)
                     Section {
-                        Picker(copy(.selector), selection: $directoryFilter) {
-                            Text(copy(.registry)).tag(NativeEcosystemCatalog.DirectoryFilter.all)
+                        Picker(copy(.referenceType), selection: $directoryFilter) {
+                            Text(copy(.allReferences)).tag(NativeEcosystemCatalog.DirectoryFilter.all)
                             Text(copy(.folders)).tag(NativeEcosystemCatalog.DirectoryFilter.folders)
                             Text(copy(.documents)).tag(NativeEcosystemCatalog.DirectoryFilter.files)
                         }
                         .accessibilityIdentifier("ecosystem-directory-filter")
+                        LabeledContent(copy(.resultsShown)) {
+                            let count = inventory.folders.count + inventory.files.count
+                            Text(verbatim: NativeLocalizedCount.isolated(count, locale: language.locale))
+                                .monospacedDigit()
+                        }
+                        .accessibilityIdentifier("ecosystem-directory-count")
                         if inventory.folders.isEmpty && inventory.files.isEmpty {
                             Text(copy(.empty))
                         }
@@ -128,8 +140,9 @@ struct NativeEcosystemView: View {
         }
         .scrollContentBackground(.hidden)
         .background { VEKAIDAtmosphere() }
-        .navigationTitle(copy(.title))
-        .searchable(text: $query, prompt: Text(copy(.search)))
+        .navigationTitle(copy(directoryOnly ? .registry : .title))
+        .searchable(text: $query, placement: directoryOnly ? .navigationBarDrawer(displayMode: .always) : .automatic,
+                    prompt: Text(copy(.search)))
         .task {
             do { catalog = try NativeEcosystemCatalog.local() }
             catch { failed = true }

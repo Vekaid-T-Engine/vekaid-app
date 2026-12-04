@@ -145,11 +145,16 @@ final class ProductJourneyTests: XCTestCase {
         let directory = app.descendants(matching: .any)["github-open-offline-directory"].firstMatch
         waitFor(directory)
         directory.tap()
-        waitFor(app.navigationBars["Écosystème"])
-        waitFor(app.descendants(matching: .any)["ecosystem-directory-filter"].firstMatch)
+        waitFor(app.navigationBars["Registre"])
+        let filter = app.descendants(matching: .any)["ecosystem-directory-filter"].firstMatch
+        waitFor(filter)
+        XCTAssertTrue(filter.label.contains("Type de référence"))
+        waitFor(app.searchFields.firstMatch)
+        waitFor(app.descendants(matching: .any)["ecosystem-directory-count"].firstMatch)
+        XCTAssertFalse(app.staticTexts["Référentiel public hors ligne"].exists)
         waitFor(app.staticTexts["agent-registry"])
         capture(app, "21-Registre-GitHub-hors-ligne")
-        app.navigationBars["Écosystème"].buttons.firstMatch.tap()
+        app.navigationBars["Registre"].buttons.firstMatch.tap()
         waitFor(app.navigationBars["GitHub"])
         let account = app.descendants(matching: .any)["github-snapshot-account"].firstMatch
         waitFor(account)
