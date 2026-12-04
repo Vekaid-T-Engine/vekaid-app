@@ -6,7 +6,7 @@ struct AcademyView: View {
     @Environment(\.locale) private var systemLocale
     @State private var catalogue: AcademyIndex?
     @State private var language: AcademyLanguage?
-    @AppStorage("vekaid.native.academy.locale.v1") private var chosenLocale = ""
+    @AppStorage(NativeShellLocale.preferenceKey) private var chosenLocale = ""
     @State private var query = ""
     @State private var progress = AcademyProgress()
     @State private var dataFailed = false
@@ -14,12 +14,19 @@ struct AcademyView: View {
     @State private var storeURL: URL?
     @State private var importing = false
     @State private var importPreview: AcademyWebImport.Preview?
-    @State private var importError: String?
-    @State private var importNotice: String?
+    @State private var importError: AcademyMigrationCopy.Key?
+    @State private var importedCount: Int?
     @State private var focusCybersecurity: Bool
 
     init(preselectingCybersecurity: Bool = false) {
         _focusCybersecurity = State(initialValue: preselectingCybersecurity)
+    }
+
+    private var shell: NativeShellLocale {
+        NativeShellLocale.resolve(chosenLocale, systemIdentifier: systemLocale.identifier)
+    }
+    private func migration(_ key: AcademyMigrationCopy.Key) -> String {
+        AcademyMigrationCopy.text(key, locale: shell.identifier)
     }
 
     var body: some View {
@@ -32,15 +39,15 @@ struct AcademyView: View {
                 VStack(spacing: 16) {
                     Image(systemName: "exclamationmark.triangle")
                         .accessibilityHidden(true)
-                    Text("Impossible de charger les données.")
-                    Button("Réessayer", action: load)
+                    Text(migration(.loadFailed))
+                    Button(migration(.retry), action: load)
                 }
                 .padding()
             } else {
                 ProgressView()
             }
         }
-        .navigationTitle(language?.text("Academy") ?? "Academy")
+        .navigationTitle(shell.text(.academy))
         .task(id: chosenLocale + systemLocale.identifier) { load() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
@@ -51,7 +58,7 @@ struct AcademyView: View {
                 let bytes = try AcademyWebImport.readSelectedFile(url)
                 let disk = try AcademyProgress.read(at: storeURL)
                 importPreview = try AcademyWebImport.plan(bytes, current: disk, catalogue: catalogue)
-                importNotice = nil
+                importedCount = nil
             } catch let error as CocoaError where error.code == .userCancelled {
                 // A dismissed file picker has no side effect.
             } catch {
@@ -61,14 +68,14 @@ struct AcademyView: View {
         }
         .sheet(isPresented: Binding(get: { importPreview != nil }, set: { if !$0 { importPreview = nil } })) {
             if let preview = importPreview {
-                AcademyImportPreview(preview: preview, confirm: commitImport, cancel: { importPreview = nil })
+                AcademyImportPreview(preview: preview, language: shell, confirm: commitImport, cancel: { importPreview = nil })
             }
         }
-        .alert("Importer la progression Academy", isPresented: Binding(get: { importError != nil },
+        .alert(migration(.importProgress), isPresented: Binding(get: { importError != nil },
               set: { if !$0 { importError = nil } })) {
-            Button("Fermer", role: .cancel) { importError = nil }
+            Button(migration(.close), role: .cancel) { importError = nil }
         } message: {
-            Text(importError ?? "")
+            Text(importError.map { migration($0) } ?? "")
         }
     }
 
@@ -108,6 +115,20 @@ struct AcademyView: View {
                 }
             }
             Section {
+                DisclosureGroup(migration(.section)) {
+                    Button { importing = true } label: {
+                        Label(migration(.importProgress), systemImage: "square.and.arrow.down")
+                    }
+                    .disabled(persistenceFailed || storeURL == nil)
+                    .accessibilityIdentifier("academy-import-progress")
+                    Text(migration(.instructions)).font(.footnote).foregroundStyle(.secondary)
+                    if let importedCount {
+                        LabeledContent(migration(.imported), value: importedCount.formatted(.number.locale(shell.locale)))
+                            .font(.footnote)
+                    }
+                }
+            }
+            Section {
                 if focusCybersecurity {
                     Button(language.text("Toutes les ressources")) { focusCybersecurity = false }
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
@@ -134,15 +155,7 @@ struct AcademyView: View {
                 Label(language.text(focusCybersecurity ? "Sécurité" : "Fiche pédagogique"),
                       systemImage: focusCybersecurity ? "shield" : "books.vertical")
             }
-            Section("Sauvegarde Web v23") {
-                Button { importing = true } label: {
-                    Label("Importer la progression Academy", systemImage: "square.and.arrow.down")
-                }
-                .disabled(persistenceFailed || storeURL == nil)
-                Text("Choisissez la sauvegarde JSON exportée depuis VEKAID Web 23.50.1. Seules les révisions absentes de cet iPhone seront ajoutées.")
-                    .font(.footnote).foregroundStyle(.secondary)
-                if let importNotice { Text(importNotice).font(.footnote) }
-            }
+
         }
         .scrollContentBackground(.hidden)
         .searchable(text: $query, prompt: Text(language.text("Rechercher une compétence")))
@@ -223,20 +236,20 @@ struct AcademyView: View {
         importPreview = nil
         do {
             progress = try preview.commit(at: storeURL)
-            importNotice = "\(preview.additions.count) révision(s) importée(s)."
+            importedCount = preview.additions.count
         } catch {
             load()
             importError = importMessage(error)
         }
     }
 
-    private func importMessage(_ error: Error) -> String {
+    private func importMessage(_ error: Error) -> AcademyMigrationCopy.Key {
         switch error as? AcademyWebImport.Rejection {
-        case .changed: return "La progression de cet appareil a changé depuis l’aperçu. Recommencez l’import."
-        case .size: return "Le fichier est vide, non pris en charge ou dépasse 5 Mo."
-        case .format, .curriculum: return "Cette sauvegarde n’est pas compatible avec le catalogue Academy vérifié (VEKAID Web 23.50.1)."
-        case .duplicate, .inconsistent, .malformed: return "La progression du fichier est incomplète ou incohérente. Aucune donnée n’a été importée."
-        case nil: return "Impossible de lire ou d’enregistrer la progression. La sauvegarde source reste intacte."
+        case .changed: return .stale
+        case .size: return .size
+        case .format, .curriculum: return .incompatible
+        case .duplicate, .inconsistent, .malformed: return .inconsistent
+        case nil: return .storage
         }
     }
 
@@ -244,23 +257,30 @@ struct AcademyView: View {
 
 private struct AcademyImportPreview: View {
     let preview: AcademyWebImport.Preview
+    let language: NativeShellLocale
     let confirm: () -> Void
     let cancel: () -> Void
+
+    private func copy(_ key: AcademyMigrationCopy.Key) -> String {
+        AcademyMigrationCopy.text(key, locale: language.identifier)
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                LabeledContent("Révisions à ajouter", value: preview.additions.count.formatted())
-                LabeledContent("Révisions déjà présentes et conservées", value: preview.keptCount.formatted())
-                Text("Aucune révision existante ni progression de certification ne sera remplacée. Le fichier source n’est pas envoyé et reste inchangé.")
+                LabeledContent(copy(.adding), value: preview.additions.count.formatted(.number.locale(language.locale)))
+                LabeledContent(copy(.kept), value: preview.keptCount.formatted(.number.locale(language.locale)))
+                Text(copy(.privacy))
                     .font(.footnote).foregroundStyle(.secondary)
                 if preview.hasChanges {
-                    Button("Confirmer l’import", action: confirm).buttonStyle(.borderedProminent)
+                    Button(copy(.confirm), action: confirm).buttonStyle(.borderedProminent)
                 }
             }
-            .navigationTitle("Aperçu de l’import")
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer", action: cancel) } }
+            .navigationTitle(copy(.preview))
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(copy(.close), action: cancel) } }
         }
+        .environment(\.locale, language.locale)
+        .environment(\.layoutDirection, language.isRightToLeft ? .rightToLeft : .leftToRight)
     }
 }
 
