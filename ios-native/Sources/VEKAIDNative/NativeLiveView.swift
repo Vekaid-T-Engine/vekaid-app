@@ -30,15 +30,6 @@ struct DeviceInvitation {
 }
 enum DeviceError: Error { case invalid, refused, unavailable, storage }
 struct DeviceCredential: Codable { let host: URL; let token: String }
-struct LiveReading: Codable {
-    let format: String
-    let observed_at: String
-    let hardware: [String: Double]
-    var date: Date? {
-        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: observed_at) ?? ISO8601DateFormatter().date(from: observed_at)
-    }
-}
 enum DeviceVault {
     static let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.vekaid.app.live", kSecAttrAccount as String: "device"]
     static func load() -> DeviceCredential? {
@@ -66,11 +57,13 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
 }
 @MainActor final class LiveDevice: ObservableObject {
     @Published private(set) var credential = DeviceVault.load()
-    @Published private(set) var reading: LiveReading?
+    @Published private var observations = NativeBridgeReading()
+    var reading: NativeLocalLiveReport? { observations.current }
     @Published var status = "Aucun appareil associé"
     @Published private(set) var busy = false
     private let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
     private var generation = 0
+    private var refreshingGeneration: Int?
     private func request(host: URL, path: String, token: String? = nil, code: String? = nil) async throws -> Data {
         guard let base = DeviceInvitation.validHost(host.absoluteString), let url = URL(string: path, relativeTo: base)?.absoluteURL else { throw DeviceError.invalid }
         var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
@@ -93,31 +86,41 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
             let response = try JSONDecoder().decode([String:String].self, from: data)
             guard let token = response["credential"], token.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil else { throw DeviceError.invalid }
             let next = DeviceCredential(host: invite.host, token: token)
-            try DeviceVault.save(next); generation += 1; credential = next; reading = nil
-            status = "Appareil associé"; await refresh()
+            try DeviceVault.save(next); generation += 1; credential = next; observations.reset()
+            status = "Appareil associé"; await refresh(whenPairing: true)
         } catch { status = "Association impossible. Vérifiez Tailscale et utilisez une invitation neuve." }
     }
-    func refresh() async {
-        guard let c = credential else { return }
+    func refresh(whenPairing: Bool = false) async {
+        guard (!busy || whenPairing), let c = credential,
+              !observations.requiresNewInvitation, refreshingGeneration != generation else { return }
         let ticket = generation
+        refreshingGeneration = ticket
+        defer { if refreshingGeneration == ticket { refreshingGeneration = nil } }
         do {
             let data = try await request(host: c.host, path: "/v1/snapshot", token: c.token)
-            let next = try JSONDecoder().decode(LiveReading.self, from: data)
-            guard next.format == "vekaid.live.v1", let date = next.date, date.timeIntervalSinceNow <= 60,
-                  next.hardware.allSatisfy({ $0.value.isFinite && $0.value >= 0 && $0.value <= ($0.key == "gpu_temperature_c" ? 150 : 100) }) else { throw DeviceError.invalid }
             guard ticket == generation, !Task.isCancelled else { return }
-            if let previous = reading?.date, date < previous { throw DeviceError.invalid }
-            reading = next; status = "Dernier relevé reçu"
+            try observations.receive(data)
+            status = "Dernier relevé reçu"
         } catch DeviceError.refused {
-            guard ticket == generation else { return }
-            status = "Connexion refusée : associez de nouveau cet appareil."
+            guard ticket == generation, !Task.isCancelled else { return }
+            // A definitive 401 invalidates the displayed data and stops retries of that key.
+            // If Keychain is temporarily unavailable, retain the removal control, never retry it in memory.
+            observations.invalidateCredential()
+            generation += 1
+            do {
+                try DeviceVault.clear()
+                credential = nil
+                status = "Clé de lecture refusée ou expirée. Utilisez une nouvelle invitation."
+            } catch {
+                status = "Clé de lecture refusée. Dissociez l’appareil pour effacer la clé du trousseau."
+            }
         } catch {
             guard ticket == generation, !Task.isCancelled else { return }
             status = "PC inaccessible. Nouvelle tentative automatique."
         }
     }
     func disconnect() {
-        do { try DeviceVault.clear(); generation += 1; credential = nil; reading = nil; status = "Appareil dissocié localement" }
+        do { try DeviceVault.clear(); generation += 1; credential = nil; observations.reset(); status = "Appareil dissocié localement" }
         catch { status = "Impossible d’effacer le trousseau" }
     }
 }
@@ -128,9 +131,29 @@ struct NativeLiveView: View {
     @State private var showCameraScanner = false
     @AppStorage(NativeShellLocale.preferenceKey) private var languageSelection = ""
     @Environment(\.locale) private var locale
-    private var reportLabel: String {
-        NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier).identifier == "fr"
-            ? "Rapport Windows hors ligne" : "Offline Windows report"
+    private var fr: Bool { NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier).identifier == "fr" }
+    private var reportLabel: String { fr ? "Rapport Windows hors ligne" : "Offline Windows report" }
+
+    private func providerState(_ value: NativeLocalLiveReport.ProviderState) -> String {
+        switch value {
+        case .unknown: return fr ? "Inconnu" : "Unknown"
+        case .present: return fr ? "Processus détecté · activité inconnue" : "Process detected · activity unknown"
+        case .absent: return fr ? "Processus non détecté" : "Process not detected"
+        case .limited: return fr ? "Signalé limité" : "Reported limited"
+        case .available: return fr ? "Signalé disponible" : "Reported available"
+        case .busy: return fr ? "Signalé occupé" : "Reported busy"
+        }
+    }
+
+    private func metricTitle(_ key: String) -> String {
+        switch key {
+        case "cpu_percent": return "CPU"
+        case "ram_percent": return "RAM"
+        case "gpu_percent": return "GPU"
+        case "gpu_temperature_c": return fr ? "Température GPU" : "GPU temperature"
+        case "vram_percent": return "VRAM"
+        default: return fr ? "Stockage" : "Storage"
+        }
     }
     @Environment(\.scenePhase) private var phase
     var body: some View {
@@ -152,14 +175,39 @@ struct NativeLiveView: View {
             }
             Section("Matériel") {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let stale = device.reading?.date.map { context.date.timeIntervalSince($0) >= 120 } ?? true
+                    let stale = device.reading?.isStale(at: context.date) ?? true
                     VStack(alignment: .leading, spacing: 12) {
-                        if let date = device.reading?.date { Text(date.formatted()).font(.caption); if stale { Text("Relevé ancien").foregroundStyle(.secondary) } }
-                        ForEach(["cpu_percent","ram_percent","gpu_percent","gpu_temperature_c","vram_percent","storage_percent"], id: \.self) { key in
+                        if let date = device.reading?.observedAt {
+                            Text(date.formatted()).font(.caption)
+                            if stale { Text("Relevé ancien").foregroundStyle(.secondary) }
+                        }
+                        ForEach(NativeLocalLiveReport.metrics, id: \.self) { key in
                             HStack {
-                                Text(["cpu_percent":"CPU","ram_percent":"RAM","gpu_percent":"GPU","gpu_temperature_c":"Température GPU","vram_percent":"VRAM","storage_percent":"Stockage"][key] ?? key)
+                                Text(metricTitle(key))
                                 Spacer()
-                                if let value = device.reading?.hardware[key] { Text(value.formatted(.number.precision(.fractionLength(0...2))) + (key == "gpu_temperature_c" ? " °C" : " %")).monospacedDigit() } else { Text("—") }
+                                if let value = device.reading?.hardware[key] {
+                                    Text(value.formatted(.number.precision(.fractionLength(0...2))) +
+                                         (key == "gpu_temperature_c" ? " °C" : " %")).monospacedDigit()
+                                } else { Text("—") }
+                            }
+                        }
+                    }
+                }
+            }
+            if let reading = device.reading, !reading.providers.isEmpty {
+                Section(fr ? "Observations des outils" : "Tool observations") {
+                    Text(fr ? "États déclarés par le PC au moment du relevé ; ne prouvent pas l’activité d’un compte."
+                            : "Reported by the PC at snapshot time; does not prove account activity.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    ForEach(reading.providers, id: \.id) { row in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(row.id.title).font(.headline)
+                            Text(providerState(row.state)).foregroundStyle(.secondary)
+                            if let usage = row.used_percent {
+                                Text((fr ? "Utilisation déclarée :" : "Reported usage:") + " " + usage.formatted() + " %")
+                            }
+                            if let reset = row.reset_at.flatMap(NativeLocalLiveReport.parseDate) {
+                                Text((fr ? "Renouvellement annoncé :" : "Reported reset:") + " " + reset.formatted())
                             }
                         }
                     }
