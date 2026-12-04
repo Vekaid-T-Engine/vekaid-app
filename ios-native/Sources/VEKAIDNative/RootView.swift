@@ -420,7 +420,7 @@ public struct RootView: View {
     private var contrastSetting: some View {
         let title = NativeTextScale.text(.contrast, locale: language.identifier)
         #if os(iOS)
-        HStack(spacing: 12) {
+        return HStack(spacing: 12) {
             Text(title)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(true)
@@ -429,7 +429,7 @@ public struct RootView: View {
                 .frame(width: 62, height: 44)
         }
         #else
-        Toggle(title, isOn: $appIncreasedContrast)
+        return Toggle(title, isOn: $appIncreasedContrast)
             .accessibilityIdentifier("native-high-contrast")
         #endif
     }
