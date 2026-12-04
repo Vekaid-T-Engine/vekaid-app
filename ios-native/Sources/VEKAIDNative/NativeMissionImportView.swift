@@ -13,59 +13,54 @@ struct NativeMissionImportView: View {
     @State private var preview: NativeMissionWebImport.Preview?
     @State private var notice: String?
 
-    private var fr: Bool { language.identifier == "fr" }
+    private var copy: NativeMissionBackupCopy { NativeMissionBackupCopy(language) }
     static func title(_ language: NativeShellLocale) -> String {
-        language.identifier == "fr" ? "Importer les missions du Web" : "Import Web missions"
+        NativeMissionBackupCopy(language).text(.title)
     }
 
     var body: some View {
         Form {
             Section {
-                Text(fr
-                     ? "Choisis une sauvegarde de missions iPhone, une sauvegarde VEKAID Web ou l’export JSON des missions Atlas. Seules les missions sont ajoutées, sans écraser celles déjà présentes."
-                     : "Choose an iPhone mission backup, a VEKAID Web backup or a JSON export of Atlas missions. Only missions are added, without overwriting existing ones.")
-                Button(fr ? "Choisir un fichier JSON" : "Choose a JSON file") { choosing = true }
+                Text(copy.text(.importHint))
+                Button(copy.text(.choose)) { choosing = true }
                     .disabled(reading)
+                    .accessibilityIdentifier("native-mission-select-backup")
                 if reading { ProgressView() }
             }
-            Section(fr ? "Sauvegarde des missions sur cet iPhone" : "Back up missions from this iPhone") {
-                Text(fr
-                     ? "Cette sauvegarde JSON contient les titres et notes de missions. Choisis un emplacement privé. Elle ne contient aucun jeton ni profil."
-                     : "This JSON backup includes mission titles and notes. Choose a private location. It contains no tokens or profiles.")
+            Section(copy.text(.backup)) {
+                Text(copy.text(.backupHint))
                     .foregroundStyle(.secondary)
-                Button(fr ? "Exporter mes missions" : "Export my missions") {
+                Button(copy.text(.export)) {
                     do {
                         exportDocument = MissionBackupDocument(bytes: try NativeMissionBackup.encode(missions))
                         exporting = true
                     } catch {
-                        notice = fr ? "La sauvegarde n’a pas pu être préparée." : "Could not prepare the backup."
+                        notice = copy.text(.backupFailed)
                     }
                 }
                 .disabled(reading || missions.isEmpty)
                 .accessibilityIdentifier("native-mission-export")
             }
             if let preview {
-                Section(fr ? "Aperçu de l’import" : "Import preview") {
-                    LabeledContent(fr ? "Missions à ajouter" : "Missions to add", value: preview.additions.count.formatted())
+                Section(copy.text(.preview)) {
+                    LabeledContent(copy.text(.adding), value: copy.count(preview.additions.count))
                     if preview.legacyAddedCount > 0 {
-                        LabeledContent(fr ? "Dont missions héritées" : "Including legacy missions",
-                                       value: preview.legacyAddedCount.formatted())
+                        LabeledContent(copy.text(.legacy),
+                                       value: copy.count(preview.legacyAddedCount))
                     }
-                    LabeledContent(fr ? "Déjà présentes, conservées" : "Existing missions kept", value: preview.keptCount.formatted())
+                    LabeledContent(copy.text(.kept), value: copy.count(preview.keptCount))
                     ForEach(Array(preview.additions.prefix(5))) { item in
                         Text(verbatim: item.title).lineLimit(2)
                     }
-                    Button(fr ? "Ajouter les missions" : "Add missions") {
+                    Button(copy.text(.add)) {
                         if write(preview) {
-                            notice = fr ? "Import terminé. Les missions existantes ont été conservées."
-                                        : "Import complete. Existing missions were kept."
+                            notice = copy.text(.imported)
                         } else {
-                            notice = fr ? "Import non effectué. Recharge le fichier pour préparer un nouvel aperçu."
-                                        : "Nothing was imported. Select the file again to create a fresh preview."
+                            notice = copy.text(.stale)
                         }
                         self.preview = nil
                     }.disabled(preview.additions.isEmpty)
-                    Button(fr ? "Annuler l’import" : "Cancel import", role: .cancel) { self.preview = nil }
+                    Button(copy.text(.cancel), role: .cancel) { self.preview = nil }
                 }
             }
             if let notice { Text(notice).foregroundStyle(.secondary) }
@@ -77,9 +72,9 @@ struct NativeMissionImportView: View {
             defer { exportDocument = nil }
             switch result {
             case .success:
-                notice = fr ? "Sauvegarde enregistrée." : "Backup saved."
+                notice = copy.text(.saved)
             case .failure:
-                notice = fr ? "Sauvegarde non enregistrée." : "Backup was not saved."
+                notice = copy.text(.notSaved)
             }
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
@@ -98,8 +93,7 @@ struct NativeMissionImportView: View {
                         return try NativeMissionBackup.readPlan(data, current: baseline)
                     }.value
                 } catch {
-                    notice = fr ? "Fichier incompatible ou trop volumineux. Aucune mission modifiée."
-                                : "Incompatible or oversized file. No missions were changed."
+                    notice = copy.text(.rejected)
                 }
             }
         }
