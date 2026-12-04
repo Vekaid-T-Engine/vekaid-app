@@ -7,6 +7,9 @@ public struct RootView: View {
     }
     @AppStorage("vekaid.native.missions.v1") private var stored = Data()
     @AppStorage("vekaid.native.reduceMotion.v1") private var appReduceMotion = false
+    @AppStorage("vekaid.native.increasedContrast.v1") private var appIncreasedContrast = false
+    @AppStorage(NativeTextScale.preferenceKey) private var textScale: NativeTextScale = .system
+    @Environment(\.dynamicTypeSize) private var systemTextSize
     @State private var missions: [Mission] = []
     @State private var title = ""
     @State private var missionFilter: NativeMissionFilter = .all
@@ -53,6 +56,7 @@ public struct RootView: View {
             }
         }
         .nativeShellLocale(language)
+        .dynamicTypeSize(textScale.resolved(system: systemTextSize, larger: .xLarge, largest: .xxxLarge))
         .tint(VEKAIDTheme.ink)
         .preferredColorScheme(.dark)
         .overlay {
@@ -61,6 +65,7 @@ public struct RootView: View {
             }
         }
         .environment(\.vekaidReduceMotion, appReduceMotion)
+        .environment(\.vekaidIncreasedContrast, appIncreasedContrast)
         .task(id: reduceMotion) {
             guard showIdent else { return }
             if !reduceMotion { try? await Task.sleep(nanoseconds: NativeLaunchMotion.durationMS * 1_000_000) } // Ident duration only; no data load waits on it.
@@ -417,6 +422,17 @@ public struct RootView: View {
             }
             NativeLanguageSettings(selection: $preferredLanguage, language: language)
             Section(language.text(.accessibility)) {
+                Picker(NativeTextScale.text(.title, locale: language.identifier), selection: $textScale) {
+                    ForEach(NativeTextScale.allCases, id: \.self) { choice in
+                        Text(NativeTextScale.text(choice.label, locale: language.identifier)).tag(choice)
+                    }
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("native-text-scale")
+                Text(NativeTextScale.text(.floorHint, locale: language.identifier))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Toggle(NativeTextScale.text(.contrast, locale: language.identifier), isOn: $appIncreasedContrast)
+                    .accessibilityIdentifier("native-high-contrast")
                 Toggle(language.text(.reduceMotion), isOn: $appReduceMotion)
                 if systemReduceMotion {
                     Text(language.text(.systemReduceMotion))

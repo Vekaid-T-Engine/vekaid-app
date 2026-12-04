@@ -5,14 +5,16 @@ struct NativeVekCompanion: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         VEKAIDPanel {
             HStack(spacing: 10) {
                 if scenePhase == .active && !systemReduceMotion && !appReduceMotion
-                    && contrast != .increased && !reduceTransparency {
+                    && !highContrast && !reduceTransparency {
                     TimelineView(.animation(minimumInterval: 1.0 / 24)) { now in
                         drawing(.sample(at: now.date.timeIntervalSinceReferenceDate, animated: true))
                     }.frame(width: 76, height: 72)

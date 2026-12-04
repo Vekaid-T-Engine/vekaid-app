@@ -287,7 +287,9 @@ private struct AcademyImportPreview: View {
 private struct AcademyReviewCard: View {
     let due, studied, total: Int
     let language: AcademyLanguage
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
@@ -298,7 +300,7 @@ private struct AcademyReviewCard: View {
                 .font(.title2.weight(.semibold))
             Text(language.label("{n} / {n} étudiées · pas une certification", numbers: [studied, total]))
                 .font(.subheadline)
-                .foregroundStyle(contrast == .increased ? .white : .white.opacity(0.82))
+                .foregroundStyle(highContrast ? .white : .white.opacity(0.82))
             ProgressView(value: Double(studied), total: Double(max(1, total)))
                 .tint(.white)
                 .accessibilityHidden(true)
@@ -310,7 +312,7 @@ private struct AcademyReviewCard: View {
             let frame = RoundedRectangle(cornerRadius: 24, style: .continuous)
             frame.fill(LinearGradient(colors: [Color(white: 0.145), Color(white: 0.052)],
                                       startPoint: .topLeading, endPoint: .bottomTrailing))
-            frame.strokeBorder(.white.opacity(contrast == .increased ? 0.56 : 0.19), lineWidth: 1)
+            frame.strokeBorder(.white.opacity(highContrast ? 0.56 : 0.19), lineWidth: 1)
         }
         .accessibilityElement(children: .combine)
     }

@@ -4,7 +4,16 @@ private struct VEKAIDReduceMotionKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct VEKAIDIncreasedContrastKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
+    var vekaidIncreasedContrast: Bool {
+        get { self[VEKAIDIncreasedContrastKey.self] }
+        set { self[VEKAIDIncreasedContrastKey.self] = newValue }
+    }
+
     var vekaidReduceMotion: Bool {
         get { self[VEKAIDReduceMotionKey.self] }
         set { self[VEKAIDReduceMotionKey.self] = newValue }
@@ -26,14 +35,16 @@ enum VEKAIDTheme {
 }
 
 struct VEKAIDAtmosphere: View {
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
                 VEKAIDTheme.backdrop
-                if contrast != .increased && !reduceTransparency {
+                if !highContrast && !reduceTransparency {
                     Image("Atmosphere", bundle: .module)
                         .resizable()
                         .scaledToFill()
@@ -55,7 +66,9 @@ struct VEKAIDAtmosphere: View {
 }
 
 struct VEKAIDPanel<Content: View>: View {
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     private let content: Content
 
@@ -64,7 +77,7 @@ struct VEKAIDPanel<Content: View>: View {
     }
 
     var body: some View {
-        let solid = contrast == .increased || reduceTransparency
+        let solid = highContrast || reduceTransparency
         let shape = RoundedRectangle(cornerRadius: VEKAIDTheme.corner, style: .continuous)
         content
             .foregroundStyle(VEKAIDTheme.ink)
@@ -94,12 +107,13 @@ struct VEKAIDActionStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
     let emphasis: Emphasis
 
     func makeBody(configuration: Configuration) -> some View {
         let primary = emphasis == .primary
-        let highContrast = contrast == .increased
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         configuration.label
             .font(.subheadline.weight(.semibold))
@@ -148,13 +162,15 @@ struct VEKAIDOrbit: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
     var sweep: Double = 0
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
-            let stroke = contrast == .increased ? 0.32 : 0.18
+            let stroke = highContrast ? 0.32 : 0.18
             let phase = reduceMotion ? 0.0 : min(1.0, max(0.0, sweep))
             ZStack {
                 Circle()
@@ -182,7 +198,7 @@ struct VEKAIDOrbit: View {
                     .offset(x: side * 0.42)
                     .rotationEffect(.degrees(142 - phase * 130))
                 VEKAIDMark()
-                    .stroke(contrast == .increased ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
+                    .stroke(highContrast ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
                             style: StrokeStyle(lineWidth: max(2, side * 0.59 * 18 / 160), lineCap: .round, lineJoin: .round))
                     .frame(width: side * 0.59, height: side * 0.59)
                     .shadow(color: .white.opacity(0.23), radius: 9)

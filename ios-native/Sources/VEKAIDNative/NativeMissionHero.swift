@@ -8,14 +8,16 @@ struct NativeMissionHero<Status: View>: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
     let title: String
     let searchLabel: String
     let onSearch: () -> Void
     @ViewBuilder let status: () -> Status
 
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
-    private var decorate: Bool { contrast != .increased && !reduceTransparency }
+    private var decorate: Bool { !highContrast && !reduceTransparency }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

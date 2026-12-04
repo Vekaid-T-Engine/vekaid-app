@@ -4,7 +4,9 @@ struct LaunchIdent: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
     @Environment(\.scenePhase) private var scenePhase
     @State private var anchor = Date()
     @ScaledMetric(relativeTo: .title3) private var identSize = 196.0
@@ -26,7 +28,7 @@ struct LaunchIdent: View {
 
     private func stage(_ motion: NativeLaunchMotion) -> some View {
         let side = min(identSize, 236)
-        let effects = contrast != .increased && !reduceTransparency
+        let effects = !highContrast && !reduceTransparency
         return VStack(spacing: 18) {
             ZStack {
                 if effects {
@@ -51,7 +53,7 @@ struct LaunchIdent: View {
                     .rotationEffect(.degrees(motion.sweepAngle))
                     .opacity(motion.sweepOpacity)
                 VEKAIDMark()
-                    .stroke(contrast == .increased ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
+                    .stroke(highContrast ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
                             style: StrokeStyle(lineWidth: side * 0.72 * 18 / 160,
                                                lineCap: .round, lineJoin: .round))
                     .frame(width: side * 0.72, height: side * 0.72)
