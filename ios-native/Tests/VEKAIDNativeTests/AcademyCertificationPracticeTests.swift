@@ -12,11 +12,13 @@ final class AcademyCertificationPracticeTests: XCTestCase {
             "https://learn.microsoft.com/en-us/training/courses/dp-700t00")
         XCTAssertEqual(item.studyGuideURL?.absoluteString,
             "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-700")
+        XCTAssertEqual(AcademyLanguage.officialExamGuideLocales, Set(index.locales))
         for code in index.locales {
             let language = try AcademyCatalog.language(code, index: index)
             XCTAssertTrue(language.matches("dp700", in: [item.id]))
-            for label in [item.note, "Ouvrir la formation officielle", "Référence officielle"] {
+            for label in [item.note, "Ouvrir la formation officielle"] {
                 XCTAssertNotNil(language.ui[label], code)
+                if code != "fr" { XCTAssertNotEqual(language.text(label), label, code) }
             }
             XCTAssertEqual(AcademyCertificationPractice.lessons(for: item, in: language).map(\.id),
                            [35, 41, 45, 48])

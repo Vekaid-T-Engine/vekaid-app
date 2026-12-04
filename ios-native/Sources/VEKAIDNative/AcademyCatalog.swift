@@ -83,6 +83,20 @@ struct AcademyLanguage: Decodable {
 
     func text(_ key: String) -> String { ui[key] ?? key }
 
+    // Native label for the official exam guide. Kept separate from the pinned web UI.
+    var officialExamGuide: String { Self.examGuideLabels[locale] ?? "Official exam guide" }
+
+    private static let examGuideLabels = [
+        "fr": "Guide officiel de l’examen", "en": "Official exam guide", "ar": "دليل الاختبار الرسمي",
+        "de": "Offizieller Prüfungsleitfaden", "es": "Guía oficial del examen",
+        "hi": "आधिकारिक परीक्षा मार्गदर्शिका", "id": "Panduan ujian resmi",
+        "it": "Guida ufficiale all’esame", "ja": "公式試験ガイド", "ko": "공식 시험 가이드",
+        "nl": "Officiële examengids", "pt": "Guia oficial do exame", "ru": "Официальное руководство по экзамену",
+        "tr": "Resmî sınav kılavuzu", "vi": "Hướng dẫn thi chính thức", "zh-Hans": "官方考试指南"
+    ]
+    static var officialExamGuideLocales: Set<String> { Set(examGuideLabels.keys) }
+
+
     func label(_ key: String, numbers: [Int]) -> String {
         var rest = text(key)
         var output = ""

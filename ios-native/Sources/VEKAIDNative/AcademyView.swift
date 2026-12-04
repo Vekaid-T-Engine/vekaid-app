@@ -536,7 +536,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
             }
             if let guide = item.studyGuideURL {
                 Link(destination: guide) {
-                    Label(language.text("Référence officielle"), systemImage: "list.bullet.clipboard")
+                    Label(language.officialExamGuide, systemImage: "list.bullet.clipboard")
                 }.accessibilityIdentifier("academy-certification-study-guide-\(item.id)")
             }
             ShareLink(item: item.url)
