@@ -10,66 +10,64 @@ struct NativeClaudeObservationsView: View {
     @State private var reading = false
     @State private var refusal = false
 
-    private func tr(_ french: String, _ english: String) -> String {
-        language.identifier == "fr" ? french : english
+    private func tr(_ key: NativeClaudeObservationsCopy.Key) -> String {
+        NativeClaudeObservationsCopy.text(key, language)
     }
 
     var body: some View {
         List {
             Section {
-                Text(tr("Rapport historique en lecture seule. Pas de connexion à Claude ni de commande envoyée.",
-                        "Read-only historical report. No connection to Claude and no commands sent."))
+                Text(tr(.introduction))
                     .foregroundStyle(.secondary)
-                Button(tr("Importer un rapport Claude", "Import a Claude report")) { choosing = true }
+                Button(tr(.importReport)) { choosing = true }
                     .disabled(reading)
                     .accessibilityIdentifier("claude-observations-import")
                 if reading { ProgressView() }
                 if refusal {
-                    Text(tr("Rapport invalide ou antérieur. L’observation affichée est conservée.",
-                            "Invalid or older report. The displayed observation has been kept."))
+                    Text(tr(.invalid))
                         .foregroundStyle(.secondary)
                 }
                 if let observation {
-                    LabeledContent(tr("Observé le", "Observed at"), value: observation.observedAt.formatted())
-                    Picker(tr("Statut déclaré", "Reported status"), selection: $state) {
-                        Text(tr("Tous", "All")).tag(NativeClaudeObservations.Status?.none)
+                    LabeledContent(tr(.observedAt), value: observation.observedAt.formatted(.dateTime.year().month().day().hour().minute().locale(language.locale)))
+                    Picker(tr(.reportedStatus), selection: $state) {
+                        Text(tr(.all)).tag(NativeClaudeObservations.Status?.none)
                         ForEach(NativeClaudeObservations.Status.allCases, id: \.self) { item in
                             Text(title(item)).tag(Optional(item))
                         }
                     }
-                    Button(tr("Retirer de l’affichage", "Clear from view"), role: .destructive) {
+                    Button(tr(.clear), role: .destructive) {
                         self.observation = nil
                         state = nil
                         query = ""
                         refusal = false
                     }.disabled(reading)
                 } else {
-                    Text(tr("Aucun rapport importé.", "No report imported."))
+                    Text(tr(.noReport))
                         .foregroundStyle(.secondary)
                 }
             }
             if let observation {
-                Section(tr("Sessions observées", "Observed sessions")) {
+                Section(tr(.sessions)) {
                     let rows = observation.filtered(search: query, state: state, locale: language.locale)
-                    if rows.isEmpty { Text(tr("Aucun résultat.", "No results.")).foregroundStyle(.secondary) }
+                    if rows.isEmpty { Text(tr(.noResults)).foregroundStyle(.secondary) }
                     ForEach(rows) { row in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(verbatim: row.title).font(.headline)
                             Text(title(row.state)).font(.subheadline)
                             Text(source(row.source)).font(.caption).foregroundStyle(.secondary)
                             Text(verbatim: row.purpose)
-                            field(tr("Utilité", "Benefit"), row.benefit)
-                            field(tr("État rapporté", "Reported state"), row.status)
-                            field(tr("Éléments rapportés", "Reported evidence"), row.verified)
-                            field(tr("Suite indiquée, non exécutée", "Reported next step, not executed"), row.next)
+                            field(tr(.benefit), row.benefit)
+                            field(tr(.reportedState), row.status)
+                            field(tr(.evidence), row.verified)
+                            field(tr(.nextNotRun), row.next)
                         }
                         .padding(.vertical, 6)
                     }
                 }
             }
         }
-        .searchable(text: $query, prompt: Text(tr("Chercher une session", "Search observations")))
-        .navigationTitle(tr("Sessions Claude", "Claude sessions"))
+        .searchable(text: $query, prompt: Text(tr(.search)))
+        .navigationTitle(tr(.title))
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
             reading = true
@@ -100,20 +98,10 @@ struct NativeClaudeObservationsView: View {
     }
 
     private func title(_ status: NativeClaudeObservations.Status) -> String {
-        switch status {
-        case .stoppedLimit: tr("Limite signalée", "Limit reported")
-        case .waitingUser: tr("Intervention signalée", "User action reported")
-        case .notVerified: tr("Non vérifié", "Unverified")
-        case .workingReported: tr("Déclaré en cours", "Reported in progress")
-        case .completedReported: tr("Déclaré terminé", "Reported complete")
-        }
+        NativeClaudeObservationsCopy.status(status, language)
     }
 
     private func source(_ source: NativeClaudeObservations.Source) -> String {
-        switch source {
-        case .userScreenshot: tr("Source déclarée : capture utilisateur", "Reported source: user screenshot")
-        case .manualExport: tr("Source déclarée : export manuel", "Reported source: manual export")
-        case .githubReport: tr("Source déclarée : rapport GitHub", "Reported source: GitHub report")
-        }
+        NativeClaudeObservationsCopy.source(source, language)
     }
 }
