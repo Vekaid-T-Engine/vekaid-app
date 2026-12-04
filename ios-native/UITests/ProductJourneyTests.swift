@@ -193,6 +193,36 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testAcademyFindsDP700AndExposesOfficialPreparation() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Académie", in: app)
+        let catalogue = app.staticTexts["Parcours certifications"]
+        if !catalogue.isHittable { app.swipeUp() }
+        waitFor(catalogue)
+        catalogue.tap()
+        let search = app.searchFields.firstMatch
+        waitFor(search)
+        search.tap()
+        search.typeText("dp700")
+        if app.keyboards.firstMatch.exists && app.keyboards.buttons["Rechercher"].exists {
+            app.keyboards.buttons["Rechercher"].tap()
+        }
+        let card = app.staticTexts["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"]
+        waitFor(card)
+        waitFor(app.staticTexts["Examen payant"])
+        waitFor(app.descendants(matching: .any)["academy-certification-training-dp700"].firstMatch)
+        waitFor(app.descendants(matching: .any)["academy-certification-study-guide-dp700"].firstMatch)
+    }
+
+    @MainActor
     func testAcademyCloudCareerOpensARealLesson() {
         let app = XCUIApplication()
         app.launchArguments = [

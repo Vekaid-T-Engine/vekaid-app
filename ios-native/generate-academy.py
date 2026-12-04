@@ -63,6 +63,21 @@ def assemble(ref):
     addon = {row[0]: row for row in field(lesson_source, 'window.VEKAID_UI_ADDON=')}
     reviewed = field(read('locale-lab.js'), 'window.VEKAID_REVIEWED_LAB=')
     certifications = field(read('certifications.js'), 'window.VEKAID_CERTIFICATIONS=')
+    # Owner-requested native addition checked against Microsoft Learn; retain the pinned web snapshot.
+    native_addition = {
+        'domain': 'data',
+        'id': 'dp700',
+        'linkKind': 'catalogue',
+        'name': 'Microsoft Certified: Fabric Data Engineer Associate (DP-700)',
+        'note': 'Préparation gratuite ; examen payant.',
+        'preparationURL': 'https://learn.microsoft.com/en-us/training/courses/dp-700t00',
+        'priority': 2,
+        'query': 'Microsoft Fabric',
+        'studyGuideURL': 'https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-700',
+        'type': 'paid',
+        'url': 'https://learn.microsoft.com/en-us/credentials/certifications/fabric-data-engineer-associate/',
+    }
+    certifications['items'].insert(0, native_addition)
     locales = ['fr', 'en', 'de', 'zh-Hans', *extras.keys()]
     if len(set(locales)) != 16 or len(official) == 0:
         raise ValueError('Unexpected curriculum or locale schema.')
@@ -75,7 +90,9 @@ def assemble(ref):
         if len(row) == 8:
             require_https(row[7])
     for item in certifications['items']:
-        require_https(item['url'])
+        for key in ('url', 'preparationURL', 'studyGuideURL'):
+            if key in item:
+                require_https(item[key])
     assert len({x['id'] for x in certifications['items']}) == len(certifications['items'])
     assert all(len(row) == 4 for row in careers)
 

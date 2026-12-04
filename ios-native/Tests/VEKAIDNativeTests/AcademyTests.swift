@@ -7,7 +7,7 @@ final class AcademyTests: XCTestCase {
         let index = try AcademyCatalog.index()
         XCTAssertEqual(index.sourceCommit, "4ed08898fbc87f2257c5e3621ca41d09aff8dbe5")
         XCTAssertEqual(index.lessonCount, 49)
-        XCTAssertEqual(index.certifications.count, 38)
+        XCTAssertEqual(index.certifications.count, 39)
         XCTAssertEqual(index.careers.count, 5)
         for code in index.locales {
             let language = try AcademyCatalog.language(code, index: index)

@@ -483,7 +483,8 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     @State private var saveFailed = false
     private var filtered: [AcademyCertification] {
         index.certifications.filter { item in
-            filter.matches(item.type) && language.matches(query, in: [item.name, item.domain, item.note, language.text(item.note)])
+            filter.matches(item.type) && language.matches(query, in: [item.id, item.name, item.domain, item.query,
+                                                         item.note, language.text(item.note)])
         }.sorted { ($0.priority, $0.id) < ($1.priority, $1.id) }
     }
 
@@ -527,6 +528,16 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
             Link(destination: item.url) {
                 Label(language.text(item.linkKind == "catalogue" ? "Ouvrir le catalogue officiel" : "Ouvrir la formation officielle"),
                       systemImage: "arrow.up.right.square")
+            }
+            if let preparation = item.preparationURL {
+                Link(destination: preparation) {
+                    Label(language.text("Ouvrir la formation officielle"), systemImage: "book")
+                }.accessibilityIdentifier("academy-certification-training-\(item.id)")
+            }
+            if let guide = item.studyGuideURL {
+                Link(destination: guide) {
+                    Label(language.text("Référence officielle"), systemImage: "list.bullet.clipboard")
+                }.accessibilityIdentifier("academy-certification-study-guide-\(item.id)")
             }
             ShareLink(item: item.url)
             Picker(language.text("Progression"), selection: status(for: item.id)) {

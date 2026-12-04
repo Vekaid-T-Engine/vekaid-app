@@ -2,9 +2,30 @@ import XCTest
 @testable import VEKAIDNative
 
 final class AcademyCertificationPracticeTests: XCTestCase {
+    func testFabricUsesMicrosoftLearnAndKeepsPaidExamSeparateFromPreparation() throws {
+        let index = try AcademyCatalog.index()
+        let item = try XCTUnwrap(index.certifications.first { $0.id == "dp700" })
+        XCTAssertEqual(item.type, "paid")
+        XCTAssertEqual(item.url.absoluteString,
+            "https://learn.microsoft.com/en-us/credentials/certifications/fabric-data-engineer-associate/")
+        XCTAssertEqual(item.preparationURL?.absoluteString,
+            "https://learn.microsoft.com/en-us/training/courses/dp-700t00")
+        XCTAssertEqual(item.studyGuideURL?.absoluteString,
+            "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/dp-700")
+        for code in index.locales {
+            let language = try AcademyCatalog.language(code, index: index)
+            XCTAssertTrue(language.matches("dp700", in: [item.id]))
+            for label in [item.note, "Ouvrir la formation officielle", "Référence officielle"] {
+                XCTAssertNotNil(language.ui[label], code)
+            }
+            XCTAssertEqual(AcademyCertificationPractice.lessons(for: item, in: language).map(\.id),
+                           [35, 41, 45, 48])
+        }
+    }
+
     func testTopicsResolveToStableExistingLessonsAcrossSixteenLocales() throws {
         let index = try AcademyCatalog.index()
-        XCTAssertEqual(index.certifications.count, 38)
+        XCTAssertEqual(index.certifications.count, 39)
         XCTAssertEqual(index.locales.count, 16)
         let french = try AcademyCatalog.language("fr", index: index)
         for id in index.locales {

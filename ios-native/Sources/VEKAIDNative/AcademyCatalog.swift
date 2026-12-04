@@ -35,6 +35,7 @@ struct AcademyCertification: Decodable, Identifiable {
     let priority: Int
     let url: URL
     let note, query, linkKind: String
+    let preparationURL, studyGuideURL: URL?
 }
 
 /// Match a preparatory topic to stable lesson IDs, never a search in the currently selected language.
@@ -53,6 +54,7 @@ enum AcademyCertificationPractice {
         case "Git": ids = [3, 8, 15]
         case "AWS": ids = [19, 20, 21]
         case "Azure": ids = [22, 23, 24, 9]
+        case "Microsoft Fabric": ids = [35, 41, 45, 48]
         case "Sécurité Microsoft": ids = [25, 26, 27, 24]
         case "Linux": ids = [33, 34, 2]
         // The current reference does not include dedicated Python or HTML lessons.
@@ -126,7 +128,10 @@ enum AcademyCatalog {
         let value = try read("Academy-index", as: AcademyIndex.self)
         guard value.schema == 1, value.lessonCount > 0, Set(value.locales).count == 16,
               value.locales.contains("fr"), Set(value.certifications.map(\.id)).count == value.certifications.count,
-              value.certifications.allSatisfy({ isPublicDocumentation($0.url) })
+              value.certifications.allSatisfy({ item in
+                  isPublicDocumentation(item.url) &&
+                  [item.preparationURL, item.studyGuideURL].compactMap { $0 }.allSatisfy(isPublicDocumentation)
+              })
         else { throw AcademyDataError.unexpectedSchema }
         return value
     }
