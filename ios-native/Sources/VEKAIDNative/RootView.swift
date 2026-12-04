@@ -11,6 +11,7 @@ public struct RootView: View {
     @State private var title = ""
     @State private var missionFilter: NativeMissionFilter = .all
     @State private var missionSearch = ""
+    @FocusState private var workTitleFocused: Bool
     @State private var failed = false
     @State private var loaded = false
     @State private var selection: SectionID = .home
@@ -317,11 +318,15 @@ public struct RootView: View {
         List {
             Section(language.text(.newMission)) {
                 TextField(language.text(.missionTitle), text: $title)
+                    .focused($workTitleFocused)
                     .accessibilityIdentifier("native-mission-new-title")
                 Button(language.text(.addMission)) {
                     guard let value = NativeMissionChanges.title(title),
                           missions.count < NativeMissionChanges.maxCount else { return }
-                    if save(missions + [Mission(title: value)]) { title = "" }
+                    if save(missions + [Mission(title: value)]) {
+                        title = ""
+                        workTitleFocused = false
+                    }
                 }.disabled(!loaded || failed || NativeMissionChanges.title(title) == nil
                            || missions.count >= NativeMissionChanges.maxCount)
                     .accessibilityIdentifier("native-mission-new-save")
@@ -332,6 +337,17 @@ public struct RootView: View {
                     Text(language.text(.missionTitleLimit))
                         .foregroundStyle(.secondary)
                 }
+            }
+            Section(language.text(.quickAccess)) {
+                NavigationLink { NativeWorkBoardView(language: language) } label: {
+                    Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
+                }.accessibilityIdentifier("native-work-board-open")
+                NavigationLink { NativeStudioView(language: language) } label: {
+                    Label("Studio", systemImage: "film")
+                }.accessibilityIdentifier("native-work-studio-open")
+                NavigationLink { NativeReleaseView(language: language) } label: {
+                    Label("Release & Discover", systemImage: "checklist")
+                }.accessibilityIdentifier("native-work-release-open")
             }
             Section(language.text(.missions)) {
                 Picker(language.text(.missionFilter), selection: $missionFilter) {
@@ -357,17 +373,6 @@ public struct RootView: View {
                     }.disabled(failed)
                 }
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
-            }
-            Section {
-                NavigationLink { NativeWorkBoardView(language: language) } label: {
-                    Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
-                }.accessibilityIdentifier("native-work-board-open")
-                NavigationLink { NativeStudioView(language: language) } label: {
-                    Label("Studio", systemImage: "film")
-                }
-                NavigationLink { NativeReleaseView(language: language) } label: {
-                    Label("Release & Discover", systemImage: "checklist")
-                }
             }
             if loaded && !failed {
                 Section(language.text(.data)) {

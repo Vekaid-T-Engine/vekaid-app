@@ -6,6 +6,9 @@ enum NativeIntelligenceRoute: String, Hashable {
 
 struct NativeIntelligenceHub: View {
     let language: NativeShellLocale
+    @State private var previewReader = NativeBriefingRepository()
+    @State private var previewReading: NativeBriefingRead?
+
 
     private var systems: String {
         let copy = [
@@ -23,8 +26,31 @@ struct NativeIntelligenceHub: View {
         ScrollView {
             VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
                 VEKAIDPanel {
-                    row(.briefing, title: language.text(.dailyBriefing), icon: "newspaper",
-                        subtitle: language.text(.briefingProvenance))
+                    VStack(alignment: .leading, spacing: 9) {
+                        row(.briefing, title: language.text(.dailyBriefing), icon: "newspaper",
+                            subtitle: language.text(.briefingProvenance))
+                        if let reading = previewReading, let first = reading.edition.items.first {
+                            Divider()
+                            let item = first.localized(language.identifier)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(verbatim: item.title).font(.subheadline.weight(.semibold))
+                                    .environment(\.layoutDirection, item.language == "ar" ? .rightToLeft : .leftToRight)
+                                Text(verbatim: first.source + " · " + first.date).font(.caption)
+                                    .foregroundStyle(VEKAIDTheme.muted)
+                                TimelineView(.periodic(from: .now, by: 60)) { context in
+                                    let freshness = reading.edition.isCurrent(now: context.date)
+                                        ? "Copie locale" : "Édition ancienne"
+                                    let label = NativeBriefingLabels.lookup(freshness, language: language.identifier)
+                                    let date = reading.edition.generatedAt.formatted(
+                                        .dateTime.day().month().year().locale(language.locale))
+                                    Text(verbatim: label + " · " + date)
+                                        .font(.caption).foregroundStyle(VEKAIDTheme.muted)
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("native-briefing-offline-preview")
+                        }
+                    }
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(systems)
@@ -57,6 +83,12 @@ struct NativeIntelligenceHub: View {
             .padding(VEKAIDTheme.pageInset)
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
+        }
+        // Preview only the validated bundled or cached edition. The full view owns refresh.
+        .task {
+            let reading = await previewReader.offline()
+            guard !Task.isCancelled else { return }
+            previewReading = reading
         }
         .background { VEKAIDAtmosphere() }
         .navigationTitle(language.text(.intel))

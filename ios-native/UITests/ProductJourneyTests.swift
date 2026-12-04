@@ -29,6 +29,7 @@ final class ProductJourneyTests: XCTestCase {
         let mission = app.staticTexts[title]
         if !mission.isHittable { app.swipeUp() }
         waitFor(mission)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4), "Le clavier se ferme après l’enregistrement.")
         capture(app, "02-Travail")
 
         app.terminate()
@@ -243,9 +244,10 @@ final class ProductJourneyTests: XCTestCase {
         continueAfterFailure = false
         app.launch()
         openTab("Travail", in: app)
-        let studio = app.staticTexts["Studio"]
-        if !studio.isHittable { app.swipeUp() }
+        let studio = app.descendants(matching: .any)["native-work-studio-open"].firstMatch
         waitFor(studio)
+        XCTAssertTrue(studio.isHittable, "Studio est disponible avant de parcourir les missions.")
+        XCTAssertTrue(app.descendants(matching: .any)["native-work-release-open"].firstMatch.isHittable)
         studio.tap()
         waitFor(app.staticTexts["Image Studio"])
         let release = app.staticTexts["Release & Discover"]
@@ -309,6 +311,7 @@ final class ProductJourneyTests: XCTestCase {
         openTab("Veille", in: app)
         let briefing = app.descendants(matching: .any)["intelligence-route-briefing"].firstMatch
         waitFor(briefing)
+        waitFor(app.descendants(matching: .any)["native-briefing-offline-preview"].firstMatch)
         capture(app, "11-Veille-Sources")
         briefing.tap()
         waitFor(app.buttons["Recharger"])
