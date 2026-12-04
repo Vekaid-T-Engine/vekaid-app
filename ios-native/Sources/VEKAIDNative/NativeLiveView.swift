@@ -59,11 +59,19 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     @Published private(set) var credential = DeviceVault.load()
     @Published private var observations = NativeBridgeReading()
     var reading: NativeLocalLiveReport? { observations.current }
-    @Published var status = "Aucun appareil associé"
+    enum Status {
+        case idle, paired, received, unavailable, keyRejected, keyRemovalFailed, disconnected, pairFailed
+    }
+    @Published private(set) var status: Status = .idle
     @Published private(set) var busy = false
     private let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
     private var generation = 0
-    private var refreshingGeneration: Int?
+    @Published private var refreshingGeneration: Int?
+    private var retry = NativeBridgeRetry()
+    var canRefresh: Bool {
+        !busy && credential != nil && !observations.requiresNewInvitation && refreshingGeneration != generation
+    }
+    var refreshDelay: UInt64 { retry.delayNanoseconds }
     private func request(host: URL, path: String, token: String? = nil, code: String? = nil) async throws -> Data {
         guard let base = DeviceInvitation.validHost(host.absoluteString), let url = URL(string: path, relativeTo: base)?.absoluteURL else { throw DeviceError.invalid }
         var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
@@ -86,9 +94,9 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
             let response = try JSONDecoder().decode([String:String].self, from: data)
             guard let token = response["credential"], token.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil else { throw DeviceError.invalid }
             let next = DeviceCredential(host: invite.host, token: token)
-            try DeviceVault.save(next); generation += 1; credential = next; observations.reset()
-            status = "Appareil associé"; await refresh(whenPairing: true)
-        } catch { status = "Association impossible. Vérifiez Tailscale et utilisez une invitation neuve." }
+            try DeviceVault.save(next); generation += 1; credential = next; observations.reset(); retry.recovered()
+            status = .paired; await refresh(whenPairing: true)
+        } catch { status = .pairFailed }
     }
     func refresh(whenPairing: Bool = false) async {
         guard (!busy || whenPairing), let c = credential,
@@ -100,7 +108,8 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
             let data = try await request(host: c.host, path: "/v1/snapshot", token: c.token)
             guard ticket == generation, !Task.isCancelled else { return }
             try observations.receive(data)
-            status = "Dernier relevé reçu"
+            retry.recovered()
+            status = .received
         } catch DeviceError.refused {
             guard ticket == generation, !Task.isCancelled else { return }
             // A definitive 401 invalidates the displayed data and stops retries of that key.
@@ -110,38 +119,57 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
             do {
                 try DeviceVault.clear()
                 credential = nil
-                status = "Clé de lecture refusée ou expirée. Utilisez une nouvelle invitation."
+                status = .keyRejected
             } catch {
-                status = "Clé de lecture refusée. Dissociez l’appareil pour effacer la clé du trousseau."
+                status = .keyRemovalFailed
             }
         } catch {
             guard ticket == generation, !Task.isCancelled else { return }
-            status = "PC inaccessible. Nouvelle tentative automatique."
+            retry.failed()
+            status = .unavailable
         }
     }
     func disconnect() {
-        do { try DeviceVault.clear(); generation += 1; credential = nil; observations.reset(); status = "Appareil dissocié localement" }
-        catch { status = "Impossible d’effacer le trousseau" }
+        do { try DeviceVault.clear(); generation += 1; credential = nil; observations.reset(); retry.recovered(); status = .disconnected }
+        catch { status = .keyRemovalFailed }
     }
 }
 struct NativeLiveView: View {
     @StateObject private var device = LiveDevice()
     @State private var invitation = ""
+    @State private var qrStatus: Bool?
     @State private var photo: PhotosPickerItem?
     @State private var showCameraScanner = false
     @AppStorage(NativeShellLocale.preferenceKey) private var languageSelection = ""
     @Environment(\.locale) private var locale
-    private var fr: Bool { NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier).identifier == "fr" }
-    private var reportLabel: String { fr ? "Rapport Windows hors ligne" : "Offline Windows report" }
+    private var language: NativeShellLocale { NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier) }
+    private var fr: Bool { language.identifier == "fr" }
+    private func tr(_ french: String, _ english: String) -> String { fr ? french : english }
+    private func copy(_ key: NativeLiveCopy.Key) -> String { NativeLiveCopy.text(key, language.identifier) }
+
+    private var connectionStatus: String {
+        if device.busy { return copy(.connecting) }
+        switch device.status {
+        case .idle: return copy(device.credential == nil ? .unpaired : .connecting)
+        case .paired: return copy(.connecting)
+        case .received: return copy(.received)
+        case .unavailable: return copy(.unavailable)
+        case .keyRejected: return copy(.keyRejected)
+        case .keyRemovalFailed: return tr("Impossible d’effacer la clé du trousseau.", "The key could not be removed from Keychain.")
+        case .pairFailed: return tr("Association impossible. Vérifiez Tailscale et utilisez une invitation neuve.",
+                                    "Pairing failed. Check Tailscale and use a new invitation.")
+        case .disconnected: return tr("Appareil dissocié sur cet iPhone.", "Device unpaired on this iPhone.")
+        }
+    }
 
     private func providerState(_ value: NativeLocalLiveReport.ProviderState) -> String {
         switch value {
-        case .unknown: return fr ? "Inconnu" : "Unknown"
-        case .present: return fr ? "Processus détecté · activité inconnue" : "Process detected · activity unknown"
-        case .absent: return fr ? "Processus non détecté" : "Process not detected"
-        case .limited: return fr ? "Signalé limité" : "Reported limited"
-        case .available: return fr ? "Signalé disponible" : "Reported available"
-        case .busy: return fr ? "Signalé occupé" : "Reported busy"
+        case .unknown: return copy(.unknown)
+        case .present: return copy(.present)
+        case .absent: return copy(.absent)
+        case .limited: return copy(.limited)
+        case .available: return copy(.available)
+        case .busy: return copy(.occupied)
         }
     }
 
@@ -150,36 +178,55 @@ struct NativeLiveView: View {
         case "cpu_percent": return "CPU"
         case "ram_percent": return "RAM"
         case "gpu_percent": return "GPU"
-        case "gpu_temperature_c": return fr ? "Température GPU" : "GPU temperature"
+        case "gpu_temperature_c": return copy(.temperature)
         case "vram_percent": return "VRAM"
-        default: return fr ? "Stockage" : "Storage"
+        default: return copy(.storage)
         }
     }
     @Environment(\.scenePhase) private var phase
     var body: some View {
         List {
-            Section("Connexion privée · lecture seule") {
-                Text(device.status).font(.subheadline)
-                if let c = device.credential { Text(c.host.host ?? "").font(.caption); Button("Dissocier cet appareil", role: .destructive) { device.disconnect() }.disabled(device.busy) }
-                SecureField("Lien d’invitation privé", text: $invitation).autocorrectionDisabled().textInputAutocapitalization(.never)
-                Button("Scanner un QR avec la caméra") { showCameraScanner = true }
+            Section(copy(.privateConnection)) {
+                Text(copy(.readOnly)).foregroundStyle(.secondary)
+                Text(connectionStatus).font(.subheadline)
+                    .accessibilityIdentifier("native-live-status")
+                if let c = device.credential {
+                    Text(c.host.host ?? "").font(.caption).privacySensitive()
+                    Button(copy(.refresh)) { Task { await device.refresh() } }.disabled(!device.canRefresh)
+                    Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
+                }
+                SecureField(tr("Lien d’invitation privé", "Private invitation link"), text: $invitation)
+                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
+                Button(tr("Scanner un QR avec la caméra", "Scan a QR with the camera")) { showCameraScanner = true }
                     .disabled(device.busy || photo != nil)
-                PhotosPicker("Lire un QR depuis une photo", selection: $photo, matching: .images)
-                Button("Associer cet appareil") { let value = invitation; invitation = ""; Task { await device.pair(value) } }.disabled(invitation.isEmpty || device.busy)
+                PhotosPicker(tr("Lire un QR depuis une photo", "Read a QR from a photo"), selection: $photo, matching: .images)
+                if let qrStatus {
+                    Text(qrStatus ? tr("Invitation détectée. Confirmez l’association.", "Invitation detected. Confirm pairing.")
+                                  : tr("QR non reconnu", "QR not recognized"))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button(tr("Associer cet appareil", "Pair this device")) {
+                    let value = invitation
+                    invitation = ""
+                    qrStatus = nil
+                    Task { await device.pair(value) }
+                }
+                .disabled(invitation.isEmpty || device.busy)
+                .accessibilityIdentifier("native-live-pair")
             }
             Section {
                 NavigationLink { NativeLocalLiveReportView() } label: {
-                    Label(reportLabel, systemImage: "doc.badge.clock")
+                    Label(copy(.offline), systemImage: "doc.badge.clock")
                 }
                 .accessibilityIdentifier("live-local-report")
             }
-            Section("Matériel") {
+            Section(copy(.hardware)) {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let stale = device.reading?.isStale(at: context.date) ?? true
                     VStack(alignment: .leading, spacing: 12) {
                         if let date = device.reading?.observedAt {
                             Text(date.formatted()).font(.caption)
-                            if stale { Text("Relevé ancien").foregroundStyle(.secondary) }
+                            if stale { Text(copy(.stale)).foregroundStyle(.secondary) }
                         }
                         ForEach(NativeLocalLiveReport.metrics, id: \.self) { key in
                             HStack {
@@ -195,19 +242,18 @@ struct NativeLiveView: View {
                 }
             }
             if let reading = device.reading, !reading.providers.isEmpty {
-                Section(fr ? "Observations des outils" : "Tool observations") {
-                    Text(fr ? "États déclarés par le PC au moment du relevé ; ne prouvent pas l’activité d’un compte."
-                            : "Reported by the PC at snapshot time; does not prove account activity.")
+                Section(copy(.providers)) {
+                    Text(copy(.provenance))
                         .font(.footnote).foregroundStyle(.secondary)
                     ForEach(reading.providers, id: \.id) { row in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(row.id.title).font(.headline)
                             Text(providerState(row.state)).foregroundStyle(.secondary)
                             if let usage = row.used_percent {
-                                Text((fr ? "Utilisation déclarée :" : "Reported usage:") + " " + usage.formatted() + " %")
+                                Text(copy(.usage) + " " + usage.formatted() + " %")
                             }
                             if let reset = row.reset_at.flatMap(NativeLocalLiveReport.parseDate) {
-                                Text((fr ? "Renouvellement annoncé :" : "Reported reset:") + " " + reset.formatted())
+                                Text(copy(.reset) + " " + reset.formatted())
                             }
                         }
                     }
@@ -216,12 +262,12 @@ struct NativeLiveView: View {
         }.navigationTitle("Live Intelligence")
         .task(id: phase) {
             guard phase == .active else { return }
-            while !Task.isCancelled { await device.refresh(); do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { return } }
+            while !Task.isCancelled { await device.refresh(); do { try await Task.sleep(nanoseconds: device.refreshDelay) } catch { return } }
         }
         .sheet(isPresented: $showCameraScanner) {
             NativeInvitationScanner { value in
                 invitation = value
-                device.status = "Invitation détectée. Confirmez l’association."
+                qrStatus = true
                 showCameraScanner = false
             }
         }
@@ -234,8 +280,8 @@ struct NativeLiveView: View {
                 guard (try? VNImageRequestHandler(data: data).perform([request])) != nil,
                       let results = request.results, results.count == 1,
                       let value = NativeInvitationCandidate.accepted(results.first?.payloadStringValue)
-                else { device.status = "QR non reconnu"; return }
-                invitation = value; device.status = "Invitation détectée. Confirmez l’association."
+                else { qrStatus = false; return }
+                invitation = value; qrStatus = true
             }
         }
     }

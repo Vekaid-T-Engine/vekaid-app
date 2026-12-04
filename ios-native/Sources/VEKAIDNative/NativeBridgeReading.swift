@@ -17,3 +17,12 @@ struct NativeBridgeReading {
         requiresNewInvitation = true
     }
 }
+
+/// Polling stays slow on unavailable PCs and never counts a cancelled request.
+struct NativeBridgeRetry {
+    private(set) var failures = 0
+
+    mutating func failed() { failures = min(failures + 1, 3) }
+    mutating func recovered() { failures = 0 }
+    var delayNanoseconds: UInt64 { UInt64(15 * (1 << min(failures, 2))) * 1_000_000_000 }
+}
