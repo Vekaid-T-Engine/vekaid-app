@@ -184,6 +184,7 @@ public struct RootView: View {
                     missionFilter = filter
                     selection = .work
                 }
+                NativeVekCompanion()
                 quickAccess
             }
             .padding(VEKAIDTheme.pageInset)
