@@ -88,6 +88,7 @@ struct GuardianAuditsView: View {
                 if let url = URL(string: "https://chatgpt.com/schedules") {
                     Link(tr(.openTasks), destination: url)
                 }
+                // Keep identifier modifiers on individual controls, not on the disclosure group.
                 DisclosureGroup(tr(.analysis)) {
                     Text(tr(.unreviewed)).foregroundStyle(.secondary)
                     Button { choosingReport = true } label: {
@@ -101,7 +102,6 @@ struct GuardianAuditsView: View {
                         Text(verbatim: localReport).textSelection(.enabled)
                     }
                 }
-                .accessibilityIdentifier("guardian-local-analysis")
             }
         }
         .fileImporter(isPresented: $choosingReport, allowedContentTypes: [.json]) { result in
