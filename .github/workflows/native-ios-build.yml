@@ -11,8 +11,9 @@ jobs:
   build:
     # Simulator only: use a standard Intel runner during Apple Silicon queue shortages.
     runs-on: macos-15-intel
-    # Full UI tests and artifacts completed at the old 28-minute cutoff.
-    timeout-minutes: 32
+    # Hosted Intel speed varies; keep time for the unfiltered serial UI suite
+    # and its evidence. Run 47370717002 reached the old 32-minute job limit.
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: ios-native
