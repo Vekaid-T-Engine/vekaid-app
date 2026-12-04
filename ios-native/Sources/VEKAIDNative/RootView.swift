@@ -395,7 +395,7 @@ public struct RootView: View {
                     Label(NativeProfileCopy.text(.title, language.identifier), systemImage: "person.crop.circle")
                 }
                 NavigationLink {
-                    GitHubAuthView()
+                    GitHubAuthView(language: language)
                 } label: {
                     Label(NativeProfileCopy.text(.github, language.identifier), systemImage: "person.badge.key")
                 }

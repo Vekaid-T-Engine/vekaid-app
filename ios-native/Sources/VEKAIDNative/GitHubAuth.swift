@@ -73,6 +73,7 @@ struct GitHubAuthSchedule {
 }
 
 enum GitHubAuthProtocol {
+    static let authorizationsURL = URL(string: "https://github.com/settings/applications")!
     static let verificationURL = URL(string: "https://github.com/login/device")!
     private static let challengeURL = URL(string: "https://github.com/login/device/code")!
     private static let tokenURL = URL(string: "https://github.com/login/oauth/access_token")!

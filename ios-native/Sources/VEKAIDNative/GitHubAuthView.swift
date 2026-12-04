@@ -63,7 +63,7 @@ private final class GitHubAuthTransport: NSObject, URLSessionTaskDelegate {
 @MainActor
 struct GitHubAuthView: View {
     private enum Phase {
-        case idle, requesting, challenge(GitHubAuthChallenge), checking
+        case idle, signedOut, requesting, challenge(GitHubAuthChallenge), checking
         case confirmed(GitHubAuthIdentity, Date), error(GitHubAuthError)
     }
 
@@ -75,10 +75,14 @@ struct GitHubAuthView: View {
     @State private var nextPage = false
     @State private var fetchingRepositories = false
     @State private var repositoryError = false
-    @Environment(\.locale) private var locale
+    let language: NativeShellLocale
+
+    private func copy(_ key: GitHubAuthCopy.Key) -> String {
+        GitHubAuthCopy.text(key, language.identifier)
+    }
 
     private func tr(_ fr: String, _ en: String) -> String {
-        locale.language.languageCode?.identifier == "fr" ? fr : en
+        language.identifier == "fr" ? fr : en
     }
 
     @Environment(\.openURL) private var openURL
@@ -89,15 +93,22 @@ struct GitHubAuthView: View {
 
     var body: some View {
         List {
-            Section("Compte GitHub") {
+            Section(copy(.account)) {
                 if let config = configuration {
-                    Text("VEKAID vérifie ton identité publique et peut afficher tes dépôts publics si tu le demandes. Aucun accès privé, au courriel ni droit de modification n’est demandé.")
+                    Text(copy(.scope))
                         .foregroundStyle(.secondary)
                     actions(config)
                 } else {
-                    Label("Connexion GitHub indisponible sur cette version.", systemImage: "info.circle")
-                    Text("Aucun client GitHub valide n’est configuré dans l’application. Aucun compte n’est connecté.")
+                    Label(copy(.unavailable), systemImage: "info.circle")
+                        .accessibilityIdentifier("github-auth-no-config")
+                    Text(copy(.unconfigured))
                         .foregroundStyle(.secondary)
+                }
+            }
+            if configuration != nil {
+                Section {
+                    Text(copy(.localOnly)).foregroundStyle(.secondary)
+                    Link(copy(.revoke), destination: GitHubAuthProtocol.authorizationsURL)
                 }
             }
             if let config = configuration, case .confirmed(let identity, let expiration) = phase {
@@ -114,10 +125,13 @@ struct GitHubAuthView: View {
 
     @ViewBuilder private func actions(_ config: GitHubAuthConfiguration) -> some View {
         switch phase {
-        case .idle:
-            Button("Commencer la connexion GitHub") { start(config) }
-            Button("Vérifier une session locale existante") { restore(config) }
-            Button("Se déconnecter sur cet iPhone", role: .destructive) { disconnect(config) }
+        case .idle, .signedOut:
+            if case .signedOut = phase {
+                Label(copy(.disconnected), systemImage: "checkmark.circle")
+            }
+            Button(copy(.connect)) { start(config) }
+            Button(copy(.checkSession)) { restore(config) }
+            Button(copy(.disconnect), role: .destructive) { disconnect(config) }
         case .requesting, .checking:
             ProgressView("Vérification en cours…")
             Button("Annuler", role: .cancel, action: cancel)
@@ -136,15 +150,13 @@ struct GitHubAuthView: View {
                     Text("La session locale a expiré.")
                 }
             }
-            Button("Se déconnecter sur cet iPhone", role: .destructive) { disconnect(config) }
-            Link("Gérer les autorisations OAuth sur GitHub",
-                 destination: URL(string: "https://github.com/settings/applications")!)
+            Button(copy(.disconnect), role: .destructive) { disconnect(config) }
         case .error(let error):
             Text(Self.message(error))
             Button("Retour") { cancel() }
             if error == .unexpectedPermissions || error == .unauthorized {
                 Link("Vérifier les autorisations dans GitHub",
-                     destination: URL(string: "https://github.com/settings/applications")!)
+                     destination: GitHubAuthProtocol.authorizationsURL)
             }
         }
     }
@@ -332,8 +344,10 @@ struct GitHubAuthView: View {
 
     private func disconnect(_ config: GitHubAuthConfiguration) {
         cancel()
-        do { try GitHubAuthKeychain(clientID: config.clientID).clear() }
-        catch { phase = .error(.protectedStorage) }
+        do {
+            try GitHubAuthKeychain(clientID: config.clientID).clear()
+            phase = .signedOut
+        } catch { phase = .error(.protectedStorage) }
     }
 
     private func failure(_ error: Error, marker: UUID) {
