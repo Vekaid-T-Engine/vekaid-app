@@ -1,0 +1,183 @@
+import Foundation
+import CoreFoundation
+
+/// A deliberate, local-only import of the existing Workspace v21 export.
+/// Historical missions, Academy progress, auth and telemetry have separate contracts.
+enum NativeWorkspace {
+    enum Group: String, CaseIterable, Identifiable {
+        case notes, studio, audit
+        var id: String { rawValue }
+    }
+    struct Entry: Codable, Equatable, Identifiable {
+        let id: String
+        let date: String
+        let title: String
+        let body: String
+    }
+    struct Snapshot: Codable, Equatable {
+        var version = 21
+        var data: [String: [Entry]] = Dictionary(
+            uniqueKeysWithValues: Group.allCases.map { ($0.rawValue, []) }
+        )
+        subscript(group: Group) -> [Entry] {
+            get { data[group.rawValue, default: []] }
+            set { data[group.rawValue] = newValue }
+        }
+        var count: Int { data.values.reduce(0) { $0 + $1.count } }
+    }
+    struct Merge {
+        var snapshot: Snapshot
+        var added = 0
+        var unchanged = 0
+        var conflicts = 0
+    }
+    enum Rejection: Error, Equatable {
+        case size, schema, duplicates, groupLimit, changed
+    }
+    static let maxBytes = 5_000_000
+    static let groupLimit = 1_000
+
+    static func decode(_ source: Data) throws -> Snapshot {
+        guard !source.isEmpty, source.count <= maxBytes else { throw Rejection.size }
+        guard let object = try JSONSerialization.jsonObject(with: source) as? [String: Any],
+              Set(object.keys) == ["version", "data"],
+              let version = object["version"] as? NSNumber,
+              CFGetTypeID(version) != CFBooleanGetTypeID(),
+              version.doubleValue == 21,
+              let data = object["data"] as? [String: Any],
+              Set(data.keys) == Set(Group.allCases.map(\.rawValue))
+        else { throw Rejection.schema }
+        for group in Group.allCases {
+            guard let entries = data[group.rawValue] as? [[String: Any]]
+            else { throw Rejection.schema }
+            guard entries.count <= groupLimit else { throw Rejection.groupLimit }
+            guard entries.allSatisfy({ Set($0.keys) == ["id", "date", "title", "body"] })
+            else { throw Rejection.schema }
+        }
+        let result = try JSONDecoder().decode(Snapshot.self, from: source)
+        try validate(result)
+        return result
+    }
+
+    static func encode(_ snapshot: Snapshot) throws -> Data {
+        try validate(snapshot)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let payload = try encoder.encode(snapshot)
+        guard payload.count <= maxBytes else { throw Rejection.size }
+        return payload
+    }
+
+    static func validate(_ snapshot: Snapshot) throws {
+        guard snapshot.version == 21,
+              Set(snapshot.data.keys) == Set(Group.allCases.map(\.rawValue))
+        else { throw Rejection.schema }
+        for group in Group.allCases {
+            let entries = snapshot[group]
+            guard entries.count <= groupLimit else { throw Rejection.groupLimit }
+            guard Set(entries.map(\.id)).count == entries.count else { throw Rejection.duplicates }
+            guard entries.allSatisfy({
+                (1...256).contains($0.id.utf16.count) &&
+                !$0.id.contains(where: \.isNewline) &&
+                (1...128).contains($0.date.utf16.count) &&
+                (1...200).contains($0.title.utf16.count) &&
+                !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+                $0.body.utf16.count <= 20_000
+            }) else { throw Rejection.schema }
+        }
+    }
+
+    static func merge(local: Snapshot, incoming: Snapshot) throws -> Merge {
+        try validate(local)
+        try validate(incoming)
+        var outcome = Merge(snapshot: local)
+        for group in Group.allCases {
+            let existing = Dictionary(uniqueKeysWithValues: local[group].map { ($0.id, $0) })
+            var appended: [Entry] = []
+            for entry in incoming[group] {
+                if let current = existing[entry.id] {
+                    if current == entry { outcome.unchanged += 1 }
+                    else { outcome.conflicts += 1 }
+                } else {
+                    appended.append(entry)
+                    outcome.added += 1
+                }
+            }
+            outcome.snapshot[group] = local[group] + appended
+        }
+        _ = try encode(outcome.snapshot) // check limits before proposing a commit
+        return outcome
+    }
+
+    /// Local annotations only; this does not change remote Guardian audit evidence.
+    static func edited(_ snapshot: Snapshot, group: Group, replacing expected: Entry?,
+                       title: String, body: String, now: Date = Date(), newID: UUID = UUID()) throws -> Snapshot {
+        try validate(snapshot)
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        var next = snapshot
+        if let expected {
+            guard let index = next[group].firstIndex(where: { $0.id == expected.id }),
+                  next[group][index] == expected else { throw Rejection.changed }
+            next[group][index] = Entry(id: expected.id, date: expected.date, title: cleanTitle, body: body)
+        } else {
+            let time = ISO8601DateFormatter()
+            time.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            next[group].insert(Entry(id: newID.uuidString, date: time.string(from: now),
+                                    title: cleanTitle, body: body), at: 0)
+        }
+        _ = try encode(next)
+        return next
+    }
+
+    /// Delete only the entry the user saw, never a newer version or a matching ID in another group.
+    static func removing(_ snapshot: Snapshot, group: Group, expected: Entry) throws -> Snapshot {
+        try validate(snapshot)
+        guard let index = snapshot[group].firstIndex(where: { $0.id == expected.id }),
+              snapshot[group][index] == expected else { throw Rejection.changed }
+        var copy = snapshot
+        copy[group].remove(at: index)
+        return copy
+    }
+
+    static func boundedRead(_ url: URL) throws -> Data {
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values.isRegularFile == true, let size = values.fileSize,
+              size > 0, size <= maxBytes else { throw Rejection.size }
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var buffer = Data()
+        while buffer.count <= maxBytes {
+            let limit = min(65536, maxBytes + 1 - buffer.count)
+            guard let piece = try handle.read(upToCount: limit), !piece.isEmpty else { break }
+            buffer.append(piece)
+        }
+        guard buffer.count <= maxBytes else { throw Rejection.size }
+        return buffer
+    }
+}
+
+struct NativeWorkspaceStore {
+    let path: URL
+    static func defaultStore() throws -> Self {
+        let manager = FileManager.default
+        let dir = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                  appropriateFor: nil, create: true)
+            .appendingPathComponent("VEKAID-Local", isDirectory: true)
+        try manager.createDirectory(at: dir, withIntermediateDirectories: true)
+        return Self(path: dir.appendingPathComponent("workspace-v21.json"))
+    }
+    func load() throws -> NativeWorkspace.Snapshot {
+        do { return try NativeWorkspace.decode(NativeWorkspace.boundedRead(path)) }
+        catch let failure as CocoaError where failure.code == .fileReadNoSuchFile {
+            return .init()
+        }
+    }
+    func save(_ value: NativeWorkspace.Snapshot) throws {
+        let payload = try NativeWorkspace.encode(value)
+        #if os(iOS)
+        try payload.write(to: path, options: [.atomic, .completeFileProtection])
+        #else
+        try payload.write(to: path, options: [.atomic])
+        #endif
+    }
+}

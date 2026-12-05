@@ -1,0 +1,116 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct NativeMissionImportView: View {
+    let missions: [Mission]
+    let language: NativeShellLocale
+    let write: (NativeMissionWebImport.Preview) -> Bool
+    @State private var choosing = false
+    @State private var exporting = false
+    @State private var exportDocument: MissionBackupDocument?
+
+    @State private var reading = false
+    @State private var preview: NativeMissionWebImport.Preview?
+    @State private var notice: String?
+
+    private var copy: NativeMissionBackupCopy { NativeMissionBackupCopy(language) }
+    static func title(_ language: NativeShellLocale) -> String {
+        NativeMissionBackupCopy(language).text(.title)
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Text(copy.text(.importHint))
+                Button(copy.text(.choose)) { choosing = true }
+                    .disabled(reading)
+                    .accessibilityIdentifier("native-mission-select-backup")
+                if reading { ProgressView() }
+            }
+            Section(copy.text(.backup)) {
+                Text(copy.text(.backupHint))
+                    .foregroundStyle(.secondary)
+                Button(copy.text(.export)) {
+                    do {
+                        exportDocument = MissionBackupDocument(bytes: try NativeMissionBackup.encode(missions))
+                        exporting = true
+                    } catch {
+                        notice = copy.text(.backupFailed)
+                    }
+                }
+                .disabled(reading || missions.isEmpty)
+                .accessibilityIdentifier("native-mission-export")
+            }
+            if let preview {
+                Section(copy.text(.preview)) {
+                    LabeledContent(copy.text(.adding), value: copy.count(preview.additions.count))
+                    if preview.legacyAddedCount > 0 {
+                        LabeledContent(copy.text(.legacy),
+                                       value: copy.count(preview.legacyAddedCount))
+                    }
+                    LabeledContent(copy.text(.kept), value: copy.count(preview.keptCount))
+                    ForEach(Array(preview.additions.prefix(5))) { item in
+                        Text(verbatim: item.title).lineLimit(2)
+                    }
+                    Button(copy.text(.add)) {
+                        if write(preview) {
+                            notice = copy.text(.imported)
+                        } else {
+                            notice = copy.text(.stale)
+                        }
+                        self.preview = nil
+                    }.disabled(preview.additions.isEmpty)
+                    Button(copy.text(.cancel), role: .cancel) { self.preview = nil }
+                }
+            }
+            if let notice { Text(notice).foregroundStyle(.secondary) }
+        }
+        .navigationTitle(Self.title(language))
+        .navigationBarTitleDisplayMode(.inline)
+        .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .json,
+                      defaultFilename: "VEKAID-missions") { result in
+            defer { exportDocument = nil }
+            switch result {
+            case .success:
+                notice = copy.text(.saved)
+            case .failure:
+                notice = copy.text(.notSaved)
+            }
+        }
+        .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            preview = nil
+            notice = nil
+            reading = true
+            let baseline = missions
+            Task { @MainActor in
+                defer { reading = false }
+                do {
+                    preview = try await Task.detached(priority: .userInitiated) {
+                        let scoped = url.startAccessingSecurityScopedResource()
+                        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                        let data = try AcademyWebImport.readSelectedFile(url)
+                        return try NativeMissionBackup.readPlan(data, current: baseline)
+                    }.value
+                } catch {
+                    notice = copy.text(.rejected)
+                }
+            }
+        }
+    }
+}
+
+private struct MissionBackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let bytes: Data
+    init(bytes: Data) { self.bytes = bytes }
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents, bytes.count <= AcademyWebImport.maxBytes else {
+            throw NativeMissionWebImport.Failure.size
+        }
+        self.bytes = bytes
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: bytes)
+    }
+}
