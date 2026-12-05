@@ -153,14 +153,36 @@ final class ProductJourneyTests: XCTestCase {
         let title = "RTL " + String(UUID().uuidString.prefix(6))
         field.tap()
         field.typeText(title)
+        XCTAssertEqual(field.value as? String, title)
         let add = app.buttons["native-mission-new-save"]
         waitFor(add)
+        XCTAssertTrue(add.isEnabled)
         add.tap()
-        let mission = app.staticTexts[title]
-        if !mission.isHittable { app.swipeUp() }
+        let submitted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == false"), object: add)
+        XCTAssertEqual(XCTWaiter.wait(for: [submitted], timeout: 12), .completed, "La création doit vider la saisie")
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists {
+            let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: keyboard)
+            XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 12), .completed)
+        }
+
+        // SwiftUI materializes only visible rows. Previous journeys may have
+        // persisted missions above this append; scroll the list, not the tab bar.
+        let list = app.collectionViews.firstMatch
+        waitFor(list)
+        let mission = list.staticTexts[title]
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.78))
+        let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.40))
+        for _ in 0..<6 where !mission.isHittable {
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
         waitFor(mission)
+        XCTAssertTrue(mission.isHittable)
         mission.tap()
         waitFor(app.navigationBars["تفاصيل المهمة"])
+        let editorTitle = app.textFields["native-mission-editor-title"]
+        waitFor(editorTitle)
+        XCTAssertEqual(editorTitle.value as? String, title)
         waitFor(app.buttons["حفظ"])
         capture(app, "16-Travail-Detail-Arabe")
     }
