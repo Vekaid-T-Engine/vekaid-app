@@ -9,8 +9,11 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 20
+    # Simulator only: use a standard Intel runner during Apple Silicon queue shortages.
+    runs-on: macos-15-intel
+    # Hosted Intel speed varies; keep time for the unfiltered serial UI suite
+    # and its evidence. Run 47370717002 reached the old 32-minute job limit.
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: ios-native
@@ -21,15 +24,131 @@ jobs:
       - name: Compile SwiftUI package for iOS Simulator
         run: xcodebuild -scheme VEKAIDNative -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Test on available iPhone simulator
+        id: package_tests
         run: |
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
-          xcodebuild -scheme VEKAIDNative -destination "platform=iOS Simulator,id=$DEVICE" CODE_SIGNING_ALLOWED=NO test
+          xcodebuild -scheme VEKAIDNative -destination "platform=iOS Simulator,id=$DEVICE" -resultBundlePath PackageTests.xcresult CODE_SIGNING_ALLOWED=NO test
+      - name: Preserve failed package test result
+        if: ${{ failure() && steps.package_tests.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iOS-PackageTests-failed
+          path: ios-native/PackageTests.xcresult/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Generate Xcode application project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           xcodegen generate
       - name: Build native application
-        run: xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination 'generic/platform=iOS Simulator' -derivedDataPath app-build CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination 'generic/platform=iOS Simulator' -derivedDataPath app-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
+      - name: Record Simulator app launch smoke logs
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          APP="$PWD/app-build/Build/Products/Debug-iphonesimulator/VEKAID.app"
+          ACTUAL_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          test "$ACTUAL_ID" = com.vekaid.app
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          mkdir -p simulator-evidence
+          # These are isolated simulator launch overrides, not production defaults.
+          xcrun simctl launch "$DEVICE" "$ACTUAL_ID" \
+            -AppleLanguages '(fr)' -AppleLocale fr_FR -vekaid.native.academy.locale.v1 fr \
+            -vekaid.native.onboarding.v1.completed NO -vekaid.native.reduceMotion.v1 YES \
+            | tee simulator-evidence/launch.txt
+          grep -Eq '^com\.vekaid\.app: [0-9]+$' simulator-evidence/launch.txt
+          xcrun simctl terminate "$DEVICE" "$ACTUAL_ID"
+          xcrun simctl launch "$DEVICE" "$ACTUAL_ID" \
+            -AppleLanguages '(fr)' -AppleLocale fr_FR -vekaid.native.academy.locale.v1 fr \
+            -vekaid.native.onboarding.v1.completed YES -vekaid.native.reduceMotion.v1 YES \
+            | tee -a simulator-evidence/launch.txt
+          test "$(grep -Ec '^com\.vekaid\.app: [0-9]+$' simulator-evidence/launch.txt)" = 2
+          git rev-parse HEAD > simulator-evidence/source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iOS-Simulator-launch-log
+          path: ios-native/simulator-evidence/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Exercise the installed iOS app
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VEKAID-iOS-ProductJourney
+          path: ios-native/ProductJourney.xcresult/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Export allowlisted Simulator screenshots
+        id: journey-screens
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s tests -p test_simulator_evidence.py
+          export_dir=$(mktemp -d)
+          trap 'rm -rf -- "$export_dir"' EXIT
+          if ! xcrun xcresulttool export attachments --path ProductJourney.xcresult --output-path "$export_dir"; then
+            echo "::warning::Could not extract screenshots from the test result; the raw XCResult is retained above."
+            exit 0
+          fi
+          if ! python3 export-simulator-evidence.py "$export_dir" journey-screens "$(git rev-parse HEAD)"; then
+            echo "::warning::No verified allowlisted screenshots could be extracted; do not infer visual acceptance."
+            exit 0
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.journey-screens.outputs.published == 'true'
+        with:
+          name: VEKAID-iOS-Journey-screens
+          path: ios-native/journey-screens
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record actual Simulator launch motion
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          APP_ID=com.vekaid.app
+          recorder=""
+          stop_recording() {
+            if [[ -n "$recorder" ]]; then
+              kill -INT "$recorder" 2>/dev/null || true
+              local status=0
+              wait "$recorder" || status=$?
+              recorder=""
+              [[ "$status" == 0 || "$status" == 130 ]]
+            fi
+          }
+          trap 'stop_recording || true' EXIT
+          record_launch() {
+            local name="$1" reduce="$2"
+            xcrun simctl terminate "$DEVICE" "$APP_ID" 2>/dev/null || true
+            xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force "simulator-evidence/$name.mp4" > "simulator-evidence/$name.log" 2>&1 &
+            recorder=$!
+            sleep 1
+            kill -0 "$recorder"
+            xcrun simctl launch "$DEVICE" "$APP_ID" -vekaid.native.reduceMotion.v1 "$reduce" | tee -a simulator-evidence/motion-launch.txt
+            sleep 4
+            stop_recording
+            test -s "simulator-evidence/$name.mp4"
+          }
+          record_launch cold-motion-enabled NO
+          record_launch cold-reduce-motion YES
+          shasum -a 256 simulator-evidence/cold-*.mp4 > simulator-evidence/motion.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iOS-Simulator-motion
+          path: |
+            ios-native/simulator-evidence/cold-*.mp4
+            ios-native/simulator-evidence/cold-*.log
+            ios-native/simulator-evidence/motion.*
+            ios-native/simulator-evidence/motion-launch.txt
+            ios-native/simulator-evidence/source-commit.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Package simulator application
         run: ditto -c -k --keepParent app-build/Build/Products/Debug-iphonesimulator/VEKAID.app VEKAID-simulator.zip
       - uses: actions/upload-artifact@v4

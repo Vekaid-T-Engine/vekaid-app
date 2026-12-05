@@ -1,0 +1,109 @@
+import SwiftUI
+import UIKit
+
+@MainActor
+struct NativeCodeIntelligenceView: View {
+    let language: NativeShellLocale
+    @State private var input = ""
+    @State private var selection: NativeCodeIntelligence.Language = .auto
+    @State private var result: NativeCodeIntelligence.Analysis?
+    @State private var notice: String?
+    @State private var confirmCopy = false
+
+    private func tr(_ fr: String, _ en: String) -> String {
+        NativeCodeRuleBook.text(fr, en, locale: language.identifier)
+    }
+
+    private var codeLabel: String { tr("Code à comprendre", "Code to understand") }
+
+    var body: some View {
+        List {
+            Section {
+                Text(tr("Analyse locale par règles, sans IA ni exécution. Les résultats sont partiels et ne prouvent pas que le code est sûr.",
+                        "Local rule-based analysis, no AI or execution. Results are partial and do not prove code is safe."))
+                    .foregroundStyle(.secondary)
+                TextEditor(text: $input)
+                    .font(.body.monospaced())
+                    .environment(\.layoutDirection, .leftToRight)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .frame(minHeight: 128)
+                    .accessibilityLabel(codeLabel)
+                    .accessibilityIdentifier("native-code-input")
+                    .onChange(of: input) { _ in
+                        if input.utf16.count > NativeCodeIntelligence.maxUnits {
+                            input = String(decoding: input.utf16.prefix(NativeCodeIntelligence.maxUnits), as: UTF16.self)
+                        }
+                        result = nil
+                        notice = nil
+                    }
+                Picker(tr("Langage", "Language"), selection: $selection) {
+                    ForEach(NativeCodeIntelligence.Language.allCases) { item in
+                        Text(item == .auto ? tr("Automatique", "Automatic") : item.rawValue).tag(item)
+                    }
+                }
+                .onChange(of: selection) { _ in result = nil; notice = nil }
+                Button(tr("Analyser le code", "Analyze code")) { analyze() }
+                    .accessibilityIdentifier("native-code-analyze")
+                if let notice { Text(notice).accessibilityAddTraits(.updatesFrequently) }
+            } header: {
+                Text(codeLabel)
+            }
+            if let result {
+                Section {
+                    Text(tr("Langage : ", "Language: ") + (result.language?.rawValue
+                          ?? tr("Indéterminé ou mixte", "Unknown or mixed")))
+                    Text(result.recognized.formatted(.number.locale(language.locale)) + "/"
+                         + result.lines.count.formatted(.number.locale(language.locale))
+                         + tr(" lignes reconnues par les règles.", " lines recognized by rules."))
+                    if result.warnings.isEmpty {
+                        Text(tr("Aucun motif connu repéré ; cela ne garantit pas la sécurité.",
+                                "No known pattern found; this does not guarantee safety."))
+                    } else {
+                        ForEach(result.warnings.indices, id: \.self) { Text(result.warnings[$0]) }
+                    }
+                    Button(tr("Copier une demande pour ChatGPT", "Copy request for ChatGPT")) { confirmCopy = true }
+                        .disabled(result.containsPotentialSecret)
+                } header: {
+                    Text(tr("Points de vigilance", "Risk indicators"))
+                }
+                Section(tr("Explication ligne par ligne", "Line-by-line explanation")) {
+                    ForEach(result.lines) { line in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(verbatim: "\(line.id) · \(line.text)")
+                                .font(.body.monospaced())
+                                .environment(\.layoutDirection, .leftToRight)
+                            Text(line.explanation).font(.subheadline)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Code Intelligence")
+        .confirmationDialog(tr("Copier une demande pour ChatGPT", "Copy request for ChatGPT"),
+                            isPresented: $confirmCopy, titleVisibility: .visible) {
+            Button(tr("Copier une demande pour ChatGPT", "Copy request for ChatGPT")) { copyPrompt() }
+        }
+    }
+
+    private func analyze() {
+        do {
+            result = try NativeCodeIntelligence.analysis(input, selection: selection, locale: language.identifier)
+            notice = nil
+        } catch NativeCodeIntelligence.Rejection.empty {
+            notice = tr("Colle un extrait de code.", "Paste a code snippet.")
+        } catch {
+            notice = tr("Extrait trop long. Limite : 600 lignes et 20 000 caractères.", "Snippet too long. Limit: 600 lines and 20,000 characters.")
+        }
+    }
+
+    private func copyPrompt() {
+        guard result?.containsPotentialSecret == false else { return }
+        let prompt = tr("Explique ce code pour un débutant, ligne par ligne, avec glossaire, risques et exercice. Ne l’exécute pas.",
+                        "Explain this code for a beginner, line by line, with glossary, risks and exercise. Do not execute it.")
+        UIPasteboard.general.setItems([["public.utf8-plain-text": prompt + "\n\n" + input]],
+                                      options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(120)])
+        notice = tr("Demande copiée. Vérifie les secrets avant de la partager.",
+                    "Request copied. Check for secrets before sharing.")
+    }
+}

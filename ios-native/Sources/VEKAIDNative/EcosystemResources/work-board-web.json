@@ -1,0 +1,335 @@
+{
+  "observed": "2026-11-24",
+  "webCommit": "4ed08898fbc87f2257c5e3621ca41d09aff8dbe5",
+  "entries": [
+    {
+      "n": 62,
+      "title": "V4 · refonte Command Deck",
+      "group": "Interface",
+      "branch": "design/vekaid-control-center-v4-iphone",
+      "status": "open"
+    },
+    {
+      "n": 61,
+      "title": "Console cooldowns 7 services",
+      "group": "Interface",
+      "branch": "feature/iphone-cooldown-console-20261124",
+      "status": "open"
+    },
+    {
+      "n": 60,
+      "title": "Agents design Codex Cloud gratuits",
+      "group": "Agents",
+      "branch": "chore/codex-cloud-agent-config",
+      "status": "open"
+    },
+    {
+      "n": 59,
+      "title": "Import diagnostic PC dans Control Center",
+      "group": "Interface",
+      "branch": "feature/control-center-diagnostic-import-20261124",
+      "status": "open"
+    },
+    {
+      "n": 58,
+      "title": "Passage aux workflows gratuits",
+      "group": "Vekaid System",
+      "branch": "chore/vekaid-free-only",
+      "status": "merged"
+    },
+    {
+      "n": 57,
+      "title": "Workflow de design OpenAI sur main",
+      "group": "Vekaid System",
+      "branch": "feature/activate-openai-design-from-main",
+      "status": "merged"
+    },
+    {
+      "n": 51,
+      "title": "Migration vocale vers Nūs Companion",
+      "group": "Voix",
+      "branch": "migration/nus-companion-replaces-voice-prototype-20261123",
+      "status": "open"
+    },
+    {
+      "n": 50,
+      "title": "Vidéo vers mission, commande vocale et méthodes IA",
+      "group": "Voix",
+      "branch": "feature/voice-jarvis-and-prompt-methods-20261123",
+      "status": "open"
+    },
+    {
+      "n": 48,
+      "title": "Operating System IA, règles et passations",
+      "group": "Vekaid System",
+      "branch": "feature/ai-engineering-operating-system-20261123",
+      "status": "open"
+    },
+    {
+      "n": 46,
+      "title": "Démo iPhone de 6 projets",
+      "group": "Portfolio",
+      "branch": "feature/iphone-six-demos-20261123",
+      "status": "merged"
+    },
+    {
+      "n": 45,
+      "title": "Six projets de portfolio",
+      "group": "Portfolio",
+      "branch": "feature/six-portfolio-projects-20261123",
+      "status": "merged"
+    },
+    {
+      "n": 44,
+      "title": "Inventaire d’outils vidéo et garde-fous",
+      "group": "Vidéo",
+      "branch": "feature/video-tools-review-20261123",
+      "status": "merged"
+    },
+    {
+      "n": 43,
+      "title": "Mise à jour yt-dlp",
+      "group": "Maintenance",
+      "branch": "dependabot/pip/ai-video-factory/integrations/ytdlp/yt-dlp-gte-2026.10.26",
+      "status": "open"
+    },
+    {
+      "n": 42,
+      "title": "Mise à jour setup-python",
+      "group": "Maintenance",
+      "branch": "dependabot/github_actions/actions/setup-python-7",
+      "status": "open"
+    },
+    {
+      "n": 41,
+      "title": "Mise à jour checkout",
+      "group": "Maintenance",
+      "branch": "dependabot/github_actions/actions/checkout-7",
+      "status": "open"
+    },
+    {
+      "n": 40,
+      "title": "Préflight sécurité et contrôles des secrets",
+      "group": "Sécurité",
+      "branch": "security/preflight-hardening-20261122",
+      "status": "merged"
+    },
+    {
+      "n": 39,
+      "title": "Autopilot vidéo v0.1 · preuve MP4",
+      "group": "Vidéo",
+      "branch": "codex/autopilot-v01-qr-proof-20261122",
+      "status": "open"
+    },
+    {
+      "n": 38,
+      "title": "Archive : abandon Machine à emballer",
+      "group": "Shortform",
+      "branch": "codex/shortform-memoire-refus-machine",
+      "status": "open"
+    },
+    {
+      "n": 37,
+      "title": "Claude · coordination et validation Windows",
+      "group": "Vekaid System",
+      "branch": "claude/pensive-tesla-toj4jk",
+      "status": "open"
+    },
+    {
+      "n": 36,
+      "title": "Storyboard Machine à emballer",
+      "group": "Shortform",
+      "branch": "codex/shortform-storyboard-machine",
+      "status": "open"
+    },
+    {
+      "n": 35,
+      "title": "Pilote Machine à emballer",
+      "group": "Shortform",
+      "branch": "codex/shortform-pilote-machine-emballer",
+      "status": "open"
+    },
+    {
+      "n": 34,
+      "title": "Apprentissage narratif et nouveaux concepts",
+      "group": "Shortform",
+      "branch": "codex/shortform-intelligence-creative",
+      "status": "open"
+    },
+    {
+      "n": 33,
+      "title": "VEKAID CORE · mémoire et revue des missions",
+      "group": "Vekaid System",
+      "branch": "codex/vekaid-core-prototype",
+      "status": "open"
+    },
+    {
+      "n": 32,
+      "title": "Capitaliser la direction créative",
+      "group": "Shortform",
+      "branch": "codex/shortform-apprentissage-narratif",
+      "status": "open"
+    },
+    {
+      "n": 31,
+      "title": "Revue de direction créative Shortform",
+      "group": "Shortform",
+      "branch": "codex/shortform-direction-creative",
+      "status": "open"
+    },
+    {
+      "n": 30,
+      "title": "Archives MP4 et reprise Windows du studio",
+      "group": "Shortform",
+      "branch": "codex/shortform-studio-operationnel",
+      "status": "open"
+    },
+    {
+      "n": 29,
+      "title": "Première mission de scénarisation",
+      "group": "Shortform",
+      "branch": "codex/shortform-premiere-mission",
+      "status": "open"
+    },
+    {
+      "n": 28,
+      "title": "Story-first et passation OpenAI–Claude",
+      "group": "Shortform",
+      "branch": "feature/shortform-story-retention-20261122",
+      "status": "open"
+    },
+    {
+      "n": 27,
+      "title": "Kit de connaissances animation gratuit",
+      "group": "Unreal",
+      "branch": "feature/animation-knowledge-free-skill-20261122",
+      "status": "open"
+    },
+    {
+      "n": 26,
+      "title": "Contrôle qualité CM01 et historique",
+      "group": "Shortform",
+      "branch": "codex/cm01-qc-pilot",
+      "status": "open"
+    },
+    {
+      "n": 25,
+      "title": "Exécution supervisée des missions",
+      "group": "Vekaid System",
+      "branch": "codex/supervised-mission-execution",
+      "status": "open"
+    },
+    {
+      "n": 24,
+      "title": "Passation hors ligne et registre des observations",
+      "group": "Vekaid System",
+      "branch": "codex/verified-agent-handoff",
+      "status": "open"
+    },
+    {
+      "n": 23,
+      "title": "Passation Claude pendant les cooldowns",
+      "group": "Vekaid System",
+      "branch": "feature/vekaid-cooldown-handoff-20261121",
+      "status": "open"
+    },
+    {
+      "n": 22,
+      "title": "Contrats DeepSeek / SkillSpector",
+      "group": "Sécurité",
+      "branch": "fix/deepseek-handoff-skill-audit-hardening",
+      "status": "open"
+    },
+    {
+      "n": 21,
+      "title": "Correctif SQLite Windows",
+      "group": "Vekaid System",
+      "branch": "fix/windows-sqlite-cli-close",
+      "status": "open"
+    },
+    {
+      "n": 19,
+      "title": "Corrections Safari et import hors ligne",
+      "group": "Interface",
+      "branch": "fix/iphone-safari-ux-validation",
+      "status": "open"
+    },
+    {
+      "n": 18,
+      "title": "Éditeur de mission iPhone",
+      "group": "Interface",
+      "branch": "feature/mission-control-iphone-actions",
+      "status": "open"
+    },
+    {
+      "n": 17,
+      "title": "Export d’instantanés GitHub pour iPhone",
+      "group": "Interface",
+      "branch": "feature/vekaid-mobile-status-export",
+      "status": "open"
+    },
+    {
+      "n": 16,
+      "title": "Agent diagnostic local Windows",
+      "group": "Vekaid System",
+      "branch": "feature/vekaid-diagnostic-agent",
+      "status": "open"
+    },
+    {
+      "n": 15,
+      "title": "Radar d’idées hackathons",
+      "group": "Vekaid System",
+      "branch": "feature/hackathon-idea-radar",
+      "status": "open"
+    },
+    {
+      "n": 12,
+      "title": "Unreal Video Studio · mémoire et QC",
+      "group": "Unreal",
+      "branch": "feature/unreal-video-studio-memory-qc",
+      "status": "open"
+    },
+    {
+      "n": 11,
+      "title": "Control Center responsive iPhone",
+      "group": "Interface",
+      "branch": "feature/vekaid-control-center",
+      "status": "open"
+    },
+    {
+      "n": 10,
+      "title": "Pont de simulation relu",
+      "group": "Vekaid System",
+      "branch": "feature/vekaid-reviewed-simulation-bridge",
+      "status": "merged"
+    },
+    {
+      "n": 9,
+      "title": "Journal central des tâches",
+      "group": "Vekaid System",
+      "branch": "feature/vekaid-task-journal",
+      "status": "merged"
+    },
+    {
+      "n": 8,
+      "title": "Coordinateur hors ligne",
+      "group": "Vekaid System",
+      "branch": "feature/vekaid-agent-coordinator",
+      "status": "merged"
+    },
+    {
+      "n": 7,
+      "title": "Kit Windows et registre agents",
+      "group": "Agents",
+      "branch": "feature/vekaid-windows-agent-registry",
+      "status": "merged"
+    },
+    {
+      "n": 6,
+      "title": "Intégration de l’écosystème Vekaid",
+      "group": "Vekaid System",
+      "branch": "integration/vekaid-ecosystem",
+      "status": "merged"
+    }
+  ]
+}

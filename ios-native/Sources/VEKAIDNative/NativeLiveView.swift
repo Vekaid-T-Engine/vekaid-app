@@ -30,15 +30,6 @@ struct DeviceInvitation {
 }
 enum DeviceError: Error { case invalid, refused, unavailable, storage }
 struct DeviceCredential: Codable { let host: URL; let token: String }
-struct LiveReading: Codable {
-    let format: String
-    let observed_at: String
-    let hardware: [String: Double]
-    var date: Date? {
-        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: observed_at) ?? ISO8601DateFormatter().date(from: observed_at)
-    }
-}
 enum DeviceVault {
     static let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.vekaid.app.live", kSecAttrAccount as String: "device"]
     static func load() -> DeviceCredential? {
@@ -66,11 +57,21 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
 }
 @MainActor final class LiveDevice: ObservableObject {
     @Published private(set) var credential = DeviceVault.load()
-    @Published private(set) var reading: LiveReading?
-    @Published var status = "Aucun appareil associé"
+    @Published private var observations = NativeBridgeReading()
+    var reading: NativeLocalLiveReport? { observations.current }
+    enum Status {
+        case idle, paired, received, unavailable, keyRejected, keyRemovalFailed, disconnected, pairFailed
+    }
+    @Published private(set) var status: Status = .idle
     @Published private(set) var busy = false
     private let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
     private var generation = 0
+    @Published private var refreshingGeneration: Int?
+    private var retry = NativeBridgeRetry()
+    var canRefresh: Bool {
+        !busy && credential != nil && !observations.requiresNewInvitation && refreshingGeneration != generation
+    }
+    var refreshDelay: UInt64 { retry.delayNanoseconds }
     private func request(host: URL, path: String, token: String? = nil, code: String? = nil) async throws -> Data {
         guard let base = DeviceInvitation.validHost(host.absoluteString), let url = URL(string: path, relativeTo: base)?.absoluteURL else { throw DeviceError.invalid }
         var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
@@ -93,58 +94,167 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
             let response = try JSONDecoder().decode([String:String].self, from: data)
             guard let token = response["credential"], token.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil else { throw DeviceError.invalid }
             let next = DeviceCredential(host: invite.host, token: token)
-            try DeviceVault.save(next); generation += 1; credential = next; reading = nil
-            status = "Appareil associé"; await refresh()
-        } catch { status = "Association impossible. Vérifiez Tailscale et utilisez une invitation neuve." }
+            try DeviceVault.save(next); generation += 1; credential = next; observations.reset(); retry.recovered()
+            status = .paired; await refresh(whenPairing: true)
+        } catch { status = .pairFailed }
     }
-    func refresh() async {
-        guard let c = credential else { return }
+    func refresh(whenPairing: Bool = false) async {
+        guard (!busy || whenPairing), let c = credential,
+              !observations.requiresNewInvitation, refreshingGeneration != generation else { return }
         let ticket = generation
+        refreshingGeneration = ticket
+        defer { if refreshingGeneration == ticket { refreshingGeneration = nil } }
         do {
             let data = try await request(host: c.host, path: "/v1/snapshot", token: c.token)
-            let next = try JSONDecoder().decode(LiveReading.self, from: data)
-            guard next.format == "vekaid.live.v1", let date = next.date, date.timeIntervalSinceNow <= 60,
-                  next.hardware.allSatisfy({ $0.value.isFinite && $0.value >= 0 && $0.value <= ($0.key == "gpu_temperature_c" ? 150 : 100) }) else { throw DeviceError.invalid }
             guard ticket == generation, !Task.isCancelled else { return }
-            if let previous = reading?.date, date < previous { throw DeviceError.invalid }
-            reading = next; status = "Dernier relevé reçu"
+            try observations.receive(data)
+            retry.recovered()
+            status = .received
         } catch DeviceError.refused {
-            guard ticket == generation else { return }
-            status = "Connexion refusée : associez de nouveau cet appareil."
+            guard ticket == generation, !Task.isCancelled else { return }
+            // A definitive 401 invalidates the displayed data and stops retries of that key.
+            // If Keychain is temporarily unavailable, retain the removal control, never retry it in memory.
+            observations.invalidateCredential()
+            generation += 1
+            do {
+                try DeviceVault.clear()
+                credential = nil
+                status = .keyRejected
+            } catch {
+                status = .keyRemovalFailed
+            }
         } catch {
             guard ticket == generation, !Task.isCancelled else { return }
-            status = "PC inaccessible. Nouvelle tentative automatique."
+            retry.failed()
+            status = .unavailable
         }
     }
     func disconnect() {
-        do { try DeviceVault.clear(); generation += 1; credential = nil; reading = nil; status = "Appareil dissocié localement" }
-        catch { status = "Impossible d’effacer le trousseau" }
+        do { try DeviceVault.clear(); generation += 1; credential = nil; observations.reset(); retry.recovered(); status = .disconnected }
+        catch { status = .keyRemovalFailed }
     }
 }
 struct NativeLiveView: View {
     @StateObject private var device = LiveDevice()
     @State private var invitation = ""
+    @State private var qrStatus: Bool?
     @State private var photo: PhotosPickerItem?
+    @State private var showCameraScanner = false
+    @AppStorage(NativeShellLocale.preferenceKey) private var languageSelection = ""
+    @Environment(\.locale) private var locale
+    private var language: NativeShellLocale { NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier) }
+    private func copy(_ key: NativeLiveCopy.Key) -> String { NativeLiveCopy.text(key, language.identifier) }
+
+    private var connectionStatus: String {
+        if device.busy { return copy(.connecting) }
+        switch device.status {
+        case .idle: return copy(device.credential == nil ? .unpaired : .connecting)
+        case .paired: return copy(.connecting)
+        case .received: return copy(.received)
+        case .unavailable: return copy(.unavailable)
+        case .keyRejected: return copy(.keyRejected)
+        case .keyRemovalFailed: return copy(.keyRemovalFailed)
+        case .pairFailed: return copy(.pairFailed)
+        case .disconnected: return copy(.disconnected)
+        }
+    }
+
+    private func providerState(_ value: NativeLocalLiveReport.ProviderState) -> String {
+        switch value {
+        case .unknown: return copy(.unknown)
+        case .present: return copy(.present)
+        case .absent: return copy(.absent)
+        case .limited: return copy(.limited)
+        case .available: return copy(.available)
+        case .busy: return copy(.occupied)
+        }
+    }
+
+    private func metricTitle(_ key: String) -> String {
+        switch key {
+        case "cpu_percent": return "CPU"
+        case "ram_percent": return "RAM"
+        case "gpu_percent": return "GPU"
+        case "gpu_temperature_c": return copy(.temperature)
+        case "vram_percent": return "VRAM"
+        default: return copy(.storage)
+        }
+    }
     @Environment(\.scenePhase) private var phase
     var body: some View {
         List {
-            Section("Connexion privée · lecture seule") {
-                Text(device.status).font(.subheadline)
-                if let c = device.credential { Text(c.host.host ?? "").font(.caption); Button("Dissocier cet appareil", role: .destructive) { device.disconnect() }.disabled(device.busy) }
-                SecureField("Lien d’invitation privé", text: $invitation).autocorrectionDisabled().textInputAutocapitalization(.never)
-                PhotosPicker("Lire un QR depuis une photo", selection: $photo, matching: .images)
-                Button("Associer cet appareil") { let value = invitation; invitation = ""; Task { await device.pair(value) } }.disabled(invitation.isEmpty || device.busy)
+            Section(copy(.privateConnection)) {
+                Text(copy(.readOnly)).foregroundStyle(.secondary)
+                Text(connectionStatus).font(.subheadline)
+                    .accessibilityIdentifier("native-live-status")
+                if let c = device.credential {
+                    Text(c.host.host ?? "").font(.caption).privacySensitive()
+                    Button(copy(.refresh)) { Task { await device.refresh() } }.disabled(!device.canRefresh)
+                    Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
+                }
+                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
+                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
+                    .disabled(device.busy || photo != nil)
+                Button(copy(.scanCamera)) { showCameraScanner = true }
+                    .disabled(device.busy || photo != nil)
+                    .accessibilityIdentifier("native-live-camera")
+                PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)
+                    .disabled(device.busy || photo != nil)
+                    .accessibilityIdentifier("native-live-photo")
+                if let qrStatus {
+                    Text(qrStatus ? copy(.found)
+                                  : copy(.invalidQR))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button(copy(.pair)) {
+                    let value = invitation
+                    invitation = ""
+                    qrStatus = nil
+                    Task { await device.pair(value) }
+                }
+                .disabled(NativeInvitationCandidate.accepted(invitation) == nil || device.busy || photo != nil)
+                .accessibilityIdentifier("native-live-pair")
             }
-            Section("Matériel") {
+            Section {
+                NavigationLink { NativeLocalLiveReportView() } label: {
+                    Label(copy(.offline), systemImage: "doc.badge.clock")
+                }
+                .accessibilityIdentifier("live-local-report")
+            }
+            Section(copy(.hardware)) {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let stale = device.reading?.date.map { context.date.timeIntervalSince($0) >= 120 } ?? true
+                    let stale = device.reading?.isStale(at: context.date) ?? true
                     VStack(alignment: .leading, spacing: 12) {
-                        if let date = device.reading?.date { Text(date.formatted()).font(.caption); if stale { Text("Relevé ancien").foregroundStyle(.secondary) } }
-                        ForEach(["cpu_percent","ram_percent","gpu_percent","gpu_temperature_c","vram_percent","storage_percent"], id: \.self) { key in
+                        if let date = device.reading?.observedAt {
+                            Text(date.formatted()).font(.caption)
+                            if stale { Text(copy(.stale)).foregroundStyle(.secondary) }
+                        }
+                        ForEach(NativeLocalLiveReport.metrics, id: \.self) { key in
                             HStack {
-                                Text(["cpu_percent":"CPU","ram_percent":"RAM","gpu_percent":"GPU","gpu_temperature_c":"Température GPU","vram_percent":"VRAM","storage_percent":"Stockage"][key] ?? key)
+                                Text(metricTitle(key))
                                 Spacer()
-                                if let value = device.reading?.hardware[key] { Text(value.formatted(.number.precision(.fractionLength(0...2))) + (key == "gpu_temperature_c" ? " °C" : " %")).monospacedDigit() } else { Text("—") }
+                                if let value = device.reading?.hardware[key] {
+                                    Text(value.formatted(.number.precision(.fractionLength(0...2))) +
+                                         (key == "gpu_temperature_c" ? " °C" : " %")).monospacedDigit()
+                                } else { Text("—") }
+                            }
+                        }
+                    }
+                }
+            }
+            if let reading = device.reading, !reading.providers.isEmpty {
+                Section(copy(.providers)) {
+                    Text(copy(.provenance))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    ForEach(reading.providers, id: \.id) { row in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(row.id.title).font(.headline)
+                            Text(providerState(row.state)).foregroundStyle(.secondary)
+                            if let usage = row.used_percent {
+                                Text(copy(.usage) + " " + usage.formatted() + " %")
+                            }
+                            if let reset = row.reset_at.flatMap(NativeLocalLiveReport.parseDate) {
+                                Text(copy(.reset) + " " + reset.formatted())
                             }
                         }
                     }
@@ -153,18 +263,29 @@ struct NativeLiveView: View {
         }.navigationTitle("Live Intelligence")
         .task(id: phase) {
             guard phase == .active else { return }
-            while !Task.isCancelled { await device.refresh(); do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { return } }
+            while !Task.isCancelled { await device.refresh(); do { try await Task.sleep(nanoseconds: device.refreshDelay) } catch { return } }
+        }
+        .sheet(isPresented: $showCameraScanner) {
+            NativeInvitationScanner(language: language) { value in
+                invitation = value
+                qrStatus = true
+                showCameraScanner = false
+            }
         }
         .onChange(of: photo) { item in
             guard let item else { return }
+            // Do not reuse a previous invitation if the newly selected photo fails to decode.
+            invitation = ""
+            qrStatus = nil
             Task {
                 defer { photo = nil }
-                guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else { return }
+                guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else { qrStatus = false; return }
                 let request = VNDetectBarcodesRequest(); request.symbologies = [.qr]
                 guard (try? VNImageRequestHandler(data: data).perform([request])) != nil,
-                      let results = request.results, results.count == 1, let value = results.first?.payloadStringValue,
-                      (try? DeviceInvitation(value)) != nil else { device.status = "QR non reconnu"; return }
-                invitation = value; device.status = "Invitation détectée. Confirmez l’association."
+                      let results = request.results, results.count == 1,
+                      let value = NativeInvitationCandidate.accepted(results.first?.payloadStringValue)
+                else { qrStatus = false; return }
+                invitation = value; qrStatus = true
             }
         }
     }

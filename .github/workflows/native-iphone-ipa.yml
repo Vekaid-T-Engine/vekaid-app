@@ -1,29 +1,32 @@
 name: Native iPhone IPA
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/native-iphone-ipa.yml'
-      - 'ios-native/**'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   device:
-    if: github.event.repository.private == false
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: macos-15
     timeout-minutes: 20
+    env:
+      VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}
+      REQUIRE_GITHUB_OAUTH_CLIENT_ID: "true"
     defaults:
       run:
         working-directory: ios-native
     steps:
       - uses: actions/checkout@v4
+      - name: Check GitHub identity configuration before build
+        run: python3 Tests/configure-ipa-github-auth.py check
+      - name: Verify source icon appearances
+        run: python3 Tests/check-design-assets.py
       - name: Generate project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           xcodegen generate
       - name: Build unsigned physical iPhone app
         run: |
-          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 build
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
       - name: Verify and package
         run: |
           set -euo pipefail
@@ -34,10 +37,14 @@ jobs:
           grep -Eq 'platform IOS$' platform.txt
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          python3 Tests/configure-ipa-github-auth.py inject "$APP/Info.plist"
           mkdir Payload
           ditto "$APP" Payload/VEKAID.app
           ditto -c -k --keepParent Payload VEKAID.ipa
           unzip -t VEKAID.ipa
+          python3 Tests/configure-ipa-github-auth.py verify VEKAID.ipa
+          python3 Tests/check-ipa-brand.py VEKAID.ipa "$GITHUB_RUN_NUMBER" | tee brand-verification.txt
+          xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256
           git rev-parse HEAD > source-commit.txt
       - uses: actions/upload-artifact@v4
@@ -47,6 +54,8 @@ jobs:
             ios-native/VEKAID.ipa
             ios-native/VEKAID.ipa.sha256
             ios-native/platform.txt
+            ios-native/brand-verification.txt
+            ios-native/asset-catalog.json
             ios-native/source-commit.txt
           if-no-files-found: error
           retention-days: 7
