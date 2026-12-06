@@ -587,6 +587,12 @@ public struct RootView: View {
             }
             NativeLocalContinuitySection(language: language,
                                          missions: failed ? .unavailable : (loaded ? .count(missions.count) : .loading))
+            NavigationLink {
+                NativeUpdateCenterView(language: language)
+            } label: {
+                Label(NativeUpdateCenter.text(.title, language.identifier), systemImage: "arrow.triangle.2.circlepath")
+            }
+            .accessibilityIdentifier("native-update-center")
             if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
                let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
                 LabeledContent("VEKAID", value: "\(version) (\(build))")
