@@ -1,11 +1,14 @@
 name: Native iPhone IPA
 on:
   workflow_dispatch:
+  push:
+    branches: [recipe/iphone-ipa-a14f761]
+    paths: ['.github/workflows/native-iphone-ipa.yml']
 permissions:
   contents: read
 jobs:
   device:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'push' && github.ref == 'refs/heads/recipe/iphone-ipa-a14f761'))
     runs-on: macos-15
     timeout-minutes: 20
     env:
@@ -49,7 +52,7 @@ jobs:
           git rev-parse HEAD > source-commit.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: VEKAID-iPhone-unsigned
+          name: VEKAID-iPhone-unsigned-${{ github.ref_name == 'main' && 'release' || 'candidate' }}
           path: |
             ios-native/VEKAID.ipa
             ios-native/VEKAID.ipa.sha256
