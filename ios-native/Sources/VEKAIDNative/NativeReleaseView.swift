@@ -18,36 +18,92 @@ struct NativeReleaseView: View {
     @State private var notice: String?
 
     var body: some View {
-        List {
-            Section {
-                Text(tr(.steps))
-                Text(tr(.introduction))
-                    .foregroundStyle(.secondary)
-                Button(tr(.importWeb)) { choose(.web) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VEKAIDPanel {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Image(systemName: "checklist")
+                            .font(.title2.weight(.medium))
+                            .accessibilityHidden(true)
+                        Text(tr(.steps))
+                            .font(.title2.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(tr(.introduction))
+                            .font(.subheadline)
+                            .foregroundStyle(VEKAIDTheme.muted)
+                        if store != nil {
+                            let total = NativeReleaseCheck.allCases.count
+                            let completed = NativeReleaseCheck.allCases.filter { check in
+                                records.contains { $0.id == check && $0.status == .done }
+                            }.count
+                            HStack {
+                                Text(tr(.checklist)).font(.subheadline.weight(.medium))
+                                Spacer(minLength: 8)
+                                Text(verbatim: NativeLocalizedCount.isolated(completed, locale: language.locale) + " / " + NativeLocalizedCount.isolated(total, locale: language.locale))
+                                    .font(.headline.monospacedDigit())
+                            }
+                            ProgressView(value: Double(completed), total: Double(max(1, total)))
+                                .tint(VEKAIDTheme.paper)
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    Button { choose(.web) } label: {
+                        Label(tr(.importWeb), systemImage: "square.and.arrow.down")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .disabled(store == nil || reading)
-                Button(backupCopy(.importFile)) { choose(.native) }
+                    Button { choose(.native) } label: {
+                        Label(backupCopy(.importFile), systemImage: "doc.badge.plus")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                     .disabled(store == nil || reading)
                     .accessibilityIdentifier("release-backup-import")
-                Button(backupCopy(.export), action: prepareExport)
+                    Button(action: prepareExport) {
+                        Label(backupCopy(.export), systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                     .disabled(store == nil || reading)
                     .accessibilityIdentifier("release-backup-export")
-                if reading { ProgressView() }
-                if let notice { Text(notice).foregroundStyle(.secondary) }
-            }
-            if store != nil {
-                Section(tr(.checklist)) {
-                    ForEach(NativeReleaseCheck.allCases) { check in
-                        let copy = NativeReleaseCopy.check(check, language: language)
-                        Toggle(isOn: status(check)) {
-                            VStack(alignment: .leading, spacing: 5) {
-                                Text(copy.title).font(.headline)
-                                Text(copy.detail).font(.footnote).foregroundStyle(.secondary)
+                    if reading { ProgressView() }
+                    if let notice { Text(notice).foregroundStyle(VEKAIDTheme.muted) }
+                }
+                if store != nil {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(tr(.checklist))
+                            .font(.title2.weight(.semibold))
+                            .accessibilityAddTraits(.isHeader)
+                        VEKAIDPanel {
+                            VStack(alignment: .leading, spacing: 16) {
+                                ForEach(NativeReleaseCheck.allCases) { check in
+                                    let copy = NativeReleaseCopy.check(check, language: language)
+                                    Toggle(isOn: status(check)) {
+                                        VStack(alignment: .leading, spacing: 5) {
+                                            Text(copy.title).font(.headline)
+                                            Text(copy.detail).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                                        }
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .frame(minHeight: 48)
+                                    .accessibilityIdentifier("release-check-\(check.rawValue)")
+                                    if check != NativeReleaseCheck.allCases.last {
+                                        Divider().overlay(.white.opacity(0.08))
+                                    }
+                                }
                             }
-                        }.accessibilityIdentifier("release-check-\(check.rawValue)")
+                        }
                     }
                 }
             }
+            .padding(VEKAIDTheme.pageInset)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
         }
+        .background { VEKAIDAtmosphere() }
         .navigationTitle("Release & Discover")
         .task {
             guard store == nil else { return }
@@ -170,26 +226,50 @@ struct NativeStudioView: View {
         ]
     }
     var body: some View {
-        List {
-            Section(tr(.studioSection)) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(tr(.studioSection))
+                    .font(.largeTitle.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(routes.indices, id: \.self) { index in
                     let route = routes[index]
                     NavigationLink {
                         NativeEcosystemView(language: language, initialQuery: route.query)
                     } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Label(route.name, systemImage: route.icon).font(.headline)
-                            Text(route.detail).font(.footnote).foregroundStyle(.secondary)
+                        VEKAIDPanel {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Image(systemName: route.icon)
+                                    .font(.title.weight(.medium))
+                                    .accessibilityHidden(true)
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(route.name).font(.title3.weight(.semibold))
+                                    Spacer(minLength: 8)
+                                    Image(systemName: "chevron.forward")
+                                        .font(.caption.weight(.semibold))
+                                        .accessibilityHidden(true)
+                                }
+                                Text(route.detail)
+                                    .font(.subheadline)
+                                    .foregroundStyle(VEKAIDTheme.muted)
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
                 }
-            }
-            Section {
                 NavigationLink { NativeReleaseView(language: language) } label: {
                     Label("Release & Discover", systemImage: "checklist")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(VEKAIDTheme.paper))
+                        .foregroundStyle(VEKAIDTheme.onPaper)
                 }
+                .buttonStyle(.plain)
             }
+            .padding(VEKAIDTheme.pageInset)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
         }
+        .background { VEKAIDAtmosphere() }
         .navigationTitle("Studio")
     }
 }
