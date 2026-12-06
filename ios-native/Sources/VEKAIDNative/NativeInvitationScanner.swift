@@ -1,0 +1,84 @@
+import AVFoundation
+import SwiftUI
+import VisionKit
+
+struct NativeInvitationScanner: View {
+    let onCode: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var cameraAuthorized: Bool?
+    @State private var scannerUnavailable = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if !DataScannerViewController.isSupported {
+                    fallback
+                } else if cameraAuthorized == nil {
+                    ProgressView("Autorisation de la caméra")
+                } else if cameraAuthorized == true && DataScannerViewController.isAvailable && !scannerUnavailable {
+                    ScannerController(onCode: onCode) { scannerUnavailable = true }
+                } else {
+                    fallback
+                }
+            }
+            .navigationTitle("Scanner une invitation")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fermer") { dismiss() } } }
+        }
+        .task {
+            guard DataScannerViewController.isSupported else { return }
+            switch AVCaptureDevice.authorizationStatus(for: .video) {
+            case .authorized: cameraAuthorized = true
+            case .notDetermined: cameraAuthorized = await AVCaptureDevice.requestAccess(for: .video)
+            default: cameraAuthorized = false
+            }
+        }
+    }
+
+    private var fallback: some View {
+        Text("Caméra indisponible. Fermez cet écran pour choisir une photo du QR ou coller le lien privé.")
+            .padding()
+    }
+}
+
+private struct ScannerController: UIViewControllerRepresentable {
+    let onCode: (String) -> Void
+    let onUnavailable: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onCode: onCode) }
+    func makeUIViewController(context: Context) -> DataScannerViewController {
+        let scanner = DataScannerViewController(
+            recognizedDataTypes: [.barcode(symbologies: [.qr])],
+            qualityLevel: .balanced,
+            recognizesMultipleItems: false,
+            isHighFrameRateTrackingEnabled: false,
+            isHighlightingEnabled: true
+        )
+        scanner.delegate = context.coordinator
+        do {
+            try scanner.startScanning()
+        } catch {
+            // Defer SwiftUI state updates until this representable update completes.
+            Task { @MainActor in onUnavailable() }
+        }
+        return scanner
+    }
+    func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {}
+    static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
+        scanner.stopScanning()
+    }
+
+    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        private let onCode: (String) -> Void
+        private var consumed = false
+
+        init(onCode: @escaping (String) -> Void) { self.onCode = onCode }
+
+        func dataScanner(_ scanner: DataScannerViewController, didTapOn item: RecognizedItem) {
+            guard !consumed, case .barcode(let barcode) = item, let value = barcode.payloadStringValue,
+                  (try? DeviceInvitation(value)) != nil else { return }
+            consumed = true
+            scanner.stopScanning()
+            onCode(value)
+        }
+    }
+}
