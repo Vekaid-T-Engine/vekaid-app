@@ -38,22 +38,39 @@ struct NativeUpdateCenterView: View {
     let language: NativeShellLocale
     private func tr(_ key: NativeUpdateCenter.Key) -> String { NativeUpdateCenter.text(key, language.identifier) }
     var body: some View {
-        List {
-            Section(tr(.installed)) {
-                Text(NativeUpdateCenter.version(
-                    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
-                    Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
-                ) ?? tr(.unknown))
-                .accessibilityIdentifier("native-update-installed")
-            }
-            Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                VEKAIDPanel {
+                    VStack(alignment: .leading, spacing: 16) {
+                        VEKAIDMark()
+                            .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+                            .frame(width: 56, height: 56)
+                            .accessibilityHidden(true)
+                        Text(tr(.installed)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                        Text(NativeUpdateCenter.version(
+                            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+                            Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+                        ) ?? tr(.unknown))
+                        .font(.largeTitle.weight(.semibold).monospacedDigit())
+                        .accessibilityIdentifier("native-update-installed")
+                    }
+                }
                 Link(destination: NativeUpdateCenter.officialBuilds) {
                     Label(tr(.builds), systemImage: "arrow.up.right.square")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(VEKAIDTheme.paper))
+                        .foregroundStyle(VEKAIDTheme.onPaper)
                 }
                 .accessibilityIdentifier("native-update-builds")
-                Text(tr(.explanation)).font(.footnote).foregroundStyle(.secondary)
+                Text(tr(.explanation)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
             }
+            .padding(VEKAIDTheme.pageInset)
+            .frame(maxWidth: 620)
+            .frame(maxWidth: .infinity)
         }
+        .background { VEKAIDAtmosphere() }
         .navigationTitle(tr(.title))
     }
 }
