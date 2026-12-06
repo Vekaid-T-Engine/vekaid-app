@@ -553,11 +553,13 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     let destination: (AcademyLesson) -> LessonDestination
     @State private var filter = Filter.all
     @State private var query = ""
+    // Freeze the result list while editing so row changes cannot disrupt keyboard input.
+    @State private var appliedQuery = ""
     @FocusState private var searchFocused: Bool
     @State private var saveFailed = false
     private var filtered: [AcademyCertification] {
         index.certifications.filter { item in
-            filter.matches(item.type) && language.matches(query, in: [item.id, item.name, item.domain, item.query,
+            filter.matches(item.type) && language.matches(appliedQuery, in: [item.id, item.name, item.domain, item.query,
                                                          item.note, language.text(item.note)])
         }.sorted { ($0.priority, $0.id) < ($1.priority, $1.id) }
     }
@@ -576,7 +578,16 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                         .autocorrectionDisabled()
                         .submitLabel(.search)
                         .focused($searchFocused)
-                        .onSubmit { searchFocused = false }
+                        .onSubmit {
+                            appliedQuery = query
+                            searchFocused = false
+                        }
+                        .onChange(of: searchFocused) { focused in
+                            if !focused { appliedQuery = query }
+                        }
+                        .onChange(of: query) { value in
+                            if !searchFocused { appliedQuery = value }
+                        }
                 }
                 .frame(minHeight: 44)
                 Text(language.text("Vérifie les conditions officielles avant inscription. Aucun paiement requis pour utiliser ce répertoire."))
