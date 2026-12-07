@@ -67,4 +67,52 @@ final class NativeForYouJourneyTests: XCTestCase {
         let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: academy)
         XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 6), .completed, "La suggestion ouvre l’Académie")
     }
+
+    /// Dot's grid (7 December): the objective changes after the Academy tab was already visited.
+    /// The security suggestion must still filter the Academy, and must do so again after the user
+    /// cleared the filter.
+    @MainActor
+    func testSecuritySuggestionAppliesAfterTheAcademyWasVisited() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+            // No injected profile: a launch argument would mask the choice made below.
+        ]
+        continueAfterFailure = false
+        app.launch()
+        XCTAssertTrue(app.buttons["native-hero-search"].waitForExistence(timeout: 12))
+
+        // 1. Visit the Academy first: its view now exists, without the security filter.
+        app.dockButton("Académie").tapDock()
+        let clearFocus = app.buttons["academy-onboarding-clear-focus"]
+        XCTAssertTrue(app.dockButton("Académie").waitForExistence(timeout: 8))
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertFalse(clearFocus.exists, "Pas de filtre sécurité sans demande")
+
+        // 2. Change the objective on Home, then follow the security suggestion.
+        app.dockButton("Accueil").tapDock()
+        // Whatever an earlier test left (the simulator keeps defaults), reach the profile choice.
+        let change = app.buttons["native-for-you-change"]
+        app.reveal(change, attempts: 3)
+        if change.exists { change.tap() }
+        let cyber = app.buttons["native-for-you-choose-cyberSwitch"]
+        app.reveal(cyber, attempts: 3)
+        cyber.tap()
+        let security = app.buttons["native-for-you-open-academySecurity"]
+        XCTAssertTrue(security.waitForExistence(timeout: 6))
+        app.reveal(security, attempts: 3)
+        security.tap()
+        XCTAssertTrue(clearFocus.waitForExistence(timeout: 8), "La suggestion filtre l’Académie déjà visitée")
+
+        // 3. The user clears the filter, goes back Home and asks again: the filter comes back.
+        clearFocus.tap()
+        XCTAssertFalse(clearFocus.waitForExistence(timeout: 2))
+        app.dockButton("Accueil").tapDock()
+        app.reveal(security, attempts: 5)
+        security.tap()
+        XCTAssertTrue(clearFocus.waitForExistence(timeout: 8), "Une nouvelle demande s’applique de nouveau")
+    }
 }

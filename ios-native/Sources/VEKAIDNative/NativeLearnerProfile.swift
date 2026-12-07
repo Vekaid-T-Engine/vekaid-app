@@ -154,8 +154,14 @@ struct NativeForYouPanel: View {
     let language: NativeShellLocale
     let open: (NativeLearnerProfile.Suggestion) -> Void
 
-    @AppStorage(NativeLearnerProfile.storageKey) private var stored = ""
+    @AppStorage private var stored: String
     @State private var choosing = false
+
+    init(language: NativeShellLocale, open: @escaping (NativeLearnerProfile.Suggestion) -> Void) {
+        self.language = language
+        self.open = open
+        _stored = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeLearnerProfile.storageKey))
+    }
 
     private func t(_ key: NativeLearnerProfileCopy.Key) -> String { NativeLearnerProfileCopy.text(key, language.identifier) }
 

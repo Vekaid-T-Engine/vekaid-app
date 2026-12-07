@@ -8,7 +8,8 @@ public struct RootView: View {
     private enum SectionID: String {
         case home, work, academy, intelligence, you
     }
-    @AppStorage("vekaid.native.missions.v1") private var stored = Data()
+    /// Missions of the active space (NativeAccounts): today's key for the guest.
+    @AppStorage private var stored: Data
     @AppStorage("vekaid.native.reduceMotion.v1") private var appReduceMotion = false
     @AppStorage("vekaid.native.increasedContrast.v1") private var appIncreasedContrast = false
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
@@ -40,10 +41,17 @@ public struct RootView: View {
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
     // React immediately even if a defaults domain overrides the saved value during this launch.
     @State private var enteredAppDuringThisLaunch = false
-    @State private var academyPrefersSecurity = false
+    /// Each request to open the Academy on security counts: the view is recreated for every one,
+    /// so a request made after the user cleared the filter applies again.
+    @State private var academySecurityRequests = 0
 
+
+    /// The app recreates RootView when this device key changes, so every personal value is
+    /// read again from the new space.
+    public static let activeSpaceKey = NativeAccounts.activeSpaceKey
 
     public init() {
+        _stored = AppStorage(wrappedValue: Data(), NativeAccounts.storageKey("vekaid.native.missions.v1"))
         #if canImport(UIKit)
         VEKAIDNavigationAppearance.install()
         #endif
@@ -112,9 +120,9 @@ public struct RootView: View {
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
             NavigationStack(path: $academyRoutes) {
-                AcademyView(preselectingCybersecurity: academyPrefersSecurity)
-                    // The preselection is read when the view is created: a later request recreates it once.
-                    .id(academyPrefersSecurity)
+                AcademyView(preselectingCybersecurity: academySecurityRequests > 0)
+                    // The preselection is read when the view is created: every request recreates it.
+                    .id(academySecurityRequests)
                     .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
             }
                 .vekaidDockHost()
@@ -179,7 +187,7 @@ public struct RootView: View {
         case .home: selection = .home
         case .academy: selection = .academy
         case .academySecurity:
-            academyPrefersSecurity = true
+            academySecurityRequests += 1
             selection = .academy
         case .work: selection = .work
         case .live:
@@ -211,7 +219,7 @@ public struct RootView: View {
     }
 
     private func openSuggestion(_ suggestion: NativeLearnerProfile.Suggestion) {
-        if suggestion == .academySecurity { academyPrefersSecurity = true }
+        if suggestion == .academySecurity { academySecurityRequests += 1 }
         pendingCommand = suggestion.command
         runPendingCommand()
     }

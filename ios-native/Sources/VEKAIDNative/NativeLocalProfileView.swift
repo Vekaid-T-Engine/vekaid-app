@@ -7,7 +7,12 @@ struct NativeLocalProfileView: View {
         NativeProfileCopy.text(key, language.identifier)
     }
 
-    @AppStorage(NativeLocalProfile.storageKey) private var data = Data()
+    @AppStorage private var data: Data
+
+    init(language: NativeShellLocale) {
+        self.language = language
+        _data = AppStorage(wrappedValue: Data(), NativeAccounts.storageKey(NativeLocalProfile.storageKey))
+    }
     @State private var alias = ""
     @State private var focus = ""
     @State private var loaded = false

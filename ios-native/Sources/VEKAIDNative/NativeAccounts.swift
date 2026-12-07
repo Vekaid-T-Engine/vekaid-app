@@ -1,8 +1,9 @@
 import Foundation
 
 /// VEKAID accounts, prepared per the owner's decisions of 7 December 2026 (see
-/// ACCOUNTS-ARCHITECTURE-DECISION.md and firebase/FIREBASE-STUDY.md). Not wired to the live
-/// storage yet: today every screen still reads the guest space, exactly as before.
+/// ACCOUNTS-ARCHITECTURE-DECISION.md and firebase/FIREBASE-STUDY.md). The personal data
+/// (missions, local profile, learner profile) is read and written in the active space. No
+/// sign-in exists yet, so the active space is the guest space and the keys are today's keys.
 ///
 /// - An account is a VEKAID identifier, independent of GitHub, Google or Apple; providers are
 ///   revocable links to it.
@@ -75,6 +76,22 @@ enum NativeAccounts {
             default: false
             }
         }
+    }
+
+    /// Device key naming the space the app reads and writes: an account id, or absent for guest.
+    /// Set by the future sign-in flow, and today by tests only. Choosing a space is not
+    /// authentication: it separates people's data on one device, it does not protect it.
+    static let activeSpaceKey = "vekaid.native.activeSpace.v1"
+
+    /// The active space; anything that is not a valid account id is the guest space.
+    static func activeSpace(_ defaults: UserDefaults = .standard) -> Space {
+        guard let raw = defaults.string(forKey: activeSpaceKey), let id = UUID(uuidString: raw) else { return .guest }
+        return .account(id)
+    }
+
+    /// The key under which a personal value is stored in the active space.
+    static func storageKey(_ base: String, defaults: UserDefaults = .standard) -> String {
+        activeSpace(defaults).key(base)
     }
 
     /// The `UserDefaults` keys that belong to a person (preferences of the device stay global).

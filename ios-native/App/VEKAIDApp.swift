@@ -15,7 +15,10 @@ struct VEKAIDApp: App {
         #endif
     }
 
+    /// Personal data lives in the active space (see NativeAccounts): a change recreates the root.
+    @AppStorage(RootView.activeSpaceKey) private var activeSpace = ""
+
     var body: some Scene {
-        WindowGroup { RootView() }
+        WindowGroup { RootView().id(activeSpace) }
     }
 }

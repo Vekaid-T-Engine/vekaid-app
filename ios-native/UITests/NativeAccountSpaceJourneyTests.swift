@@ -1,0 +1,78 @@
+import XCTest
+
+/// Dot's audit (7 December): guest storage was shared by everyone on the device. Personal data
+/// now lives in the active space (NativeAccounts). Two fresh account spaces, A and B, on the
+/// installed app: what A writes, B never sees, and A finds it again after a relaunch.
+///
+/// No sign-in exists yet: the space is chosen by a launch argument, read only. This proves the
+/// storage separation, not authentication.
+final class NativeAccountSpaceJourneyTests: XCTestCase {
+    private func launch(_ app: XCUIApplication, space: String) {
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES",
+            "-vekaid.native.activeSpace.v1", space
+        ]
+        app.launch()
+        XCTAssertTrue(app.buttons["native-hero-search"].waitForExistence(timeout: 12))
+    }
+
+    private func addMission(_ app: XCUIApplication, _ title: String) {
+        let missions = app.buttons["native-home-open-missions"]
+        app.reveal(missions, attempts: 4)
+        missions.tap()
+        let field = app.textFields["Titre"]
+        XCTAssertTrue(field.waitForExistence(timeout: 8))
+        field.tap()
+        field.typeWhenFocused(title)
+        app.buttons["Ajouter"].tap()
+        let row = app.staticTexts[title]
+        app.reveal(row, attempts: 2)
+        XCTAssertTrue(row.waitForExistence(timeout: 6), title)
+    }
+
+    private func choose(_ app: XCUIApplication, _ profile: String) {
+        let button = app.buttons["native-for-you-choose-\(profile)"]
+        app.reveal(button, attempts: 5)
+        XCTAssertTrue(button.exists, "Un espace neuf demande le profil")
+        button.tap()
+        XCTAssertTrue(app.staticTexts["native-for-you-title"].waitForExistence(timeout: 6))
+    }
+
+    private func missionsShown(_ app: XCUIApplication, _ title: String) -> Bool {
+        app.dockButton("Travail").tapDock()
+        let row = app.staticTexts[title]
+        app.reveal(row, attempts: 3)
+        return row.exists
+    }
+
+    @MainActor
+    func testTwoAccountsOnOneDeviceKeepTheirOwnData() {
+        let app = XCUIApplication()
+        continueAfterFailure = false
+        let a = UUID().uuidString, b = UUID().uuidString
+        let missionA = "Mission A " + String(a.prefix(6)), missionB = "Mission B " + String(b.prefix(6))
+        let title = app.staticTexts["native-for-you-title"]
+
+        launch(app, space: a)
+        choose(app, "developer")
+        XCTAssertEqual(title.label, "Pour vous · Développeur")
+        addMission(app, missionA)
+        app.terminate()
+
+        launch(app, space: b)
+        XCTAssertFalse(title.exists, "B ne voit pas le profil de A")
+        choose(app, "student")
+        addMission(app, missionB)
+        XCTAssertFalse(app.staticTexts[missionA].exists, "B ne voit pas les missions de A")
+        app.terminate()
+
+        launch(app, space: a)
+        app.reveal(title, attempts: 5)
+        XCTAssertEqual(title.label, "Pour vous · Développeur", "A retrouve son profil")
+        XCTAssertTrue(missionsShown(app, missionA), "A retrouve sa mission")
+        XCTAssertFalse(app.staticTexts[missionB].exists, "A ne voit pas les missions de B")
+    }
+}

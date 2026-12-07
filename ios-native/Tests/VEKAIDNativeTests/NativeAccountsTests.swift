@@ -26,6 +26,26 @@ final class NativeAccountsTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: key), "nor the guest's")
     }
 
+    func testActiveSpaceIsGuestUnlessAValidAccountIdIsStored() {
+        XCTAssertEqual(NativeAccounts.activeSpace(defaults), .guest, "no sign-in: guest")
+        defaults.set("not-an-id", forKey: NativeAccounts.activeSpaceKey)
+        XCTAssertEqual(NativeAccounts.activeSpace(defaults), .guest, "an invalid value never opens an account")
+        defaults.set(ada.uuidString, forKey: NativeAccounts.activeSpaceKey)
+        XCTAssertEqual(NativeAccounts.activeSpace(defaults), .account(ada))
+    }
+
+    func testStorageFollowsTheActiveSpace() {
+        let key = NativeLearnerProfile.storageKey
+        XCTAssertEqual(NativeAccounts.storageKey(key, defaults: defaults), key, "guest: today's key, byte for byte")
+        defaults.set(ada.uuidString, forKey: NativeAccounts.activeSpaceKey)
+        let adaKey = NativeAccounts.storageKey(key, defaults: defaults)
+        defaults.set(bob.uuidString, forKey: NativeAccounts.activeSpaceKey)
+        let bobKey = NativeAccounts.storageKey(key, defaults: defaults)
+        XCTAssertEqual(adaKey, NativeAccounts.Space.account(ada).key(key))
+        XCTAssertNotEqual(adaKey, bobKey)
+        XCTAssertNotEqual(adaKey, key)
+    }
+
     func testCopyGuestCopiesVerifiesAndKeepsTheOriginal() throws {
         let missions = Data(#"[{"title":"AZ-900"}]"#.utf8)
         defaults.set(missions, forKey: "vekaid.native.missions.v1")
