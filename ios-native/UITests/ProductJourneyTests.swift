@@ -153,7 +153,7 @@ final class ProductJourneyTests: XCTestCase {
         let title = "RTL " + String(UUID().uuidString.prefix(6))
         field.tap()
         field.typeWhenFocused(title)
-        XCTAssertEqual(field.value as? String, title)
+        XCTAssertEqual(field.valueAfterTyping(title), title)
         let add = app.buttons["native-mission-new-save"]
         waitFor(add)
         XCTAssertTrue(add.isEnabled)
@@ -380,7 +380,7 @@ final class ProductJourneyTests: XCTestCase {
         XCTAssertTrue(search.isHittable, "The catalogue search must be available without a reveal gesture.")
         search.tap()
         search.typeWhenFocused("dp700")
-        XCTAssertEqual(search.value as? String, "dp700")
+        XCTAssertEqual(search.valueAfterTyping("dp700"), "dp700")
         search.typeWhenFocused("\n")
         let card = app.staticTexts["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"]
         waitFor(card)

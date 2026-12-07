@@ -36,6 +36,16 @@ extension XCUIElement {
         }
         typeText(text)
     }
+
+    /// Waits until this field reports `expected`, then returns its value for the test's own
+    /// assertion. On a slow runner typeText can return before the app has applied every
+    /// keystroke: the failure video of run 47761153531 shows "dp700" in the field while the
+    /// assertion had read "d".
+    func valueAfterTyping(_ expected: String, timeout: TimeInterval = 10) -> String? {
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: self)
+        _ = XCTWaiter.wait(for: [settled], timeout: timeout)
+        return value as? String
+    }
 }
 
 extension XCUIApplication {
