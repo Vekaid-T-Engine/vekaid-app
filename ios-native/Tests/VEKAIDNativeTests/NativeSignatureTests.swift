@@ -49,10 +49,50 @@ final class NativeSignatureTests: XCTestCase {
     }
 
     func testDockItemsAreIdentifiable() {
-        let items = [VEKAIDDockItem(id: 1, title: "Accueil", systemImage: "house", identifier: "vekaid.dock.home"),
-                     VEKAIDDockItem(id: 2, title: "Travail", systemImage: "briefcase", identifier: "vekaid.dock.work")]
+        let items = [VEKAIDDockItem(id: 1, title: "Accueil", glyph: .today, identifier: "vekaid.dock.home"),
+                     VEKAIDDockItem(id: 2, title: "Travail", glyph: .work, identifier: "vekaid.dock.work")]
         XCTAssertEqual(Set(items.map(\.id)).count, items.count)
         XCTAssertTrue(items.allSatisfy { $0.identifier.hasPrefix("vekaid.dock.") })
+    }
+
+    // Historical Web dock (PRs #136, #140, #141): drag rules and geometry.
+    func testDockGeometryCentresAndNearestItem() {
+        let g = VEKAIDDockGeometry(width: 360, count: 5)
+        XCTAssertEqual(g.itemWidth, (360 - 10 - 8) / 5, accuracy: 0.001)
+        XCTAssertEqual(g.center(of: 0), 5 + g.itemWidth / 2, accuracy: 0.001)
+        XCTAssertEqual(g.center(of: 4), 360 - 5 - g.itemWidth / 2, accuracy: 0.001)
+        for index in 0..<5 {
+            XCTAssertEqual(g.nearest(to: g.center(of: index)), index)
+            XCTAssertEqual(g.nearest(to: g.center(of: index) + g.itemWidth * 0.45), index)
+        }
+        XCTAssertEqual(g.nearest(to: -100), 0, "beyond the first item still selects it")
+        XCTAssertEqual(g.nearest(to: 900), 4, "beyond the last item still selects it")
+    }
+
+    func testDockIndicatorIsHeldBetweenFirstAndLastItems() {
+        let g = VEKAIDDockGeometry(width: 360, count: 5)
+        XCTAssertEqual(g.clamped(0), g.center(of: 0), accuracy: 0.001)
+        XCTAssertEqual(g.clamped(360), g.center(of: 4), accuracy: 0.001)
+        XCTAssertEqual(g.clamped(180), 180, accuracy: 0.001, "between items the capsule stays under the finger")
+    }
+
+    func testDockDragStartsOnlyOnHorizontalTravel() {
+        XCTAssertEqual(VEKAIDDockDragRule.decide(CGSize(width: 3, height: 0)), .undecided)
+        XCTAssertEqual(VEKAIDDockDragRule.decide(CGSize(width: 5, height: 1)), .drag)
+        XCTAssertEqual(VEKAIDDockDragRule.decide(CGSize(width: -6, height: 2)), .drag)
+        XCTAssertEqual(VEKAIDDockDragRule.decide(CGSize(width: 2, height: 9)), .abandon, "a vertical swipe is not a drag")
+        XCTAssertEqual(VEKAIDDockDragRule.decide(CGSize(width: 4, height: 6)), .undecided)
+        XCTAssertEqual(VEKAIDDockDragRule.tapSuppression, 0.35, accuracy: 0.0001)
+    }
+
+    func testDockKeepsTheFiveOriginalIcons() {
+        XCTAssertEqual(VEKAIDDockGlyph.allCases.map(\.rawValue), ["today", "work", "learn", "intel", "you"])
+        let rect = CGRect(x: 0, y: 0, width: 24, height: 24)
+        for glyph in VEKAIDDockGlyph.allCases {
+            let bounds = VEKAIDDockGlyphShape(glyph: glyph).path(in: rect).boundingRect
+            XCTAssertFalse(bounds.isEmpty, glyph.rawValue)
+            XCTAssertTrue(rect.insetBy(dx: 2.9, dy: 2.9).contains(bounds), "\(glyph.rawValue) stays in the 24 grid")
+        }
     }
 
     func testSectionLabelsAreTrackedOnlyForSeparateLetterScripts() {

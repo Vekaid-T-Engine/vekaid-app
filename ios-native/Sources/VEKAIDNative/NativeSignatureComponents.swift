@@ -382,43 +382,198 @@ struct VEKAIDSignatureBackdrop: View {
 
 // MARK: - Dock
 
+/// The five original VEKAID dock icons, drawn from the Web dock's SVG paths (`v23-core.js`,
+/// viewBox 24, stroke 1.8, round caps and joins). No SF Symbol replaces them.
+enum VEKAIDDockGlyph: String, CaseIterable {
+    case today, work, learn, intel, you
+}
+
+struct VEKAIDDockGlyphShape: Shape {
+    let glyph: VEKAIDDockGlyph
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+        func poly(_ points: [CGPoint], close: Bool) {
+            p.move(to: points[0]); points.dropFirst().forEach { p.addLine(to: $0) }
+            if close { p.closeSubpath() }
+        }
+        switch glyph {
+        case .today:   // M4 10.5 12 4l8 6.5V20H4z  M9 20v-6h6v6
+            poly([pt(4, 10.5), pt(12, 4), pt(20, 10.5), pt(20, 20), pt(4, 20)], close: true)
+            poly([pt(9, 20), pt(9, 14), pt(15, 14), pt(15, 20)], close: false)
+        case .work:    // rect 4,6 16x14 rx2  M9 6V4h6v2  M4 11h16
+            p.addRoundedRect(in: CGRect(x: 4, y: 6, width: 16, height: 14), cornerSize: CGSize(width: 2, height: 2))
+            poly([pt(9, 6), pt(9, 4), pt(15, 4), pt(15, 6)], close: false)
+            poly([pt(4, 11), pt(20, 11)], close: false)
+        case .learn:   // m3 8 9-4 9 4-9 4z  M6 10.5V15c3 2 9 2 12 0v-4.5
+            poly([pt(3, 8), pt(12, 4), pt(21, 8), pt(12, 12)], close: true)
+            p.move(to: pt(6, 10.5)); p.addLine(to: pt(6, 15))
+            p.addCurve(to: pt(18, 15), control1: pt(9, 17), control2: pt(15, 17))
+            p.addLine(to: pt(18, 10.5))
+        case .intel:   // circle 12,12 r8  M12 7v5l3 2
+            p.addEllipse(in: CGRect(x: 4, y: 4, width: 16, height: 16))
+            poly([pt(12, 7), pt(12, 12), pt(15, 14)], close: false)
+        case .you:     // gear path + circle 12,11.5 r3
+            poly([pt(10, 3), pt(14, 3), pt(15, 6), pt(18, 5), pt(20, 8), pt(18, 11), pt(20, 14), pt(18, 17),
+                  pt(15, 16), pt(14, 20), pt(10, 20), pt(9, 16), pt(6, 17), pt(4, 14), pt(6, 11), pt(4, 8),
+                  pt(6, 5), pt(9, 6)], close: true)
+            p.addEllipse(in: CGRect(x: 9, y: 8.5, width: 6, height: 6))
+        }
+        let scale = min(rect.width, rect.height) / 24
+        return p.applying(CGAffineTransform(translationX: rect.midX - 12 * scale, y: rect.midY - 12 * scale)
+            .scaledBy(x: scale, y: scale))
+    }
+}
+
+/// An original dock icon at the Web's stroke weight (1.8 on a 24 grid).
+struct VEKAIDDockIcon: View {
+    let glyph: VEKAIDDockGlyph
+    var size: CGFloat = 22
+
+    var body: some View {
+        VEKAIDDockGlyphShape(glyph: glyph)
+            .stroke(style: StrokeStyle(lineWidth: 1.8 * size / 24, lineCap: .round, lineJoin: .round))
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The Web's `vekNativeIcon` entrance of the newly active icon: from 2 pt lower at 92 %,
+/// 280 ms on the dock easing. None with Reduce Motion.
+struct VEKAIDDockIconPop: ViewModifier {
+    let active: Bool
+    let reduceMotion: Bool
+    @State private var settled = true
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(settled ? 1 : 0.92)
+            .offset(y: settled ? 0 : 2)
+            .onChange(of: active) { nowActive in
+                guard nowActive, !reduceMotion else { return }
+                settled = false
+                withAnimation(.timingCurve(0.22, 1, 0.36, 1, duration: 0.28)) { settled = true }
+            }
+    }
+}
+
 struct VEKAIDDockItem<ID: Hashable>: Identifiable {
     let id: ID
     let title: String
-    let systemImage: String
+    let glyph: VEKAIDDockGlyph
     let identifier: String
+}
+
+/// Layout of the dock's items, in the dock's own left-to-right space: equal widths, 5 pt inset,
+/// 2 pt spacing. Pure, so the drag rules are unit-tested.
+struct VEKAIDDockGeometry: Equatable {
+    static let inset: CGFloat = 5
+    static let spacing: CGFloat = 2
+    let width: CGFloat
+    let count: Int
+
+    var itemWidth: CGFloat {
+        guard count > 0 else { return 0 }
+        return max(0, (width - 2 * Self.inset - Self.spacing * CGFloat(count - 1)) / CGFloat(count))
+    }
+
+    func center(of index: Int) -> CGFloat {
+        Self.inset + itemWidth / 2 + CGFloat(index) * (itemWidth + Self.spacing)
+    }
+
+    /// The indicator's centre follows the finger, held between the first and last items.
+    func clamped(_ x: CGFloat) -> CGFloat {
+        guard count > 0 else { return x }
+        return min(max(x, center(of: 0)), center(of: count - 1))
+    }
+
+    func nearest(to x: CGFloat) -> Int {
+        guard count > 1, itemWidth > 0 else { return 0 }
+        let step = (clamped(x) - center(of: 0)) / (itemWidth + Self.spacing)
+        return min(max(Int(step.rounded()), 0), count - 1)
+    }
+}
+
+/// The historical drag rules of the Web dock (PRs #136, #140, #141, 1–2 December 2026).
+enum VEKAIDDockDragRule {
+    /// Horizontal travel that turns a touch into a drag.
+    static let threshold: CGFloat = 5
+    /// A touch that first moves mostly vertically, beyond this, is never a dock drag.
+    static let verticalAbandon: CGFloat = 8
+    /// A tap delivered right after a drag is the end of that drag, not a new choice.
+    static let tapSuppression: TimeInterval = 0.35
+    /// Indicator glide: 220 ms on the Web's `cubic-bezier(.22,1,.36,1)`.
+    static let glide = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.22)
+
+    enum Decision: Equatable { case undecided, drag, abandon }
+
+    static func decide(_ translation: CGSize) -> Decision {
+        let dx = abs(translation.width), dy = abs(translation.height)
+        if dy > verticalAbandon && dy > dx { return .abandon }
+        if dx >= threshold && dx >= dy { return .drag }
+        return .undecided
+    }
 }
 
 /// Floating dock replacing the system tab bar (which stays underneath, hidden, so each
 /// tab keeps its own navigation and scroll state). Re-selecting a tab calls `onReselect`.
+///
+/// Historical behaviour restored: a light capsule sits behind the active item; a horizontal
+/// drag makes it follow the finger in real time (held between the first and last items),
+/// previews the nearest item, and selects it on release. A cancelled touch puts it back.
+/// Taps and VoiceOver activation select as before.
 struct VEKAIDDock<ID: Hashable>: View {
     let items: [VEKAIDDockItem<ID>]
     @Binding var selection: ID
     var onReselect: (ID) -> Void = { _ in }
-    @Namespace private var pill
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.layoutDirection) private var layoutDirection
+    @ScaledMetric(relativeTo: .caption2) private var iconSize: CGFloat = 22
+    @State private var width: CGFloat = 0
+    @State private var dragX: CGFloat?
+    @State private var decision: VEKAIDDockDragRule.Decision = .undecided
+    @State private var ignoreTapsUntil = Date.distantPast
+    @GestureState private var touching = false
+
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
     private var highContrast: Bool { systemContrast == .increased || appContrast }
+    private var rtl: Bool { layoutDirection == .rightToLeft }
+    /// Items in visual order, left to right: the dock lays out left to right in every language
+    /// and reverses its items for right-to-left ones, so finger and indicator share one space.
+    private var visual: [VEKAIDDockItem<ID>] { rtl ? items.reversed() : items }
+    private var geometry: VEKAIDDockGeometry { VEKAIDDockGeometry(width: width, count: items.count) }
+    private var selectedIndex: Int { visual.firstIndex { $0.id == selection } ?? 0 }
+    private var previewIndex: Int? { dragX.map { geometry.nearest(to: $0) } }
+    private var indicatorX: CGFloat { dragX.map { geometry.clamped($0) } ?? geometry.center(of: selectedIndex) }
+    private var glide: Animation? { reduceMotion ? nil : VEKAIDDockDragRule.glide }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        HStack(spacing: 2) {
-            ForEach(items) { item in
-                dockButton(item)
+        HStack(spacing: VEKAIDDockGeometry.spacing) {
+            ForEach(Array(visual.enumerated()), id: \.element.id) { index, item in
+                dockButton(item, index: index)
             }
         }
-        .padding(5)
+        .padding(VEKAIDDockGeometry.inset)
         .frame(height: VEKAIDSignature.dockHeight)
         .background {
-            if highContrast || reduceTransparency {
-                shape.fill(Color(white: 0.08))
-            } else {
-                shape.fill(.ultraThinMaterial)
-                    .overlay(shape.fill(Color(white: 0.07).opacity(0.72)))
+            ZStack {
+                if highContrast || reduceTransparency {
+                    shape.fill(Color(white: 0.08))
+                } else {
+                    shape.fill(.ultraThinMaterial)
+                        .overlay(shape.fill(Color(white: 0.07).opacity(0.72)))
+                }
+                GeometryReader { proxy in
+                    indicator(height: proxy.size.height)
+                        .onAppear { width = proxy.size.width }
+                        .onChange(of: proxy.size.width) { width = $0 }
+                }
             }
         }
         .overlay {
@@ -426,52 +581,88 @@ struct VEKAIDDock<ID: Hashable>: View {
                 .allowsHitTesting(false)
         }
         .contentShape(shape)
+        .coordinateSpace(name: "vekaid.dock")
+        .simultaneousGesture(dragGesture)
+        .onChange(of: touching) { isTouching in
+            // A touch the system cancelled never reaches onEnded: put the indicator back.
+            guard !isTouching else { return }
+            DispatchQueue.main.async { if dragX != nil { cancelDrag() } }
+        }
+        .environment(\.layoutDirection, .leftToRight)
         .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
         .padding(.horizontal, 12)
         .padding(.bottom, VEKAIDSignature.dockBottomGap)
         .accessibilityElement(children: .contain)
     }
 
-    private func dockButton(_ item: VEKAIDDockItem<ID>) -> some View {
+    private func indicator(height: CGFloat) -> some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(highContrast ? Color.white : Color(white: 0.93))   // #ededed
+            .shadow(color: .black.opacity(0.33), radius: 6, y: 3)    // 0 3px 12px #0005
+            .frame(width: geometry.itemWidth, height: max(0, height - 2 * 6))
+            .position(x: indicatorX, y: height / 2)
+            .opacity(width > 0 ? 1 : 0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: VEKAIDDockDragRule.threshold, coordinateSpace: .named("vekaid.dock"))
+            .updating($touching) { _, state, _ in state = true }
+            .onChanged { value in
+                if decision == .undecided { decision = VEKAIDDockDragRule.decide(value.translation) }
+                guard decision == .drag else { return }
+                dragX = value.location.x   // no animation: the capsule is under the finger
+            }
+            .onEnded { value in
+                defer { decision = .undecided }
+                guard decision == .drag, dragX != nil else { dragX = nil; return }
+                ignoreTapsUntil = Date().addingTimeInterval(VEKAIDDockDragRule.tapSuppression)
+                let target = visual[geometry.nearest(to: value.location.x)].id
+                withAnimation(glide) {
+                    dragX = nil
+                    if target != selection { selection = target }
+                }
+            }
+    }
+
+    private func cancelDrag() {
+        decision = .undecided
+        withAnimation(glide) { dragX = nil }
+    }
+
+    private func dockButton(_ item: VEKAIDDockItem<ID>, index: Int) -> some View {
         let selected = item.id == selection
+        let onCapsule = previewIndex.map { $0 == index } ?? selected
         return Button {
+            guard dragX == nil, Date() >= ignoreTapsUntil else { return }
             if selected {
                 onReselect(item.id)
             } else {
-                withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82)) {
-                    selection = item.id
-                }
+                withAnimation(glide) { selection = item.id }
             }
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: item.systemImage)
-                    .font(.system(size: 17, weight: selected ? .semibold : .regular))
-                    .symbolVariant(selected ? .fill : .none)
-                    .accessibilityHidden(true)
+                VEKAIDDockIcon(glyph: item.glyph, size: min(iconSize, 30))
+                    .modifier(VEKAIDDockIconPop(active: selected, reduceMotion: reduceMotion))
                 Text(item.title)
                     .font(.caption2.weight(.semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
+                    .environment(\.layoutDirection, layoutDirection)
             }
-            .foregroundStyle(selected ? VEKAIDTheme.ink : VEKAIDTheme.muted)
+            .foregroundStyle(onCapsule ? Color(white: 0.07) : Color(white: highContrast ? 1 : 0.87))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 17, style: .continuous)
-                        .fill(Color.white.opacity(highContrast ? 0.3 : 0.13))
-                        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous)
-                            .strokeBorder(Color.white.opacity(highContrast ? 0.7 : 0.12), lineWidth: 1))
-                        .matchedGeometryEffect(id: "vekaid.dock.pill", in: pill)
-                }
-            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier(item.identifier)
+        // VoiceOver reads the items in the reading order of the language, whatever the drawing order.
+        .accessibilitySortPriority(Double(items.count - (items.firstIndex { $0.id == item.id } ?? 0)))
         .accessibilityShowsLargeContentViewer {
-            Label(item.title, systemImage: item.systemImage)
+            Label { Text(item.title) } icon: { VEKAIDDockIcon(glyph: item.glyph) }
         }
     }
 }

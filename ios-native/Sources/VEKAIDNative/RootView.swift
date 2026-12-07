@@ -147,14 +147,14 @@ public struct RootView: View {
         }
     }
 
-    // Same titles and symbols as the former system tab items; identifiers for UI tests.
+    // Same titles as the former system tab items, original VEKAID dock icons; identifiers for UI tests.
     private var dockItems: [VEKAIDDockItem<SectionID>] {
-        [VEKAIDDockItem(id: .home, title: language.text(.home), systemImage: "house", identifier: "vekaid.dock.home"),
-         VEKAIDDockItem(id: .work, title: language.text(.work), systemImage: "briefcase", identifier: "vekaid.dock.work"),
-         VEKAIDDockItem(id: .academy, title: language.text(.academy), systemImage: "graduationcap", identifier: "vekaid.dock.academy"),
-         VEKAIDDockItem(id: .intelligence, title: language.text(.intel), systemImage: "antenna.radiowaves.left.and.right",
+        [VEKAIDDockItem(id: .home, title: language.text(.home), glyph: .today, identifier: "vekaid.dock.home"),
+         VEKAIDDockItem(id: .work, title: language.text(.work), glyph: .work, identifier: "vekaid.dock.work"),
+         VEKAIDDockItem(id: .academy, title: language.text(.academy), glyph: .learn, identifier: "vekaid.dock.academy"),
+         VEKAIDDockItem(id: .intelligence, title: language.text(.intel), glyph: .intel,
                         identifier: "vekaid.dock.intelligence"),
-         VEKAIDDockItem(id: .you, title: language.text(.you), systemImage: "person.crop.circle", identifier: "vekaid.dock.you")]
+         VEKAIDDockItem(id: .you, title: language.text(.you), glyph: .you, identifier: "vekaid.dock.you")]
     }
 
     /// The system tab bar popped a tab to its root when re-selected; the dock keeps that.
