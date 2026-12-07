@@ -113,6 +113,8 @@ public struct RootView: View {
                 .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
             NavigationStack(path: $academyRoutes) {
                 AcademyView(preselectingCybersecurity: academyPrefersSecurity)
+                    // The preselection is read when the view is created: a later request recreates it once.
+                    .id(academyPrefersSecurity)
                     .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
             }
                 .vekaidDockHost()
@@ -208,6 +210,12 @@ public struct RootView: View {
         }
     }
 
+    private func openSuggestion(_ suggestion: NativeLearnerProfile.Suggestion) {
+        if suggestion == .academySecurity { academyPrefersSecurity = true }
+        pendingCommand = suggestion.command
+        runPendingCommand()
+    }
+
     private func runPendingCommand() {
         guard let command = pendingCommand else { return }
         pendingCommand = nil
@@ -266,6 +274,7 @@ public struct RootView: View {
                     selection = .intelligence
                 }
                 nextMissionPanel
+                NativeForYouPanel(language: language, open: openSuggestion)
                 briefingEntry
                 NativeTodaySummaryView(language: language,
                                        missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
