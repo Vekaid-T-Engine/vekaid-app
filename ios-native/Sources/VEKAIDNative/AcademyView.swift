@@ -589,7 +589,9 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                             if !focused { appliedQuery = query }
                         }
                         .onChange(of: query) { value in
-                            if !searchFocused { appliedQuery = value }
+                            // Only a cleared field applies at once; edits apply on submit or when focus
+                            // leaves, even if the focus state lags behind the first keystroke.
+                            if !searchFocused && value.isEmpty { appliedQuery = value }
                         }
                 }
                 .frame(minHeight: 44)

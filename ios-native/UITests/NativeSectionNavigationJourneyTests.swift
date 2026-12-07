@@ -27,7 +27,7 @@ final class NativeSectionNavigationJourneyTests: XCTestCase {
         XCTAssertTrue(draft.waitForExistence(timeout: 8))
         XCTAssertEqual(draft.value as? String, "Brouillon de recette")
         let board = app.descendants(matching: .any)["native-work-board-open"].firstMatch
-        for _ in 0..<3 where !board.isHittable { app.swipeUp() }
+        app.reveal(board, attempts: 3)
         XCTAssertTrue(board.isHittable)
         board.tap()
         let child = app.navigationBars["Tableau des travaux"]

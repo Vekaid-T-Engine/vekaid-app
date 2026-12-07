@@ -16,7 +16,7 @@ final class NativeTextScaleJourneyTests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
         tab.tap()
         let selector = app.descendants(matching: .any)["native-text-scale"].firstMatch
-        for _ in 0..<3 where !selector.isHittable { app.swipeUp() }
+        app.reveal(selector, attempts: 3)
         XCTAssertTrue(selector.isHittable)
         selector.tap()
         let largest = app.buttons["Très grand"].firstMatch
@@ -31,7 +31,7 @@ final class NativeTextScaleJourneyTests: XCTestCase {
         XCTAssertTrue([selector.label, selector.value as? String ?? ""].joined(separator: " ").contains("Réglage iOS"))
 
         let contrast = app.switches["native-high-contrast"]
-        for _ in 0..<3 where !contrast.isHittable { app.swipeUp() }
+        app.reveal(contrast, attempts: 3)
         XCTAssertTrue(contrast.isHittable)
         XCTAssertEqual(contrast.label, "Contraste renforcé")
         XCTAssertLessThan(contrast.frame.width, selector.frame.width / 2,

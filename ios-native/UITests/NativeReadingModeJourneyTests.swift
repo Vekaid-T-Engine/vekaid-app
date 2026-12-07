@@ -16,7 +16,7 @@ final class NativeReadingModeJourneyTests: XCTestCase {
             XCTAssertTrue(profile.waitForExistence(timeout: 12))
             profile.tap()
             let toggle = app.switches["native-simplified-reading"]
-            for _ in 0..<4 where !toggle.isHittable { app.swipeUp() }
+            app.reveal(toggle, attempts: 4)
             XCTAssertTrue(toggle.isHittable)
             XCTAssertEqual(toggle.label, "Lecture simplifiée")
             return toggle
@@ -30,7 +30,7 @@ final class NativeReadingModeJourneyTests: XCTestCase {
         let restored = openReadingSetting()
         XCTAssertEqual(restored.value as? String, "1")
         let reset = app.buttons["native-reset-accessibility"]
-        for _ in 0..<3 where !reset.isHittable { app.swipeUp() }
+        app.reveal(reset, attempts: 3)
         XCTAssertTrue(reset.isHittable)
         reset.tap()
         XCTAssertEqual(restored.value as? String, "0")

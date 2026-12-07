@@ -25,12 +25,6 @@ public struct RootView: View {
     @State private var failed = false
     @State private var loaded = false
     @State private var selection: SectionID = .home
-    #if canImport(UIKit)
-    @StateObject private var keyboard = VEKAIDKeyboardObserver()
-    private var dockHidden: Bool { keyboard.visible }
-    #else
-    private var dockHidden: Bool { false }
-    #endif
     @State private var sectionEntranceStarted: TimeInterval?
     @Environment(\.locale) private var systemLocale
     @AppStorage(NativeShellLocale.preferenceKey) private var preferredLanguage = ""
@@ -138,9 +132,6 @@ public struct RootView: View {
         .overlay(alignment: .bottom) {
             VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
-                .opacity(dockHidden ? 0 : 1)
-                .allowsHitTesting(!dockHidden)
-                .accessibilityHidden(dockHidden)
         }
         .onChange(of: selection) { _ in
             sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime

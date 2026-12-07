@@ -16,7 +16,7 @@ final class NativeClaudeLocaleJourneyTests: XCTestCase {
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
         intel.tap()
         let route = app.descendants(matching: .any)["intelligence-route-claude"].firstMatch
-        for _ in 0..<4 where !route.isHittable { app.swipeUp() }
+        app.reveal(route, attempts: 4)
         XCTAssertTrue(route.isHittable)
         route.tap()
         XCTAssertTrue(app.navigationBars["Claude 会话"].waitForExistence(timeout: 8))

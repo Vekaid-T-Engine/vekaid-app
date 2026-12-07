@@ -54,7 +54,7 @@ final class NativeOnboardingJourneyTests: XCTestCase {
 
     @MainActor
     private func tap(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<4 where !element.isHittable { app.swipeUp() }
+        app.reveal(element, attempts: 4)
         XCTAssertTrue(element.waitForExistence(timeout: 8))
         element.tap()
     }

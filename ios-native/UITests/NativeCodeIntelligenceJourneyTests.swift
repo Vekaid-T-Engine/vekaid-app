@@ -16,7 +16,7 @@ final class NativeCodeIntelligenceJourneyTests: XCTestCase {
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
         intel.tap()
         let route = app.descendants(matching: .any)["intelligence-route-code"].firstMatch
-        for _ in 0..<4 where !route.isHittable { app.swipeUp() }
+        app.reveal(route, attempts: 4)
         XCTAssertTrue(route.waitForExistence(timeout: 8))
         route.tap()
         XCTAssertTrue(app.navigationBars["Code Intelligence"].waitForExistence(timeout: 8))

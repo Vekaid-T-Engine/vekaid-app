@@ -17,7 +17,7 @@ final class NativeIntelligenceAccessibilityJourneyTests: XCTestCase {
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
         intel.tap()
         let route = app.descendants(matching: .any)["intelligence-route-availability"].firstMatch
-        for _ in 0..<4 where !route.isHittable { app.swipeUp() }
+        app.reveal(route, attempts: 4)
         XCTAssertTrue(route.isHittable)
         XCTAssertGreaterThanOrEqual(route.frame.height, 56)
         XCTAssertTrue(route.label.contains("AI 服务可用性"))

@@ -46,7 +46,7 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(add)
         add.tap()
         let mission = app.staticTexts[title]
-        if !mission.isHittable { app.swipeUp() }
+        app.reveal(mission, attempts: 2)
         waitFor(mission)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4), "Le clavier se ferme après l’enregistrement.")
         mission.tap()
@@ -57,16 +57,16 @@ final class ProductJourneyTests: XCTestCase {
         outcomeField.typeText(outcome)
         app.buttons["Enregistrer"].tap()
         let preview = app.staticTexts[outcome]
-        if !preview.isHittable { app.swipeUp() }
+        app.reveal(preview, attempts: 2)
         waitFor(preview)
         capture(app, "02-Travail")
 
         app.terminate()
         app.launch()
         openTab("Travail", in: app)
-        if !app.staticTexts[title].isHittable { app.swipeUp() }
+        app.reveal(app.staticTexts[title], attempts: 2)
         waitFor(app.staticTexts[title])
-        if !app.staticTexts[outcome].isHittable { app.swipeUp() }
+        app.reveal(app.staticTexts[outcome], attempts: 2)
         waitFor(app.staticTexts[outcome])
 
         openTab("Académie", in: app)
@@ -119,7 +119,7 @@ final class ProductJourneyTests: XCTestCase {
         title.tap()
         title.typeText(task)
         let outcomeField = app.descendants(matching: .any)["native-mission-outcome"].firstMatch
-        if !outcomeField.isHittable { app.swipeUp() }
+        app.reveal(outcomeField, attempts: 2)
         waitFor(outcomeField)
         outcomeField.tap()
         let outcome = "Verifier la recette " + String(UUID().uuidString.prefix(6))
@@ -130,7 +130,7 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Travail", in: app)
         let preview = app.staticTexts[outcome]
-        for _ in 0..<4 where !preview.isHittable { app.swipeUp() }
+        app.reveal(preview, attempts: 4)
         waitFor(app.staticTexts[task])
         waitFor(preview)
         XCTAssertFalse(app.staticTexts[abandoned].exists)
@@ -173,7 +173,7 @@ final class ProductJourneyTests: XCTestCase {
         let mission = list.staticTexts[title]
         let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.78))
         let end = list.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.40))
-        for _ in 0..<6 where !mission.isHittable {
+        for _ in 0..<6 where !app.isClearOfDock(mission) {
             start.press(forDuration: 0.05, thenDragTo: end)
         }
         waitFor(mission)
@@ -344,11 +344,11 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Académie", in: app)
         let catalogue = app.staticTexts["Parcours certifications"]
-        if !catalogue.isHittable { app.swipeUp() }
+        app.reveal(catalogue, attempts: 2)
         waitFor(catalogue)
         catalogue.tap()
         let review = app.descendants(matching: .any)["academy-certification-review-ad"].firstMatch
-        for _ in 0..<3 where !review.isHittable { app.swipeUp() }
+        app.reveal(review, attempts: 3)
         waitFor(review)
         review.tap()
         let lesson = app.descendants(matching: .any)["academy-certification-lesson-5"].firstMatch
@@ -371,7 +371,7 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Académie", in: app)
         let catalogue = app.staticTexts["Parcours certifications"]
-        if !catalogue.isHittable { app.swipeUp() }
+        app.reveal(catalogue, attempts: 2)
         waitFor(catalogue)
         catalogue.tap()
         waitFor(app.navigationBars["Certification Center"])
@@ -402,15 +402,15 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Académie", in: app)
         let catalogue = app.descendants(matching: .any)["academy-career-library"].firstMatch
-        for _ in 0..<3 where !catalogue.isHittable { app.swipeUp() }
+        app.reveal(catalogue, attempts: 3)
         waitFor(catalogue)
         catalogue.tap()
         let cloud = app.descendants(matching: .any)["academy-career-open-2"].firstMatch
-        for _ in 0..<4 where !cloud.isHittable { app.swipeUp() }
+        app.reveal(cloud, attempts: 4)
         waitFor(cloud)
         cloud.tap()
         let lesson = app.descendants(matching: .any)["academy-career-lesson-8"].firstMatch
-        for _ in 0..<3 where !lesson.isHittable { app.swipeUp() }
+        app.reveal(lesson, attempts: 3)
         waitFor(lesson)
         lesson.tap()
         waitFor(app.staticTexts["Comprendre"])
@@ -430,7 +430,7 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Académie", in: app)
         let evidence = app.staticTexts["Preuves de compétences"]
-        if !evidence.isHittable { app.swipeUp() }
+        app.reveal(evidence, attempts: 2)
         waitFor(evidence)
         evidence.tap()
         let export = app.buttons["native-skills-evidence-export"]
@@ -499,7 +499,7 @@ final class ProductJourneyTests: XCTestCase {
         openTab("Veille", in: app)
         openLiveFromIntelligence(app)
         let entry = app.staticTexts["Rapport Windows hors ligne"]
-        if !entry.isHittable { app.swipeUp() }
+        app.reveal(entry, attempts: 2)
         waitFor(entry)
         entry.tap()
         waitFor(app.navigationBars["Rapport Windows"])
@@ -537,11 +537,11 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(app.buttons["Recharger"])
         openTab("Profil", in: app)
         let network = app.descendants(matching: .any)["native-health-network"].firstMatch
-        for _ in 0..<4 where !network.isHittable { app.swipeUp() }
+        app.reveal(network, attempts: 4)
         XCTAssertTrue(network.isHittable)
         XCTAssertTrue(app.descendants(matching: .any)["native-health-academy"].firstMatch.exists)
         let version = app.descendants(matching: .any)["native-app-version"].firstMatch
-        if !version.isHittable { app.swipeUp() }
+        app.reveal(version, attempts: 2)
         waitFor(version)
     }
 
@@ -558,7 +558,7 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Veille", in: app)
         let route = app.descendants(matching: .any)["intelligence-route-availability"].firstMatch
-        if !route.isHittable { app.swipeUp() }
+        app.reveal(route, attempts: 2)
         waitFor(route)
         route.tap()
         waitFor(app.navigationBars["Disponibilité IA"])
@@ -579,7 +579,7 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Veille", in: app)
         let route = app.descendants(matching: .any)["intelligence-route-claude"].firstMatch
-        if !route.isHittable { app.swipeUp() }
+        app.reveal(route, attempts: 2)
         waitFor(route)
         route.tap()
         waitFor(app.navigationBars["Sessions Claude"])
@@ -601,7 +601,7 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Travail", in: app)
         let entry = app.staticTexts["Importer les missions du Web"]
-        for _ in 0..<3 where !entry.isHittable { app.swipeUp() }
+        app.reveal(entry, attempts: 3)
         waitFor(entry)
         entry.tap()
         waitFor(app.buttons["Choisir un fichier JSON"])

@@ -21,7 +21,7 @@ final class NativeReleaseLocaleJourneyTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Studio"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["Stimme und Audio"].exists)
         let release = app.staticTexts["Release & Discover"]
-        for _ in 0..<3 where !release.isHittable { app.swipeUp() }
+        app.reveal(release, attempts: 3)
         XCTAssertTrue(release.isHittable)
         release.tap()
         XCTAssertTrue(app.navigationBars["Release & Discover"].waitForExistence(timeout: 8))

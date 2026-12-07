@@ -499,27 +499,6 @@ extension View {
     }
 }
 
-#if canImport(UIKit)
-/// Publishes whether the software keyboard is on screen, so the dock steps aside while typing.
-final class VEKAIDKeyboardObserver: ObservableObject {
-    /// Notifications are delivered on the main queue, so `visible` only changes on the main thread.
-    @Published private(set) var visible = false
-    private var tokens: [NSObjectProtocol] = []
-
-    init() {
-        let center = NotificationCenter.default
-        tokens.append(center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.visible = true
-        })
-        tokens.append(center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.visible = false
-        })
-    }
-
-    deinit { for token in tokens { NotificationCenter.default.removeObserver(token) } }
-}
-#endif
-
 // MARK: - Navigation bar typography
 
 #if canImport(UIKit)

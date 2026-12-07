@@ -14,7 +14,7 @@ final class NativeTodaySummaryJourneyTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 12))
         let completed = app.descendants(matching: .any)["native-today-completed"].firstMatch
-        for _ in 0..<4 where !completed.isHittable { app.swipeUp() }
+        app.reveal(completed, attempts: 4)
         XCTAssertTrue(completed.isHittable)
         completed.tap()
         XCTAssertTrue(app.navigationBars["Travail"].waitForExistence(timeout: 8))

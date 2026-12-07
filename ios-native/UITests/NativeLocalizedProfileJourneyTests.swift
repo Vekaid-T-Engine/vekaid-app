@@ -38,7 +38,7 @@ final class NativeLocalizedProfileJourneyTests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
         tab.tap()
         let migration = app.staticTexts["工作区与数据迁移"].firstMatch
-        for _ in 0..<4 where !migration.isHittable { app.swipeUp() }
+        app.reveal(migration, attempts: 4)
         XCTAssertTrue(migration.isHittable)
         migration.tap()
         XCTAssertTrue(app.navigationBars["Workspace"].waitForExistence(timeout: 8))
@@ -47,7 +47,7 @@ final class NativeLocalizedProfileJourneyTests: XCTestCase {
         XCTAssertEqual(backup.label, "导入 Workspace 备份")
         XCTAssertTrue(app.staticTexts["本地存储"].exists)
         let add = app.staticTexts["添加条目"].firstMatch
-        for _ in 0..<3 where !add.isHittable { app.swipeUp() }
+        app.reveal(add, attempts: 3)
         XCTAssertTrue(add.isHittable)
         add.tap()
         XCTAssertTrue(app.navigationBars["新建条目"].waitForExistence(timeout: 8))
