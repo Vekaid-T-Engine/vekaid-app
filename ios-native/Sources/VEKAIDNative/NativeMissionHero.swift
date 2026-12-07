@@ -29,6 +29,7 @@ struct NativeMissionHero<Status: View>: View {
             searchButton.padding(.top, 4)
             if decorate && !type.isAccessibilitySize {
                 orbit
+                    .vekaidEntrance()
                     .frame(height: 262)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 6)
@@ -38,6 +39,7 @@ struct NativeMissionHero<Status: View>: View {
         .background(alignment: .top) {
             if decorate {
                 VEKAIDDotField()
+                    .vekaidEntrance()
                     .frame(height: 330)
                     .padding(.horizontal, -VEKAIDTheme.pageInset)
                     .offset(y: 24)

@@ -380,6 +380,61 @@ struct VEKAIDSignatureBackdrop: View {
     }
 }
 
+// MARK: - Motion tokens (post-recette lot)
+
+/// Shared timing for interaction feedback. Springs are interruptible: a new touch retargets
+/// the running animation instead of waiting for it to finish.
+enum VEKAIDMotionTokens {
+    /// Pressed dock items shrink slightly under the finger, then spring back.
+    static let pressScale: CGFloat = 0.94
+    static let pressResponse = 0.22
+    static let pressDamping = 0.72
+    static var press: Animation { .spring(response: pressResponse, dampingFraction: pressDamping) }
+    /// Decorative hero elements (dot wave, orbit) ease in once, from slightly smaller.
+    static let entranceDuration = 0.6
+    static let entranceScale: CGFloat = 0.96
+}
+
+/// Pressed state of a dock item: immediate, interruptible, and reduced to an opacity change
+/// with Reduce Motion.
+struct VEKAIDDockButtonStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? VEKAIDMotionTokens.pressScale : 1)
+            .opacity(configuration.isPressed ? 0.78 : 1)
+            .animation(reduceMotion ? nil : VEKAIDMotionTokens.press, value: configuration.isPressed)
+    }
+}
+
+/// One-time entrance of a decorative element; shown at once with Reduce Motion.
+private struct VEKAIDEntrance: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        let visible = shown || systemReduceMotion || appReduceMotion
+        content
+            .opacity(visible ? 1 : 0)
+            .scaleEffect(visible ? 1 : VEKAIDMotionTokens.entranceScale)
+            .onAppear {
+                guard !shown else { return }
+                if systemReduceMotion || appReduceMotion {
+                    shown = true
+                } else {
+                    withAnimation(.easeOut(duration: VEKAIDMotionTokens.entranceDuration)) { shown = true }
+                }
+            }
+    }
+}
+
+extension View {
+    /// Eases a decorative element in on first appearance.
+    func vekaidEntrance() -> some View { modifier(VEKAIDEntrance()) }
+}
+
 // MARK: - Dock
 
 /// The five original VEKAID dock icons, drawn from the Web dock's SVG paths (`v23-core.js`,
@@ -612,18 +667,29 @@ struct VEKAIDDock<ID: Hashable>: View {
             .onChanged { value in
                 if decision == .undecided { decision = VEKAIDDockDragRule.decide(value.translation) }
                 guard decision == .drag else { return }
+                let before = previewIndex
                 dragX = value.location.x   // no animation: the capsule is under the finger
+                if let before, before != previewIndex { selectionHaptic() }   // a tick per item crossed
             }
             .onEnded { value in
                 defer { decision = .undecided }
                 guard decision == .drag, dragX != nil else { dragX = nil; return }
                 ignoreTapsUntil = Date().addingTimeInterval(VEKAIDDockDragRule.tapSuppression)
                 let target = visual[geometry.nearest(to: value.location.x)].id
+                if target != selection { selectionHaptic() }
                 withAnimation(glide) {
                     dragX = nil
                     if target != selection { selection = target }
                 }
             }
+    }
+
+    /// Selection haptic (post-recette motion lot `fd325bc`): on a new section, and on each item
+    /// crossed while dragging, as a picker does. Follows the system haptics setting.
+    private func selectionHaptic() {
+        #if canImport(UIKit)
+        UISelectionFeedbackGenerator().selectionChanged()
+        #endif
     }
 
     private func cancelDrag() {
@@ -639,6 +705,7 @@ struct VEKAIDDock<ID: Hashable>: View {
             if selected {
                 onReselect(item.id)
             } else {
+                selectionHaptic()
                 withAnimation(glide) { selection = item.id }
             }
         } label: {
@@ -655,7 +722,7 @@ struct VEKAIDDock<ID: Hashable>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion))
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier(item.identifier)

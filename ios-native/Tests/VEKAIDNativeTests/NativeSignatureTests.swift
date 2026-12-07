@@ -114,4 +114,12 @@ final class NativeSignatureTests: XCTestCase {
         }
         XCTAssertNotEqual(NativeOnboarding.title(.skills, locale: "ar"), NativeOnboarding.title(.skills, locale: "fr"))
     }
+
+    func testInteractionMotionStaysQuickSubtleAndInterruptible() {
+        XCTAssertTrue((0.9..<1).contains(VEKAIDMotionTokens.pressScale), "pressed items shrink, but only slightly")
+        XCTAssertLessThanOrEqual(VEKAIDMotionTokens.pressResponse, 0.3, "press feedback must feel immediate")
+        XCTAssertTrue((0.6..<1).contains(VEKAIDMotionTokens.pressDamping), "springy without oscillating")
+        XCTAssertTrue((0.3...0.8).contains(VEKAIDMotionTokens.entranceDuration))
+        XCTAssertTrue((0.9..<1).contains(VEKAIDMotionTokens.entranceScale))
+    }
 }
