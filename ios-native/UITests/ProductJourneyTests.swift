@@ -613,7 +613,7 @@ final class ProductJourneyTests: XCTestCase {
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.dockButton(title)
         waitFor(item)
-        item.tap()
+        item.tapDock()
     }
 
     @MainActor

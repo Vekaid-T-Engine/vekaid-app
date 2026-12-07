@@ -14,7 +14,7 @@ final class NativeSecurityEvidenceJourneyTests: XCTestCase {
         app.launch()
         let intel = app.dockButton("Veille")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
-        intel.tap()
+        intel.tapDock()
         let route = app.descendants(matching: .any)["intelligence-route-security"].firstMatch
         app.reveal(route, attempts: 4)
         XCTAssertTrue(route.waitForExistence(timeout: 8))
@@ -41,7 +41,7 @@ final class NativeSecurityEvidenceJourneyTests: XCTestCase {
         app.launch()
         let intel = app.dockButton("情报")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
-        intel.tap()
+        intel.tapDock()
         let route = app.descendants(matching: .any)["intelligence-route-security"].firstMatch
         app.reveal(route, attempts: 4)
         XCTAssertTrue(route.isHittable)

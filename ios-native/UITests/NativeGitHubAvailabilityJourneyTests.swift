@@ -14,7 +14,7 @@ final class NativeGitHubAvailabilityJourneyTests: XCTestCase {
         app.launch()
         let profileTab = app.dockButton("个人资料")
         XCTAssertTrue(profileTab.waitForExistence(timeout: 12))
-        profileTab.tap()
+        profileTab.tapDock()
         let provider = app.staticTexts["GitHub 身份"].firstMatch
         XCTAssertTrue(provider.waitForExistence(timeout: 8))
         provider.tap()

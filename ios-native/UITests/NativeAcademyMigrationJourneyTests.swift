@@ -14,7 +14,7 @@ final class NativeAcademyMigrationJourneyTests: XCTestCase {
         app.launch()
         let tab = app.dockButton("学院")
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
-        tab.tap()
+        tab.tapDock()
         let section = app.staticTexts["学院备份"].firstMatch
         app.reveal(section, attempts: 3)
         XCTAssertTrue(section.isHittable)

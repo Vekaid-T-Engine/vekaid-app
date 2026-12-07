@@ -14,7 +14,7 @@ final class NativeGuardianParityJourneyTests: XCTestCase {
         app.launch()
         let intel = app.dockButton("情报")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
-        intel.tap()
+        intel.tapDock()
         let guardian = app.staticTexts["VEKAID Guardian"].firstMatch
         app.reveal(guardian, attempts: 4)
         XCTAssertTrue(guardian.isHittable)

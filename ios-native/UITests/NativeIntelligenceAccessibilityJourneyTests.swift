@@ -15,7 +15,7 @@ final class NativeIntelligenceAccessibilityJourneyTests: XCTestCase {
         app.launch()
         let intel = app.dockButton("情报")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
-        intel.tap()
+        intel.tapDock()
         let route = app.descendants(matching: .any)["intelligence-route-availability"].firstMatch
         app.reveal(route, attempts: 4)
         XCTAssertTrue(route.isHittable)

@@ -14,16 +14,16 @@ final class NativeSectionNavigationJourneyTests: XCTestCase {
         app.launch()
         let work = app.dockButton("Travail")
         XCTAssertTrue(work.waitForExistence(timeout: 12))
-        work.tap()
+        work.tapDock()
         let draft = app.textFields["native-mission-new-title"]
         XCTAssertTrue(draft.waitForExistence(timeout: 8))
         draft.tap()
         draft.typeWhenFocused("Brouillon de recette\n")
         let home = app.dockButton("Accueil")
         XCTAssertTrue(home.isHittable)
-        home.tap()
+        home.tapDock()
         XCTAssertTrue(app.staticTexts["Contrôle des missions"].waitForExistence(timeout: 8))
-        work.tap()
+        work.tapDock()
         XCTAssertTrue(draft.waitForExistence(timeout: 8))
         XCTAssertEqual(draft.value as? String, "Brouillon de recette")
         let board = app.descendants(matching: .any)["native-work-board-open"].firstMatch
@@ -32,9 +32,9 @@ final class NativeSectionNavigationJourneyTests: XCTestCase {
         board.tap()
         let child = app.navigationBars["Tableau des travaux"]
         XCTAssertTrue(child.waitForExistence(timeout: 8))
-        home.tap()
+        home.tapDock()
         XCTAssertTrue(app.staticTexts["Contrôle des missions"].waitForExistence(timeout: 8))
-        work.tap()
+        work.tapDock()
         XCTAssertTrue(child.waitForExistence(timeout: 8), "Switching tabs keeps the pushed navigation destination")
     }
 }

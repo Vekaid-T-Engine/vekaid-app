@@ -14,7 +14,7 @@ final class NativeReadingModeJourneyTests: XCTestCase {
         func openReadingSetting() -> XCUIElement {
             let profile = app.dockButton("Profil")
             XCTAssertTrue(profile.waitForExistence(timeout: 12))
-            profile.tap()
+            profile.tapDock()
             let toggle = app.switches["native-simplified-reading"]
             app.reveal(toggle, attempts: 4)
             XCTAssertTrue(toggle.isHittable)

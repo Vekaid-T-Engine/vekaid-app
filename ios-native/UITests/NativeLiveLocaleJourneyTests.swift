@@ -14,7 +14,7 @@ final class NativeLiveLocaleJourneyTests: XCTestCase {
         app.launch()
         let intel = app.dockButton("情报")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
-        intel.tap()
+        intel.tapDock()
         let live = app.descendants(matching: .any)["intelligence-route-live"].firstMatch
         XCTAssertTrue(live.waitForExistence(timeout: 8))
         live.tap()

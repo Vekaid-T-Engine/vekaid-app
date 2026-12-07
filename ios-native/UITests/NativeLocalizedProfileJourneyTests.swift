@@ -14,7 +14,7 @@ final class NativeLocalizedProfileJourneyTests: XCTestCase {
         app.launch()
         let profileTab = app.dockButton("个人资料")
         XCTAssertTrue(profileTab.waitForExistence(timeout: 12))
-        profileTab.tap()
+        profileTab.tapDock()
         let profile = app.staticTexts["本地个人资料"].firstMatch
         XCTAssertTrue(profile.waitForExistence(timeout: 8))
         profile.tap()
@@ -36,7 +36,7 @@ final class NativeLocalizedProfileJourneyTests: XCTestCase {
         app.launch()
         let tab = app.dockButton("个人资料")
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
-        tab.tap()
+        tab.tapDock()
         let migration = app.staticTexts["工作区与数据迁移"].firstMatch
         app.reveal(migration, attempts: 4)
         XCTAssertTrue(migration.isHittable)
