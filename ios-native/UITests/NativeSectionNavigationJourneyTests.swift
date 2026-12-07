@@ -5,6 +5,7 @@ final class NativeSectionNavigationJourneyTests: XCTestCase {
     func testSwitchingTabsKeepsAnUnsubmittedMissionDraft() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.internalSpace.v1", "YES",
             "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",

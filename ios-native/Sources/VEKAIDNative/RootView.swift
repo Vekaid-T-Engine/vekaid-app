@@ -37,6 +37,7 @@ public struct RootView: View {
     @State private var academyRoutes: [AcademyRoute] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
     @AppStorage(NativeOnboarding.completedKey) private var onboardingCompleted = false
+    @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
     // React immediately even if a defaults domain overrides the saved value during this launch.
     @State private var enteredAppDuringThisLaunch = false
     @State private var academyPrefersSecurity = false
@@ -383,18 +384,21 @@ public struct RootView: View {
                     Divider()
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
                     Divider()
-                    NavigationLink { GuardianAuditsView(language: language) } label: {
-                        quickRow("VEKAID Guardian", icon: "checkmark.shield")
+                    if internalSpace {
+                        // Perimeters B and C: VEKAID team tools and the owner's own projects.
+                        NavigationLink { GuardianAuditsView(language: language) } label: {
+                            quickRow("VEKAID Guardian", icon: "checkmark.shield")
+                        }
+                        Divider()
+                        NavigationLink { NativeEcosystemView(language: language) } label: {
+                            quickRow(language.text(.projectsAndAgents), icon: "square.grid.2x2")
+                        }
+                        Divider()
+                        NavigationLink { NativeGitHubSnapshotView(language: language, snapshot: $importedGitHubSnapshot) } label: {
+                            quickRow("GitHub", icon: "point.3.connected.trianglepath.dotted")
+                        }
+                        Divider()
                     }
-                    Divider()
-                    NavigationLink { NativeEcosystemView(language: language) } label: {
-                        quickRow(language.text(.projectsAndAgents), icon: "square.grid.2x2")
-                    }
-                    Divider()
-                    NavigationLink { NativeGitHubSnapshotView(language: language, snapshot: $importedGitHubSnapshot) } label: {
-                        quickRow("GitHub", icon: "point.3.connected.trianglepath.dotted")
-                    }
-                    Divider()
                     NavigationLink { NativeWorkspaceView(language: language) } label: {
                         quickRow(language.text(.openWorkspace), icon: "tray.full")
                     }
@@ -478,9 +482,11 @@ public struct RootView: View {
                 }
             }
             VEKAIDSection(language.text(.quickAccess)) {
-                NavigationLink { NativeWorkBoardView(language: language) } label: {
-                    Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
-                }.accessibilityIdentifier("native-work-board-open")
+                if internalSpace {   // the owner's pull requests: perimeter C
+                    NavigationLink { NativeWorkBoardView(language: language) } label: {
+                        Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
+                    }.accessibilityIdentifier("native-work-board-open")
+                }
                 NavigationLink { NativeStudioView(language: language) } label: {
                     Label("Studio", systemImage: "film")
                 }.accessibilityIdentifier("native-work-studio-open")
@@ -621,6 +627,12 @@ public struct RootView: View {
             }
             NativeLocalContinuitySection(language: language,
                                          missions: failed ? .unavailable : (loaded ? .count(missions.count) : .loading))
+            Section {
+                accessibleSwitch(NativeInternalSpace.title(language.identifier),
+                                 isOn: $internalSpace, identifier: "native-internal-space")
+                Text(NativeInternalSpace.footnote(language.identifier))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             NavigationLink {
                 NativeUpdateCenterView(language: language)
             } label: {

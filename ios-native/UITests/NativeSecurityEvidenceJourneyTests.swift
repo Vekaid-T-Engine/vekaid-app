@@ -5,6 +5,7 @@ final class NativeSecurityEvidenceJourneyTests: XCTestCase {
     func testSecurityCenterShowsHistoricalRunFailureWithoutRunningScan() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.internalSpace.v1", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES",
@@ -32,6 +33,7 @@ final class NativeSecurityEvidenceJourneyTests: XCTestCase {
     func testSecurityCenterUsesSimplifiedChineseForAuditAndItsLimitations() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.internalSpace.v1", "YES",
             "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
             "-vekaid.native.academy.locale.v1", "zh-Hans",
             "-vekaid.native.reduceMotion.v1", "YES",

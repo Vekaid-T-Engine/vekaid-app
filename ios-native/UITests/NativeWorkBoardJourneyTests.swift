@@ -5,6 +5,7 @@ final class NativeWorkBoardJourneyTests: XCTestCase {
     func testDatedWorkBoardOpensFromWork() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.internalSpace.v1", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES",

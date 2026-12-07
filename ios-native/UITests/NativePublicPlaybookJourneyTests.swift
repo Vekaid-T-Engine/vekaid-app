@@ -5,6 +5,7 @@ final class NativePublicPlaybookJourneyTests: XCTestCase {
     func testChineseSearchOpensLocalizedPublicPlaybookWithFrenchSourceDisclosure() {
         let app = XCUIApplication()
         app.launchArguments = [
+            "-vekaid.native.internalSpace.v1", "YES",
             "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
             "-vekaid.native.academy.locale.v1", "zh-Hans",
             "-vekaid.native.reduceMotion.v1", "YES",

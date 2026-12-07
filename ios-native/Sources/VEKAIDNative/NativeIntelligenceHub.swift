@@ -8,6 +8,7 @@ struct NativeIntelligenceHub: View {
     let language: NativeShellLocale
     @Binding var snapshot: NativeGitHubSnapshot?
     @Environment(\.vekaidLargerTouchTargets) private var largerTouchTargets
+    @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
     @State private var previewReader = NativeBriefingRepository()
     @State private var previewReading: NativeBriefingRead?
 
@@ -62,22 +63,25 @@ struct NativeIntelligenceHub: View {
                         VStack(spacing: 0) {
                             row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
                             Divider()
-                            row(.guardian, title: "VEKAID Guardian", icon: "checkmark.shield")
-                            Divider()
-                            row(.security, title: NativeSecurityEvidenceView.title(language), icon: "shield")
-                            Divider()
                             row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
                             Divider()
                             row(.workshop, title: NativeLegacyWorkshopView.title(language), icon: "archivebox")
-                            Divider()
-                            row(.ecosystem, title: language.text(.projectsAndAgents), icon: "square.grid.2x2")
-                            Divider()
-                            row(.github, title: "GitHub", icon: "point.3.connected.trianglepath.dotted")
-                            Divider()
-                            row(.claude, title: "Claude", icon: "doc.text.magnifyingglass")
-                            Divider()
-                            row(.availability, title: NativeManualAvailabilityCopy.text(.title, language),
-                                icon: "clock.badge.questionmark")
+                            if internalSpace {
+                                // Perimeters B and C: VEKAID team tools and the owner's own projects.
+                                Divider()
+                                row(.guardian, title: "VEKAID Guardian", icon: "checkmark.shield")
+                                Divider()
+                                row(.security, title: NativeSecurityEvidenceView.title(language), icon: "shield")
+                                Divider()
+                                row(.ecosystem, title: language.text(.projectsAndAgents), icon: "square.grid.2x2")
+                                Divider()
+                                row(.github, title: "GitHub", icon: "point.3.connected.trianglepath.dotted")
+                                Divider()
+                                row(.claude, title: "Claude", icon: "doc.text.magnifyingglass")
+                                Divider()
+                                row(.availability, title: NativeManualAvailabilityCopy.text(.title, language),
+                                    icon: "clock.badge.questionmark")
+                            }
                         }
                     }
                 }

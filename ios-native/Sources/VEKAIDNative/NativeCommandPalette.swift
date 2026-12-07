@@ -6,10 +6,12 @@ struct NativeCommandPalette: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @FocusState private var focused: Bool
+    @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
 
     var body: some View {
         let copy = NativeCommandCopy(language)
         let results = NativeCommand.results(query, language: language)
+            .filter { NativeInternalSpace.isVisible($0, internalSpace: internalSpace) }
         NavigationStack {
             VEKAIDSignatureList {
                 TextField(copy.title, text: $query)
