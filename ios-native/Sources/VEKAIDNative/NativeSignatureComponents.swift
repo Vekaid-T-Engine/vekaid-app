@@ -380,6 +380,61 @@ struct VEKAIDSignatureBackdrop: View {
     }
 }
 
+// MARK: - Motion tokens (post-recette lot)
+
+/// Shared timing for interaction feedback. Springs are interruptible: a new touch retargets
+/// the running animation instead of waiting for it to finish.
+enum VEKAIDMotionTokens {
+    /// Pressed dock items shrink slightly under the finger, then spring back.
+    static let pressScale: CGFloat = 0.94
+    static let pressResponse = 0.22
+    static let pressDamping = 0.72
+    static var press: Animation { .spring(response: pressResponse, dampingFraction: pressDamping) }
+    /// Decorative hero elements (dot wave, orbit) ease in once, from slightly smaller.
+    static let entranceDuration = 0.6
+    static let entranceScale: CGFloat = 0.96
+}
+
+/// Pressed state of a dock item: immediate, interruptible, and reduced to an opacity change
+/// with Reduce Motion.
+struct VEKAIDDockButtonStyle: ButtonStyle {
+    let reduceMotion: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? VEKAIDMotionTokens.pressScale : 1)
+            .opacity(configuration.isPressed ? 0.78 : 1)
+            .animation(reduceMotion ? nil : VEKAIDMotionTokens.press, value: configuration.isPressed)
+    }
+}
+
+/// One-time entrance of a decorative element; shown at once with Reduce Motion.
+private struct VEKAIDEntrance: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        let visible = shown || systemReduceMotion || appReduceMotion
+        content
+            .opacity(visible ? 1 : 0)
+            .scaleEffect(visible ? 1 : VEKAIDMotionTokens.entranceScale)
+            .onAppear {
+                guard !shown else { return }
+                if systemReduceMotion || appReduceMotion {
+                    shown = true
+                } else {
+                    withAnimation(.easeOut(duration: VEKAIDMotionTokens.entranceDuration)) { shown = true }
+                }
+            }
+    }
+}
+
+extension View {
+    /// Eases a decorative element in on first appearance.
+    func vekaidEntrance() -> some View { modifier(VEKAIDEntrance()) }
+}
+
 // MARK: - Dock
 
 struct VEKAIDDockItem<ID: Hashable>: Identifiable {
@@ -438,6 +493,9 @@ struct VEKAIDDock<ID: Hashable>: View {
             if selected {
                 onReselect(item.id)
             } else {
+                #if canImport(UIKit)
+                UISelectionFeedbackGenerator().selectionChanged()
+                #endif
                 withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82)) {
                     selection = item.id
                 }
@@ -466,7 +524,7 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion))
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier(item.identifier)
