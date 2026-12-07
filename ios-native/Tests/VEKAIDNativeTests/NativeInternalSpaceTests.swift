@@ -8,8 +8,8 @@ final class NativeInternalSpaceTests: XCTestCase {
             XCTAssertEqual(NativeInternalSpace.isVisible(command, internalSpace: false),
                            !NativeInternalSpace.internalCommands.contains(command), command.rawValue)
         }
-        for internal in [NativeCommand.guardian, .ecosystem, .github, .projects, .agents, .playbook, .security] {
-            XCTAssertFalse(NativeInternalSpace.isVisible(internal, internalSpace: false), internal.rawValue)
+        for hidden in [NativeCommand.guardian, .ecosystem, .github, .projects, .agents, .playbook, .security] {
+            XCTAssertFalse(NativeInternalSpace.isVisible(hidden, internalSpace: false), hidden.rawValue)
         }
         for client in [NativeCommand.today, .missions, .briefing, .academy, .certifications, .live, .profile, .evidence] {
             XCTAssertTrue(NativeInternalSpace.isVisible(client, internalSpace: false), client.rawValue)
