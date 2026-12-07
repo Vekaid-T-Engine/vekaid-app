@@ -1,0 +1,74 @@
+rules_version = '2';
+// VEKAID account data, candidate rules (study of 7 December 2026, not deployed anywhere).
+// Principles: deny by default; each signed-in user reads and writes only users/{their uid};
+// guests stay local (no anonymous accounts); no token or secret is ever stored; every write is
+// shape-checked and size-bounded; the server clock stamps every write.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider in ['google.com', 'apple.com', 'github.com'];
+    }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function noSecrets(data) {
+      return !data.keys().hasAny(['token', 'accessToken', 'refreshToken', 'idToken', 'secret', 'password', 'privateKey']);
+    }
+    function stamped(data) { return data.updatedAt == request.time; }
+    function shortString(v, max) { return v is string && v.size() <= max; }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;   // nobody enumerates accounts, not even signed-in users
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'profile', 'locale', 'goals', 'schemaVersion', 'updatedAt'])
+        && shortString(request.resource.data.displayName, 80)
+        && request.resource.data.profile in ['beginner', 'student', 'technician', 'developer', 'itPro', 'cyberSwitch']
+        && request.resource.data.locale in ['fr', 'en', 'ar', 'de', 'es', 'hi', 'id', 'it', 'ja', 'ko', 'nl', 'pt', 'ru', 'tr', 'vi', 'zh-Hans']
+        && request.resource.data.goals is list && request.resource.data.goals.size() <= 6
+        && request.resource.data.schemaVersion == 1
+        && stamped(request.resource.data);
+      allow delete: if isOwner(uid);   // account deletion
+
+      match /missions/{missionId} {
+        allow get, list: if isOwner(uid);
+        allow create, update: if isOwner(uid) && noSecrets(request.resource.data)
+          && request.resource.data.keys().hasOnly(['title', 'completed', 'outcome', 'context', 'opId', 'updatedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 200
+          && request.resource.data.completed is bool
+          && (!('outcome' in request.resource.data) || shortString(request.resource.data.outcome, 2000))
+          && (!('context' in request.resource.data) || shortString(request.resource.data.context, 2000))
+          // Idempotent writes: the client's operation ID; replaying the same operation changes nothing.
+          && shortString(request.resource.data.opId, 64)
+          && stamped(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      match /academy/{reviewId} {
+        allow get, list: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['lesson', 'score', 'reviewedAt', 'updatedAt'])
+          && shortString(request.resource.data.lesson, 120)
+          && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 100
+          && request.resource.data.reviewedAt is timestamp
+          && stamped(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      // Which integrations the user linked, never their credentials (those stay in the device Keychain).
+      match /integrations/{name} {
+        allow get, list: if isOwner(uid);
+        allow create, update: if isOwner(uid) && name in ['github']
+          && noSecrets(request.resource.data)
+          && request.resource.data.keys().hasOnly(['login', 'selectedRepositories', 'updatedAt'])
+          && shortString(request.resource.data.login, 39)
+          && request.resource.data.selectedRepositories is int
+          && stamped(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

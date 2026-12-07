@@ -68,3 +68,30 @@ Ce lot GitHub ne demande ni compte payant ni serveur : il peut être construit d
 3. **Apple Developer Program** : prix et date à vérifier par vous ; il conditionne Apple, CloudKit, TestFlight et l'App Store. Tant qu'il n'est pas pris : pas de bouton Apple, ni Google sur l'App Store.
 4. **Fournisseur de sync** (B ou C) : seulement après 1 et 3, avec une revue de confidentialité.
 5. **« Espace interne VEKAID »** : garder ce réglage d'affichage, ou retirer complètement ces écrans de la version commerciale (version interne séparée).
+
+## 8. Owner decisions of 7 December (afternoon) and what follows
+
+| Decision | Done in this lot | Next step |
+|---|---|---|
+| Apple: keep the requirement, activate it with the right Apple Developer account, no spending, no button for now | Prerequisites below; `NativeAccounts.Provider.apple` stays unoffered until `VEKAIDSignInWithAppleEnabled` is true in a build that has the entitlement (unit test) | Owner: Developer Program membership when chosen |
+| Real VEKAID accounts, independent of GitHub, guest mode kept, Google sign-in prepared, local storage kept | `NativeAccounts.swift` + tests: VEKAID identifier, provider links, separate key space per account, guest keys unchanged, guest → account copy that verifies and never overwrites or deletes | Wire the screens to the active space; Google sign-in once the Firebase project exists |
+| Read-only GitHub App, the user picks the repositories | `GITHUB-APP.md`, `GitHubApp*.swift`, tests; dormant until registered | Owner: register the app (§2 of `GITHUB-APP.md`) |
+| Study and isolated tests of Firebase Spark | `firebase/FIREBASE-STUDY.md`, rules + 8/8 tests on the emulator, mutation check | Owner: decisions in §5 of the study |
+| Commercial / internal separation | `BUILD-VARIANTS.md` (architecture) | Implement the variant once validated |
+
+## 9. Sign in with Apple: prerequisites
+
+1. **Apple Developer Program** membership, paid and annual: owner decision. The price is to be checked on Apple's site the day of the decision; it is not guessed here.
+2. App ID `com.vekaid.app` with the **Sign in with Apple** capability, and the matching entitlement `com.apple.developer.applesignin = ["Default"]` in the app's signed build. The current Sideloadly recipe signs with a free Apple ID, which cannot carry it.
+3. With Firebase: a **Services ID**, a **Sign in with Apple key** (`.p8`) registered in the Firebase console, never in Git, the IPA or a journal; the domain verification Firebase asks for.
+4. In the app: Apple's own `SignInWithAppleButton` (AuthenticationServices), a nonce (SHA-256) passed to Firebase, handling of the "Hide My Email" relay address, and of the name given only at first sign-in.
+5. Account deletion: when a user deletes their account, revoke the Apple token through Apple's REST API (server side, with the key) as App Review asks. That requires a backend function, which needs Firebase Blaze or another server: **a cost decision** to be taken with point 1.
+6. Activation: add `VEKAIDSignInWithAppleEnabled = true` only in the build that has the entitlement; the button then appears, never before.
+
+## 10. Google sign-in: prerequisites (no cost)
+
+1. Firebase project on Spark, no billing account (owner, `FIREBASE-STUDY.md` §5). Google sign-in enabled in Firebase Authentication.
+2. The iOS OAuth client ID that Firebase creates, and its reversed form as a URL scheme in Info.plist; `VEKAIDGoogleClientID` set only in builds that carry them.
+3. Google's official button and sign-in SDK (GoogleSignIn + FirebaseAuth through Swift Package Manager), in line with Google's branding rules. Both add entries to the Privacy Manifest.
+4. App Store: when Google sign-in ships on the App Store, Apple's login-services guideline applies. That is why Google and Apple are planned for the same App Store release (§2).
+5. Scenario tests with two fictional Google accounts that are not the owner's: isolation (C), sync between two devices (D), sign-out shows nothing of the account, deletion removes the data.

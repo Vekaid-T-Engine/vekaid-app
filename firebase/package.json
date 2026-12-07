@@ -1,0 +1,13 @@
+{
+  "name": "vekaid-firebase-rules-study",
+  "private": true,
+  "description": "Firestore rules candidate for VEKAID accounts, tested on the local emulator only (demo project, no account).",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-vekaid \"node --test rules.test.mjs\""
+  },
+  "devDependencies": {
+    "firebase-tools": "14.27.0",
+    "@firebase/rules-unit-testing": "5.0.2",
+    "firebase": "12.19.0"
+  }
+}

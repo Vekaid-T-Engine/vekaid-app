@@ -1,0 +1,70 @@
+import XCTest
+@testable import VEKAIDNative
+
+final class NativeAccountsTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "NativeAccountsTests"
+    private let ada = UUID(), bob = UUID()
+
+    override func setUp() {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+    override func tearDown() { defaults.removePersistentDomain(forName: suite) }
+
+    func testGuestKeepsTodaysKeysSoNoExistingDataMoves() {
+        for key in NativeAccounts.personalKeys { XCTAssertEqual(NativeAccounts.Space.guest.key(key), key) }
+    }
+
+    func testAccountsHaveSeparateNamespaces() {
+        let key = "vekaid.native.missions.v1"
+        let a = NativeAccounts.Space.account(ada).key(key), b = NativeAccounts.Space.account(bob).key(key)
+        XCTAssertNotEqual(a, b)
+        XCTAssertNotEqual(a, key)
+        defaults.set(Data("ada".utf8), forKey: a)
+        XCTAssertNil(defaults.object(forKey: b), "one account never reads another's data")
+        XCTAssertNil(defaults.object(forKey: key), "nor the guest's")
+    }
+
+    func testCopyGuestCopiesVerifiesAndKeepsTheOriginal() throws {
+        let missions = Data(#"[{"title":"AZ-900"}]"#.utf8)
+        defaults.set(missions, forKey: "vekaid.native.missions.v1")
+        let report = try NativeAccounts.copyGuest(into: ada, defaults: defaults)
+        XCTAssertEqual(report.copied, ["vekaid.native.missions.v1"])
+        XCTAssertEqual(report.skippedEmpty.count, 2)
+        XCTAssertEqual(defaults.data(forKey: NativeAccounts.Space.account(ada).key("vekaid.native.missions.v1")), missions)
+        XCTAssertEqual(defaults.data(forKey: "vekaid.native.missions.v1"), missions, "the guest data is never deleted")
+    }
+
+    func testCopyGuestNeverOverwritesAnAccount() throws {
+        defaults.set(Data("guest".utf8), forKey: "vekaid.native.missions.v1")
+        let existing = Data("account".utf8)
+        defaults.set(existing, forKey: NativeAccounts.Space.account(ada).key("vekaid.native.local-profile.v1"))
+        XCTAssertThrowsError(try NativeAccounts.copyGuest(into: ada, defaults: defaults)) {
+            XCTAssertEqual($0 as? NativeAccounts.Failure, .targetNotEmpty)
+        }
+        XCTAssertEqual(defaults.data(forKey: NativeAccounts.Space.account(ada).key("vekaid.native.local-profile.v1")), existing)
+        XCTAssertNil(defaults.object(forKey: NativeAccounts.Space.account(ada).key("vekaid.native.missions.v1")))
+    }
+
+    func testLinksAreUniqueAndTheLastOneStays() throws {
+        var account = NativeAccounts.Account(id: ada, links: [.init(provider: .google, subject: "g-1", linkedAt: .now)], createdAt: .now)
+        XCTAssertThrowsError(try account.link(.init(provider: .google, subject: "g-2", linkedAt: .now)))
+        try account.link(.init(provider: .github, subject: "42", linkedAt: .now))
+        try account.unlink(.google)
+        XCTAssertEqual(account.links.map(\.provider), [.github])
+        XCTAssertThrowsError(try account.unlink(.github)) { XCTAssertEqual($0 as? NativeAccounts.Failure, .lastLink) }
+    }
+
+    func testOnlyConfiguredProvidersAreOffered() {
+        XCTAssertEqual(NativeAccounts.availableProviders([:]), [], "today's build offers no sign-in provider")
+        XCTAssertEqual(NativeAccounts.availableProviders(["VEKAIDSignInWithAppleEnabled": false, "VEKAIDGoogleClientID": ""]), [])
+        XCTAssertEqual(NativeAccounts.availableProviders(["VEKAIDGoogleClientID": "123.apps.googleusercontent.com"]), [.google])
+        XCTAssertEqual(NativeAccounts.availableProviders(["VEKAIDSignInWithAppleEnabled": true]), [.apple])
+    }
+
+    func testCurrentBuildDeclaresNoProvider() {
+        XCTAssertEqual(NativeAccounts.availableProviders(Bundle.main.infoDictionary ?? [:]).filter { $0 != .github }, [],
+                       "no Google or Apple button may exist before its infrastructure does")
+    }
+}
