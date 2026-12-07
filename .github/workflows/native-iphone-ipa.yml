@@ -5,9 +5,10 @@ permissions:
   contents: read
 jobs:
   device:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    # Recette build of the visual recovery branch: this branch only differs from its source by this YAML.
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/recipe/iphone-ipa-visual-recovery') && github.event.repository.private == false
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}
@@ -70,4 +71,4 @@ jobs:
             ios-native/asset-catalog.json
             ios-native/source-commit.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
