@@ -370,10 +370,10 @@ final class ProductJourneyTests: XCTestCase {
 
     @MainActor
     func testWorkOpensStudioAndReleaseChecklist() {
-        // Commercial app: the owner's catalogue cards (Image Studio, AI Video Factory, Shortform
-        // Studio, voice) are not in this build; Studio still leads to the Release checklist.
-        // The original journey through those cards runs unchanged on the internal app
-        // (Internal/ProductJourneyInternalTests.swift).
+        // Commercial app, owner decision of 7 December: the four Studio cards are kept and open the
+        // user's own projects of each kind (NativeClientStudioJourneyTests), never the owner's
+        // catalogue. The original journey through the catalogue runs unchanged on the internal app
+        // (Internal/ProductJourneyInternalTests.swift). Studio still leads to the Release checklist.
         let app = XCUIApplication()
         app.launchArguments = [
             "-vekaid.native.onboarding.v1.completed", "YES",
@@ -390,9 +390,11 @@ final class ProductJourneyTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["native-work-release-open"].firstMatch.isHittable)
         studio.tap()
         waitFor(app.navigationBars["Studio"])
-        for card in ["Image Studio", "AI Video Factory", "Shortform Studio"] {
-            XCTAssertFalse(app.staticTexts[card].exists, "Carte du catalogue du propriétaire dans l’app commerciale : \(card)")
+        for kind in ["image", "video", "shortform", "voice"] {
+            XCTAssertTrue(app.descendants(matching: .any)["native-studio-kind-\(kind)"].firstMatch.waitForExistence(timeout: 4),
+                          "Carte Studio de l’utilisateur absente : \(kind)")
         }
+        XCTAssertFalse(app.navigationBars["Écosystème"].exists, "Le catalogue du propriétaire n’est pas dans l’app commerciale")
         let release = app.staticTexts["Release & Discover"]
         waitFor(release)
         release.tap()

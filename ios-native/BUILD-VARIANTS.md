@@ -10,9 +10,9 @@ What is done:
 - In the commercial app `VEKAID`, the locator is not installed:
   - `NativeInternalSpace.isAvailable` is false;
   - the internal rows, search results, work board and the Profile setting do not exist, **whatever the stored or injected preference**;
-  - the four Studio catalogue cards are not shown (they only opened the owner's catalogue).
+  - the four Studio cards open the **user's own projects** of each kind (`NativeClientStudioView`), never the owner's catalogue (owner decision, 7 December).
 - Studio stays in the internal app, and Release & Discover stays in both: nothing is removed.
-- **To validate by the owner:** in the commercial app, the four Studio catalogue cards (Image Studio, AI Video Factory, Shortform Studio, Voice) are not shown. They only opened the owner's project catalogue, which is not in this build. Without it they would open an empty screen. Release & Discover stays reachable from Studio and from Work. If you want a client Studio (the user's own image, video and voice projects), it is a new feature to design: §6.
+- **Owner decision (7 December):** keep the commercial value of Studio, adapted to each user's projects and data; keep the original cards in VEKAID Interne; show nothing fictitious or non-operational in the commercial app. Done as described in §6.
 
 Proof added:
 - `native-ios-build.yml`: fails if `VEKAID.app` contains one of the 3 files or a `VEKAIDInternalResources` bundle; the same search must find the 3 files in `VEKAIDInternal.app` (control).
@@ -122,4 +122,15 @@ Risks:
 | Web checklist import (`Import Web`) | Import of the Web checklist v23 | Continuity for former Web users | A | Keep |
 | Release entry inside Studio | Navigation | — | — | Make it reachable from Work directly, as it already is |
 
-No removal has been made. Moving Studio to the owner space is **submitted for validation**, as the owner asked.
+No removal has been made.
+
+**Implemented after the owner's decision (7 December):**
+- **Internal app:** the four original cards, unchanged, on the owner's catalogue.
+- **Commercial app:** the same four cards (Image Studio, AI Video Factory, Shortform Studio, voice). Each one opens the user's own projects of that kind, with a count, and creates a new one with the mission editor.
+- **What a project is:** a real mission tagged with the kind (`Mission.studio`, optional, compatible with older data). It is stored in the user's space with their other missions, and RootView is the only writer.
+- **What it is not:** no image, video or voice generation, no network service. The cards organize the user's projects (briefs, objectives, acceptance, evidence) and nothing more is claimed.
+- **Limit:** a project exported to VEKAID Web does not carry its Studio kind there.
+- **Tests:**
+  - unit tests in `NativeClientStudioTests`;
+  - UI test `NativeClientStudioJourneyTests` (creation, isolation between kinds, persistence after relaunch);
+  - commercial assertions updated in `ProductJourneyTests` and `NativeReleaseLocaleJourneyTests`: the cards exist and the catalogue does not.

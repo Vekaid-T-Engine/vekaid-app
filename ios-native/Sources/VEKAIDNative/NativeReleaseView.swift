@@ -214,6 +214,8 @@ private struct ReleaseBackupDocument: FileDocument {
 
 struct NativeStudioView: View {
     let language: NativeShellLocale
+    /// The user's missions. Commercial app: the four cards are the user's own projects of each kind.
+    var store: NativeStudioMissions? = nil
     private func tr(_ key: NativeReleaseCopy.Key) -> String {
         NativeReleaseCopy.text(key, language: language)
     }
@@ -231,7 +233,7 @@ struct NativeStudioView: View {
                 Text(tr(.studioSection))
                     .font(.largeTitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
-                // These cards open the owner's project catalogue (perimeter C): internal app only.
+                // Internal app: the original cards, on the owner's project catalogue (perimeter C).
                 if NativeInternalSpace.isAvailable {
                 ForEach(routes.indices, id: \.self) { index in
                     let route = routes[index]
@@ -258,6 +260,36 @@ struct NativeStudioView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                } else if let store {
+                    // Commercial app: the same four kinds, built only on this user's own projects.
+                    ForEach(NativeStudioKind.allCases) { kind in
+                        NavigationLink {
+                            NativeClientStudioView(kind: kind, language: language, store: store)
+                        } label: {
+                            VEKAIDPanel {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    Image(systemName: kind.icon)
+                                        .font(.title.weight(.medium))
+                                        .accessibilityHidden(true)
+                                    HStack(alignment: .firstTextBaseline) {
+                                        Text(kind.name(language)).font(.title3.weight(.semibold))
+                                        Spacer(minLength: 8)
+                                        Text(kind.missions(in: store.missions).count.formatted(.number.locale(language.locale)))
+                                            .font(.subheadline.monospacedDigit())
+                                            .foregroundStyle(VEKAIDTheme.muted)
+                                        Image(systemName: "chevron.forward")
+                                            .font(.caption.weight(.semibold))
+                                            .accessibilityHidden(true)
+                                    }
+                                    Text(kind.detail(language))
+                                        .font(.subheadline)
+                                        .foregroundStyle(VEKAIDTheme.muted)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("native-studio-kind-\(kind.rawValue)")
+                    }
                 }
                 NavigationLink { NativeReleaseView(language: language) } label: {
                     Label("Release & Discover", systemImage: "checklist")

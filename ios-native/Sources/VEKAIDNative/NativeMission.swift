@@ -13,6 +13,9 @@ struct Mission: Codable, Identifiable, Equatable, Sendable {
     var webSourceID: String?
     var webCreatedAt: String?
     var webUpdatedAt: String?
+    /// The Studio kind this mission was created from (`NativeStudioKind.rawValue`), if any.
+    /// Optional and absent from older data: decoding stays compatible, and nothing is inferred.
+    var studio: String?
 
     /// The ticket list surfaces the same outcome/context precedence as VEKAID Web.
     /// No sorting, storage or migration change, and the original note stays intact.

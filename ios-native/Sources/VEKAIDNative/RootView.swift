@@ -265,7 +265,7 @@ public struct RootView: View {
         case .projects: NativeEcosystemView(language: language)
         case .agents: NativeEcosystemView(language: language, showAgents: true)
         case .evidence: NativeSkillEvidenceView(language: language)
-        case .studio: NativeStudioView(language: language)
+        case .studio: NativeStudioView(language: language, store: studioStore)
         case .release: NativeReleaseView(language: language)
         case .today, .missions, .academy, .certifications, .live, .security, .profile:
             // These are reached by selecting their own tab, not by pushing.
@@ -526,7 +526,7 @@ public struct RootView: View {
                         Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
                     }.accessibilityIdentifier("native-work-board-open")
                 }
-                NavigationLink { NativeStudioView(language: language) } label: {
+                NavigationLink { NativeStudioView(language: language, store: studioStore) } label: {
                     Label("Studio", systemImage: "film")
                 }.accessibilityIdentifier("native-work-studio-open")
                 NavigationLink { NativeReleaseView(language: language) } label: {
@@ -686,6 +686,14 @@ public struct RootView: View {
                     .accessibilityIdentifier("native-app-version")
             }
         }.navigationTitle(language.text(.you))
+    }
+
+    /// Studio reads and adds missions through RootView only: one writer for the store.
+    private var studioStore: NativeStudioMissions {
+        NativeStudioMissions(missions: missions, available: loaded && !failed) { mission in
+            guard let next = NativeMissionChanges.appendNew(mission, to: missions) else { return false }
+            return save(next)
+        }
     }
 
     private func save(_ proposal: [Mission]) -> Bool {
