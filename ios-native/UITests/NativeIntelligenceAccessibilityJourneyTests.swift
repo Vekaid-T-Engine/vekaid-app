@@ -9,6 +9,8 @@ final class NativeIntelligenceAccessibilityJourneyTests: XCTestCase {
             "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
             "-vekaid.native.academy.locale.v1", "zh-Hans",
             "-vekaid.native.reduceMotion.v1", "YES",
+            // Claude reports and AI availability are internal tools (perimeter B) since 7 December.
+            "-vekaid.native.internalSpace.v1", "YES",
             "-vekaid.native.largerTouchTargets.v1", "YES"
         ]
         continueAfterFailure = false

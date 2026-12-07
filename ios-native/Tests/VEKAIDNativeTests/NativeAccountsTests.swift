@@ -31,9 +31,17 @@ final class NativeAccountsTests: XCTestCase {
         defaults.set(missions, forKey: "vekaid.native.missions.v1")
         let report = try NativeAccounts.copyGuest(into: ada, defaults: defaults)
         XCTAssertEqual(report.copied, ["vekaid.native.missions.v1"])
-        XCTAssertEqual(report.skippedEmpty.count, 2)
+        XCTAssertEqual(report.skippedEmpty, NativeAccounts.personalKeys.filter { $0 != "vekaid.native.missions.v1" })
         XCTAssertEqual(defaults.data(forKey: NativeAccounts.Space.account(ada).key("vekaid.native.missions.v1")), missions)
         XCTAssertEqual(defaults.data(forKey: "vekaid.native.missions.v1"), missions, "the guest data is never deleted")
+    }
+
+    func testCopyGuestCarriesTheLearnerProfile() throws {
+        defaults.set("developer", forKey: NativeLearnerProfile.storageKey)
+        let report = try NativeAccounts.copyGuest(into: ada, defaults: defaults)
+        XCTAssertEqual(report.copied, [NativeLearnerProfile.storageKey])
+        XCTAssertEqual(defaults.string(forKey: NativeAccounts.Space.account(ada).key(NativeLearnerProfile.storageKey)), "developer")
+        XCTAssertEqual(defaults.string(forKey: NativeLearnerProfile.storageKey), "developer", "the guest data is never deleted")
     }
 
     func testCopyGuestNeverOverwritesAnAccount() throws {
