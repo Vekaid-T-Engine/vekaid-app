@@ -15,13 +15,21 @@ enum NativeInternalSpace {
     /// Commands of the palette that open an internal or owner-only screen.
     static let internalCommands: Set<NativeCommand> = [.security, .guardian, .ecosystem, .github, .playbook, .projects, .agents]
 
+    /// Only the internal app (com.vekaid.app.internal) installs the owner-space data. In the
+    /// commercial app this is false: the setting does not exist and nothing internal is shown,
+    /// whatever a stored or injected preference says.
+    static var isAvailable: Bool { NativeInternalResources.isInstalled }
+
+    /// The one gate for every internal row: the setting is on AND this is the internal app.
+    static func isOn(_ stored: Bool) -> Bool { stored && isAvailable }
+
     static func isVisible(_ command: NativeCommand, internalSpace: Bool) -> Bool {
-        internalSpace || !internalCommands.contains(command)
+        isOn(internalSpace) || !internalCommands.contains(command)
     }
 
     /// First-launch goals: "agents" opens the owner's agent catalogue, so a new user never sees it.
     static func onboardingGoals(internalSpace: Bool) -> [NativeOnboarding.Goal] {
-        NativeOnboarding.Goal.allCases.filter { internalSpace || $0 != .agents }
+        NativeOnboarding.Goal.allCases.filter { isOn(internalSpace) || $0 != .agents }
     }
 
     static func title(_ locale: String) -> String { copy(locale).title }
@@ -66,4 +74,15 @@ enum NativeInternalSpace {
         "zh-Hans": ("VEKAID 内部空间",
                     "VEKAID 团队工具：Guardian、项目与智能体、工作看板、GitHub 快照、智能体观察。默认隐藏。此设置仅用于整理显示内容，并非访问控制。"),
     ]
+}
+
+/// Where the owner-space data comes from. Empty in the commercial app; the internal app installs
+/// the locator of `VEKAIDInternalResources` once, at launch, before any view exists.
+public enum NativeInternalResources {
+    private static var locate: ((String) -> URL?)?
+
+    public static func install(_ locator: @escaping (String) -> URL?) { locate = locator }
+    static func uninstall() { locate = nil }   // tests only
+    static var isInstalled: Bool { locate != nil }
+    static func url(_ name: String) -> URL? { locate?(name) }
 }

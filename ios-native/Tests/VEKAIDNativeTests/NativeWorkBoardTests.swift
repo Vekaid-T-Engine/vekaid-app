@@ -1,7 +1,14 @@
 import XCTest
 @testable import VEKAIDNative
+import VEKAIDInternalResources
 
 final class NativeWorkBoardTests: XCTestCase {
+    // The owner-space data is linked by the internal app only; these tests play that app.
+    override func setUp() {
+        super.setUp()
+        NativeInternalResources.install(VEKAIDInternalResources.url)
+    }
+
     func testRealWebSnapshotPreservesCountAndIdentity() throws {
         let board = try NativeWorkBoard.local()
         XCTAssertEqual(board.webCommit, "4ed08898fbc87f2257c5e3621ca41d09aff8dbe5")

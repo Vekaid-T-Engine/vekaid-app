@@ -231,6 +231,8 @@ struct NativeStudioView: View {
                 Text(tr(.studioSection))
                     .font(.largeTitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
+                // These cards open the owner's project catalogue (perimeter C): internal app only.
+                if NativeInternalSpace.isAvailable {
                 ForEach(routes.indices, id: \.self) { index in
                     let route = routes[index]
                     NavigationLink {
@@ -255,6 +257,7 @@ struct NativeStudioView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                }
                 }
                 NavigationLink { NativeReleaseView(language: language) } label: {
                     Label("Release & Discover", systemImage: "checklist")

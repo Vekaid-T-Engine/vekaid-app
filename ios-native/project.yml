@@ -41,13 +41,51 @@ targets:
   VEKAIDUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [UITests]
+    sources:
+      - path: UITests
+        excludes: ["Internal/**"]
     dependencies:
       - target: VEKAID
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vekaid.app.uitests
         GENERATE_INFOPLIST_FILE: YES
+  # Internal app: same code and entry point, plus the owner-space data. Never on the App Store.
+  VEKAIDInternal:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: VEKAIDNative
+        product: VEKAIDNative
+      - package: VEKAIDNative
+        product: VEKAIDInternalResources
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_BUNDLE_IDENTIFIER: com.vekaid.app.internal
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: VEKAID Interne
+        INFOPLIST_KEY_UILaunchScreen_Generation: NO
+        INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
+        INFOPLIST_KEY_NSCameraUsageDescription: "VEKAID uses the camera to scan an invitation QR code to pair your device."
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) VEKAID_INTERNAL"
+  VEKAIDInternalUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests/Internal
+      - path: UITests/VEKAIDDockQuery.swift
+    dependencies:
+      - target: VEKAIDInternal
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vekaid.app.internal.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: VEKAIDInternal
 schemes:
   VEKAID:
     build:
@@ -57,3 +95,10 @@ schemes:
       targets:
         - VEKAIDHostedTests
         - VEKAIDUITests
+  VEKAIDInternal:
+    build:
+      targets:
+        VEKAIDInternal: all
+    test:
+      targets:
+        - VEKAIDInternalUITests

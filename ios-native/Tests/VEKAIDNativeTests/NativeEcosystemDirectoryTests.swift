@@ -1,7 +1,14 @@
 import XCTest
 @testable import VEKAIDNative
+import VEKAIDInternalResources
 
 final class NativeEcosystemDirectoryTests: XCTestCase {
+    // The owner-space data is linked by the internal app only; these tests play that app.
+    override func setUp() {
+        super.setUp()
+        NativeInternalResources.install(VEKAIDInternalResources.url)
+    }
+
     func testReadsThePinnedInventoryAndFiltersWithoutDroppingSourceRows() throws {
         let catalog = try NativeEcosystemCatalog.local()
         let all = catalog.directory(matching: "", filter: .all)

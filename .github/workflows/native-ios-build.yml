@@ -14,7 +14,8 @@ jobs:
     # Hosted Intel speed varies; keep time for the unfiltered serial UI suite
     # and its evidence. Run 47370717002 reached the old 32-minute job limit;
     # runs 47742484502 and 47761153531 reached 60 minutes with 39 of 43 UI tests started.
-    timeout-minutes: 100
+    # The internal app (VEKAIDInternal) now has its own build and UI suite: about 30 more minutes.
+    timeout-minutes: 130
     defaults:
       run:
         working-directory: ios-native
@@ -43,6 +44,24 @@ jobs:
           xcodegen generate
       - name: Build native application
         run: xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination 'generic/platform=iOS Simulator' -derivedDataPath app-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
+      - name: Prove the commercial app carries no owner-space data
+        run: |
+          set -euo pipefail
+          APP="$PWD/app-build/Build/Products/Debug-iphonesimulator/VEKAID.app"
+          test -d "$APP"
+          found=$(find "$APP" \( -name 'ecosystem-web-baseline.json' -o -name 'work-board-web.json' -o -name 'playbook-public.json' -o -name '*VEKAIDInternalResources*' \) -print)
+          if [ -n "$found" ]; then echo "Internal resources found in the commercial app:"; echo "$found"; exit 1; fi
+          echo "PASS: no internal resource in VEKAID.app"
+      - name: Build internal application
+        run: |
+          set -euo pipefail
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAIDInternal -destination 'generic/platform=iOS Simulator' -derivedDataPath app-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
+          APP="$PWD/app-build/Build/Products/Debug-iphonesimulator/VEKAIDInternal.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.vekaid.app.internal
+          # Control for the exclusion check above: the same search finds the data in the internal app.
+          for f in ecosystem-web-baseline.json work-board-web.json playbook-public.json; do
+            test -n "$(find "$APP" -name "$f" -print)" || { echo "Missing $f in the internal app"; exit 1; }
+          done
       - name: Record Simulator app launch smoke logs
         run: |
           set -euo pipefail
@@ -82,6 +101,19 @@ jobs:
         with:
           name: VEKAID-iOS-ProductJourney
           path: ios-native/ProductJourney.xcresult/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Exercise the internal iOS app
+        id: internal_journey
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAIDInternal -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath InternalJourney.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VEKAID-iOS-InternalJourney
+          path: ios-native/InternalJourney.xcresult/
           if-no-files-found: warn
           retention-days: 90
       - name: Export allowlisted Simulator screenshots

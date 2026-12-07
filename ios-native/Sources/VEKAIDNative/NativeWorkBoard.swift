@@ -17,7 +17,7 @@ struct NativeWorkBoard: Decodable {
     let entries: [Entry]
 
     static func local() throws -> Self {
-        guard let url = Bundle.module.url(forResource: "work-board-web", withExtension: "json") else {
+        guard let url = NativeInternalResources.url("work-board-web") else {
             throw CocoaError(.fileNoSuchFile)
         }
         let bytes = try Data(contentsOf: url)

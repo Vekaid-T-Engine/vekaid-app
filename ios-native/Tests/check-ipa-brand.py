@@ -27,6 +27,12 @@ with zipfile.ZipFile(sys.argv[1]) as ipa:
     for name in icon_files:
         assert ipa.read(root + name).startswith(b"\x89PNG\r\n\x1a\n")
     assert len(ipa.read(root + "Assets.car")) > 1000
+    # Owner decision of 7 December 2026: the commercial app carries no owner-space data.
+    internal = sorted(p for p in names if p.startswith(root) and (
+        "VEKAIDInternalResources" in p
+        or p.rsplit("/", 1)[-1] in {"ecosystem-web-baseline.json", "work-board-web.json", "playbook-public.json"}))
+    assert not internal, "Internal resources in the commercial IPA: " + ", ".join(internal)
     print(f"VEKAID · com.vekaid.app · version {version} · build {build}")
     print("Packaged primary icon:", ", ".join(icon_files))
     print("Packaged launch storyboard: LaunchScreen; packaged asset catalog: Assets.car")
+    print("No owner-space resource in the commercial IPA")

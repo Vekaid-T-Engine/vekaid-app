@@ -1,7 +1,14 @@
 import XCTest
 @testable import VEKAIDNative
+import VEKAIDInternalResources
 
 final class NativeEcosystemTests: XCTestCase {
+    // The owner-space data is linked by the internal app only; these tests play that app.
+    override func setUp() {
+        super.setUp()
+        NativeInternalResources.install(VEKAIDInternalResources.url)
+    }
+
     func testEcosystemNavigationUsesAllSixteenShellLanguages() {
         for identifier in NativeShellLocale.supported {
             XCTAssertTrue(NativeEcosystemCopy.isComplete(identifier), identifier)

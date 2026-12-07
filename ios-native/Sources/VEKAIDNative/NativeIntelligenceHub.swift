@@ -66,7 +66,7 @@ struct NativeIntelligenceHub: View {
                             row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
                             Divider()
                             row(.workshop, title: NativeLegacyWorkshopView.title(language), icon: "archivebox")
-                            if internalSpace {
+                            if NativeInternalSpace.isOn(internalSpace) {
                                 // Perimeters B and C: VEKAID team tools and the owner's own projects.
                                 Divider()
                                 row(.guardian, title: "VEKAID Guardian", icon: "checkmark.shield")

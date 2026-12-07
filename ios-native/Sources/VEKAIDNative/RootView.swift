@@ -393,7 +393,7 @@ public struct RootView: View {
                     Divider()
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
                     Divider()
-                    if internalSpace {
+                    if NativeInternalSpace.isOn(internalSpace) {
                         // Perimeters B and C: VEKAID team tools and the owner's own projects.
                         NavigationLink { GuardianAuditsView(language: language) } label: {
                             quickRow("VEKAID Guardian", icon: "checkmark.shield")
@@ -502,7 +502,7 @@ public struct RootView: View {
                         Label(GitHubAppCopy.text(.title, language.identifier), systemImage: "point.3.connected.trianglepath.dotted")
                     }.accessibilityIdentifier("native-work-github-app")
                 }
-                if internalSpace {   // the owner's pull requests: perimeter C
+                if NativeInternalSpace.isOn(internalSpace) {   // the owner's pull requests: perimeter C
                     NavigationLink { NativeWorkBoardView(language: language) } label: {
                         Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
                     }.accessibilityIdentifier("native-work-board-open")
@@ -647,11 +647,13 @@ public struct RootView: View {
             }
             NativeLocalContinuitySection(language: language,
                                          missions: failed ? .unavailable : (loaded ? .count(missions.count) : .loading))
-            Section {
-                accessibleSwitch(NativeInternalSpace.title(language.identifier),
-                                 isOn: $internalSpace, identifier: "native-internal-space")
-                Text(NativeInternalSpace.footnote(language.identifier))
-                    .font(.footnote).foregroundStyle(.secondary)
+            if NativeInternalSpace.isAvailable {   // internal app only: absent from the commercial app
+                Section {
+                    accessibleSwitch(NativeInternalSpace.title(language.identifier),
+                                     isOn: $internalSpace, identifier: "native-internal-space")
+                    Text(NativeInternalSpace.footnote(language.identifier))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             NavigationLink {
                 NativeUpdateCenterView(language: language)

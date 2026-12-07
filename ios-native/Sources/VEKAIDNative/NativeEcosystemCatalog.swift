@@ -50,7 +50,7 @@ struct NativeEcosystemCatalog: Decodable {
     }
 
     static func local() throws -> Self {
-        guard let url = Bundle.module.url(forResource: "ecosystem-web-baseline", withExtension: "json") else {
+        guard let url = NativeInternalResources.url("ecosystem-web-baseline") else {
             throw CocoaError(.fileNoSuchFile)
         }
         let bytes = try Data(contentsOf: url)
@@ -72,7 +72,7 @@ struct NativePublicPlaybook: Decodable {
     let chapters: [Chapter]
 
     static func local() throws -> Self {
-        guard let url = Bundle.module.url(forResource: "playbook-public", withExtension: "json") else {
+        guard let url = NativeInternalResources.url("playbook-public") else {
             throw CocoaError(.fileNoSuchFile)
         }
         let bytes = try Data(contentsOf: url)

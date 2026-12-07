@@ -2,7 +2,27 @@
 
 Owner decision of 7 December 2026. The commercial product and the internal infrastructure must be really separate. The current "VEKAID internal space" setting is temporary. Internal resources must not ship in commercial builds when they are not needed. Hiding something on screen is not a security mechanism. No new independent project.
 
-**Status: architecture proposed, not implemented.** This lot keeps the temporary setting (`NativeInternalSpace.swift`).
+**Status (7 December, after Dot's independent audit): step 1 implemented, data only. CI result pending.**
+
+What is done:
+- The 3 internal resources moved with `git mv` to a separate package target, `VEKAIDInternalResources` (`Sources/VEKAIDInternalResources/Resources/`).
+- Only the new app target `VEKAIDInternal` (bundle `com.vekaid.app.internal`, display name "VEKAID Interne", flag `VEKAID_INTERNAL`) links it. At launch it installs the resource locator (`NativeInternalResources.install`).
+- In the commercial app `VEKAID`, the locator is not installed:
+  - `NativeInternalSpace.isAvailable` is false;
+  - the internal rows, search results, work board and the Profile setting do not exist, **whatever the stored or injected preference**;
+  - the four Studio catalogue cards are not shown (they only opened the owner's catalogue).
+- Studio stays in the internal app, and Release & Discover stays in both: nothing is removed.
+
+Proof added:
+- `native-ios-build.yml`: fails if `VEKAID.app` contains one of the 3 files or a `VEKAIDInternalResources` bundle; the same search must find the 3 files in `VEKAIDInternal.app` (control).
+- `Tests/check-ipa-brand.py` (IPA workflow): same exclusion on the real commercial IPA. Checked here on two synthetic IPAs (one clean, accepted; one with `work-board-web.json`, refused).
+- UI test `NativeCommercialBuildJourneyTests`: commercial app launched with `-vekaid.native.internalSpace.v1 YES`; no internal row, route, search result, board or setting.
+- The internal UI tests run unchanged on the `VEKAIDInternal` scheme (`UITests/Internal/`).
+- Unit tests: `testTheCommercialAppHasNoOwnerSpaceWhateverThePreference`, `testTheInternalAppFindsTheOwnerSpaceData`.
+
+What is **not** done yet (steps 2 to 5 below):
+- The 23 internal **source files** are still compiled into the commercial binary. Their code and strings are present; only their data is not. The string check of §3.1 is therefore not active yet.
+- `NativeInternalSpace` and the setting remain in the core; they are now inert without the data.
 
 ## 1. What is internal today (inventory of 7 December)
 

@@ -1,7 +1,14 @@
 import XCTest
 @testable import VEKAIDNative
+import VEKAIDInternalResources
 
 final class NativeInternalSpaceTests: XCTestCase {
+    // The owner-space data is linked by the internal app only; these tests play that app.
+    override func setUp() {
+        super.setUp()
+        NativeInternalResources.install(VEKAIDInternalResources.url)
+    }
+
     func testInternalCommandsAreHiddenUntilTheSettingIsOn() {
         for command in NativeCommand.allCases {
             XCTAssertTrue(NativeInternalSpace.isVisible(command, internalSpace: true), command.rawValue)
@@ -37,5 +44,28 @@ final class NativeInternalSpaceTests: XCTestCase {
             XCTAssertFalse(NativeInternalSpace.title(locale).isEmpty, locale)
             XCTAssertTrue(NativeInternalSpace.footnote(locale).contains("Guardian"), locale)
         }
+    }
+
+    func testTheCommercialAppHasNoOwnerSpaceWhateverThePreference() throws {
+        NativeInternalResources.uninstall()
+        defer { NativeInternalResources.install(VEKAIDInternalResources.url) }
+        XCTAssertFalse(NativeInternalSpace.isAvailable)
+        XCTAssertFalse(NativeInternalSpace.isOn(true), "a stored preference cannot turn it on")
+        for command in NativeInternalSpace.internalCommands {
+            XCTAssertFalse(NativeInternalSpace.isVisible(command, internalSpace: true), command.rawValue)
+        }
+        XCTAssertFalse(NativeInternalSpace.onboardingGoals(internalSpace: true).contains(.agents))
+        XCTAssertThrowsError(try NativeEcosystemCatalog.local())
+        XCTAssertThrowsError(try NativeWorkBoard.local())
+        XCTAssertThrowsError(try NativePublicPlaybook.local())
+    }
+
+    func testTheInternalAppFindsTheOwnerSpaceData() throws {
+        XCTAssertTrue(NativeInternalSpace.isAvailable)
+        XCTAssertTrue(NativeInternalSpace.isOn(true))
+        XCTAssertFalse(NativeInternalSpace.isOn(false), "still hidden by default in the internal app")
+        XCTAssertFalse(try NativeEcosystemCatalog.local().projects.isEmpty)
+        XCTAssertFalse(try NativeWorkBoard.local().entries.isEmpty)
+        XCTAssertFalse(try NativePublicPlaybook.local().chapters.isEmpty)
     }
 }
