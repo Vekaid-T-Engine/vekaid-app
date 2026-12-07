@@ -232,7 +232,7 @@ private struct WorkspaceEntryEditor: View {
     }
 
     var body: some View {
-        Form {
+        VEKAIDSignatureForm {
             VEKAIDSection(section) {
                 TextField(tr(.title), text: $title)
                 if let entry { Text(verbatim: entry.date).font(.footnote).foregroundStyle(.secondary) }

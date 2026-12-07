@@ -39,8 +39,8 @@ struct NativeMissionEditor: View {
     }
 
     var body: some View {
-        Form {
-            Section(language.text(.missions)) {
+        VEKAIDSignatureForm {
+            VEKAIDSection(language.text(.missions)) {
                 TextField(language.text(.missionTitle), text: $title)
                     .accessibilityLabel(Text(language.text(.missionTitle)))
                     .accessibilityIdentifier("native-mission-editor-title")
@@ -48,21 +48,21 @@ struct NativeMissionEditor: View {
                     Toggle(language.text(.completedStatus), isOn: $completed)
                 }
             }
-            Section(copy.text(.context)) {
+            VEKAIDSection(copy.text(.context)) {
                 notes(copy.text(.contextPrompt), $context)
             }
-            Section(copy.text(.outcome)) {
+            VEKAIDSection(copy.text(.outcome)) {
                 TextField(copy.text(.outcomePrompt), text: $outcome, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.outcomePrompt)))
                     .accessibilityIdentifier("native-mission-outcome")
                     .lineLimit(2...5)
             }
-            Section(copy.text(.verification)) {
+            VEKAIDSection(copy.text(.verification)) {
                 notes(copy.text(.constraints), $constraints)
                 notes(copy.text(.acceptance), $acceptance)
                 notes(copy.text(.tests), $tests)
             }
-            Section(copy.text(.evidence)) {
+            VEKAIDSection(copy.text(.evidence)) {
                 TextField(copy.text(.evidencePrompt), text: $evidence, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.evidencePrompt)))
                     .lineLimit(2...5)

@@ -35,7 +35,7 @@ jobs:
           name: VEKAID-iOS-PackageTests-failed
           path: ios-native/PackageTests.xcresult/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 90
       - name: Generate Xcode application project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
@@ -70,7 +70,7 @@ jobs:
           name: VEKAID-iOS-Simulator-launch-log
           path: ios-native/simulator-evidence/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Exercise the installed iOS app
         run: |
           set -euo pipefail
@@ -82,7 +82,7 @@ jobs:
           name: VEKAID-iOS-ProductJourney
           path: ios-native/ProductJourney.xcresult/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 90
       - name: Export allowlisted Simulator screenshots
         id: journey-screens
         shell: bash
@@ -106,7 +106,7 @@ jobs:
           name: VEKAID-iOS-Journey-screens
           path: ios-native/journey-screens
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Record actual Simulator launch motion
         run: |
           set -euo pipefail
@@ -148,7 +148,7 @@ jobs:
             ios-native/simulator-evidence/motion-launch.txt
             ios-native/simulator-evidence/source-commit.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Package simulator application
         run: ditto -c -k --keepParent app-build/Build/Products/Debug-iphonesimulator/VEKAID.app VEKAID-simulator.zip
       - uses: actions/upload-artifact@v4

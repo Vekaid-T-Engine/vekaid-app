@@ -27,8 +27,8 @@ struct GuardianAuditsView: View {
     @State private var invalidLocalReport = false
 
     var body: some View {
-        List {
-            Section(tr(.audits)) {
+        VEKAIDSignatureList {
+            VEKAIDSection(tr(.audits)) {
                 Text(tr(.disclosure))
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("guardian-disclosure")
@@ -55,7 +55,7 @@ struct GuardianAuditsView: View {
                 }
             }
             if let report {
-                Section(tr(.checked)) {
+                VEKAIDSection(tr(.checked)) {
                     TimelineView(.periodic(from: .now, by: 60)) { context in
                         VStack(alignment: .leading, spacing: 5) {
                             Text(dateLabel(report.checkedAt)).monospacedDigit()
@@ -74,16 +74,16 @@ struct GuardianAuditsView: View {
                     }
                 }
                 if !report.audits.isEmpty {
-                    Section(tr(.main)) {
+                    VEKAIDSection(tr(.main)) {
                         if let main = report.latestMain { auditRow(main) }
                         else { Text(tr(.noMain)) }
                     }
-                    Section(tr(.history)) {
+                    VEKAIDSection(tr(.history)) {
                         ForEach(report.audits) { audit in auditRow(audit) }
                     }
                 }
             }
-            Section(tr(.inspection)) {
+            VEKAIDSection(tr(.inspection)) {
                 Text(tr(.tasksUnavailable)).foregroundStyle(.secondary)
                 if let url = URL(string: "https://chatgpt.com/schedules") {
                     Link(tr(.openTasks), destination: url)

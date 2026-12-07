@@ -19,7 +19,7 @@ struct NativeMissionImportView: View {
     }
 
     var body: some View {
-        Form {
+        VEKAIDSignatureForm {
             Section {
                 Text(copy.text(.importHint))
                 Button(copy.text(.choose)) { choosing = true }
@@ -27,7 +27,7 @@ struct NativeMissionImportView: View {
                     .accessibilityIdentifier("native-mission-select-backup")
                 if reading { ProgressView() }
             }
-            Section(copy.text(.backup)) {
+            VEKAIDSection(copy.text(.backup)) {
                 Text(copy.text(.backupHint))
                     .foregroundStyle(.secondary)
                 Button(copy.text(.export)) {
@@ -42,7 +42,7 @@ struct NativeMissionImportView: View {
                 .accessibilityIdentifier("native-mission-export")
             }
             if let preview {
-                Section(copy.text(.preview)) {
+                VEKAIDSection(copy.text(.preview)) {
                     LabeledContent(copy.text(.adding), value: copy.count(preview.additions.count))
                     if preview.legacyAddedCount > 0 {
                         LabeledContent(copy.text(.legacy),

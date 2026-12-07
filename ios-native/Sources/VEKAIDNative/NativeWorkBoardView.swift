@@ -9,7 +9,7 @@ struct NativeWorkBoardView: View {
     @State private var status: NativeWorkBoard.Status?
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             if let board {
                 Section {
                     Text(copy(.historical)).foregroundStyle(.secondary)

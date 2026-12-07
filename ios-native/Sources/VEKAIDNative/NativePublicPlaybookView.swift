@@ -9,14 +9,14 @@ struct NativePublicPlaybookView: View {
     private var code: String { NativeShellLocale.resolve("", systemIdentifier: locale.identifier).identifier }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             if let document {
-                Section(NativePublicPlaybookCopy.text(.provenance, code)) {
+                VEKAIDSection(NativePublicPlaybookCopy.text(.provenance, code)) {
                     Text(NativePublicPlaybookCopy.text(.disclosure, code))
                     Text(verbatim: document.version + " · " + document.updated)
                         .foregroundStyle(.secondary)
                 }
-                Section(NativePublicPlaybookCopy.text(.chapters, code)) {
+                VEKAIDSection(NativePublicPlaybookCopy.text(.chapters, code)) {
                     let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
                     let matches = document.chapters.filter {
                         term.isEmpty || $0.title.localizedStandardContains(term) || $0.body.localizedStandardContains(term)

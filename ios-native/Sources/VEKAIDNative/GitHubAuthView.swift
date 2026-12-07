@@ -92,8 +92,8 @@ struct GitHubAuthView: View {
     }
 
     var body: some View {
-        List {
-            Section(copy(.account)) {
+        VEKAIDSignatureList {
+            VEKAIDSection(copy(.account)) {
                 if let config = configuration {
                     Text(copy(.scope))
                         .foregroundStyle(.secondary)
@@ -162,7 +162,7 @@ struct GitHubAuthView: View {
     }
 
     private func repositoryRows(_ config: GitHubAuthConfiguration, identity: GitHubAuthIdentity) -> some View {
-        Section(phaseCopy(.repositories)) {
+        VEKAIDSection(phaseCopy(.repositories)) {
             Button(phaseCopy(.loadRepositories)) {
                 fetchRepositories(config, identity: identity, page: 1)
             }

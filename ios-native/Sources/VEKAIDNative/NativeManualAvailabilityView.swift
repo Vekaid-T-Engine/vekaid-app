@@ -19,7 +19,7 @@ struct NativeManualAvailabilityView: View {
     }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 Text(tr(.introduction))
                     .foregroundStyle(.secondary)
@@ -56,7 +56,7 @@ struct NativeManualAvailabilityView: View {
                     Button(tr(.cancel), role: .cancel) { self.candidate = nil }
                 }
             }
-            Section(tr(.services)) {
+            VEKAIDSection(tr(.services)) {
                 ForEach(NativeManualAvailability.Service.allCases, id: \.self) { service in
                     let row = report?.observations.first { $0.id == service }
                     VStack(alignment: .leading, spacing: 5) {

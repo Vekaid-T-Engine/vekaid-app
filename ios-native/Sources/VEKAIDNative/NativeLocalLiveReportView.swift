@@ -23,7 +23,7 @@ struct NativeLocalLiveReportView: View {
     }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 Text(tr(.intro))
                     .foregroundStyle(.secondary)
@@ -38,7 +38,7 @@ struct NativeLocalLiveReportView: View {
                 }
             }
             if let report {
-                Section(tr(.observation)) {
+                VEKAIDSection(tr(.observation)) {
                     TimelineView(.periodic(from: .now, by: 10)) { context in
                         VStack(alignment: .leading) {
                             if let date = report.observedAt { Text(date.formatted()) }
@@ -50,7 +50,7 @@ struct NativeLocalLiveReportView: View {
                         }
                     }
                 }
-                Section(live(.hardware)) {
+                VEKAIDSection(live(.hardware)) {
                     ForEach(NativeLocalLiveReport.metrics, id: \.self) { metric in
                         LabeledContent(metricTitle(metric)) {
                             if let value = report.hardware[metric] {
@@ -60,7 +60,7 @@ struct NativeLocalLiveReportView: View {
                         }
                     }
                 }
-                Section(live(.providers)) {
+                VEKAIDSection(live(.providers)) {
                     ForEach(report.providers, id: \.id) { row in
                         VStack(alignment: .leading) {
                             Text(row.id.title).font(.headline)

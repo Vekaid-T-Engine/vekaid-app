@@ -343,6 +343,28 @@ struct VEKAIDSignatureList<Content: View>: View {
     }
 }
 
+/// `Form` with the same graphite rows, hairlines and backdrop as `VEKAIDSignatureList`.
+struct VEKAIDSignatureForm<Content: View>: View {
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        Form {
+            Group { content }
+                .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast : VEKAIDSignature.rowFill)
+                .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
+        }
+        .scrollContentBackground(.hidden)
+        .background { VEKAIDSignatureBackdrop() }
+    }
+}
+
 /// Atmosphere plus a soft dot wave behind the large title.
 struct VEKAIDSignatureBackdrop: View {
     var body: some View {
