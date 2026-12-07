@@ -296,6 +296,7 @@ struct VEKAIDDock<ID: Hashable>: View {
             shape.strokeBorder(Color.white.opacity(highContrast ? 0.6 : 0.16), lineWidth: 1)
                 .allowsHitTesting(false)
         }
+        .contentShape(shape)
         .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
         .padding(.horizontal, 12)
         .padding(.bottom, VEKAIDSignature.dockBottomGap)
@@ -348,17 +349,47 @@ struct VEKAIDDock<ID: Hashable>: View {
 
 extension View {
     /// Applied to each tab's NavigationStack: hides the system tab bar and reserves the dock's space.
+    /// iOS 17+: a bottom content margin, which flows through the environment to every scroll view of
+    /// the stack, pushed screens included (a safe-area inset on the stack does not reach them).
+    @ViewBuilder
     func vekaidDockHost() -> some View {
-        self
-            .toolbar(.hidden, for: .tabBar)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Color.clear
-                    .frame(height: VEKAIDSignature.dockReservedSpace)
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-            }
+        if #available(iOS 17.0, *) {
+            self
+                .toolbar(.hidden, for: .tabBar)
+                .contentMargins(.bottom, VEKAIDSignature.dockReservedSpace, for: .scrollContent)
+        } else {
+            self
+                .toolbar(.hidden, for: .tabBar)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    Color.clear
+                        .frame(height: VEKAIDSignature.dockReservedSpace)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                }
+        }
     }
 }
+
+#if canImport(UIKit)
+/// Publishes whether the software keyboard is on screen, so the dock steps aside while typing.
+final class VEKAIDKeyboardObserver: ObservableObject {
+    /// Notifications are delivered on the main queue, so `visible` only changes on the main thread.
+    @Published private(set) var visible = false
+    private var tokens: [NSObjectProtocol] = []
+
+    init() {
+        let center = NotificationCenter.default
+        tokens.append(center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.visible = true
+        })
+        tokens.append(center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.visible = false
+        })
+    }
+
+    deinit { for token in tokens { NotificationCenter.default.removeObserver(token) } }
+}
+#endif
 
 // MARK: - Navigation bar typography
 
