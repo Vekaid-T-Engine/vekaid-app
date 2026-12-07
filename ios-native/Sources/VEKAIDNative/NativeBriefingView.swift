@@ -16,7 +16,7 @@ struct NativeBriefingView: View {
     private var language: String { NativeBriefingEdition.locale(locale.identifier) }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 status
                 Button {

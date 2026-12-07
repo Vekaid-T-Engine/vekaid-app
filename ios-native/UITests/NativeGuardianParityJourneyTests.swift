@@ -12,11 +12,11 @@ final class NativeGuardianParityJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let intel = app.tabBars.buttons["情报"]
+        let intel = app.dockButton("情报")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
-        intel.tap()
+        intel.tapDock()
         let guardian = app.staticTexts["VEKAID Guardian"].firstMatch
-        for _ in 0..<4 where !guardian.isHittable { app.swipeUp() }
+        app.reveal(guardian, attempts: 4)
         XCTAssertTrue(guardian.isHittable)
         guardian.tap()
         XCTAssertTrue(app.navigationBars["VEKAID Guardian"].waitForExistence(timeout: 8))
@@ -26,7 +26,7 @@ final class NativeGuardianParityJourneyTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["尚未查看任何审计。"].exists)
         XCTAssertEqual(app.buttons["guardian-refresh"].label, "刷新")
         let local = app.staticTexts["本地 Ollama 分析"].firstMatch
-        for _ in 0..<4 where !local.isHittable { app.swipeUp() }
+        app.reveal(local, attempts: 4)
         XCTAssertTrue(local.isHittable)
         local.tap()
         let importButton = app.buttons["guardian-local-report-import"]

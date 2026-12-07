@@ -13,15 +13,15 @@ final class NativeReleaseLocaleJourneyTests: XCTestCase {
         continueAfterFailure = false
         app.launch()
         let studio = app.descendants(matching: .any)["native-work-studio-open"].firstMatch
-        let work = app.tabBars.buttons["Arbeit"]
+        let work = app.dockButton("Arbeit")
         XCTAssertTrue(work.waitForExistence(timeout: 12))
-        work.tap()
+        work.tapDock()
         XCTAssertTrue(studio.waitForExistence(timeout: 8))
         studio.tap()
         XCTAssertTrue(app.navigationBars["Studio"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts["Stimme und Audio"].exists)
         let release = app.staticTexts["Release & Discover"]
-        for _ in 0..<3 where !release.isHittable { app.swipeUp() }
+        app.reveal(release, attempts: 3)
         XCTAssertTrue(release.isHittable)
         release.tap()
         XCTAssertTrue(app.navigationBars["Release & Discover"].waitForExistence(timeout: 8))

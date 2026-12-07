@@ -24,9 +24,9 @@ struct NativeEcosystemView: View {
     }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             if let catalog {
-                Section(copy(.catalog)) {
+                VEKAIDSection(copy(.catalog)) {
                     Text(copy(.source))
                         .foregroundStyle(.secondary)
                     Text(verbatim: catalog.observed).font(.footnote).monospacedDigit()
@@ -41,13 +41,13 @@ struct NativeEcosystemView: View {
                 switch area {
                 case .project:
                     let matches = catalog.projects.filter { self.matches($0.name, $0.group, $0.stage, $0.summary) }
-                    Section(copy(.projects)) {
+                    VEKAIDSection(copy(.projects)) {
                         if matches.isEmpty { Text(copy(.empty)) }
                         ForEach(matches) { p in
                             NavigationLink {
-                                List {
-                                    Section(copy(.scope)) { Text(verbatim: p.summary) }
-                                    Section(copy(.status)) {
+                                VEKAIDSignatureList {
+                                    VEKAIDSection(copy(.scope)) { Text(verbatim: p.summary) }
+                                    VEKAIDSection(copy(.status)) {
                                         Text(verbatim: p.lead)
                                         Text(verbatim: p.stage).foregroundStyle(.secondary)
                                     }
@@ -62,15 +62,15 @@ struct NativeEcosystemView: View {
                     }
                 case .agent:
                     let matches = catalog.roles.filter { self.matches($0.title, $0.provider, $0.about) }
-                    Section(copy(.roles)) {
+                    VEKAIDSection(copy(.roles)) {
                         if matches.isEmpty { Text(copy(.empty)) }
                         ForEach(matches) { r in
                             NavigationLink {
-                                List {
-                                    Section(copy(.mission)) { Text(verbatim: r.about) }
-                                    Section(copy(.inputs)) { Text(verbatim: r.inputs) }
-                                    Section(copy(.outputs)) { Text(verbatim: r.outputs) }
-                                    Section(copy(.sample)) { Text(verbatim: r.example) }
+                                VEKAIDSignatureList {
+                                    VEKAIDSection(copy(.mission)) { Text(verbatim: r.about) }
+                                    VEKAIDSection(copy(.inputs)) { Text(verbatim: r.inputs) }
+                                    VEKAIDSection(copy(.outputs)) { Text(verbatim: r.outputs) }
+                                    VEKAIDSection(copy(.sample)) { Text(verbatim: r.example) }
                                 }.navigationTitle(r.title)
                             } label: {
                                 VStack(alignment: .leading, spacing: 5) {
@@ -109,7 +109,7 @@ struct NativeEcosystemView: View {
                         }
                     }
                     if !inventory.folders.isEmpty {
-                        Section(copy(.folders)) {
+                        VEKAIDSection(copy(.folders)) {
                             ForEach(inventory.folders) { row in
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(verbatim: row.name).font(.headline)
@@ -121,7 +121,7 @@ struct NativeEcosystemView: View {
                         }
                     }
                     if !inventory.files.isEmpty {
-                        Section(copy(.documents)) {
+                        VEKAIDSection(copy(.documents)) {
                             ForEach(inventory.files) { row in
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(verbatim: row.label).font(.headline)
@@ -138,8 +138,6 @@ struct NativeEcosystemView: View {
                 ProgressView()
             }
         }
-        .scrollContentBackground(.hidden)
-        .background { VEKAIDAtmosphere() }
         .navigationTitle(copy(directoryOnly ? .registry : .title))
         .searchable(text: $query, placement: directoryOnly ? .navigationBarDrawer(displayMode: .always) : .automatic,
                     prompt: Text(copy(.search)))

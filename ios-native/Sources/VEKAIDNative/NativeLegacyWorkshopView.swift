@@ -35,7 +35,7 @@ struct NativeLegacyWorkshopView: View {
     }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 Text(tr("Mini-lab, revues et journaux de la version Web. Les données restent sur cet appareil.",
                         "The Web edition’s mini-lab, reviews and journals. Data stays on this device."))
@@ -152,7 +152,7 @@ struct NativeLegacyWorkshopView: View {
         }
         ForEach(questions.indices, id: \.self) { i in
             let q = questions[i]
-            Section(q.subject) {
+            VEKAIDSection(q.subject) {
                 Text(q.prompt)
                 ForEach(q.options.indices, id: \.self) { answer in
                     Button {
@@ -184,7 +184,7 @@ struct NativeLegacyWorkshopView: View {
     }
 
     @ViewBuilder private func notes(_ current: NativeLegacyWorkshop.State) -> some View {
-        Section(tr("Nouvelle revue locale", "New local review")) {
+        VEKAIDSection(tr("Nouvelle revue locale", "New local review")) {
             TextField(tr("Extrait de code", "Code excerpt"), text: $text, axis: .vertical)
                 .textInputAutocapitalization(.never).autocorrectionDisabled().privacySensitive()
             TextField(tr("Explication technique", "Technical explanation"), text: $explanation, axis: .vertical)
@@ -204,7 +204,7 @@ struct NativeLegacyWorkshopView: View {
     }
 
     @ViewBuilder private func journal(_ rows: [NativeLegacyWorkshop.Entry], portfolio: Bool) -> some View {
-        Section(portfolio ? tr("Nouvelle étude de cas", "New case study") : tr("Nouvelle action", "New action")) {
+        VEKAIDSection(portfolio ? tr("Nouvelle étude de cas", "New case study") : tr("Nouvelle action", "New action")) {
             TextField(portfolio ? tr("Projet, contribution, preuve et limites", "Project, contribution, evidence and limits") :
                         tr("Action, résultat et prochaine étape", "Action, result and next step"),
                       text: $text, axis: .vertical).privacySensitive()

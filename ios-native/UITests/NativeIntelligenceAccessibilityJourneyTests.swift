@@ -13,11 +13,11 @@ final class NativeIntelligenceAccessibilityJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let intel = app.tabBars.buttons["情报"]
+        let intel = app.dockButton("情报")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
-        intel.tap()
+        intel.tapDock()
         let route = app.descendants(matching: .any)["intelligence-route-availability"].firstMatch
-        for _ in 0..<4 where !route.isHittable { app.swipeUp() }
+        app.reveal(route, attempts: 4)
         XCTAssertTrue(route.isHittable)
         XCTAssertGreaterThanOrEqual(route.frame.height, 56)
         XCTAssertTrue(route.label.contains("AI 服务可用性"))

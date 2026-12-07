@@ -24,7 +24,7 @@ struct NativeWorkspaceView: View {
     @State private var query = ""
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             if notesOnly {
                 Section {
                     Label(tr(.local), systemImage: "internaldrive")
@@ -33,7 +33,7 @@ struct NativeWorkspaceView: View {
                     if !ready && message == nil { ProgressView() }
                 }
             } else {
-                Section(tr(.local)) {
+                VEKAIDSection(tr(.local)) {
                     Text(tr(.migration))
                         .foregroundStyle(.secondary)
                     Button { importing = true } label: {
@@ -75,7 +75,7 @@ struct NativeWorkspaceView: View {
                             }
                         }
                     } header: {
-                        Text(groupTitle(group))
+                        VEKAIDSectionLabel(groupTitle(group))
                     }
                 }
             }
@@ -232,8 +232,8 @@ private struct WorkspaceEntryEditor: View {
     }
 
     var body: some View {
-        Form {
-            Section(section) {
+        VEKAIDSignatureForm {
+            VEKAIDSection(section) {
                 TextField(tr(.title), text: $title)
                 if let entry { Text(verbatim: entry.date).font(.footnote).foregroundStyle(.secondary) }
                 TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel(tr(.body))

@@ -17,7 +17,7 @@ struct NativeCodeIntelligenceView: View {
     private var codeLabel: String { tr("Code à comprendre", "Code to understand") }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 Text(tr("Analyse locale par règles, sans IA ni exécution. Les résultats sont partiels et ne prouvent pas que le code est sûr.",
                         "Local rule-based analysis, no AI or execution. Results are partial and do not prove code is safe."))
@@ -67,7 +67,7 @@ struct NativeCodeIntelligenceView: View {
                 } header: {
                     Text(tr("Points de vigilance", "Risk indicators"))
                 }
-                Section(tr("Explication ligne par ligne", "Line-by-line explanation")) {
+                VEKAIDSection(tr("Explication ligne par ligne", "Line-by-line explanation")) {
                     ForEach(result.lines) { line in
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: "\(line.id) · \(line.text)")

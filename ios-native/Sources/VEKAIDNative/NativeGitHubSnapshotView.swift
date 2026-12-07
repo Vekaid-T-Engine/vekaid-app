@@ -13,8 +13,8 @@ struct NativeGitHubSnapshotView: View {
     }
 
     var body: some View {
-        List {
-            Section("GitHub") {
+        VEKAIDSignatureList {
+            VEKAIDSection("GitHub") {
                 Link(destination: NativeGitHubSnapshot.publicRepository) {
                     Label(copy(.publicRepo), systemImage: "arrow.up.right.square")
                 }
@@ -38,7 +38,7 @@ struct NativeGitHubSnapshotView: View {
                 if failure { Text(copy(.rejected)) }
             }
             if let snapshot {
-                Section(copy(.localSnapshot)) {
+                VEKAIDSection(copy(.localSnapshot)) {
                     Text(verbatim: snapshot.repository)
                     if let observed = snapshot.observationDate {
                         LabeledContent(copy(.date)) {

@@ -12,11 +12,11 @@ final class NativeMissionBackupJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let tab = app.tabBars.buttons["工作"]
+        let tab = app.dockButton("工作")
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
-        tab.tap()
+        tab.tapDock()
         let link = app.staticTexts["导入网页版任务"]
-        for _ in 0..<4 where !link.isHittable { app.swipeUp() }
+        app.reveal(link, attempts: 4)
         XCTAssertTrue(link.waitForExistence(timeout: 8))
         link.tap()
         XCTAssertTrue(app.navigationBars["导入网页版任务"].waitForExistence(timeout: 8))

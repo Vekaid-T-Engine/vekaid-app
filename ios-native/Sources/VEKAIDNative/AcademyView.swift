@@ -116,7 +116,7 @@ struct AcademyView: View {
     }
 
     private func library(_ index: AcademyIndex, _ language: AcademyLanguage) -> some View {
-        List {
+        VEKAIDSignatureList {
             reviewSection(language)
             Section {
                 NavigationLink(value: AcademyRoute.certifications) {
@@ -219,7 +219,10 @@ struct AcademyView: View {
                 Button(language.text("Enregistrement impossible. Réessaie."), action: load)
             }
         } header: {
-            Text(language.text("Session quotidienne"))
+            VEKAIDIntroHeader(intro: VEKAIDScreenIntro(kicker: "VEKAID / Academy",
+                                                       summary: NativeOnboarding.title(.skills, locale: shell.identifier))) {
+                VEKAIDSectionLabel(language.text("Session quotidienne"))
+            }
         } footer: {
             Text(language.text("Cours, exercices et révisions hors connexion"))
         }
@@ -334,7 +337,7 @@ private struct AcademyImportPreview: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            VEKAIDSignatureList {
                 LabeledContent(copy(.adding), value: preview.reviewAdditions.formatted(.number.locale(language.locale)))
                 LabeledContent(copy(.kept), value: preview.keptReviews.formatted(.number.locale(language.locale)))
                 if preview.isNative {
@@ -402,12 +405,12 @@ private struct AcademyLessonView: View {
     @AccessibilityFocusState private var resultFocused: Bool
 
     var body: some View {
-        List {
-            Section(language.text("Comprendre")) {
+        VEKAIDSignatureList {
+            VEKAIDSection(language.text("Comprendre")) {
                 Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                 Text(lesson.explanation).textSelection(.enabled)
             }
-            Section(language.text("Vérifier")) {
+            VEKAIDSection(language.text("Vérifier")) {
                 Text(lesson.question).font(.headline)
                 ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
                     Button(correct ? lesson.correct : lesson.incorrect) {
@@ -443,10 +446,10 @@ private struct AcademyLessonView: View {
                         .accessibilityFocused($resultFocused)
                 }
             }
-            Section(language.text("Pratiquer")) {
+            VEKAIDSection(language.text("Pratiquer")) {
                 Text(lesson.practice).textSelection(.enabled)
             }
-            Section(language.text("Source")) {
+            VEKAIDSection(language.text("Source")) {
                 if let url = lesson.reference {
                     Link(destination: url) {
                         Label(url.host ?? url.absoluteString, systemImage: "arrow.up.right.square")
@@ -475,8 +478,8 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     let destination: (AcademyLesson) -> LessonDestination
 
     var body: some View {
-        List {
-            Section(language.text("Choisir un objectif professionnel")) {
+        VEKAIDSignatureList {
+            VEKAIDSection(language.text("Choisir un objectif professionnel")) {
                 ForEach(items) { item in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(language.text(item.name)).font(.headline)
@@ -497,11 +500,11 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     }
 
     private func lessons(for item: AcademyCareer) -> some View {
-        List {
-            Section(language.text("Pratiquer")) {
+        VEKAIDSignatureList {
+            VEKAIDSection(language.text("Pratiquer")) {
                 Text(language.text(item.practice))
             }
-            Section(language.text("Explorer les cours")) {
+            VEKAIDSection(language.text("Explorer les cours")) {
                 let lessons = AcademyCareerCurriculum.lessons(for: item, in: language)
                 if lessons.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
                 ForEach(lessons) { lesson in
@@ -565,7 +568,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -586,7 +589,9 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                             if !focused { appliedQuery = query }
                         }
                         .onChange(of: query) { value in
-                            if !searchFocused { appliedQuery = value }
+                            // Only a cleared field applies at once; edits apply on submit or when focus
+                            // leaves, even if the focus state lags behind the first keystroke.
+                            if !searchFocused && value.isEmpty { appliedQuery = value }
                         }
                 }
                 .frame(minHeight: 44)
@@ -604,7 +609,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                 }
                 if saveFailed { Text(language.text("Enregistrement impossible. Réessaie.")) }
             } header: {
-                Text(language.text("Formations, badges et certifications"))
+                VEKAIDSectionLabel(language.text("Formations, badges et certifications"))
             }
         }
         .navigationTitle(language.text("Certification Center"))
@@ -660,12 +665,12 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                 .accessibilityLabel(language.text("Réviser dans Academy") + " : " + language.text("Aucun résultat"))
         } else {
             NavigationLink {
-                List {
+                VEKAIDSignatureList {
                     Section {
                         Text(item.name).font(.headline)
                         Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
                     }
-                    Section(language.text("Fiche pédagogique")) {
+                    VEKAIDSection(language.text("Fiche pédagogique")) {
                         ForEach(related) { lesson in
                             NavigationLink {
                                 destination(lesson)

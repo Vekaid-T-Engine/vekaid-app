@@ -11,7 +11,7 @@ struct NativeCommandPalette: View {
         let copy = NativeCommandCopy(language)
         let results = NativeCommand.results(query, language: language)
         NavigationStack {
-            List {
+            VEKAIDSignatureList {
                 TextField(copy.title, text: $query)
                     .focused($focused)
                     .submitLabel(.go)

@@ -12,9 +12,9 @@ final class NativeLiveLocaleJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let intel = app.tabBars.buttons["情报"]
+        let intel = app.dockButton("情报")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
-        intel.tap()
+        intel.tapDock()
         let live = app.descendants(matching: .any)["intelligence-route-live"].firstMatch
         XCTAssertTrue(live.waitForExistence(timeout: 8))
         live.tap()
@@ -29,7 +29,7 @@ final class NativeLiveLocaleJourneyTests: XCTestCase {
         XCTAssertEqual(app.buttons["native-live-camera"].label, "用相机扫描二维码")
         XCTAssertTrue(app.buttons["从照片读取二维码"].exists)
         let offline = app.descendants(matching: .any)["live-local-report"].firstMatch
-        for _ in 0..<4 where !offline.isHittable { app.swipeUp() }
+        app.reveal(offline, attempts: 4)
         XCTAssertTrue(offline.isHittable)
         XCTAssertTrue(offline.label.contains("离线 Windows 报告"))
         let shot = XCTAttachment(screenshot: app.screenshot())

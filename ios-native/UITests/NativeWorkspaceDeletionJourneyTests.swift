@@ -16,11 +16,11 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
 
         @MainActor
         func openWorkspace() {
-            let profile = app.tabBars.buttons["个人资料"]
+            let profile = app.dockButton("个人资料")
             XCTAssertTrue(profile.waitForExistence(timeout: 12))
-            profile.tap()
+            profile.tapDock()
             let workspace = app.staticTexts["工作区与数据迁移"].firstMatch
-            for _ in 0..<4 where !workspace.isHittable { app.swipeUp() }
+            app.reveal(workspace, attempts: 4)
             XCTAssertTrue(workspace.isHittable)
             workspace.tap()
             XCTAssertTrue(app.navigationBars["Workspace"].waitForExistence(timeout: 8))
@@ -30,22 +30,22 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         app.launch()
         openWorkspace()
         let add = app.staticTexts["添加条目"].firstMatch
-        for _ in 0..<3 where !add.isHittable { app.swipeUp() }
+        app.reveal(add, attempts: 3)
         XCTAssertTrue(add.isHittable)
         add.tap()
         let title = app.textFields["标题"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         title.tap()
-        title.typeText(name)
+        title.typeWhenFocused(name)
         app.buttons["保存"].tap()
 
         let row = app.staticTexts[name].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 8))
-        for _ in 0..<3 where !row.isHittable { app.swipeUp() }
+        app.reveal(row, attempts: 3)
         XCTAssertTrue(row.isHittable)
         row.tap()
         let remove = app.buttons["native-workspace-delete"]
-        for _ in 0..<3 where !remove.isHittable { app.swipeUp() }
+        app.reveal(remove, attempts: 3)
         XCTAssertTrue(remove.isHittable)
         remove.tap()
         let confirmation = app.alerts.firstMatch
@@ -64,7 +64,7 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         app.terminate()
         app.launch()
         openWorkspace()
-        for _ in 0..<3 where !add.isHittable { app.swipeUp() }
+        app.reveal(add, attempts: 3)
         XCTAssertTrue(add.isHittable)
         XCTAssertFalse(row.exists)
     }
@@ -85,7 +85,7 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         let query = app.textFields["native-command-query"]
         XCTAssertTrue(query.waitForExistence(timeout: 8))
         query.tap()
-        query.typeText("Second Brain")
+        query.typeWhenFocused("Second Brain")
         let result = app.buttons["native-command-secondBrain"]
         XCTAssertTrue(result.waitForExistence(timeout: 8))
         result.tap()
@@ -99,7 +99,7 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         let title = app.textFields["Titre"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         title.tap()
-        title.typeText(name)
+        title.typeWhenFocused(name)
         app.buttons["Enregistrer"].tap()
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 8))
 
@@ -108,7 +108,7 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         XCTAssertTrue(workspaceLink.waitForExistence(timeout: 8))
         workspaceLink.tap()
         XCTAssertTrue(app.navigationBars["Workspace"].waitForExistence(timeout: 8))
-        if !app.staticTexts[name].isHittable { app.swipeUp() }
+        app.reveal(app.staticTexts[name], attempts: 2)
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 8))
     }
 

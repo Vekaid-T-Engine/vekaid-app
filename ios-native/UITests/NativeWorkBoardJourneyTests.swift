@@ -12,17 +12,17 @@ final class NativeWorkBoardJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let tab = app.tabBars.buttons["Travail"]
+        let tab = app.dockButton("Travail")
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
-        tab.tap()
+        tab.tapDock()
         let route = app.descendants(matching: .any)["native-work-board-open"].firstMatch
-        for _ in 0..<4 where !route.isHittable { app.swipeUp() }
+        app.reveal(route, attempts: 4)
         XCTAssertTrue(route.isHittable)
         route.tap()
         XCTAssertTrue(app.navigationBars["Tableau des travaux"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "pas un état GitHub en direct")).firstMatch.exists)
         let entry = app.descendants(matching: .any)["native-work-board-entry-62"].firstMatch
-        for _ in 0..<3 where !entry.isHittable { app.swipeUp() }
+        app.reveal(entry, attempts: 3)
         XCTAssertTrue(entry.exists)
     }
 }

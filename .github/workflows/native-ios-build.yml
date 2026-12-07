@@ -12,8 +12,9 @@ jobs:
     # Simulator only: use a standard Intel runner during Apple Silicon queue shortages.
     runs-on: macos-15-intel
     # Hosted Intel speed varies; keep time for the unfiltered serial UI suite
-    # and its evidence. Run 47370717002 reached the old 32-minute job limit.
-    timeout-minutes: 60
+    # and its evidence. Run 47370717002 reached the old 32-minute job limit;
+    # runs 47742484502 and 47761153531 reached 60 minutes with 39 of 43 UI tests started.
+    timeout-minutes: 100
     defaults:
       run:
         working-directory: ios-native
@@ -35,7 +36,7 @@ jobs:
           name: VEKAID-iOS-PackageTests-failed
           path: ios-native/PackageTests.xcresult/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 90
       - name: Generate Xcode application project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
@@ -70,7 +71,7 @@ jobs:
           name: VEKAID-iOS-Simulator-launch-log
           path: ios-native/simulator-evidence/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Exercise the installed iOS app
         run: |
           set -euo pipefail
@@ -82,7 +83,7 @@ jobs:
           name: VEKAID-iOS-ProductJourney
           path: ios-native/ProductJourney.xcresult/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 90
       - name: Export allowlisted Simulator screenshots
         id: journey-screens
         shell: bash
@@ -106,7 +107,7 @@ jobs:
           name: VEKAID-iOS-Journey-screens
           path: ios-native/journey-screens
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Record actual Simulator launch motion
         run: |
           set -euo pipefail
@@ -148,7 +149,7 @@ jobs:
             ios-native/simulator-evidence/motion-launch.txt
             ios-native/simulator-evidence/source-commit.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
       - name: Package simulator application
         run: ditto -c -k --keepParent app-build/Build/Products/Debug-iphonesimulator/VEKAID.app VEKAID-simulator.zip
       - uses: actions/upload-artifact@v4

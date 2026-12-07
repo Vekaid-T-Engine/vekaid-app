@@ -21,7 +21,7 @@ struct NativeSkillEvidenceView: View {
     }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 Text(copy(.introduction))
                 Button(backupCopy(.importBackup)) { choosing = true }
@@ -174,8 +174,8 @@ private struct SkillEvidenceDetail: View {
     }
 
     var body: some View {
-        Form {
-            Section(copy(.documentOutcome)) {
+        VEKAIDSignatureForm {
+            VEKAIDSection(copy(.documentOutcome)) {
                 Picker(copy(.type), selection: $kind) {
                     ForEach(NativeEvidenceKind.allCases) { item in
                         Text(NativeSkillEvidenceCopy.kindTitle(item, language)).tag(item)
@@ -190,7 +190,7 @@ private struct SkillEvidenceDetail: View {
                               reference.utf16.count > NativeEvidenceRegister.maxReference)
                 if let notice { Text(notice).foregroundStyle(.secondary) }
             }
-            Section(copy(.history)) {
+            VEKAIDSection(copy(.history)) {
                 if existing.isEmpty {
                     Text(copy(.noEvidence))
                         .foregroundStyle(.secondary)

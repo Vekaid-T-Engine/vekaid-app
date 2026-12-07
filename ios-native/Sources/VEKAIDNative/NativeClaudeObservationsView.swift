@@ -15,7 +15,7 @@ struct NativeClaudeObservationsView: View {
     }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 Text(tr(.introduction))
                     .foregroundStyle(.secondary)
@@ -47,7 +47,7 @@ struct NativeClaudeObservationsView: View {
                 }
             }
             if let observation {
-                Section(tr(.sessions)) {
+                VEKAIDSection(tr(.sessions)) {
                     let rows = observation.filtered(search: query, state: state, locale: language.locale)
                     if rows.isEmpty { Text(tr(.noResults)).foregroundStyle(.secondary) }
                     ForEach(rows) { row in

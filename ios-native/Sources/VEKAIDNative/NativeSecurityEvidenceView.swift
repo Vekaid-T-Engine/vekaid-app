@@ -12,8 +12,8 @@ struct NativeSecurityEvidenceView: View {
     }
 
     var body: some View {
-        List {
-            Section(copy(.audit)) {
+        VEKAIDSignatureList {
+            VEKAIDSection(copy(.audit)) {
                 LabeledContent("OWASP ZAP", value: NativeSecurityEvidence.date)
                 LabeledContent(copy(.urls), value: number(NativeSecurityEvidence.urls))
                 LabeledContent(copy(.passed), value: number(NativeSecurityEvidence.passedRules))
@@ -29,7 +29,7 @@ struct NativeSecurityEvidenceView: View {
                 Text(copy(.bandit))
                     .foregroundStyle(VEKAIDTheme.muted)
             }
-            Section(copy(.evidence)) {
+            VEKAIDSection(copy(.evidence)) {
                 ForEach(NativeSecurityEvidence.EvidenceLink.allCases, id: \.self) { item in
                     if let url = item.url {
                         Link(destination: url) {
@@ -40,7 +40,7 @@ struct NativeSecurityEvidenceView: View {
                     }
                 }
             }
-            Section(copy(.review)) {
+            VEKAIDSection(copy(.review)) {
                 ForEach(NativeSecurityEvidence.ReviewItem.allCases, id: \.self) { item in
                     Text(reviewTitle(item))
                 }

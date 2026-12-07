@@ -12,15 +12,15 @@ final class NativeAcademyMigrationJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let tab = app.tabBars.buttons["学院"]
+        let tab = app.dockButton("学院")
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
-        tab.tap()
+        tab.tapDock()
         let section = app.staticTexts["学院备份"].firstMatch
-        for _ in 0..<3 where !section.isHittable { app.swipeUp() }
+        app.reveal(section, attempts: 3)
         XCTAssertTrue(section.isHittable)
         section.tap()
         let action = app.buttons["academy-import-progress"]
-        for _ in 0..<3 where !action.isHittable { app.swipeUp() }
+        app.reveal(action, attempts: 3)
         XCTAssertTrue(action.isHittable)
         XCTAssertEqual(action.label, "导入学习进度")
         let export = app.buttons["academy-export-progress"]

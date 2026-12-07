@@ -14,7 +14,7 @@ final class NativeVekCompanionEvidenceTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 12))
         let quick = app.staticTexts["Accès rapide"].firstMatch
-        for _ in 0..<4 where !quick.isHittable { app.swipeUp() }
+        app.reveal(quick, attempts: 4)
         XCTAssertTrue(quick.isHittable)
         XCTAssertFalse(app.buttons["Vek"].exists)
         let shot = XCTAttachment(screenshot: app.screenshot())

@@ -92,7 +92,7 @@ struct NativeIntelligenceHub: View {
             guard !Task.isCancelled else { return }
             previewReading = reading
         }
-        .background { VEKAIDAtmosphere() }
+        .background { VEKAIDSignatureBackdrop() }
         .navigationTitle(language.text(.intel))
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: NativeIntelligenceRoute.self) { route in

@@ -18,8 +18,8 @@ struct NativeLocalProfileView: View {
     private var candidate: NativeLocalProfile? { try? NativeLocalProfile.make(alias: alias, focus: focus) }
 
     var body: some View {
-        Form {
-            Section(copy(.title)) {
+        VEKAIDSignatureForm {
+            VEKAIDSection(copy(.title)) {
                 Text(copy(.localOnly))
                     .foregroundStyle(.secondary)
                 TextField(copy(.name), text: $alias).disabled(blocked)
