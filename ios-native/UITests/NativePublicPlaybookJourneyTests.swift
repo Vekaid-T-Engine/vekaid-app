@@ -18,7 +18,7 @@ final class NativePublicPlaybookJourneyTests: XCTestCase {
         let query = app.textFields["native-command-query"]
         XCTAssertTrue(query.waitForExistence(timeout: 6))
         query.tap()
-        query.typeText("playbook")
+        query.typeWhenFocused("playbook")
         let playbook = app.buttons["native-command-playbook"]
         XCTAssertTrue(playbook.waitForExistence(timeout: 8))
         XCTAssertEqual(playbook.label, "离线公开指南")

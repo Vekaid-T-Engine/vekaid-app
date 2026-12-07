@@ -403,24 +403,8 @@ struct VEKAIDDock<ID: Hashable>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
     private var highContrast: Bool { systemContrast == .increased || appContrast }
-    #if canImport(UIKit)
-    // Scoped to the dock: only the dock re-renders on keyboard changes, not the whole hierarchy.
-    @StateObject private var keyboard = VEKAIDKeyboardObserver()
-    private var keyboardShown: Bool { keyboard.visible }
-    #else
-    private var keyboardShown: Bool { false }
-    #endif
 
     var body: some View {
-        panel
-            // The dock steps aside while the software keyboard is up: hidden, not hittable,
-            // and out of the accessibility tree, so typing never meets it.
-            .opacity(keyboardShown ? 0 : 1)
-            .allowsHitTesting(!keyboardShown)
-            .accessibilityHidden(keyboardShown)
-    }
-
-    @ViewBuilder private var panel: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         HStack(spacing: 2) {
             ForEach(items) { item in
@@ -514,31 +498,6 @@ extension View {
         }
     }
 }
-
-#if canImport(UIKit)
-/// Whether the software keyboard is on screen. Notifications arrive on the main queue, and
-/// only real changes are published.
-final class VEKAIDKeyboardObserver: ObservableObject {
-    @Published private(set) var visible = false
-    private var tokens: [NSObjectProtocol] = []
-
-    init() {
-        let center = NotificationCenter.default
-        tokens.append(center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.update(true)
-        })
-        tokens.append(center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.update(false)
-        })
-    }
-
-    private func update(_ shown: Bool) {
-        if visible != shown { visible = shown }
-    }
-
-    deinit { for token in tokens { NotificationCenter.default.removeObserver(token) } }
-}
-#endif
 
 // MARK: - Navigation bar typography
 

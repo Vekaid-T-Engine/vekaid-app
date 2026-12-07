@@ -36,7 +36,7 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         let title = app.textFields["标题"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         title.tap()
-        title.typeText(name)
+        title.typeWhenFocused(name)
         app.buttons["保存"].tap()
 
         let row = app.staticTexts[name].firstMatch
@@ -85,7 +85,7 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         let query = app.textFields["native-command-query"]
         XCTAssertTrue(query.waitForExistence(timeout: 8))
         query.tap()
-        query.typeText("Second Brain")
+        query.typeWhenFocused("Second Brain")
         let result = app.buttons["native-command-secondBrain"]
         XCTAssertTrue(result.waitForExistence(timeout: 8))
         result.tap()
@@ -99,7 +99,7 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         let title = app.textFields["Titre"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))
         title.tap()
-        title.typeText(name)
+        title.typeWhenFocused(name)
         app.buttons["Enregistrer"].tap()
         XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 8))
 
