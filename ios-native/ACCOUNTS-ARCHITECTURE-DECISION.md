@@ -1,0 +1,70 @@
+# VEKAID — comptes, connexion et synchronisation : dossier de décision
+
+État au 7 décembre 2026. **Proposition soumise au propriétaire.** Aucun compte, fournisseur, abonnement ni changement de production n'a été créé pour l'écrire. Rien de ce qui suit n'est implémenté, sauf la section 1.
+
+## 1. Ce qui existe aujourd'hui (vérifié dans le code de `claude/vekaid-product-rectification`)
+
+| Sujet | État réel | Conséquence vue en recette physique (build 25) |
+|---|---|---|
+| Données | Tout est local : missions, progression Academy, profil, préférences dans `UserDefaults` et fichiers de l'app ; jetons dans le Trousseau (`ARCHITECTURE.md` §3) | Aucune synchronisation Web ↔ mobile, aucune sauvegarde liée à un compte |
+| Connexion GitHub | Device Flow, **identité seulement**, portée vide imposée (`GitHubAuth-SETUP.md`) ; lecture facultative des dépôts publics de l'utilisateur | « La connexion GitHub ne change rien » : elle ne personnalise rien et ne synchronise rien |
+| Apple, Google | Absents | Pas de bouton : c'est conforme à la règle « aucune connexion simulée » |
+| Export / import | Sauvegardes JSON locales (Academy, missions, Workspace v21) | Continuité manuelle possible, non automatique |
+| Contenu du propriétaire | Guardian, projets et agents, tableau de ses PR, instantané GitHub de son espace privé visibles par tous | **Corrigé dans ce lot** : masqués par défaut derrière « Espace interne VEKAID » (`NativeInternalSpace.swift`). Ce n'est **pas** un contrôle d'accès : ces données sont déjà publiques dans le dépôt |
+
+## 2. Contrainte décisive : la distribution actuelle
+
+L'app est installée par **Sideloadly avec un identifiant Apple gratuit** (recette). Deux faits limitent le budget 0 € :
+
+- **Sign in with Apple exige l'adhésion payante à l'Apple Developer Program** (réponse d'un ingénieur Apple DTS : [forum 766107](https://developer.apple.com/forums/thread/766107)). Avec un compte gratuit, la capacité n'est pas disponible.
+- **La publication sur l'App Store exige aussi cette adhésion.** Son prix n'est pas revérifié ici ; c'est un abonnement annuel, donc **hors budget sans décision du propriétaire**.
+- Les guides Apple ([App Review 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services), à revérifier à la date de soumission) imposent une option de connexion respectueuse de la vie privée, comme Sign in with Apple, dès qu'une app sur l'App Store propose une connexion tierce comme Google. **Apple et Google vont donc ensemble, au moment de la publication, pas avant.**
+
+Conclusion : **aucun bouton Apple ne peut fonctionner avant l'adhésion.** Le montrer serait une connexion simulée, ce qui est interdit.
+
+## 3. Options d'architecture multi-utilisateur
+
+Critères demandés : sécurité, coût réel, durabilité, maintenabilité, confidentialité, portabilité, limites gratuites, commercialisation future.
+
+| Option | Connexion | Données et sync | Coût réel | Risques et limites | Avis |
+|---|---|---|---|---|---|
+| **A. Local d'abord + compte facultatif (recommandée)** | Invité par défaut ; GitHub déjà en place ; Google puis Apple quand l'adhésion existe | Les données restent sur l'appareil ; la sync s'ajoute ensuite par un fournisseur ci-dessous, avec export/import inchangés | 0 € tant que la sync n'est pas ouverte | Pas de sync tant qu'aucun fournisseur n'est validé | Respecte le mode hors ligne, aucune perte, aucun nouveau prestataire immédiat |
+| B. CloudKit, base privée de chaque utilisateur | Compte iCloud de l'appareil | Sync Apple ; les données privées comptent dans l'iCloud de l'utilisateur ([CKContainer](https://developer.apple.com/documentation/cloudkit/ckcontainer)) | Pas de serveur à payer ; **exige l'adhésion payante** (capacité iCloud) | Apple seulement : pas de sync avec la version Web, pas de portabilité hors Apple | Bon complément iPhone après adhésion, pas une base commune Web + mobile |
+| C. Firebase Spark | Apple, Google, GitHub, anonyme | Firestore ; quotas gratuits d'environ 50 000 lectures et 20 000 écritures par jour, 1 Gio stocké ([tarifs](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans), à revérifier) | 0 € sous les quotas ; au-delà, passage obligatoire à l'offre payante | **Nouveau prestataire** (Google), SDK tiers dans l'app, données hors UE selon région, confidentialité et Privacy Manifest à revoir | Possible, mais décision propriétaire et revue de confidentialité d'abord |
+| D. Supabase Free | Apple, Google, GitHub | PostgreSQL avec règles par ligne (RLS) | 0 € | **Projet mis en pause après 7 jours de faible activité** ([doc](https://supabase.com/docs/guides/platform/free-project-pausing.md)) : inacceptable pour des clients | À écarter |
+| E. Serveur VEKAID sur infrastructure gratuite existante | À construire | Base PostgreSQL gratuite (cf. étude LEA : Neon) + API maison | 0 € en apparence | Sécurité, mises à jour, sauvegardes et mise en veille à notre charge ; disproportionné à ce stade | À écarter maintenant |
+
+## 4. Modèle de données cible (option A, quel que soit le fournisseur choisi ensuite)
+
+- **Identifiant** : un `accountID` aléatoire, propre à VEKAID, jamais l'identifiant GitHub/Apple/Google. Chaque fournisseur est une *liaison* révocable vers ce compte.
+- **Espace par compte** : profil, préférences, objectifs, progression Academy, missions, projets, intégrations. Le mode invité garde un espace local `guest`.
+- **Migration sûre des données locales existantes** : à la première connexion, proposer « rattacher mes données locales à ce compte » ; copie, vérification (comptes et empreintes, comme le kit LEA `compare`), puis seulement bascule ; l'original reste jusqu'à confirmation. **Les données du propriétaire ne sont jamais écrasées.**
+- **Écritures idempotentes** : chaque modification porte un identifiant ; un rejeu ne duplique rien. Conflits : dernière écriture par champ, sauf progression Academy (union des révisions, comme l'import v23 existant).
+- **Isolation** : toutes les clés de stockage préfixées par compte ; déconnexion = l'espace se ferme, rien n'est montré à l'utilisateur suivant ; test d'isolation entre deux comptes fictifs (scénario C).
+- **Export, suppression de compte** : export JSON complet ; suppression locale immédiate ; suppression distante quand un fournisseur existe (exigence App Store pour les apps avec création de compte).
+
+## 5. GitHub : ce que « réel » veut dire
+
+| Étape | Aujourd'hui | Cible |
+|---|---|---|
+| Authentification / identification | Device Flow, profil public | Inchangé |
+| Autorisation | Portée vide | Toujours minimale. Les dépôts publics ne demandent aucune portée ; un dépôt **privé** exige la portée `repo` d'une OAuth App (lecture **et** écriture de tous les dépôts privés : trop large). Pour les dépôts privés, préférer une **GitHub App** avec permissions en lecture seule sur les dépôts choisis par l'utilisateur. **Décision propriétaire** : création de la GitHub App, gratuite |
+| Ressources affichées | Dépôts publics de l'utilisateur, sur demande | Profil, dépôts et organisations autorisés, PR, issues, activité **de l'utilisateur connecté uniquement**, jamais ceux du propriétaire |
+| États | Partiels | Non connecté, connecté, autorisation requise, synchronisation, synchronisé, erreur, permissions insuffisantes, aucune ressource ; actualiser, révoquer |
+| Personnalisation | Aucune | Proposer des missions à partir des langages des dépôts, de façon visible et modifiable |
+
+Ce lot GitHub ne demande ni compte payant ni serveur : il peut être construit dès accord, sans attendre l'option de sync.
+
+## 6. Écrans de connexion professionnels
+
+- Boutons **officiels** uniquement : `SignInWithAppleButton` (AuthenticationServices) ; Google selon ses [règles de marque](https://developers.google.com/identity/branding-guidelines) ; GitHub avec son logo officiel. Pas de logo approximatif.
+- Un bouton n'apparaît que si son infrastructure fonctionne dans **cette** build. Les maquettes ChatGPT servent à comprendre les parcours, pas de design final.
+- Parcours : invité → bénéfice expliqué → choix du fournisseur → consentement → personnalisation (profil : débutant, étudiant, technicien, développeur, professionnel IT, reconversion cybersécurité) → première action utile.
+
+## 7. Ce que le propriétaire doit décider
+
+1. **Valider l'option A** (local d'abord, compte facultatif) comme cadre.
+2. **GitHub App** en lecture seule pour les dépôts privés choisis : oui / non.
+3. **Apple Developer Program** : prix et date à vérifier par vous ; il conditionne Apple, CloudKit, TestFlight et l'App Store. Tant qu'il n'est pas pris : pas de bouton Apple, ni Google sur l'App Store.
+4. **Fournisseur de sync** (B ou C) : seulement après 1 et 3, avec une revue de confidentialité.
+5. **« Espace interne VEKAID »** : garder ce réglage d'affichage, ou retirer complètement ces écrans de la version commerciale (version interne séparée).

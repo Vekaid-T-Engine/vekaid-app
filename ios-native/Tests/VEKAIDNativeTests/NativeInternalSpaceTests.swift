@@ -24,6 +24,12 @@ final class NativeInternalSpaceTests: XCTestCase {
         XCTAssertTrue(NativeInternalSpace.footnote("en").contains("not access control"))
     }
 
+    func testOnboardingDoesNotOfferTheOwnersAgentsToNewUsers() {
+        XCTAssertFalse(NativeInternalSpace.onboardingGoals(internalSpace: false).contains(.agents))
+        XCTAssertEqual(NativeInternalSpace.onboardingGoals(internalSpace: false).count, NativeOnboarding.Goal.allCases.count - 1)
+        XCTAssertEqual(NativeInternalSpace.onboardingGoals(internalSpace: true), NativeOnboarding.Goal.allCases)
+    }
+
     func testCopyCoversAllSupportedLanguages() {
         XCTAssertEqual(NativeShellLocale.supported.count, 16)
         for locale in NativeShellLocale.supported {

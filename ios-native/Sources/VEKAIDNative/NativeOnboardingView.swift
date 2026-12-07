@@ -5,6 +5,7 @@ struct NativeOnboardingView: View {
     let finish: (NativeOnboarding.Goal?) -> Void
 
     @State private var choosingGoal = false
+    @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
 
     private func copy(_ key: NativeOnboarding.TextKey) -> String {
         NativeOnboarding.text(key, locale: language.identifier)
@@ -79,7 +80,7 @@ struct NativeOnboardingView: View {
                 .accessibilityIdentifier("native-onboarding-skip")
             VEKAIDPanel {
                 VStack(spacing: 0) {
-                    ForEach(NativeOnboarding.Goal.allCases, id: \.self) { goal in
+                    ForEach(NativeInternalSpace.onboardingGoals(internalSpace: internalSpace), id: \.self) { goal in
                         if goal != .skills { Divider() }
                         Button { finish(goal) } label: {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {

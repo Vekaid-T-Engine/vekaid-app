@@ -19,6 +19,11 @@ enum NativeInternalSpace {
         internalSpace || !internalCommands.contains(command)
     }
 
+    /// First-launch goals: "agents" opens the owner's agent catalogue, so a new user never sees it.
+    static func onboardingGoals(internalSpace: Bool) -> [NativeOnboarding.Goal] {
+        NativeOnboarding.Goal.allCases.filter { internalSpace || $0 != .agents }
+    }
+
     static func title(_ locale: String) -> String { copy(locale).title }
     static func footnote(_ locale: String) -> String { copy(locale).note }
     static func hasCopy(_ locale: String) -> Bool { labels[locale] != nil }
