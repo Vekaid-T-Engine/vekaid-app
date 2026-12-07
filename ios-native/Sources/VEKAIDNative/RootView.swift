@@ -482,6 +482,17 @@ public struct RootView: View {
                 }
             }
             VEKAIDSection(language.text(.quickAccess)) {
+                // The user's own repositories through the read-only GitHub App; absent from builds
+                // without its public client ID and slug, so no entry point can fail by design.
+                if let gitHubApp = GitHubApp.Configuration.bundled() {
+                    NavigationLink {
+                        GitHubAppView(language: language, config: gitHubApp) { mission in
+                            missions.count < NativeMissionChanges.maxCount && save(missions + [mission])
+                        }
+                    } label: {
+                        Label(GitHubAppCopy.text(.title, language.identifier), systemImage: "point.3.connected.trianglepath.dotted")
+                    }.accessibilityIdentifier("native-work-github-app")
+                }
                 if internalSpace {   // the owner's pull requests: perimeter C
                     NavigationLink { NativeWorkBoardView(language: language) } label: {
                         Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
