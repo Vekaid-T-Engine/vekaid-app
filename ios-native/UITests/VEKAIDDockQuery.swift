@@ -5,6 +5,27 @@ extension XCUIElement {
     func dockButton(_ title: String) -> XCUIElement {
         buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "vekaid.dock.", title)).firstMatch
     }
+
+    /// Types `text` once this field owns the keyboard and the software keyboard has finished
+    /// rising, as a person does. Failure videos of run 47742484502 show keystrokes synthesized
+    /// while the keyboard was still animating in: only the first one or two characters landed
+    /// ("d" for "dp700", "RT" for "RTL …"). The assertions that follow are unchanged.
+    func typeWhenFocused(_ text: String, timeout: TimeInterval = 8) {
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: self)
+        _ = XCTWaiter.wait(for: [focused], timeout: timeout)
+        let keyboard = XCUIApplication().keyboards.firstMatch
+        if keyboard.waitForExistence(timeout: timeout) {
+            var previous = CGRect.null
+            let deadline = Date().addingTimeInterval(timeout)
+            while Date() < deadline {
+                let frame = keyboard.frame
+                if frame == previous && !frame.isEmpty { break }
+                previous = frame
+                RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            }
+        }
+        typeText(text)
+    }
 }
 
 extension XCUIApplication {

@@ -41,7 +41,7 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(field)
         let title = "Recette native " + String(UUID().uuidString.prefix(6))
         field.tap()
-        field.typeText(title)
+        field.typeWhenFocused(title)
         let add = app.buttons["Ajouter"]
         waitFor(add)
         add.tap()
@@ -54,7 +54,7 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(outcomeField)
         outcomeField.tap()
         let outcome = "Verifier la publication " + String(UUID().uuidString.prefix(6))
-        outcomeField.typeText(outcome)
+        outcomeField.typeWhenFocused(outcome)
         app.buttons["Enregistrer"].tap()
         let preview = app.staticTexts[outcome]
         app.reveal(preview, attempts: 2)
@@ -105,7 +105,7 @@ final class ProductJourneyTests: XCTestCase {
         XCTAssertFalse(save.isEnabled)
         let abandoned = "Abandon " + String(UUID().uuidString.prefix(6))
         title.tap()
-        title.typeText(abandoned)
+        title.typeWhenFocused(abandoned)
         let back = app.navigationBars["Nouvelle mission"].buttons.firstMatch
         waitFor(back)
         back.tap()
@@ -117,13 +117,13 @@ final class ProductJourneyTests: XCTestCase {
 
         let task = "Mission structuree " + String(UUID().uuidString.prefix(6))
         title.tap()
-        title.typeText(task)
+        title.typeWhenFocused(task)
         let outcomeField = app.descendants(matching: .any)["native-mission-outcome"].firstMatch
         app.reveal(outcomeField, attempts: 2)
         waitFor(outcomeField)
         outcomeField.tap()
         let outcome = "Verifier la recette " + String(UUID().uuidString.prefix(6))
-        outcomeField.typeText(outcome)
+        outcomeField.typeWhenFocused(outcome)
         save.tap()
 
         app.terminate()
@@ -152,7 +152,7 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(field)
         let title = "RTL " + String(UUID().uuidString.prefix(6))
         field.tap()
-        field.typeText(title)
+        field.typeWhenFocused(title)
         XCTAssertEqual(field.value as? String, title)
         let add = app.buttons["native-mission-new-save"]
         waitFor(add)
@@ -204,7 +204,7 @@ final class ProductJourneyTests: XCTestCase {
         let field = app.textFields["native-command-query"]
         waitFor(field)
         field.tap()
-        field.typeText("publication checklist")
+        field.typeWhenFocused("publication checklist")
         let result = app.buttons["native-command-release"]
         waitFor(result)
         result.tap()
@@ -229,7 +229,7 @@ final class ProductJourneyTests: XCTestCase {
         let query = app.textFields["native-command-query"]
         waitFor(query)
         query.tap()
-        query.typeText("securite")
+        query.typeWhenFocused("securite")
         let security = app.buttons["native-command-security"]
         waitFor(security)
         security.tap()
@@ -241,7 +241,7 @@ final class ProductJourneyTests: XCTestCase {
         hero.tap()
         waitFor(query)
         query.tap()
-        query.typeText("certification center")
+        query.typeWhenFocused("certification center")
         let certifications = app.buttons["native-command-certifications"]
         waitFor(certifications)
         certifications.tap()
@@ -249,8 +249,8 @@ final class ProductJourneyTests: XCTestCase {
         let catalogSearch = app.textFields["academy-certification-search"]
         waitFor(catalogSearch)
         catalogSearch.tap()
-        catalogSearch.typeText("dp700")
-        catalogSearch.typeText("\n")
+        catalogSearch.typeWhenFocused("dp700")
+        catalogSearch.typeWhenFocused("\n")
         waitFor(app.staticTexts["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"])
     }
 
@@ -271,7 +271,7 @@ final class ProductJourneyTests: XCTestCase {
         let field = app.textFields["native-command-query"]
         waitFor(field)
         field.tap()
-        field.typeText("github")
+        field.typeWhenFocused("github")
         let result = app.buttons["native-command-github"]
         waitFor(result)
         result.tap()
@@ -299,8 +299,8 @@ final class ProductJourneyTests: XCTestCase {
         let directorySearch = app.searchFields.firstMatch
         waitFor(directorySearch)
         directorySearch.tap()
-        directorySearch.typeText("CORE.md")
-        directorySearch.typeText("\n")
+        directorySearch.typeWhenFocused("CORE.md")
+        directorySearch.typeWhenFocused("\n")
         waitFor(app.staticTexts["Vekaid CORE"])
         waitFor(app.staticTexts["codex/vekaid-core-prototype / vekaid-runtime/CORE.md"])
         XCTAssertFalse(app.staticTexts["agent-registry"].exists)
@@ -379,9 +379,9 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(search)
         XCTAssertTrue(search.isHittable, "The catalogue search must be available without a reveal gesture.")
         search.tap()
-        search.typeText("dp700")
+        search.typeWhenFocused("dp700")
         XCTAssertEqual(search.value as? String, "dp700")
-        search.typeText("\n")
+        search.typeWhenFocused("\n")
         let card = app.staticTexts["Microsoft Certified: Fabric Data Engineer Associate (DP-700)"]
         waitFor(card)
         waitFor(app.staticTexts["Examen payant"])

@@ -18,7 +18,7 @@ final class NativeSectionNavigationJourneyTests: XCTestCase {
         let draft = app.textFields["native-mission-new-title"]
         XCTAssertTrue(draft.waitForExistence(timeout: 8))
         draft.tap()
-        draft.typeText("Brouillon de recette\n")
+        draft.typeWhenFocused("Brouillon de recette\n")
         let home = app.dockButton("Accueil")
         XCTAssertTrue(home.isHittable)
         home.tap()
