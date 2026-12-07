@@ -6,6 +6,16 @@ no provider account or production infrastructure before the prerequisites and th
 **Nothing was created at Google.** The tests use the local Firestore emulator with a `demo-` project, which needs
 no account and reaches no Google service.
 
+**The emulator is not production proof** (owner, 7 December, after Dot's audit). A PASS on the emulator shows what the
+rules *text* allows and refuses. It does not show:
+- that the same rules are deployed on a real project;
+- real Firebase Auth tokens (Google, Apple, GitHub) and their `uid`;
+- quotas, latency, offline behaviour and conflict handling on devices;
+- data location, availability, or real synchronisation between two devices.
+
+Every "PASS (emulator)" below stays **UNVERIFIED in production** until a real Spark project, approved by the owner,
+passes the same tests plus a two-device sync test.
+
 ## 1. What was tested (7 December 2026)
 
 `firebase/firestore.rules`, a rules candidate:
@@ -52,8 +62,8 @@ All of these need a real Firebase project, which is the owner's decision (§5).
 |---|---|---|
 | Quotas (Spark) | About 50,000 reads and 20,000 writes per day, 1 GiB stored, 10 GiB/month outbound. Phone authentication is not free; email link limited to 5 per day | [Firebase pricing plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans), to re-check on the day |
 | What happens past a quota | On Spark, the service is limited for the rest of the day (errors). No bill without Blaze. **Commercial risk**: an outage at the daily peak once the app has users | Pricing page |
-| Firestore rules security | Isolation, shapes, deletion tested on the emulator | §1, PASS |
-| User isolation | Rules + **only** `users/{uid}` paths in the app | PASS (emulator) |
+| Firestore rules security | Isolation, shapes, deletion tested on the emulator | §1, PASS (emulator) ; production UNVERIFIED |
+| User isolation | Rules + **only** `users/{uid}` paths in the app | PASS (emulator) ; production UNVERIFIED |
 | Privacy | Google is a new processor; Firebase SDKs in the app; the Privacy Manifest and App Store declarations must list them. **No Analytics, no Crashlytics, no advertising ID** in this design | To validate (owner, privacy policy) |
 | Data location | Chosen once, when the database is created, then **impossible to change**. Europe recommended (`eur3`: Belgium and Netherlands, or a single `europe-west` region). Whether `eur3` is available on Spark is not confirmed | [Locations](https://firebase.google.com/docs/firestore/locations) |
 | Account management | Firebase Auth: Google (free); Apple via Firebase (**needs the paid Apple Developer Program** for the Services ID and key); GitHub (an OAuth App whose secret stays in the Firebase console, never in the app) | See `ACCOUNTS-ARCHITECTURE-DECISION.md` §2 |
