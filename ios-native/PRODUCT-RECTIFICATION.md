@@ -31,7 +31,7 @@ Statuts : **PASS** (preuve citée), **FAIL**, **UNVERIFIED** (non prouvé), **N/
 | 13 | Gestes de panneau : retour par le bord, fermeture par l'en-tête | Branche Web `feat/native-panel-gestures` | Présent | Retour par le bord natif (NavigationStack) ; fermeture des feuilles native | À vérifier | P2 | — | — | UNVERIFIED |
 | 14 | Retour tactile au toucher du dock et retour haptique | Branche `claude/native-motion-post-recette` (`fd325bc`) | Partiel | Non fusionné | En attente | P2 | Réappliquer sur le nouveau dock après validation : conflit attendu sur `dockButton` | `NativeSignatureTests` (jetons) | Non fusionné, sur décision propriétaire |
 | 15 | Privacy Manifest, permissions, déclarations | Directive §14 ; ProofGate build 25 | — | `PrivacyInfo.xcprivacy` absent | **Manquant** | P1 (avant App Store) | — | ProofGate | UNVERIFIED (Dot) |
-| 16 | Studio, Release & Discover : client ou interne ? | Directive §3 | — | Visibles ; Studio ouvre « Écosystème » | À classer | P2 | Question au propriétaire | — | — |
+| 16 | Studio, Release & Discover : client ou interne ? | Directive §3, décision du 7 déc. | — | Studio ouvre le catalogue des projets du propriétaire ; Release = check-list de publication générique, 16 langues | Studio = C ; Release = A | P1 | Audit `BUILD-VARIANTS.md` §6 ; déplacement de Studio soumis au propriétaire | — | Audit fait, aucune suppression |
 
 ## 2. Principes UX/Motion appliqués au dock
 
