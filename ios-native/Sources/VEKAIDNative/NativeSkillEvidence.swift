@@ -164,9 +164,7 @@ struct NativeEvidenceStore {
 
     static func appStore() throws -> Self {
         let fileManager = FileManager.default
-        let directory = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                            appropriateFor: nil, create: true)
-            .appendingPathComponent("VEKAID-Local", isDirectory: true)
+        let directory = try NativeAccounts.personalFolder("VEKAID-Local")
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         return Self(path: directory.appendingPathComponent("skill-evidence-v1.json"))
     }

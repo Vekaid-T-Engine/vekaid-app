@@ -63,6 +63,23 @@ enum NativeAccounts {
             case .account(let id): "vekaid.account." + id.uuidString.lowercased() + "." + base
             }
         }
+
+        /// Files: guest keeps today's folder; an account gets its own sub-folder of it.
+        func directory(_ base: URL) -> URL {
+            switch self {
+            case .guest: base
+            case .account(let id): base.appendingPathComponent("accounts", isDirectory: true)
+                .appendingPathComponent(id.uuidString.lowercased(), isDirectory: true)
+            }
+        }
+
+        /// Keychain items (kSecAttrAccount): guest keeps today's value; an account prefixes it.
+        func keychainAccount(_ base: String) -> String {
+            switch self {
+            case .guest: base
+            case .account(let id): id.uuidString.lowercased() + "." + base
+            }
+        }
     }
 
     enum Failure: Error, Equatable { case alreadyLinked, lastLink, targetNotEmpty, verificationFailed }
@@ -83,6 +100,14 @@ enum NativeAccounts {
     /// authentication: it separates people's data on one device, it does not protect it.
     static let activeSpaceKey = "vekaid.native.activeSpace.v1"
 
+    /// The Application Support sub-folder of the active space: today's folder for the guest,
+    /// `<name>/accounts/<id>/` for an account. Every personal file store goes through it.
+    static func personalFolder(_ name: String, defaults: UserDefaults = .standard) throws -> URL {
+        activeSpace(defaults).directory(
+            try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+                .appendingPathComponent(name, isDirectory: true))
+    }
+
     /// The active space; anything that is not a valid account id is the guest space.
     static func activeSpace(_ defaults: UserDefaults = .standard) -> Space {
         guard let raw = defaults.string(forKey: activeSpaceKey), let id = UUID(uuidString: raw) else { return .guest }
@@ -94,7 +119,13 @@ enum NativeAccounts {
         activeSpace(defaults).key(base)
     }
 
-    /// The `UserDefaults` keys that belong to a person (preferences of the device stay global).
+    /// Everything that belongs to a person follows the active space:
+    /// - these `UserDefaults` keys;
+    /// - files: Academy progress (`AcademyProgress.url`), legacy workshop (`NativeLegacyWorkshopStore`);
+    /// - keychain: GitHub identity, GitHub App, Live device pairing.
+    /// Device settings stay global: language, accessibility, reduced motion, onboarding seen,
+    /// internal-space setting, and the public briefing cache.
+    /// The `UserDefaults` keys that belong to a person:
     static let personalKeys = ["vekaid.native.missions.v1", "vekaid.native.missions.backup.v1",
                                "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey]
 

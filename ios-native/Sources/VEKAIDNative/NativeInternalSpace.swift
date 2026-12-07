@@ -23,6 +23,13 @@ enum NativeInternalSpace {
     /// The one gate for every internal row: the setting is on AND this is the internal app.
     static func isOn(_ stored: Bool) -> Bool { stored && isAvailable }
 
+    /// Veille routes that open an internal or owner-only screen.
+    static let internalRoutes: Set<NativeIntelligenceRoute> = [.guardian, .security, .ecosystem, .github, .claude, .availability]
+
+    static func allows(_ route: NativeIntelligenceRoute, internalSpace: Bool) -> Bool {
+        isOn(internalSpace) || !internalRoutes.contains(route)
+    }
+
     static func isVisible(_ command: NativeCommand, internalSpace: Bool) -> Bool {
         isOn(internalSpace) || !internalCommands.contains(command)
     }

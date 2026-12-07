@@ -46,6 +46,23 @@ final class NativeAccountsTests: XCTestCase {
         XCTAssertNotEqual(adaKey, key)
     }
 
+    func testFilesAndKeychainFollowTheSpaceAndGuestKeepsTodaysPlaces() throws {
+        let base = URL(fileURLWithPath: "/tmp/VEKAID-Local", isDirectory: true)
+        XCTAssertEqual(NativeAccounts.Space.guest.directory(base), base, "guest: today's folder")
+        let a = NativeAccounts.Space.account(ada).directory(base), b = NativeAccounts.Space.account(bob).directory(base)
+        XCTAssertNotEqual(a, b)
+        XCTAssertEqual(a.deletingLastPathComponent().lastPathComponent, "accounts")
+        XCTAssertTrue(a.path.hasPrefix(base.path + "/"), "an account folder stays inside the app's folder")
+        XCTAssertEqual(NativeAccounts.Space.guest.keychainAccount("device"), "device", "guest: today's keychain item")
+        XCTAssertNotEqual(NativeAccounts.Space.account(ada).keychainAccount("device"),
+                          NativeAccounts.Space.account(bob).keychainAccount("device"))
+
+        XCTAssertEqual(try NativeAccounts.personalFolder("VEKAID-Local", defaults: defaults).lastPathComponent, "VEKAID-Local")
+        defaults.set(ada.uuidString, forKey: NativeAccounts.activeSpaceKey)
+        let adaFolder = try NativeAccounts.personalFolder("VEKAID-Local", defaults: defaults)
+        XCTAssertEqual(adaFolder.lastPathComponent, ada.uuidString.lowercased())
+    }
+
     func testCopyGuestCopiesVerifiesAndKeepsTheOriginal() throws {
         let missions = Data(#"[{"title":"AZ-900"}]"#.utf8)
         defaults.set(missions, forKey: "vekaid.native.missions.v1")

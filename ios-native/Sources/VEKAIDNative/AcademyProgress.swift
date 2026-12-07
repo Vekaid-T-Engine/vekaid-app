@@ -43,9 +43,7 @@ struct AcademyProgress: Codable, Equatable {
     }
 
     static func url() throws -> URL {
-        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                    appropriateFor: nil, create: true)
-            .appendingPathComponent("VEKAIDAcademy", isDirectory: true)
+        try NativeAccounts.personalFolder("VEKAIDAcademy")
             .appendingPathComponent("progress-v1.json")
     }
 

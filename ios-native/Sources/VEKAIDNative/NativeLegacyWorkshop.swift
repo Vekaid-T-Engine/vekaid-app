@@ -121,8 +121,7 @@ struct NativeLegacyWorkshopStore {
 
     static func appStore() throws -> Self {
         let manager = FileManager.default
-        let directory = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                        appropriateFor: nil, create: true).appendingPathComponent("VEKAID-Local", isDirectory: true)
+        let directory = try NativeAccounts.personalFolder("VEKAID-Local")
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
         return Self(path: directory.appendingPathComponent("legacy-workshop-v1.json"))
     }

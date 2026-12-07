@@ -55,6 +55,12 @@ final class NativeInternalSpaceTests: XCTestCase {
             XCTAssertFalse(NativeInternalSpace.isVisible(command, internalSpace: true), command.rawValue)
         }
         XCTAssertFalse(NativeInternalSpace.onboardingGoals(internalSpace: true).contains(.agents))
+        for route in NativeInternalSpace.internalRoutes {
+            XCTAssertFalse(NativeInternalSpace.allows(route, internalSpace: true), route.rawValue)
+        }
+        for route in [NativeIntelligenceRoute.briefing, .live, .code, .workshop] {
+            XCTAssertTrue(NativeInternalSpace.allows(route, internalSpace: false), "client route \(route.rawValue) stays")
+        }
         XCTAssertThrowsError(try NativeEcosystemCatalog.local())
         XCTAssertThrowsError(try NativeWorkBoard.local())
         XCTAssertThrowsError(try NativePublicPlaybook.local())

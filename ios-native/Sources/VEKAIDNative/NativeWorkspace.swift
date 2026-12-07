@@ -160,9 +160,7 @@ struct NativeWorkspaceStore {
     let path: URL
     static func defaultStore() throws -> Self {
         let manager = FileManager.default
-        let dir = try manager.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                  appropriateFor: nil, create: true)
-            .appendingPathComponent("VEKAID-Local", isDirectory: true)
+        let dir = try NativeAccounts.personalFolder("VEKAID-Local")
         try manager.createDirectory(at: dir, withIntermediateDirectories: true)
         return Self(path: dir.appendingPathComponent("workspace-v21.json"))
     }

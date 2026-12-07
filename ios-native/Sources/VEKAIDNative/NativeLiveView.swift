@@ -31,7 +31,9 @@ struct DeviceInvitation {
 enum DeviceError: Error { case invalid, refused, unavailable, storage }
 struct DeviceCredential: Codable { let host: URL; let token: String }
 enum DeviceVault {
-    static let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.vekaid.app.live", kSecAttrAccount as String: "device"]
+    /// Per account (NativeAccounts): the guest keeps today's item.
+    static var query: [String: Any] { [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.vekaid.app.live",
+                                       kSecAttrAccount as String: NativeAccounts.activeSpace().keychainAccount("device")] }
     static func load() -> DeviceCredential? {
         var q = query; q[kSecReturnData as String] = true; q[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?

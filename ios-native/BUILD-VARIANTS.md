@@ -12,6 +12,7 @@ What is done:
   - the internal rows, search results, work board and the Profile setting do not exist, **whatever the stored or injected preference**;
   - the four Studio catalogue cards are not shown (they only opened the owner's catalogue).
 - Studio stays in the internal app, and Release & Discover stays in both: nothing is removed.
+- **To validate by the owner:** in the commercial app, the four Studio catalogue cards (Image Studio, AI Video Factory, Shortform Studio, Voice) are not shown. They only opened the owner's project catalogue, which is not in this build. Without it they would open an empty screen. Release & Discover stays reachable from Studio and from Work. If you want a client Studio (the user's own image, video and voice projects), it is a new feature to design: §6.
 
 Proof added:
 - `native-ios-build.yml`: fails if `VEKAID.app` contains one of the 3 files or a `VEKAIDInternalResources` bundle; the same search must find the 3 files in `VEKAIDInternal.app` (control).
@@ -23,6 +24,17 @@ Proof added:
 What is **not** done yet (steps 2 to 5 below):
 - The 23 internal **source files** are still compiled into the commercial binary. Their code and strings are present; only their data is not. The string check of §3.1 is therefore not active yet.
 - `NativeInternalSpace` and the setting remain in the core; they are now inert without the data.
+
+### Access audit of the internal code still in the commercial binary (7 December, owner request)
+
+| Question | Finding | Proof |
+|---|---|---|
+| Can a user reach an internal screen? | **No.** The app declares no URL scheme, no universal link, no user activity and no App Intent. The internal screens are reached only through Home rows, the palette, onboarding and Veille routes. All four require `NativeInternalSpace.isOn`, which is false when the internal data is not installed. **Added as defence in depth:** `runPendingCommand`, the Home destination, the onboarding "agents" goal and the Veille `navigationDestination` refuse an internal command or route even if one is requested | `NativeInternalSpaceTests.testTheCommercialAppHasNoOwnerSpaceWhateverThePreference` (every internal command and route refused, client routes kept); UI test `NativeCommercialBuildJourneyTests` with the preference injected |
+| Can it read the owner's data? | **No.** The three data files are not in the app (CI exclusion check). The loaders throw | Same unit test; CI step "Prove the commercial app carries no owner-space data" |
+| Does the code hold a secret? | **No.** No token, key or password in the 23 files. It holds public addresses: the public `vekaid-app` repository, its workflows, `chatgpt.com/schedules`, and the address of the **private** ecosystem repository. That address is a link only; GitHub refuses it without the owner's sign-in | `grep` of the 23 files (7 December) |
+| What remains visible to someone who unpacks the IPA? | The **code and strings** of the internal screens: names such as "VEKAID Guardian", repository names. No data, no secret, no access | Removing them is steps 2 to 5 below. It is a refactor with no loss of function, but each step needs a CI run of over 2 hours, so it is proposed for the next lot |
+
+Hiding is still not the security mechanism: the access refusal holds because the data is absent and every entry point checks `isAvailable`. The display setting is not what protects.
 
 ## 1. What is internal today (inventory of 7 December)
 

@@ -19,7 +19,10 @@ final class NativeReleaseLocaleJourneyTests: XCTestCase {
         XCTAssertTrue(studio.waitForExistence(timeout: 8))
         studio.tap()
         XCTAssertTrue(app.navigationBars["Studio"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.staticTexts["Stimme und Audio"].exists)
+        // Commercial app: the Studio catalogue cards open the owner's projects, whose data is not in
+        // this build (BUILD-VARIANTS.md). The German Release route below is unchanged; the original
+        // assertion on the card runs in Internal/NativeReleaseLocaleInternalJourneyTests.swift.
+        XCTAssertFalse(app.staticTexts["Stimme und Audio"].exists)
         let release = app.staticTexts["Release & Discover"]
         app.reveal(release, attempts: 3)
         XCTAssertTrue(release.isHittable)

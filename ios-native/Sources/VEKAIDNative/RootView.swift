@@ -195,7 +195,7 @@ public struct RootView: View {
             intelligenceRoutes = [.live]
         case .agents:
             selection = .home
-            homeCommands = [.agents]
+            if NativeInternalSpace.isOn(internalSpace) { homeCommands = [.agents] }
         case .briefing:
             selection = .home
             homeCommands = [.briefing]
@@ -227,6 +227,9 @@ public struct RootView: View {
     private func runPendingCommand() {
         guard let command = pendingCommand else { return }
         pendingCommand = nil
+        // Defence in depth: whatever asks for it (palette, suggestion, Home), an internal screen
+        // opens only when the internal space is on, which the commercial app never allows.
+        guard NativeInternalSpace.isVisible(command, internalSpace: internalSpace) else { return }
         switch command {
         case .today: selection = .home; homeCommands.removeAll()
         case .missions: selection = .work
@@ -243,6 +246,14 @@ public struct RootView: View {
     }
 
     @ViewBuilder private func commandDestination(_ command: NativeCommand) -> some View {
+        if NativeInternalSpace.isVisible(command, internalSpace: internalSpace) {
+            allowedDestination(command)
+        } else {
+            EmptyView()   // an internal route pushed in the commercial app shows nothing
+        }
+    }
+
+    @ViewBuilder private func allowedDestination(_ command: NativeCommand) -> some View {
         switch command {
         case .briefing: NativeBriefingView()
         case .guardian: GuardianAuditsView(language: language)

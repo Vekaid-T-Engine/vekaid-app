@@ -100,6 +100,12 @@ struct NativeIntelligenceHub: View {
         .navigationTitle(language.text(.intel))
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: NativeIntelligenceRoute.self) { route in
+            // Defence in depth: an internal route pushed in the commercial app shows nothing.
+            if NativeInternalSpace.allows(route, internalSpace: internalSpace) { destination(route) }
+        }
+    }
+
+    @ViewBuilder private func destination(_ route: NativeIntelligenceRoute) -> some View {
             switch route {
             case .briefing: NativeBriefingView()
             case .live: NativeLiveView()
@@ -112,7 +118,6 @@ struct NativeIntelligenceHub: View {
             case .claude: NativeClaudeObservationsView(language: language)
             case .availability: NativeManualAvailabilityView(language: language)
             }
-        }
     }
 
     private func row(_ route: NativeIntelligenceRoute, title: String, icon: String, subtitle: String? = nil) -> some View {

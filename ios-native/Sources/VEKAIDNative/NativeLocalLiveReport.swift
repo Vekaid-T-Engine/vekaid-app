@@ -87,9 +87,7 @@ struct NativeLocalLiveReportStore {
     let path: URL
 
     static func appStore() throws -> Self {
-        var folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                  appropriateFor: nil, create: true)
-            .appendingPathComponent("VEKAID-Local", isDirectory: true)
+        var folder = try NativeAccounts.personalFolder("VEKAID-Local")
             .appendingPathComponent("LiveReports", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         #if os(iOS)

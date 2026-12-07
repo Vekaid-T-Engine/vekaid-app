@@ -165,6 +165,21 @@ struct NativeForYouPanel: View {
 
     private func t(_ key: NativeLearnerProfileCopy.Key) -> String { NativeLearnerProfileCopy.text(key, language.identifier) }
 
+    private func choice(_ profile: NativeLearnerProfile) -> some View {
+        Button {
+            stored = profile.rawValue
+            choosing = false
+        } label: {
+            Label(profile.name(language.identifier), systemImage: profile.icon)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.horizontal, 10)
+                .background(VEKAIDTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("native-for-you-choose-\(profile.rawValue)")
+    }
+
     var body: some View {
         VEKAIDPanel {
             VStack(alignment: .leading, spacing: 12) {
@@ -197,20 +212,15 @@ struct NativeForYouPanel: View {
                     Text(t(.prompt)).font(.headline).accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("native-for-you-prompt")
                     Text(t(.privacy)).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 8)], alignment: .leading, spacing: 8) {
-                        ForEach(NativeLearnerProfile.allCases) { profile in
-                            Button {
-                                stored = profile.rawValue
-                                choosing = false
-                            } label: {
-                                Label(profile.name(language.identifier), systemImage: profile.icon)
-                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                    .padding(.horizontal, 10)
-                                    .background(VEKAIDTheme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
-                                    .contentShape(Rectangle())
+                    // Not lazy: the six choices always exist for VoiceOver and UI tests, even when the
+                    // panel is partly below the fold (a LazyVGrid did not create them off screen).
+                    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
+                        ForEach(Array(stride(from: 0, to: NativeLearnerProfile.allCases.count, by: 2)), id: \.self) { start in
+                            GridRow {
+                                ForEach(Array(NativeLearnerProfile.allCases[start..<min(start + 2, NativeLearnerProfile.allCases.count)])) { profile in
+                                    choice(profile)
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("native-for-you-choose-\(profile.rawValue)")
                         }
                     }
                 }

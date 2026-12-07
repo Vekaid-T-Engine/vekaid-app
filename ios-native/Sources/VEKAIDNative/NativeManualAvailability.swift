@@ -82,9 +82,7 @@ struct NativeManualAvailabilityStore: Sendable {
     let path: URL
 
     static func local() throws -> Self {
-        var folder = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                                  appropriateFor: nil, create: true)
-            .appendingPathComponent("VEKAID-Local", isDirectory: true)
+        var folder = try NativeAccounts.personalFolder("VEKAID-Local")
             .appendingPathComponent("ManualAvailability", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         #if os(iOS)

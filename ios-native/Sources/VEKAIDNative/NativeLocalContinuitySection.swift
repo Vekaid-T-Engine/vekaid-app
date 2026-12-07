@@ -58,11 +58,12 @@ struct NativeLocalContinuitySection: View {
     }
 
     private nonisolated static func readCounts() -> (Value, Value) {
-        let fm = FileManager.default
-        guard let root = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        // The active account's files (NativeAccounts.personalFolder), like the stores themselves.
+        guard let local = try? NativeAccounts.personalFolder("VEKAID-Local"),
+              let academy = try? NativeAccounts.personalFolder("VEKAIDAcademy")
         else { return (.unavailable, .unavailable) }
-        let evidence = root.appendingPathComponent("VEKAID-Local/skill-evidence-v1.json")
-        let reviewFile = root.appendingPathComponent("VEKAIDAcademy/progress-v1.json")
+        let evidence = local.appendingPathComponent("skill-evidence-v1.json")
+        let reviewFile = academy.appendingPathComponent("progress-v1.json")
         return (NativeLocalContinuity.count { try NativeEvidenceStore(path: evidence).load().count },
                 NativeLocalContinuity.count { try AcademyProgress.read(at: reviewFile).reviews.count })
     }

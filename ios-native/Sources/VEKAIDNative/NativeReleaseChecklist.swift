@@ -133,8 +133,7 @@ struct NativeReleaseStore {
     let path: URL
     static func appStore() throws -> Self {
         let fm = FileManager.default
-        let folder = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask,
-                                appropriateFor: nil, create: true).appendingPathComponent("VEKAID-Local", isDirectory: true)
+        let folder = try NativeAccounts.personalFolder("VEKAID-Local")
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         return Self(path: folder.appendingPathComponent("release-checklist-v1.json"))
     }

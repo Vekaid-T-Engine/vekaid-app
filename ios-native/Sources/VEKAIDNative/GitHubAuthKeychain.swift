@@ -6,7 +6,7 @@ struct GitHubAuthKeychain {
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: "com.vekaid.app.github-identity.v1",
-         kSecAttrAccount as String: clientID,
+         kSecAttrAccount as String: NativeAccounts.activeSpace().keychainAccount(clientID),
          kSecAttrSynchronizable as String: false]
     }
 
