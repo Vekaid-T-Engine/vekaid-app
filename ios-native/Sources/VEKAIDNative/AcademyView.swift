@@ -117,6 +117,16 @@ struct AcademyView: View {
 
     private func library(_ index: AcademyIndex, _ language: AcademyLanguage) -> some View {
         VEKAIDSignatureList {
+            // The active filter comes first: a learner sent here by a suggestion sees at once that
+            // the list is filtered and how to see everything (it used to sit below the settings).
+            if focusCybersecurity {
+                Section {
+                    Button(language.text("Toutes les ressources")) { focusCybersecurity = false }
+                        .accessibilityIdentifier("academy-onboarding-clear-focus")
+                } header: {
+                    Label(NativeOnboarding.title(.cybersecurity, locale: language.locale), systemImage: "shield.lefthalf.filled")
+                }
+            }
             reviewSection(language)
             Section {
                 NavigationLink(value: AcademyRoute.certifications) {
@@ -168,10 +178,6 @@ struct AcademyView: View {
                 }
             }
             Section {
-                if focusCybersecurity {
-                    Button(language.text("Toutes les ressources")) { focusCybersecurity = false }
-                        .accessibilityIdentifier("academy-onboarding-clear-focus")
-                }
                 let results = language.results(query)
                 let hits = focusCybersecurity ? results.filter { NativeOnboarding.isCybersecurityLesson($0.id) } : results
                 if hits.isEmpty {
