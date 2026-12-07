@@ -9,6 +9,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 20
     env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}
       REQUIRE_GITHUB_OAUTH_CLIENT_ID: "true"
     defaults:
@@ -16,6 +17,15 @@ jobs:
         working-directory: ios-native
     steps:
       - uses: actions/checkout@v4
+      - name: Verify Xcode and iPhoneOS SDK before build
+        run: |
+          set -euo pipefail
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version | tee toolchain.txt
+          grep -Fxq 'Xcode 26.3' toolchain.txt
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          printf 'iPhoneOS SDK: %s\n' "$sdk" | tee -a toolchain.txt
+          printf '%s\n' "$sdk" | awk -F. 'NR != 1 || $0 !~ /^[0-9]+\.[0-9]+(\.[0-9]+)?$/ || $1 < 26 { bad=1 } END { exit (bad || NR != 1) }'
       - name: Check GitHub identity configuration before build
         run: python3 Tests/configure-ipa-github-auth.py check
       - name: Verify source icon appearances
@@ -35,6 +45,7 @@ jobs:
           test "$(lipo -archs "$BIN")" = arm64
           xcrun vtool -show-build "$BIN" | tee platform.txt
           grep -Eq 'platform IOS$' platform.txt
+          awk '$1 == "sdk" { print $2 }' platform.txt | awk -F. 'NR != 1 || $0 !~ /^[0-9]+\.[0-9]+(\.[0-9]+)?$/ || $1 < 26 { bad=1 } END { exit (bad || NR != 1) }'
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
           python3 Tests/configure-ipa-github-auth.py inject "$APP/Info.plist"
@@ -54,6 +65,7 @@ jobs:
             ios-native/VEKAID.ipa
             ios-native/VEKAID.ipa.sha256
             ios-native/platform.txt
+            ios-native/toolchain.txt
             ios-native/brand-verification.txt
             ios-native/asset-catalog.json
             ios-native/source-commit.txt
