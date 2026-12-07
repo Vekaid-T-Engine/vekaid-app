@@ -13,7 +13,7 @@ final class NativeReleaseLocaleJourneyTests: XCTestCase {
         continueAfterFailure = false
         app.launch()
         let studio = app.descendants(matching: .any)["native-work-studio-open"].firstMatch
-        let work = app.tabBars.buttons["Arbeit"]
+        let work = app.dockButton("Arbeit")
         XCTAssertTrue(work.waitForExistence(timeout: 12))
         work.tap()
         XCTAssertTrue(studio.waitForExistence(timeout: 8))

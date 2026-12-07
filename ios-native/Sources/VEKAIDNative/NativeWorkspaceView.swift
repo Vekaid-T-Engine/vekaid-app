@@ -24,7 +24,7 @@ struct NativeWorkspaceView: View {
     @State private var query = ""
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             if notesOnly {
                 Section {
                     Label(tr(.local), systemImage: "internaldrive")

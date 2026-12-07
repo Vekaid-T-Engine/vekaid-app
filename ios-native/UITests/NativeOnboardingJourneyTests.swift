@@ -23,7 +23,7 @@ final class NativeOnboardingJourneyTests: XCTestCase {
         XCTAssertTrue(welcome.waitForExistence(timeout: 8))
         tap(choose, in: app)
         tap(app.buttons["native-onboarding-skip"], in: app)
-        XCTAssertTrue(app.tabBars.buttons["Accueil"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.dockButton("Accueil").waitForExistence(timeout: 12))
         XCTAssertFalse(question.exists)
     }
 
@@ -33,7 +33,7 @@ final class NativeOnboardingJourneyTests: XCTestCase {
         app.launch()
         tap(app.buttons["native-onboarding-choose"], in: app)
         tap(app.buttons["native-onboarding-goal-1"], in: app)
-        XCTAssertTrue(app.tabBars.buttons["Académie"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.dockButton("Académie").waitForExistence(timeout: 12))
         let clear = app.buttons["academy-onboarding-clear-focus"]
         tap(clear, in: app)
         XCTAssertFalse(clear.exists)

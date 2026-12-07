@@ -12,7 +12,7 @@ final class NativeAcademyMigrationJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let tab = app.tabBars.buttons["学院"]
+        let tab = app.dockButton("学院")
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
         tab.tap()
         let section = app.staticTexts["学院备份"].firstMatch

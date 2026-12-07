@@ -12,14 +12,14 @@ final class NativeSectionNavigationJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let work = app.tabBars.buttons["Travail"]
+        let work = app.dockButton("Travail")
         XCTAssertTrue(work.waitForExistence(timeout: 12))
         work.tap()
         let draft = app.textFields["native-mission-new-title"]
         XCTAssertTrue(draft.waitForExistence(timeout: 8))
         draft.tap()
         draft.typeText("Brouillon de recette\n")
-        let home = app.tabBars.buttons["Accueil"]
+        let home = app.dockButton("Accueil")
         XCTAssertTrue(home.isHittable)
         home.tap()
         XCTAssertTrue(app.staticTexts["Contrôle des missions"].waitForExistence(timeout: 8))

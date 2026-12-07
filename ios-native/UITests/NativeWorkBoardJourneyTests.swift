@@ -12,7 +12,7 @@ final class NativeWorkBoardJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let tab = app.tabBars.buttons["Travail"]
+        let tab = app.dockButton("Travail")
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
         tab.tap()
         let route = app.descendants(matching: .any)["native-work-board-open"].firstMatch

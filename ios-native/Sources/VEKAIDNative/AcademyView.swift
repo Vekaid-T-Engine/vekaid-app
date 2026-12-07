@@ -116,7 +116,7 @@ struct AcademyView: View {
     }
 
     private func library(_ index: AcademyIndex, _ language: AcademyLanguage) -> some View {
-        List {
+        VEKAIDSignatureList {
             reviewSection(language)
             Section {
                 NavigationLink(value: AcademyRoute.certifications) {
@@ -334,7 +334,7 @@ private struct AcademyImportPreview: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            VEKAIDSignatureList {
                 LabeledContent(copy(.adding), value: preview.reviewAdditions.formatted(.number.locale(language.locale)))
                 LabeledContent(copy(.kept), value: preview.keptReviews.formatted(.number.locale(language.locale)))
                 if preview.isNative {
@@ -402,7 +402,7 @@ private struct AcademyLessonView: View {
     @AccessibilityFocusState private var resultFocused: Bool
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section(language.text("Comprendre")) {
                 Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                 Text(lesson.explanation).textSelection(.enabled)
@@ -475,7 +475,7 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     let destination: (AcademyLesson) -> LessonDestination
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section(language.text("Choisir un objectif professionnel")) {
                 ForEach(items) { item in
                     VStack(alignment: .leading, spacing: 8) {
@@ -497,7 +497,7 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     }
 
     private func lessons(for item: AcademyCareer) -> some View {
-        List {
+        VEKAIDSignatureList {
             Section(language.text("Pratiquer")) {
                 Text(language.text(item.practice))
             }
@@ -565,7 +565,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     }
 
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -660,7 +660,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                 .accessibilityLabel(language.text("Réviser dans Academy") + " : " + language.text("Aucun résultat"))
         } else {
             NavigationLink {
-                List {
+                VEKAIDSignatureList {
                     Section {
                         Text(item.name).font(.headline)
                         Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)

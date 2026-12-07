@@ -42,7 +42,11 @@ public struct RootView: View {
     @State private var academyPrefersSecurity = false
 
 
-    public init() {}
+    public init() {
+        #if canImport(UIKit)
+        VEKAIDNavigationAppearance.install()
+        #endif
+    }
 
     private var language: NativeShellLocale {
         .resolve(preferredLanguage, systemIdentifier: systemLocale.identifier)
@@ -100,26 +104,34 @@ public struct RootView: View {
                     .vekaidSectionEntrance(started: sectionEntrance(.home))
                     .toolbar { commandToolbar }
                     .navigationDestination(for: NativeCommand.self, destination: commandDestination)
-            }.tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
+            }.vekaidDockHost().tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
             NavigationStack {
                 work.vekaidSectionEntrance(started: sectionEntrance(.work)).toolbar { commandToolbar }
             }
+                .vekaidDockHost()
                 .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
             NavigationStack(path: $academyRoutes) {
                 AcademyView(preselectingCybersecurity: academyPrefersSecurity)
                     .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
             }
+                .vekaidDockHost()
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
             NavigationStack(path: $intelligenceRoutes) {
                 NativeIntelligenceHub(language: language, snapshot: $importedGitHubSnapshot)
                     .vekaidSectionEntrance(started: sectionEntrance(.intelligence))
                     .toolbar { commandToolbar }
             }
+                .vekaidDockHost()
                 .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right") }.tag(SectionID.intelligence)
             NavigationStack {
                 settings.vekaidSectionEntrance(started: sectionEntrance(.you)).toolbar { commandToolbar }
             }
+                .vekaidDockHost()
                 .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
+        }
+        .overlay(alignment: .bottom) {
+            VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot)
+                .ignoresSafeArea(.keyboard, edges: .bottom)
         }
         .onChange(of: selection) { _ in
             sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime
@@ -132,6 +144,26 @@ public struct RootView: View {
             try? await Task.sleep(nanoseconds: NativeSectionMotion.durationMS * 1_000_000)
             guard !Task.isCancelled else { return }
             sectionEntranceStarted = nil
+        }
+    }
+
+    // Same titles and symbols as the former system tab items; identifiers for UI tests.
+    private var dockItems: [VEKAIDDockItem<SectionID>] {
+        [VEKAIDDockItem(id: .home, title: language.text(.home), systemImage: "house", identifier: "vekaid.dock.home"),
+         VEKAIDDockItem(id: .work, title: language.text(.work), systemImage: "briefcase", identifier: "vekaid.dock.work"),
+         VEKAIDDockItem(id: .academy, title: language.text(.academy), systemImage: "graduationcap", identifier: "vekaid.dock.academy"),
+         VEKAIDDockItem(id: .intelligence, title: language.text(.intel), systemImage: "antenna.radiowaves.left.and.right",
+                        identifier: "vekaid.dock.intelligence"),
+         VEKAIDDockItem(id: .you, title: language.text(.you), systemImage: "person.crop.circle", identifier: "vekaid.dock.you")]
+    }
+
+    /// The system tab bar popped a tab to its root when re-selected; the dock keeps that.
+    private func popToRoot(_ tab: SectionID) {
+        switch tab {
+        case .home: homeCommands.removeAll()
+        case .academy: academyRoutes.removeAll()
+        case .intelligence: intelligenceRoutes.removeAll()
+        case .work, .you: break
         }
     }
 
@@ -403,7 +435,7 @@ public struct RootView: View {
     }
 
     private var work: some View {
-        List {
+        VEKAIDSignatureList {
             Section(language.text(.newMission)) {
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
@@ -531,7 +563,7 @@ public struct RootView: View {
     }
 
     private var settings: some View {
-        List {
+        VEKAIDSignatureList {
             Section {
                 NavigationLink {
                     NativeLocalProfileView(language: language)

@@ -16,7 +16,7 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
 
         @MainActor
         func openWorkspace() {
-            let profile = app.tabBars.buttons["个人资料"]
+            let profile = app.dockButton("个人资料")
             XCTAssertTrue(profile.waitForExistence(timeout: 12))
             profile.tap()
             let workspace = app.staticTexts["工作区与数据迁移"].firstMatch

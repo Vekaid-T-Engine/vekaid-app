@@ -12,7 +12,7 @@ final class NativeGuardianParityJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let intel = app.tabBars.buttons["情报"]
+        let intel = app.dockButton("情报")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
         intel.tap()
         let guardian = app.staticTexts["VEKAID Guardian"].firstMatch

@@ -12,7 +12,7 @@ final class NativeTextScaleJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let tab = app.tabBars.buttons["Profil"]
+        let tab = app.dockButton("Profil")
         XCTAssertTrue(tab.waitForExistence(timeout: 12))
         tab.tap()
         let selector = app.descendants(matching: .any)["native-text-scale"].firstMatch

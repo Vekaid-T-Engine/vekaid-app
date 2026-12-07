@@ -182,7 +182,7 @@ struct NativeLiveView: View {
     }
     @Environment(\.scenePhase) private var phase
     var body: some View {
-        List {
+        VEKAIDSignatureList {
             Section(copy(.privateConnection)) {
                 Text(copy(.readOnly)).foregroundStyle(.secondary)
                 Text(connectionStatus).font(.subheadline)

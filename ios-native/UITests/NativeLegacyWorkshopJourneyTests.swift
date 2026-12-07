@@ -12,7 +12,7 @@ final class NativeLegacyWorkshopJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let intel = app.tabBars.buttons["Veille"]
+        let intel = app.dockButton("Veille")
         XCTAssertTrue(intel.waitForExistence(timeout: 12))
         intel.tap()
         let route = app.descendants(matching: .any)["intelligence-route-workshop"].firstMatch
