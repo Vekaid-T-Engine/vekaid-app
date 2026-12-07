@@ -54,4 +54,24 @@ final class NativeSignatureTests: XCTestCase {
         XCTAssertEqual(Set(items.map(\.id)).count, items.count)
         XCTAssertTrue(items.allSatisfy { $0.identifier.hasPrefix("vekaid.dock.") })
     }
+
+    func testSectionLabelsAreTrackedOnlyForSeparateLetterScripts() {
+        for latin in ["Compétences suivies", "Session quotidienne", "Kurse", "Tiến độ học tập", "Обзор", "CPU · 3"] {
+            XCTAssertGreaterThan(VEKAIDSignature.labelTracking(for: latin), 0, latin)
+        }
+        for joined in ["الجلسة اليومية", "दैनिक सत्र", "每日复习", "毎日の復習", "오늘의 학습"] {
+            XCTAssertEqual(VEKAIDSignature.labelTracking(for: joined), 0, joined)
+        }
+    }
+
+    func testScreenIntrosReuseTranslatedOnboardingCopyInEveryLanguage() {
+        let locales = ["fr", "en", "ar", "de", "es", "hi", "id", "it", "ja", "ko", "nl", "pt", "ru", "tr", "vi", "zh-Hans"]
+        for locale in locales {
+            XCTAssertTrue(NativeOnboarding.hasCompleteCopy(locale), locale)
+            for goal in [NativeOnboarding.Goal.skills, .projects, .computer] {
+                XCTAssertFalse(NativeOnboarding.title(goal, locale: locale).isEmpty, "\(locale) \(goal)")
+            }
+        }
+        XCTAssertNotEqual(NativeOnboarding.title(.skills, locale: "ar"), NativeOnboarding.title(.skills, locale: "fr"))
+    }
 }

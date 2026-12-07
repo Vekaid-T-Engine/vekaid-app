@@ -445,7 +445,9 @@ public struct RootView: View {
 
     private var work: some View {
         VEKAIDSignatureList {
-            Section(language.text(.newMission)) {
+            VEKAIDSection(language.text(.newMission),
+                          intro: VEKAIDScreenIntro(kicker: "VEKAID / Work",
+                                                   summary: NativeOnboarding.title(.projects, locale: language.identifier))) {
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
                                         language: language, creating: true) { draft in
@@ -484,7 +486,7 @@ public struct RootView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Section(language.text(.quickAccess)) {
+            VEKAIDSection(language.text(.quickAccess)) {
                 NavigationLink { NativeWorkBoardView(language: language) } label: {
                     Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
                 }.accessibilityIdentifier("native-work-board-open")
@@ -495,7 +497,7 @@ public struct RootView: View {
                     Label("Release & Discover", systemImage: "checklist")
                 }.accessibilityIdentifier("native-work-release-open")
             }
-            Section(language.text(.missions)) {
+            VEKAIDSection(language.text(.missions)) {
                 Picker(language.text(.missionFilter), selection: $missionFilter) {
                     Text(language.text(.allMissions)).tag(NativeMissionFilter.all)
                     Text(language.text(.activeStatus)).tag(NativeMissionFilter.active)
@@ -527,7 +529,7 @@ public struct RootView: View {
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
             }
             if loaded && !failed {
-                Section(language.text(.data)) {
+                VEKAIDSection(language.text(.data)) {
                     NavigationLink {
                         NativeMissionImportView(missions: missions, language: language) { plan in
                             guard let proposal = try? plan.apply(to: missions) else { return false }
@@ -586,7 +588,7 @@ public struct RootView: View {
                 }
             }
             NativeLanguageSettings(selection: $preferredLanguage, language: language)
-            Section(language.text(.accessibility)) {
+            VEKAIDSection(language.text(.accessibility)) {
                 Picker(NativeTextScale.text(.title, locale: language.identifier), selection: $textScale) {
                     ForEach(NativeTextScale.allCases, id: \.self) { choice in
                         Text(NativeTextScale.text(choice.label, locale: language.identifier)).tag(choice)
@@ -617,7 +619,7 @@ public struct RootView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Section(language.text(.data)) {
+            VEKAIDSection(language.text(.data)) {
                 NavigationLink {
                     NativeWorkspaceView(language: language)
                 } label: {

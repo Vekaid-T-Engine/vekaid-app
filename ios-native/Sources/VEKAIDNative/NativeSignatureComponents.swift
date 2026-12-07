@@ -18,6 +18,17 @@ enum VEKAIDSignature {
     static let dockBottomGap: CGFloat = 6
     /// Bottom space each tab reserves so the floating dock never covers content.
     static var dockReservedSpace: CGFloat { dockHeight + dockBottomGap + 10 }
+
+    /// Letter spacing for tracked labels. Only for alphabets written with separate letters:
+    /// tracking would break joined scripts (Arabic, Devanagari) and is useless for CJK.
+    static func labelTracking(for text: String) -> CGFloat {
+        let separateLetters = text.unicodeScalars.allSatisfy { scalar in
+            !scalar.properties.isAlphabetic
+                || scalar.value <= 0x04FF                       // Latin, Greek, Cyrillic
+                || (0x1E00...0x1EFF).contains(scalar.value)     // Latin Extended Additional (Vietnamese)
+        }
+        return separateLetters ? 1.4 : 0
+    }
 }
 
 // MARK: - Dot wave
@@ -190,6 +201,102 @@ struct VEKAIDKicker: View {
             .tracking(3.2)
             .foregroundStyle(VEKAIDTheme.ink.opacity(0.86))
             .accessibilityHidden(true)
+    }
+}
+
+/// Silver V, tracked brand kicker and a hairline: the Web's "VEKAID / INTELLIGENCE" row.
+struct VEKAIDBrandRow: View {
+    let kicker: String
+    var hairlineOpacity: Double = 0.24
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VEKAIDMark()
+                .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 22 * 18 / 160, lineCap: .round, lineJoin: .round))
+                .frame(width: 22, height: 22)
+            VEKAIDKicker(text: kicker)
+            Rectangle().fill(.white.opacity(hairlineOpacity)).frame(height: 1)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Screen introduction used as the header of a list's first section: brand row and one
+/// existing, already translated sentence. Not uppercased, unlike ordinary section headers.
+struct VEKAIDScreenIntro: View {
+    let kicker: String
+    let summary: String
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+
+    var body: some View {
+        let contrast = systemContrast == .increased || appContrast
+        VStack(alignment: .leading, spacing: 12) {
+            VEKAIDBrandRow(kicker: kicker, hairlineOpacity: contrast ? 0.6 : 0.24)
+            Text(summary)
+                .font(.title3.weight(.light))
+                .foregroundStyle(VEKAIDTheme.ink.opacity(contrast ? 1 : 0.86))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .textCase(nil)
+        .padding(.top, 4)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// `Section(title) { … }` with the Web's tracked caps label.
+/// An optional screen intro can lead the header of a list's first section.
+struct VEKAIDSection<Content: View>: View {
+    private let title: String
+    private let intro: VEKAIDScreenIntro?
+    private let content: Content
+
+    init<S: StringProtocol>(_ title: S, intro: VEKAIDScreenIntro? = nil, @ViewBuilder content: () -> Content) {
+        self.title = String(title)
+        self.intro = intro
+        self.content = content()
+    }
+
+    var body: some View {
+        Section {
+            content
+        } header: {
+            VEKAIDIntroHeader(intro: intro) { VEKAIDSectionLabel(title) }
+        }
+    }
+}
+
+/// Section header with an optional screen intro above the ordinary label.
+struct VEKAIDIntroHeader<Label: View>: View {
+    let intro: VEKAIDScreenIntro?
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        if let intro {
+            VStack(alignment: .leading, spacing: 14) {
+                intro
+                label()
+            }
+        } else {
+            label()
+        }
+    }
+}
+
+/// The Web's tracked caps section label ("COMPÉTENCES SUIVIES").
+struct VEKAIDSectionLabel: View {
+    private let title: String
+
+    init<S: StringProtocol>(_ title: S) {
+        self.title = String(title)
+    }
+
+    var body: some View {
+        Text(verbatim: title)
+            .font(.caption.weight(.semibold))
+            .tracking(VEKAIDSignature.labelTracking(for: title))
+            .textCase(.uppercase)
     }
 }
 

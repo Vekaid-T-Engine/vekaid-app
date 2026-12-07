@@ -183,7 +183,9 @@ struct NativeLiveView: View {
     @Environment(\.scenePhase) private var phase
     var body: some View {
         VEKAIDSignatureList {
-            Section(copy(.privateConnection)) {
+            VEKAIDSection(copy(.privateConnection),
+                          intro: VEKAIDScreenIntro(kicker: "VEKAID / Live",
+                                                   summary: NativeOnboarding.title(.computer, locale: language.identifier))) {
                 Text(copy(.readOnly)).foregroundStyle(.secondary)
                 Text(connectionStatus).font(.subheadline)
                     .accessibilityIdentifier("native-live-status")
@@ -221,7 +223,7 @@ struct NativeLiveView: View {
                 }
                 .accessibilityIdentifier("live-local-report")
             }
-            Section(copy(.hardware)) {
+            VEKAIDSection(copy(.hardware)) {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let stale = device.reading?.isStale(at: context.date) ?? true
                     VStack(alignment: .leading, spacing: 12) {
@@ -243,7 +245,7 @@ struct NativeLiveView: View {
                 }
             }
             if let reading = device.reading, !reading.providers.isEmpty {
-                Section(copy(.providers)) {
+                VEKAIDSection(copy(.providers)) {
                     Text(copy(.provenance))
                         .font(.footnote).foregroundStyle(.secondary)
                     ForEach(reading.providers, id: \.id) { row in

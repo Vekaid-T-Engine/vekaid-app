@@ -219,7 +219,10 @@ struct AcademyView: View {
                 Button(language.text("Enregistrement impossible. Réessaie."), action: load)
             }
         } header: {
-            Text(language.text("Session quotidienne"))
+            VEKAIDIntroHeader(intro: VEKAIDScreenIntro(kicker: "VEKAID / Academy",
+                                                       summary: NativeOnboarding.title(.skills, locale: shell.identifier))) {
+                VEKAIDSectionLabel(language.text("Session quotidienne"))
+            }
         } footer: {
             Text(language.text("Cours, exercices et révisions hors connexion"))
         }
@@ -403,11 +406,11 @@ private struct AcademyLessonView: View {
 
     var body: some View {
         VEKAIDSignatureList {
-            Section(language.text("Comprendre")) {
+            VEKAIDSection(language.text("Comprendre")) {
                 Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                 Text(lesson.explanation).textSelection(.enabled)
             }
-            Section(language.text("Vérifier")) {
+            VEKAIDSection(language.text("Vérifier")) {
                 Text(lesson.question).font(.headline)
                 ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
                     Button(correct ? lesson.correct : lesson.incorrect) {
@@ -443,10 +446,10 @@ private struct AcademyLessonView: View {
                         .accessibilityFocused($resultFocused)
                 }
             }
-            Section(language.text("Pratiquer")) {
+            VEKAIDSection(language.text("Pratiquer")) {
                 Text(lesson.practice).textSelection(.enabled)
             }
-            Section(language.text("Source")) {
+            VEKAIDSection(language.text("Source")) {
                 if let url = lesson.reference {
                     Link(destination: url) {
                         Label(url.host ?? url.absoluteString, systemImage: "arrow.up.right.square")
@@ -476,7 +479,7 @@ private struct AcademyCareerView<LessonDestination: View>: View {
 
     var body: some View {
         VEKAIDSignatureList {
-            Section(language.text("Choisir un objectif professionnel")) {
+            VEKAIDSection(language.text("Choisir un objectif professionnel")) {
                 ForEach(items) { item in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(language.text(item.name)).font(.headline)
@@ -498,10 +501,10 @@ private struct AcademyCareerView<LessonDestination: View>: View {
 
     private func lessons(for item: AcademyCareer) -> some View {
         VEKAIDSignatureList {
-            Section(language.text("Pratiquer")) {
+            VEKAIDSection(language.text("Pratiquer")) {
                 Text(language.text(item.practice))
             }
-            Section(language.text("Explorer les cours")) {
+            VEKAIDSection(language.text("Explorer les cours")) {
                 let lessons = AcademyCareerCurriculum.lessons(for: item, in: language)
                 if lessons.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
                 ForEach(lessons) { lesson in
@@ -604,7 +607,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                 }
                 if saveFailed { Text(language.text("Enregistrement impossible. Réessaie.")) }
             } header: {
-                Text(language.text("Formations, badges et certifications"))
+                VEKAIDSectionLabel(language.text("Formations, badges et certifications"))
             }
         }
         .navigationTitle(language.text("Certification Center"))
@@ -665,7 +668,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                         Text(item.name).font(.headline)
                         Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
                     }
-                    Section(language.text("Fiche pédagogique")) {
+                    VEKAIDSection(language.text("Fiche pédagogique")) {
                         ForEach(related) { lesson in
                             NavigationLink {
                                 destination(lesson)
