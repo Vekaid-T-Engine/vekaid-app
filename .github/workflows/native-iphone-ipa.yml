@@ -5,9 +5,10 @@ permissions:
   contents: read
 jobs:
   device:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    # Recette candidate: only this YAML differs from the CI-validated commit 8c99114 (run 47944189322).
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification') && github.event.repository.private == false
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}
       REQUIRE_GITHUB_OAUTH_CLIENT_ID: "true"
