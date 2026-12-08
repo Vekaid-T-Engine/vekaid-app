@@ -283,23 +283,33 @@ public struct RootView: View {
                                       commandSearch = true
                                   }, status: {
                                       VStack(alignment: .leading, spacing: 10) {
+                                          if loaded && !failed && openMissions == 0 {
+                                              // A new user learns what the app is for (same sentence as onboarding).
+                                              Text(NativeOnboarding.text(.description, locale: language.identifier))
+                                                  .font(.subheadline)
+                                                  .foregroundStyle(VEKAIDTheme.ink.opacity(0.86))
+                                                  .fixedSize(horizontal: false, vertical: true)
+                                                  .accessibilityIdentifier("native-home-value")
+                                          }
                                           missionStatus()
                                           homePrimaryActions
                                       }
                                   })
-                NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
-                                       active: selection == .home) {
-                    intelligenceRoutes.removeAll()
-                    selection = .intelligence
-                }
+                // Refinement lot 1: the next action first, then what suits the profile, then the
+                // day; source coverage and the companion follow. Nothing removed, only reordered.
                 nextMissionPanel
                 NativeForYouPanel(language: language, open: openSuggestion)
-                briefingEntry
                 NativeTodaySummaryView(language: language,
                                        missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                     missionSearch = ""
                     missionFilter = filter
                     selection = .work
+                }
+                briefingEntry
+                NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
+                                       active: selection == .home) {
+                    intelligenceRoutes.removeAll()
+                    selection = .intelligence
                 }
                 NativeVekCompanion()
                 quickAccess
@@ -382,7 +392,7 @@ public struct RootView: View {
         NavigationLink {
             NativeBriefingView()
         } label: {
-            VEKAIDPanel {
+            VEKAIDPanel(.quiet) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Image(systemName: "newspaper").foregroundStyle(VEKAIDTheme.muted)
                         .accessibilityHidden(true)
@@ -404,7 +414,7 @@ public struct RootView: View {
     private var quickAccess: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(language.text(.quickAccess)).font(.headline).accessibilityAddTraits(.isHeader)
-            VEKAIDPanel {
+            VEKAIDPanel(.quiet) {
                 VStack(spacing: 0) {
                     destination(language.text(.openWork), icon: "briefcase", tab: .work)
                     Divider()

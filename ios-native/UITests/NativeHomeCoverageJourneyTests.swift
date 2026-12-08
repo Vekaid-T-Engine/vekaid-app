@@ -14,7 +14,9 @@ final class NativeHomeCoverageJourneyTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 12))
         let button = app.buttons["native-home-open-checks"]
-        app.reveal(button, attempts: 4)
+        // Refinement lot 1 moved source coverage below the next action, the profile and the day:
+        // more short drags to reach it. The assertions below are unchanged.
+        app.reveal(button, attempts: 7)
         XCTAssertTrue(button.isHittable)
         let tally = app.descendants(matching: .any)["native-home-observed-sources"].firstMatch
         XCTAssertTrue(tally.waitForExistence(timeout: 8))

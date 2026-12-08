@@ -11,7 +11,7 @@ struct NativeVekCompanion: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        VEKAIDPanel {
+        VEKAIDPanel(.quiet) {
             HStack(spacing: 10) {
                 if scenePhase == .active && !systemReduceMotion && !appReduceMotion
                     && !highContrast && !reduceTransparency {

@@ -8,7 +8,7 @@ struct NativeTodaySummaryView: View {
     @State private var evidence = NativeTodaySummary.Value.loading
 
     var body: some View {
-        VEKAIDPanel {
+        VEKAIDPanel(.quiet) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(NativeTodaySummary.text(.title, language.identifier))
                     .font(.headline)

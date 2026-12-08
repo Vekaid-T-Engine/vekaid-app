@@ -75,14 +75,22 @@ struct VEKAIDAtmosphere: View {
     }
 }
 
+/// Two surface levels, so a screen has one clear first thing (refinement lot 1, 8 December 2026).
+/// `raised`: the brushed graphite card with depth, for the single primary block of a screen.
+/// `quiet`: the same corner and hairline on a flat, darker fill, with no gradient or shadow, for
+/// supporting blocks. With Increase Contrast or Reduce Transparency both become solid and outlined.
+enum VEKAIDPanelTier: Equatable { case raised, quiet }
+
 struct VEKAIDPanel<Content: View>: View {
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     private var highContrast: Bool { systemContrast == .increased || appContrast }
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    private let tier: VEKAIDPanelTier
     private let content: Content
 
-    init(@ViewBuilder content: () -> Content) {
+    init(_ tier: VEKAIDPanelTier = .raised, @ViewBuilder content: () -> Content) {
+        self.tier = tier
         self.content = content()
     }
 
@@ -94,17 +102,21 @@ struct VEKAIDPanel<Content: View>: View {
             .padding(VEKAIDTheme.cardInset)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                shape.fill(
-                    LinearGradient(
-                        colors: [Color(white: 0.115).opacity(solid ? 1 : 0.94),
-                                 Color(white: 0.047).opacity(solid ? 1 : 0.88)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
+                if tier == .raised {
+                    shape.fill(
+                        LinearGradient(
+                            colors: [Color(white: 0.115).opacity(solid ? 1 : 0.94),
+                                     Color(white: 0.047).opacity(solid ? 1 : 0.88)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing
+                        )
                     )
-                )
-                .shadow(color: .black.opacity(solid ? 0 : 0.4), radius: 16, y: 8)
+                    .shadow(color: .black.opacity(solid ? 0 : 0.4), radius: 16, y: 8)
+                } else {
+                    shape.fill(Color(white: solid ? 0.09 : 0.055).opacity(solid ? 1 : 0.82))
+                }
             }
             .overlay {
-                shape.strokeBorder(Color.white.opacity(solid ? 0.54 : 0.18), lineWidth: 1)
+                shape.strokeBorder(Color.white.opacity(solid ? 0.54 : (tier == .raised ? 0.18 : 0.09)), lineWidth: 1)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

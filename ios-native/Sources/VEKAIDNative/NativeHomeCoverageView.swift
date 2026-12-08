@@ -16,7 +16,7 @@ struct NativeHomeCoverageView: View {
     private var canRead: Bool { active && phase == .active }
 
     var body: some View {
-        VEKAIDPanel {
+        VEKAIDPanel(.quiet) {
             VStack(alignment: .leading, spacing: 9) {
                 Text(copy(.title)).font(.headline).accessibilityAddTraits(.isHeader)
                 if let local {

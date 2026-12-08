@@ -775,8 +775,10 @@ enum VEKAIDNavigationAppearance {
         let scrolled = UINavigationBarAppearance()
         scrolled.configureWithDefaultBackground()
         scrolled.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
-        scrolled.backgroundColor = UIColor(white: 0.02, alpha: 0.55)
-        scrolled.shadowColor = UIColor(white: 1, alpha: 0.08)
+        // Nearly opaque once content scrolls: at 0.55 the large intro text below showed through
+        // the inline title (Academy, build 26 physical review). The blur keeps the graphite depth.
+        scrolled.backgroundColor = UIColor(white: 0.02, alpha: 0.92)
+        scrolled.shadowColor = UIColor(white: 1, alpha: 0.12)
         let edge = UINavigationBarAppearance()
         edge.configureWithTransparentBackground()
         for appearance in [scrolled, edge] {

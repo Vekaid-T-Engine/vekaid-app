@@ -181,7 +181,7 @@ struct NativeForYouPanel: View {
     }
 
     var body: some View {
-        VEKAIDPanel {
+        VEKAIDPanel(.quiet) {
             VStack(alignment: .leading, spacing: 12) {
                 if let profile = NativeLearnerProfile.stored(stored), !choosing {
                     Text(t(.forYou) + " · " + profile.name(language.identifier))
