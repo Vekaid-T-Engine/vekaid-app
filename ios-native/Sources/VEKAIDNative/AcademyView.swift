@@ -145,6 +145,10 @@ struct AcademyView: View {
                 } label: {
                     Label(NativeSkillEvidenceView.title(shell), systemImage: "list.bullet.clipboard")
                 }
+            }
+            // Refinement lot 2c: paths above, settings here (language and progress backup), study
+            // cards below. The backup stays reachable without scrolling through every card.
+            Section {
                 Picker(selection: $chosenLocale) {
                     Text(systemLocale.localizedString(forIdentifier: systemLocale.identifier) ?? systemLocale.identifier)
                         .tag("")
@@ -154,8 +158,6 @@ struct AcademyView: View {
                 } label: {
                     Label(language.text("Langue"), systemImage: "globe")
                 }
-            }
-            Section {
                 DisclosureGroup(backup(.title)) {
                     Button { importing = true } label: {
                         Label(migration(.importProgress), systemImage: "square.and.arrow.down")

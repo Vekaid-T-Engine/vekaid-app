@@ -81,7 +81,11 @@ struct AcademyLanguage: Decodable {
     let ui: [String: String]
     let fallbackUI: [String]
 
-    func text(_ key: String) -> String { ui[key] ?? key }
+    func text(_ key: String) -> String {
+        if let value = ui[key], value != key { return value }
+        // The pinned web data leaves this label in French here: use the native translation.
+        return AcademyNativeLabels.text(key, locale: locale) ?? ui[key] ?? key
+    }
 
     // Native label for the official exam guide. Kept separate from the pinned web UI.
     var officialExamGuide: String { Self.examGuideLabels[locale] ?? "Official exam guide" }
