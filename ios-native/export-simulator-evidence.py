@@ -18,6 +18,9 @@ CAPTURES = frozenset({
     "15-Academy-Parcours-Cloud", "16-Travail-Detail-Arabe", "17-Certification-Cours-Associe",
     "SecurityCenter-SimplifiedChinese", "Live-no-invitation-zh-Hans",
     "Vek-companion-today-fr-reduced-motion",
+    # Refinement lots (8 December 2026): same states before and after each visual change.
+    "23-Studio", "25-Accueil-Milieu", "26-Accueil-Fin", "27-Academie-Defilement",
+    "28-Accueil-Arabe", "29-Accueil-Texte-Accessible",
 })
 PNG = b"\x89PNG\r\n\x1a\n"
 LIMIT = 16 * 1024 * 1024
@@ -117,6 +120,9 @@ def main():
                  unavailable=sorted(CAPTURES.difference(images)))
     (args.output / "index.json").write_text(json.dumps(index, indent=2) + "\n")
     print(f"{len(images)} verified images; {len(CAPTURES) - len(images)} missing or rejected")
+    # Hashes in the job log, so a reviewer can match a downloaded image to this exact run.
+    for record in records:
+        print(f"{record['sha256']}  {record['path']}  {record['width']}x{record['height']}")
     return 0 if images else 1
 
 
