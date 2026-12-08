@@ -196,9 +196,15 @@ enum VEKAIDOrbitMotion {
 struct VEKAIDKicker: View {
     let text: String
     var body: some View {
+        // One line, never hyphenated ("INTELLI-GENCE" at large text sizes, Dot's SDK 26 review):
+        // a brand word shrinks a little instead. Decorative and hidden from VoiceOver.
         Text(verbatim: text.uppercased())
             .font(.caption.weight(.semibold))
             .tracking(3.2)
+            .lineLimit(1)
+            .minimumScaleFactor(0.55)
+            .allowsTightening(true)
+            .layoutPriority(1)
             .foregroundStyle(VEKAIDTheme.ink.opacity(0.86))
             .accessibilityHidden(true)
     }

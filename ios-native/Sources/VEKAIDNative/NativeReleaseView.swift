@@ -229,7 +229,7 @@ struct NativeStudioView: View {
     }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text(tr(.studioSection))
                     .font(.largeTitle.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
@@ -240,12 +240,13 @@ struct NativeStudioView: View {
                     NavigationLink {
                         NativeEcosystemView(language: language, initialQuery: route.query)
                     } label: {
-                        VEKAIDPanel {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Image(systemName: route.icon)
-                                    .font(.title.weight(.medium))
-                                    .accessibilityHidden(true)
-                                HStack(alignment: .firstTextBaseline) {
+                        VEKAIDPanel(.quiet) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                    Image(systemName: route.icon)
+                                        .font(.title3.weight(.medium))
+                                        .frame(minWidth: 26)
+                                        .accessibilityHidden(true)
                                     Text(route.name).font(.title3.weight(.semibold))
                                     Spacer(minLength: 8)
                                     Image(systemName: "chevron.forward")
@@ -266,12 +267,15 @@ struct NativeStudioView: View {
                         NavigationLink {
                             NativeClientStudioView(kind: kind, language: language, store: store)
                         } label: {
-                            VEKAIDPanel {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    Image(systemName: kind.icon)
-                                        .font(.title.weight(.medium))
-                                        .accessibilityHidden(true)
-                                    HStack(alignment: .firstTextBaseline) {
+                            // Refinement lot 3: four equal kinds, so no raised card; the icon sits on the
+                            // title line, which keeps the four within one screen above the dock.
+                            VEKAIDPanel(.quiet) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                        Image(systemName: kind.icon)
+                                            .font(.title3.weight(.medium))
+                                            .frame(minWidth: 26)
+                                            .accessibilityHidden(true)
                                         Text(kind.name(language)).font(.title3.weight(.semibold))
                                         Spacer(minLength: 8)
                                         Text(kind.missions(in: store.missions).count.formatted(.number.locale(language.locale)))
