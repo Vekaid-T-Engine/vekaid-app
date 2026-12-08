@@ -10,6 +10,10 @@ on:
         description: "Targeted run: comma-separated test identifiers (VEKAIDUITests/Class/test or VEKAIDInternalUITests/Class/test). Empty: full suites."
         required: false
         default: ""
+      sdk26_only:
+        description: "Run only the SDK 26 job (for example when the Xcode 16 suite already passed on the same commit)."
+        required: false
+        default: "false"
 env:
   ONLY_TESTING: ${{ github.event.inputs.only_testing }}
   # A hung UI test fails after 15 minutes with a diagnostic instead of exhausting the job (run
@@ -19,6 +23,7 @@ permissions:
   contents: read
 jobs:
   build:
+    if: github.event.inputs.sdk26_only != 'true'
     # Simulator only: use a standard Intel runner during Apple Silicon queue shortages.
     runs-on: macos-15-intel
     # Hosted Intel speed varies; keep time for the unfiltered serial UI suite
@@ -216,7 +221,9 @@ jobs:
   # export key are verified. It produces no IPA.
   sdk26:
     if: github.event.repository.private == false
-    runs-on: macos-26
+    # Intel runner with Xcode 26.3 and the iOS 26.2 SDK and simulators, like the job above:
+    # macOS arm64 hosted runners were not acquired on 8 December (run 48161448491, two attempts).
+    runs-on: macos-15-intel
     timeout-minutes: 120
     defaults:
       run:
