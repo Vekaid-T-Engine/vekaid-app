@@ -193,3 +193,70 @@ jobs:
           name: VEKAID-iOS-Simulator
           path: ios-native/VEKAID-simulator.zip
           if-no-files-found: error
+  # App Store requirement: built with the iOS 26 SDK or later (Apple, upcoming requirements
+  # 2026-04-28). Same sources with Xcode 26, in parallel with the job above: compile, package tests,
+  # commercial UI journeys and their screenshots (the system bars take the iOS 26 appearance with
+  # this SDK: compare before deciding), and an unsigned device build whose SDK, privacy manifest and
+  # export key are verified. It produces no IPA.
+  sdk26:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: ios-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version | tee xcode-version.txt
+          grep -Eq '^Xcode 26' xcode-version.txt
+          xcodebuild -showsdks | grep -E 'iphoneos2[6-9]'
+      - name: Package tests on an iPhone simulator
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-26" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "SIM_DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcodebuild -scheme VEKAIDNative-Package -destination "platform=iOS Simulator,id=$DEVICE" CODE_SIGNING_ALLOWED=NO test
+      - name: Generate project
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+      - name: Commercial UI journeys
+        run: |
+          set -euo pipefail
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$SIM_DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney26.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test
+      - name: Export allowlisted screenshots
+        id: screens
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d ProductJourney26.xcresult || exit 0
+          export_dir=$(mktemp -d)
+          trap 'rm -rf -- "$export_dir"' EXIT
+          xcrun xcresulttool export attachments --path ProductJourney26.xcresult --output-path "$export_dir" || exit 0
+          python3 export-simulator-evidence.py "$export_dir" journey-screens-sdk26 "$(git rev-parse HEAD)" || exit 0
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.screens.outputs.published == 'true'
+        with:
+          name: VEKAID-iOS26-Journey-screens
+          path: ios-native/journey-screens-sdk26
+          retention-days: 90
+      - name: Unsigned device build, SDK and privacy manifest checks (no IPA)
+        run: |
+          set -euo pipefail
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 build
+          APP=device-build/Build/Products/Release-iphoneos/VEKAID.app
+          SDK=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$APP/Info.plist")
+          echo "DTSDKName=$SDK  DTXcode=$(/usr/libexec/PlistBuddy -c 'Print :DTXcode' "$APP/Info.plist")"
+          [[ "$SDK" =~ ^iphoneos(2[6-9]|[3-9][0-9]) ]] || { echo "::error::SDK $SDK is older than iOS 26"; exit 1; }
+          xcrun vtool -show-build "$APP/VEKAID" | grep -E 'platform IOS$|sdk'
+          test -f "$APP/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy missing from the app bundle"; exit 1; }
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist")" = false
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"

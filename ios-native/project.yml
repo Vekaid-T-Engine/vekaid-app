@@ -24,6 +24,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: NO
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
         INFOPLIST_KEY_NSCameraUsageDescription: "VEKAID uses the camera to scan an invitation QR code to pair your device."
+        # HTTPS through Apple's system APIs only: exempt from export documentation.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         TARGETED_DEVICE_FAMILY: "1,2"
   VEKAIDHostedTests:
     type: bundle.unit-test
@@ -71,6 +73,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: NO
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
         INFOPLIST_KEY_NSCameraUsageDescription: "VEKAID uses the camera to scan an invitation QR code to pair your device."
+        # HTTPS through Apple's system APIs only: exempt from export documentation.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) VEKAID_INTERNAL"
   VEKAIDInternalUITests:
