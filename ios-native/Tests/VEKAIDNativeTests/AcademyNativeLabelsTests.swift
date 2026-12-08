@@ -15,11 +15,17 @@ final class AcademyNativeLabelsTests: XCTestCase {
                 if code == "fr" {
                     XCTAssertEqual(text, key)
                 } else {
-                    XCTAssertNotEqual(text, key, "\(code): \(key)")
+                    // The native translation is what the learner reads. It may equal the French word
+                    // when both languages share it ("Source" in English): compare with the table.
+                    let expected = try XCTUnwrap(AcademyNativeLabels.text(key, locale: code), "\(code): \(key)")
+                    XCTAssertEqual(text, expected, "\(code): \(key)")
                     XCTAssertEqual(text.contains("{n}"), key.contains("{n}"), "\(code): \(key)")
                 }
             }
             XCTAssertFalse(language.label("Correct. Prochaine révision dans {n} jour(s).", numbers: [3]).contains("{n}"))
+            if code != "fr" {
+                XCTAssertNotEqual(language.text("Aucun résultat"), "Aucun résultat", code)
+            }
         }
     }
 }
