@@ -146,18 +146,10 @@ struct AcademyView: View {
                     Label(NativeSkillEvidenceView.title(shell), systemImage: "list.bullet.clipboard")
                 }
             }
-            // Refinement lot 2c: paths above, settings here (language and progress backup), study
-            // cards below. The backup stays reachable without scrolling through every card.
+            // Refinement lot 2c: paths above, settings here (progress backup first, then language),
+            // study cards below. The backup keeps its place: reachable without scrolling the cards
+            // (NativeAcademyMigrationJourneyTests failed once on SDK 26 with the language above it).
             Section {
-                Picker(selection: $chosenLocale) {
-                    Text(systemLocale.localizedString(forIdentifier: systemLocale.identifier) ?? systemLocale.identifier)
-                        .tag("")
-                    ForEach(index.locales, id: \.self) { tag in
-                        Text(Locale(identifier: tag).localizedString(forIdentifier: tag) ?? tag).tag(tag)
-                    }
-                } label: {
-                    Label(language.text("Langue"), systemImage: "globe")
-                }
                 DisclosureGroup(backup(.title)) {
                     Button { importing = true } label: {
                         Label(migration(.importProgress), systemImage: "square.and.arrow.down")
@@ -177,6 +169,15 @@ struct AcademyView: View {
                         LabeledContent(migration(.imported), value: importedCount.formatted(.number.locale(shell.locale)))
                             .font(.footnote)
                     }
+                }
+                Picker(selection: $chosenLocale) {
+                    Text(systemLocale.localizedString(forIdentifier: systemLocale.identifier) ?? systemLocale.identifier)
+                        .tag("")
+                    ForEach(index.locales, id: \.self) { tag in
+                        Text(Locale(identifier: tag).localizedString(forIdentifier: tag) ?? tag).tag(tag)
+                    }
+                } label: {
+                    Label(language.text("Langue"), systemImage: "globe")
                 }
             }
             Section {
