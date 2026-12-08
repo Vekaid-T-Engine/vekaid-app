@@ -5,6 +5,16 @@ on:
       - 'ios-native/**'
       - '.github/workflows/native-ios-build.yml'
   workflow_dispatch:
+    inputs:
+      only_testing:
+        description: "Targeted run: comma-separated test identifiers (VEKAIDUITests/Class/test or VEKAIDInternalUITests/Class/test). Empty: full suites."
+        required: false
+        default: ""
+env:
+  ONLY_TESTING: ${{ github.event.inputs.only_testing }}
+  # A hung UI test fails after 15 minutes with a diagnostic instead of exhausting the job (run
+  # 48119569175 stopped answering after a tap at 20:04 and the job ran out at 20:33). No test is skipped.
+  TEST_TIMEOUTS: -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200
 permissions:
   contents: read
 jobs:
@@ -101,7 +111,9 @@ jobs:
         run: |
           set -euo pipefail
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
-          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test
+          # Targeted run (workflow input): keep only the identifiers of this bundle; skip if none.
+          FILTER=(); if [ -n "$ONLY_TESTING" ]; then IFS=',' read -ra IDS <<< "$ONLY_TESTING"; for id in "${IDS[@]}"; do id=$(echo "$id" | xargs); case "$id" in VEKAIDUITests/*) FILTER+=("-only-testing:$id");; esac; done; if [ ${#FILTER[@]} -eq 0 ]; then echo "Targeted run: nothing for VEKAIDUITests"; exit 0; fi; fi
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $TEST_TIMEOUTS ${FILTER[@]+"${FILTER[@]}"} test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -114,7 +126,9 @@ jobs:
         run: |
           set -euo pipefail
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
-          xcodebuild -project VEKAID.xcodeproj -scheme VEKAIDInternal -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath InternalJourney.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test
+          # Targeted run (workflow input): keep only the identifiers of this bundle; skip if none.
+          FILTER=(); if [ -n "$ONLY_TESTING" ]; then IFS=',' read -ra IDS <<< "$ONLY_TESTING"; for id in "${IDS[@]}"; do id=$(echo "$id" | xargs); case "$id" in VEKAIDInternalUITests/*) FILTER+=("-only-testing:$id");; esac; done; if [ ${#FILTER[@]} -eq 0 ]; then echo "Targeted run: nothing for VEKAIDInternalUITests"; exit 0; fi; fi
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAIDInternal -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath InternalJourney.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $TEST_TIMEOUTS ${FILTER[@]+"${FILTER[@]}"} test
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -230,7 +244,9 @@ jobs:
       - name: Commercial UI journeys
         run: |
           set -euo pipefail
-          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$SIM_DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney26.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- test
+          # Targeted run (workflow input): keep only the identifiers of this bundle; skip if none.
+          FILTER=(); if [ -n "$ONLY_TESTING" ]; then IFS=',' read -ra IDS <<< "$ONLY_TESTING"; for id in "${IDS[@]}"; do id=$(echo "$id" | xargs); case "$id" in VEKAIDUITests/*) FILTER+=("-only-testing:$id");; esac; done; if [ ${#FILTER[@]} -eq 0 ]; then echo "Targeted run: nothing for VEKAIDUITests"; exit 0; fi; fi
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$SIM_DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney26.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $TEST_TIMEOUTS ${FILTER[@]+"${FILTER[@]}"} test
       - name: Export allowlisted screenshots
         id: screens
         if: always()
