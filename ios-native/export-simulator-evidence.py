@@ -20,7 +20,7 @@ CAPTURES = frozenset({
     "Vek-companion-today-fr-reduced-motion",
     # Refinement lots (8 December 2026): same states before and after each visual change.
     "23-Studio", "25-Accueil-Milieu", "26-Accueil-Fin", "27-Academie-Defilement",
-    "28-Accueil-Arabe", "29-Accueil-Texte-Accessible", "30-Veille-Anglais",
+    "28-Accueil-Arabe", "29-Accueil-Texte-Accessible", "30-Veille-Anglais", "31-Veille-Langue-App",
 })
 PNG = b"\x89PNG\r\n\x1a\n"
 LIMIT = 16 * 1024 * 1024

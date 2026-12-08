@@ -102,4 +102,27 @@ final class NativeRefinementEvidenceTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capture(app, "30-Veille-Anglais")
     }
+
+    /// iPhone in French, VEKAID set to English: Veille follows the app's language (build 26 review).
+    @MainActor
+    func testBriefingFollowsTheAppLanguageNotOnlyTheSystem() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "en",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let intel = app.dockButton("Intel")
+        XCTAssertTrue(intel.waitForExistence(timeout: 12), "Interface in English")
+        intel.tapDock()
+        let briefing = app.descendants(matching: .any)["intelligence-route-briefing"].firstMatch
+        XCTAssertTrue(briefing.waitForExistence(timeout: 12))
+        briefing.tap()
+        XCTAssertTrue(app.buttons["Reload"].waitForExistence(timeout: 12), "Veille controls follow the app language")
+        XCTAssertFalse(app.buttons["Recharger"].exists, "No French control under an English interface")
+        capture(app, "31-Veille-Langue-App")
+    }
 }

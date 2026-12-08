@@ -72,6 +72,9 @@ public struct RootView: View {
                 NativeOnboardingView(language: language, finish: finishOnboarding)
             }
         }
+        // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
+        // articles stayed in French under another interface language (build 26 physical review).
+        .environment(\.locale, language.locale)
         .sheet(isPresented: $commandSearch, onDismiss: runPendingCommand) {
             NativeCommandPalette(language: language) { destination in
                 pendingCommand = destination
