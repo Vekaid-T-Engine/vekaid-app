@@ -17,7 +17,8 @@
     "Édition indisponible.": "الإصدار غير متاح.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "نسخة مضمّنة في التطبيق · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "الإصدار غير صالح أو حجمه كبير جدًا. تم الاحتفاظ بآخر إصدار صالح.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "تم التحقق من الإصدار، لكن تعذّر حفظ النسخة المحلية."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "تم التحقق من الإصدار، لكن تعذّر حفظ النسخة المحلية.",
+    "Article en français : traduction non disponible": "المقال بالفرنسية: الترجمة غير متاحة"
   },
   "de": {
     "Adresse ou redirection refusée.": "Adresse oder Weiterleitung abgelehnt.",
@@ -37,7 +38,8 @@
     "Édition indisponible.": "Ausgabe nicht verfügbar.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Mit der App ausgelieferte Ausgabe · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "Die Ausgabe ist ungültig oder zu groß. Die letzte gültige Ausgabe bleibt erhalten.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Die Ausgabe wurde geprüft, die lokale Kopie konnte aber nicht gespeichert werden."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Die Ausgabe wurde geprüft, die lokale Kopie konnte aber nicht gespeichert werden.",
+    "Article en français : traduction non disponible": "Artikel auf Französisch: keine Übersetzung verfügbar"
   },
   "en": {
     "Adresse ou redirection refusée.": "The address or redirect was rejected.",
@@ -57,7 +59,8 @@
     "Édition indisponible.": "Edition unavailable.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Edition bundled with the app · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "The edition is invalid or too large. The last valid edition is kept.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "The edition was validated, but the local copy could not be saved."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "The edition was validated, but the local copy could not be saved.",
+    "Article en français : traduction non disponible": "Article in French: no translation available"
   },
   "es": {
     "Adresse ou redirection refusée.": "Se rechazó la dirección o la redirección.",
@@ -77,7 +80,8 @@
     "Édition indisponible.": "Edición no disponible.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Edición incluida en la aplicación · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "La edición no es válida o supera el tamaño permitido. Se conserva la última edición válida.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "La edición se validó, pero no se pudo guardar la copia local."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "La edición se validó, pero no se pudo guardar la copia local.",
+    "Article en français : traduction non disponible": "Artículo en francés: traducción no disponible"
   },
   "fr": {
     "Adresse ou redirection refusée.": "Adresse ou redirection refusée.",
@@ -114,7 +118,8 @@
     "Édition indisponible.": "संस्करण उपलब्ध नहीं है।",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "ऐप में शामिल संस्करण · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "संस्करण अमान्य है या बहुत बड़ा है। आख़िरी मान्य संस्करण बरकरार है।",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "संस्करण मान्य है, लेकिन स्थानीय प्रति सहेजी नहीं जा सकी।"
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "संस्करण मान्य है, लेकिन स्थानीय प्रति सहेजी नहीं जा सकी।",
+    "Article en français : traduction non disponible": "लेख फ़्रेंच में है: अनुवाद उपलब्ध नहीं"
   },
   "id": {
     "Adresse ou redirection refusée.": "Alamat atau pengalihan ditolak.",
@@ -134,7 +139,8 @@
     "Édition indisponible.": "Edisi tidak tersedia.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Edisi bawaan aplikasi · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "Edisi tidak valid atau terlalu besar. Edisi valid terakhir dipertahankan.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Edisi berhasil divalidasi, tetapi salinan lokal tidak dapat disimpan."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Edisi berhasil divalidasi, tetapi salinan lokal tidak dapat disimpan.",
+    "Article en français : traduction non disponible": "Artikel dalam bahasa Prancis: terjemahan tidak tersedia"
   },
   "it": {
     "Adresse ou redirection refusée.": "Indirizzo o reindirizzamento rifiutato.",
@@ -154,7 +160,8 @@
     "Édition indisponible.": "Edizione non disponibile.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Edizione inclusa nell’app · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "L’edizione non è valida o è troppo grande. L’ultima edizione valida viene conservata.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "L’edizione è stata convalidata, ma non è stato possibile salvare la copia locale."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "L’edizione è stata convalidata, ma non è stato possibile salvare la copia locale.",
+    "Article en français : traduction non disponible": "Articolo in francese: traduzione non disponibile"
   },
   "ja": {
     "Adresse ou redirection refusée.": "アドレスまたはリダイレクトが拒否されました。",
@@ -174,7 +181,8 @@
     "Édition indisponible.": "利用できる号がありません。",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "アプリに同梱された号 · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "号が無効か、サイズが大きすぎます。最後の有効な号を保持します。",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "号を検証しましたが、ローカルコピーを保存できませんでした。"
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "号を検証しましたが、ローカルコピーを保存できませんでした。",
+    "Article en français : traduction non disponible": "記事はフランス語です：翻訳はありません"
   },
   "ko": {
     "Adresse ou redirection refusée.": "주소 또는 리디렉션이 거부되었습니다.",
@@ -194,7 +202,8 @@
     "Édition indisponible.": "브리핑을 사용할 수 없습니다.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "앱에 포함된 브리핑 · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "브리핑이 유효하지 않거나 너무 큽니다. 마지막으로 유효한 브리핑을 유지합니다.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "브리핑을 검증했지만 로컬 사본을 저장하지 못했습니다."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "브리핑을 검증했지만 로컬 사본을 저장하지 못했습니다.",
+    "Article en français : traduction non disponible": "프랑스어 기사: 번역을 사용할 수 없습니다"
   },
   "nl": {
     "Adresse ou redirection refusée.": "Het adres of de omleiding is geweigerd.",
@@ -214,7 +223,8 @@
     "Édition indisponible.": "Editie niet beschikbaar.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Met de app meegeleverde editie · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "De editie is ongeldig of te groot. De laatste geldige editie blijft behouden.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "De editie is gevalideerd, maar de lokale kopie kon niet worden opgeslagen."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "De editie is gevalideerd, maar de lokale kopie kon niet worden opgeslagen.",
+    "Article en français : traduction non disponible": "Artikel in het Frans: geen vertaling beschikbaar"
   },
   "pt": {
     "Adresse ou redirection refusée.": "O endereço ou redirecionamento foi recusado.",
@@ -234,7 +244,8 @@
     "Édition indisponible.": "Edição indisponível.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Edição incluída na aplicação · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "A edição é inválida ou demasiado grande. A última edição válida é conservada.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "A edição foi validada, mas não foi possível guardar a cópia local."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "A edição foi validada, mas não foi possível guardar a cópia local.",
+    "Article en français : traduction non disponible": "Artigo em francês: tradução indisponível"
   },
   "ru": {
     "Adresse ou redirection refusée.": "Адрес или перенаправление отклонены.",
@@ -254,7 +265,8 @@
     "Édition indisponible.": "Выпуск недоступен.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Выпуск, включённый в приложение · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "Выпуск недействителен или слишком велик. Последний действительный выпуск сохранён.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Выпуск проверен, но сохранить локальную копию не удалось."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Выпуск проверен, но сохранить локальную копию не удалось.",
+    "Article en français : traduction non disponible": "Статья на французском: перевод недоступен"
   },
   "tr": {
     "Adresse ou redirection refusée.": "Adres veya yönlendirme reddedildi.",
@@ -274,7 +286,8 @@
     "Édition indisponible.": "Sayı kullanılamıyor.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Uygulamaya dahil edilen sayı · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "Sayı geçersiz veya çok büyük. Son geçerli sayı korunuyor.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Sayı doğrulandı ancak yerel kopya kaydedilemedi."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Sayı doğrulandı ancak yerel kopya kaydedilemedi.",
+    "Article en français : traduction non disponible": "Makale Fransızca: çeviri mevcut değil"
   },
   "vi": {
     "Adresse ou redirection refusée.": "Địa chỉ hoặc chuyển hướng bị từ chối.",
@@ -294,7 +307,8 @@
     "Édition indisponible.": "Bản tin không khả dụng.",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "Bản tin đi kèm ứng dụng · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "Bản tin không hợp lệ hoặc quá lớn. Vẫn giữ bản tin hợp lệ gần nhất.",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Bản tin hợp lệ, nhưng không lưu được bản sao cục bộ."
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "Bản tin hợp lệ, nhưng không lưu được bản sao cục bộ.",
+    "Article en français : traduction non disponible": "Bài viết bằng tiếng Pháp: chưa có bản dịch"
   },
   "zh-Hans": {
     "Adresse ou redirection refusée.": "地址或重定向已被拒绝。",
@@ -314,6 +328,7 @@
     "Édition indisponible.": "简报不可用。",
     "Édition intégrée à l’application · briefing-live 34dbf3d": "应用自带简报 · briefing-live 34dbf3d",
     "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.": "简报无效或体积过大，保留最近一期有效简报。",
-    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "简报已验证，但未能保存本地副本。"
+    "Édition validée, mais la copie locale n’a pas pu être enregistrée.": "简报已验证，但未能保存本地副本。",
+    "Article en français : traduction non disponible": "文章为法语：暂无译文"
   }
 }

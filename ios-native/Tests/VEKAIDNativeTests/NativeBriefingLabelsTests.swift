@@ -6,7 +6,8 @@ final class NativeBriefingLabelsTests: XCTestCase {
         let keys = [
             "Veille", "Recharger", "Édition intégrée à l’application · briefing-live 34dbf3d",
             "Dernière vérification", "Édition validée, mais la copie locale n’a pas pu être enregistrée.",
-            "Première édition en attente", "Vérification des mises à jour…", "Copie locale", "Synchronisée"
+            "Première édition en attente", "Vérification des mises à jour…", "Copie locale", "Synchronisée",
+            "Article en français : traduction non disponible"
         ]
         for locale in NativeBriefingEdition.localeTags {
             if locale == "fr" { continue }

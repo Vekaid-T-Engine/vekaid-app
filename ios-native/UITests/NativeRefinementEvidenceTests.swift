@@ -87,4 +87,19 @@ final class NativeRefinementEvidenceTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capture(app, "29-Accueil-Texte-Accessible")
     }
+
+    /// Veille under an English interface: an article without translation says it is in French.
+    @MainActor
+    func testBriefingInEnglishShowsOriginalLanguage() {
+        let app = launch(language: "en", locale: "en_US")
+        let intel = app.dockButton("Intel")
+        XCTAssertTrue(intel.waitForExistence(timeout: 12))
+        intel.tapDock()
+        let briefing = app.descendants(matching: .any)["intelligence-route-briefing"].firstMatch
+        XCTAssertTrue(briefing.waitForExistence(timeout: 12))
+        briefing.tap()
+        XCTAssertTrue(app.buttons["Reload"].waitForExistence(timeout: 12) || app.navigationBars.firstMatch.exists)
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        capture(app, "30-Veille-Anglais")
+    }
 }

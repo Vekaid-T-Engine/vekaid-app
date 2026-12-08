@@ -41,6 +41,14 @@ struct NativeBriefingView: View {
                                 Text(verbatim: content.title).font(.headline)
                                 Text(verbatim: article.source + " · " + article.date)
                                     .font(.caption).foregroundStyle(.secondary)
+                                if content.language != language {
+                                    // Build 26 review: the body was in French under another interface
+                                    // language. Say so; never imply a translation that does not exist.
+                                    Label(text("Article en français : traduction non disponible"), systemImage: "globe")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                        .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
+                                        .accessibilityIdentifier("native-briefing-original-language")
+                                }
                             }
                             .padding(.vertical, 7)
                             .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
@@ -145,6 +153,13 @@ private struct NativeBriefingDetail: View {
                 Text(verbatim: content.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Text(verbatim: content.category + " · " + article.source + " · " + article.date)
                     .font(.subheadline).foregroundStyle(.secondary)
+                if content.language != controlLanguage {
+                    Label(NativeBriefingLabels.lookup("Article en français : traduction non disponible", language: controlLanguage),
+                          systemImage: "globe")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .environment(\.locale, Locale(identifier: controlLanguage))
+                        .environment(\.layoutDirection, controlLanguage == "ar" ? .rightToLeft : .leftToRight)
+                }
                 #if os(iOS) && canImport(AVFoundation)
                 if speech.isPlaying || speech.availableVoice(for: content.language) != nil {
                     Button {
