@@ -15,7 +15,9 @@ jobs:
     # and its evidence. Run 47370717002 reached the old 32-minute job limit;
     # runs 47742484502 and 47761153531 reached 60 minutes with 39 of 43 UI tests started.
     # The internal app (VEKAIDInternal) now has its own build and UI suite: about 30 more minutes.
-    timeout-minutes: 130
+    # Run 48081522255 (8 December, refinement evidence tests added) hit 130 minutes during the
+    # internal suite after every commercial journey had passed; run 48063816292 took 100 minutes.
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: ios-native
