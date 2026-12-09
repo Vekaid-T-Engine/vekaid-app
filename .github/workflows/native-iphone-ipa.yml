@@ -5,10 +5,12 @@ permissions:
   contents: read
 jobs:
   device:
-    # Recette candidate: only this YAML differs from the CI-validated commit 8c99114 (run 47944189322).
+    # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
     if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification') && github.event.repository.private == false
-    runs-on: macos-15
-    timeout-minutes: 40
+    # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
+    # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     env:
       VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}
       REQUIRE_GITHUB_OAUTH_CLIENT_ID: "true"
@@ -21,6 +23,14 @@ jobs:
         run: python3 Tests/configure-ipa-github-auth.py check
       - name: Verify source icon appearances
         run: python3 Tests/check-design-assets.py
+      - name: Select Xcode 26 (App Store minimum SDK, Apple requirement of 28 April 2026)
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version | tee xcode-version.txt
+          grep -Eq '^Xcode 2[6-9]' xcode-version.txt
+          xcodebuild -showsdks | grep -E 'iphoneos2[6-9]'
       - name: Generate project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
@@ -36,6 +46,15 @@ jobs:
           test "$(lipo -archs "$BIN")" = arm64
           xcrun vtool -show-build "$BIN" | tee platform.txt
           grep -Eq 'platform IOS$' platform.txt
+          # The Mach-O load command and the Info.plist must both name an iOS 26 SDK or later.
+          MACHO_SDK=$(awk '$1 == "sdk" {print $2; exit}' platform.txt)
+          [ "${MACHO_SDK%%.*}" -ge 26 ] || { echo "::error::Mach-O SDK $MACHO_SDK is older than iOS 26"; exit 1; }
+          DTSDK=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$APP/Info.plist")
+          [[ "$DTSDK" =~ ^iphoneos(2[6-9]|[3-9][0-9]) ]] || { echo "::error::DTSDKName $DTSDK is older than iphoneos26"; exit 1; }
+          test "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$APP/Info.plist")" = iphoneos
+          test -f "$APP/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy missing from the app bundle"; exit 1; }
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist")" = false
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
           python3 Tests/configure-ipa-github-auth.py inject "$APP/Info.plist"
@@ -48,6 +67,23 @@ jobs:
           xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256
           git rev-parse HEAD > source-commit.txt
+          python3 - "$APP" "$MACHO_SDK" "$DTSDK" <<'PY' > build-evidence.json
+          import hashlib, json, os, plistlib, subprocess, sys
+          app, macho_sdk, dtsdk = sys.argv[1:]
+          info = plistlib.load(open(os.path.join(app, "Info.plist"), "rb"))
+          ipa = open("VEKAID.ipa", "rb").read()
+          print(json.dumps({
+              "source_commit": open("source-commit.txt").read().strip(),
+              "xcode": open("xcode-version.txt").read().split(),
+              "macho_sdk": macho_sdk, "dt_sdk_name": dtsdk, "dt_xcode": info.get("DTXcode"),
+              "architectures": subprocess.check_output(["lipo", "-archs", os.path.join(app, "VEKAID")], text=True).split(),
+              "minimum_os": info.get("MinimumOSVersion"), "bundle_id": info.get("CFBundleIdentifier"),
+              "version": info.get("CFBundleShortVersionString"), "build": info.get("CFBundleVersion"),
+              "privacy_manifest": os.path.isfile(os.path.join(app, "PrivacyInfo.xcprivacy")),
+              "signed": False, "ipa_bytes": len(ipa), "ipa_sha256": hashlib.sha256(ipa).hexdigest(),
+          }, indent=1))
+          PY
+          cat build-evidence.json
       - uses: actions/upload-artifact@v4
         with:
           name: VEKAID-iPhone-unsigned
@@ -58,5 +94,8 @@ jobs:
             ios-native/brand-verification.txt
             ios-native/asset-catalog.json
             ios-native/source-commit.txt
+            ios-native/build-evidence.json
+            ios-native/xcode-version.txt
           if-no-files-found: error
-          retention-days: 7
+          # Long enough for the owner's download and the ProofGate review (build 26 expired after 7 days).
+          retention-days: 30
