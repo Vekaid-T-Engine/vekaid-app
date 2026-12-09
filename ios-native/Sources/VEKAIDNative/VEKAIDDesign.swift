@@ -267,3 +267,45 @@ extension View {
         modifier(VEKAIDSectionEntrance(started: started))
     }
 }
+
+// MARK: - Haptic feedback (refinement lot 4)
+
+/// Tactile confirmation of a real result, never decoration: a saved mission or project, an answer
+/// checked. iOS 17+ through SwiftUI; the system haptics setting turns it off for everyone who
+/// prefers so. Nothing on iOS 16.
+private struct VEKAIDSuccessFeedback<T: Equatable>: ViewModifier {
+    let trigger: T
+    let condition: (T, T) -> Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.sensoryFeedback(.success, trigger: trigger, condition: condition)
+        } else {
+            content
+        }
+    }
+}
+
+private struct VEKAIDAnswerFeedback: ViewModifier {
+    let correct: Bool?
+
+    func body(content: Content) -> some View {
+        if #available(iOS 17.0, *) {
+            content.sensoryFeedback(trigger: correct) { _, new in
+                new.map { $0 ? SensoryFeedback.success : SensoryFeedback.warning }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func vekaidSuccessFeedback<T: Equatable>(trigger: T, when condition: @escaping (T, T) -> Bool) -> some View {
+        modifier(VEKAIDSuccessFeedback(trigger: trigger, condition: condition))
+    }
+
+    func vekaidAnswerFeedback(correct: Bool?) -> some View {
+        modifier(VEKAIDAnswerFeedback(correct: correct))
+    }
+}

@@ -75,6 +75,8 @@ public struct RootView: View {
         // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
         // articles stayed in French under another interface language (build 26 physical review).
         .environment(\.locale, language.locale)
+        // A mission or Studio project really saved: one short success tap (refinement lot 4).
+        .vekaidSuccessFeedback(trigger: missions.count) { old, new in new > old }
         .sheet(isPresented: $commandSearch, onDismiss: runPendingCommand) {
             NativeCommandPalette(language: language) { destination in
                 pendingCommand = destination
@@ -419,10 +421,8 @@ public struct RootView: View {
             Text(language.text(.quickAccess)).font(.headline).accessibilityAddTraits(.isHeader)
             VEKAIDPanel(.quiet) {
                 VStack(spacing: 0) {
-                    destination(language.text(.openWork), icon: "briefcase", tab: .work)
-                    Divider()
-                    destination(language.text(.openAcademy), icon: "graduationcap", tab: .academy)
-                    Divider()
+                    // Refinement lot 4: Work and Academy rows repeated the dock one tap away and were
+                    // removed; this row stays because it opens Live directly, which the dock does not.
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
                     Divider()
                     if NativeInternalSpace.isOn(internalSpace) {

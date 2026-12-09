@@ -584,6 +584,31 @@ enum VEKAIDDockDragRule {
 /// drag makes it follow the finger in real time (held between the first and last items),
 /// previews the nearest item, and selects it on release. A cancelled touch puts it back.
 /// Taps and VoiceOver activation select as before.
+/// The dock's surface (refinement lot 5). On iOS 26, built with the iOS 26 SDK: the system's own
+/// Liquid Glass, tinted with the historical graphite so the dock keeps its identity. Earlier
+/// systems, and builds made with an older SDK, keep the material and graphite veil of build 26.
+/// Increase Contrast and Reduce Transparency still get the opaque fill (see VEKAIDDock).
+struct VEKAIDDockSurface: View {
+    let shape: RoundedRectangle
+
+    var body: some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            Color.clear.glassEffect(.regular.tint(Color(white: 0.07).opacity(0.72)), in: shape)
+        } else {
+            legacy
+        }
+        #else
+        legacy
+        #endif
+    }
+
+    private var legacy: some View {
+        shape.fill(.ultraThinMaterial)
+            .overlay(shape.fill(Color(white: 0.07).opacity(0.72)))
+    }
+}
+
 struct VEKAIDDock<ID: Hashable>: View {
     let items: [VEKAIDDockItem<ID>]
     @Binding var selection: ID
@@ -627,8 +652,7 @@ struct VEKAIDDock<ID: Hashable>: View {
                 if highContrast || reduceTransparency {
                     shape.fill(Color(white: 0.08))
                 } else {
-                    shape.fill(.ultraThinMaterial)
-                        .overlay(shape.fill(Color(white: 0.07).opacity(0.72)))
+                    VEKAIDDockSurface(shape: shape)
                 }
                 GeometryReader { proxy in
                     indicator(height: proxy.size.height)

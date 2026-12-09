@@ -21,6 +21,7 @@ CAPTURES = frozenset({
     # Refinement lots (8 December 2026): same states before and after each visual change.
     "23-Studio", "25-Accueil-Milieu", "26-Accueil-Fin", "27-Academie-Defilement",
     "28-Accueil-Arabe", "29-Accueil-Texte-Accessible", "30-Veille-Anglais", "31-Veille-Langue-App",
+    "32-Accueil-fr", "32-Accueil-en", "32-Accueil-ar", "32-Accueil-de", "32-Accueil-es", "32-Accueil-hi", "32-Accueil-id", "32-Accueil-it", "32-Accueil-ja", "32-Accueil-ko", "32-Accueil-nl", "32-Accueil-pt", "32-Accueil-ru", "32-Accueil-tr", "32-Accueil-vi", "32-Accueil-zh-Hans",
 })
 PNG = b"\x89PNG\r\n\x1a\n"
 LIMIT = 16 * 1024 * 1024

@@ -438,7 +438,8 @@ private struct AcademyLessonView: View {
                         if review.correct {
                             let days = Int(review.due.timeIntervalSince(review.reviewedAt) / 86_400)
                             let label = language.label("Correct. Prochaine révision dans {n} jour(s).", numbers: [days])
-                            if language.locale == "fr" || !language.fallbackUI.contains("Correct. Prochaine révision dans {n} jour(s).") {
+                            // Native translations (lot 2c) cover this sentence: show it, not only a date.
+                            if language.locale == "fr" || language.text("Correct. Prochaine révision dans {n} jour(s).") != "Correct. Prochaine révision dans {n} jour(s).") {
                                 Text(label).foregroundStyle(.secondary)
                             } else {
                                 Label(review.due.formatted(.dateTime.day().month().year()
@@ -477,6 +478,8 @@ private struct AcademyLessonView: View {
         }
         .navigationTitle(lesson.title)
         .navigationBarTitleDisplayMode(.inline)
+        // The answer is felt as well as read: success when right, a gentle warning to review.
+        .vekaidAnswerFeedback(correct: review?.correct)
     }
 }
 
