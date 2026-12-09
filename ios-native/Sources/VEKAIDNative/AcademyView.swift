@@ -193,7 +193,10 @@ struct AcademyView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(lesson.title).font(.headline)
                             Text(lesson.topic).font(.subheadline)
-                            Text(language.text(progress.reviews[lesson.id] != nil ? "Déjà étudiée" : "À découvrir"))
+                            // Progress at a glance (refinement lot 4): the state also has a shape, not only words.
+                            let studied = progress.reviews[lesson.id] != nil
+                            Label(language.text(studied ? "Déjà étudiée" : "À découvrir"),
+                                  systemImage: studied ? "checkmark.circle.fill" : "circle.dashed")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 6)
@@ -439,7 +442,9 @@ private struct AcademyLessonView: View {
                             let days = Int(review.due.timeIntervalSince(review.reviewedAt) / 86_400)
                             let label = language.label("Correct. Prochaine révision dans {n} jour(s).", numbers: [days])
                             // Native translations (lot 2c) cover this sentence: show it, not only a date.
-                            if language.locale == "fr" || language.text("Correct. Prochaine révision dans {n} jour(s).") != "Correct. Prochaine révision dans {n} jour(s).") {
+                            let sentenceKey = "Correct. Prochaine révision dans {n} jour(s)."
+                            let translated = language.text(sentenceKey) != sentenceKey
+                            if language.locale == "fr" || translated {
                                 Text(label).foregroundStyle(.secondary)
                             } else {
                                 Label(review.due.formatted(.dateTime.day().month().year()
@@ -526,7 +531,10 @@ private struct AcademyCareerView<LessonDestination: View>: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(lesson.title).font(.headline)
                             Text(lesson.topic).font(.subheadline)
-                            Text(language.text(progress.reviews[lesson.id] != nil ? "Déjà étudiée" : "À découvrir"))
+                            // Progress at a glance (refinement lot 4): the state also has a shape, not only words.
+                            let studied = progress.reviews[lesson.id] != nil
+                            Label(language.text(studied ? "Déjà étudiée" : "À découvrir"),
+                                  systemImage: studied ? "checkmark.circle.fill" : "circle.dashed")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
