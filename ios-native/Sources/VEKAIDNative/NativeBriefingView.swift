@@ -58,8 +58,25 @@ struct NativeBriefingView: View {
                 } header: {
                     Text(text("Veille · Actualités mondiales"))
                 }
-            } else if checkedAt != nil {
+            } else if checkedAt != nil && !refreshing {
                 Text(text("Première édition en attente")).foregroundStyle(.secondary)
+            } else {
+                // Indeterminate skeleton: no invented articles or percentage. Cached content
+                // stays visible during refresh; the existing progress label remains accessible.
+                Section {
+                    ForEach(0..<3, id: \.self) { _ in
+                        VStack(alignment: .leading, spacing: 9) {
+                            RoundedRectangle(cornerRadius: 4).frame(width: 76, height: 10)
+                            RoundedRectangle(cornerRadius: 4).frame(height: 17)
+                            RoundedRectangle(cornerRadius: 4).frame(width: 132, height: 10)
+                        }
+                        .foregroundStyle(Color.secondary.opacity(0.25))
+                        .padding(.vertical, 7)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                    }
+                }
+                .accessibilityHidden(true)
             }
         }
         .navigationTitle(text("Veille"))
