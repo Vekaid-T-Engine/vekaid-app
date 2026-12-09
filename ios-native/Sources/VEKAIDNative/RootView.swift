@@ -292,7 +292,7 @@ public struct RootView: View {
                                               // A new user learns what the app is for (same sentence as onboarding).
                                               Text(NativeOnboarding.text(.description, locale: language.identifier))
                                                   .font(.subheadline)
-                                                  .foregroundStyle(VEKAIDTheme.ink.opacity(0.86))
+                                                  .foregroundStyle(VEKAIDTheme.ink)
                                                   .fixedSize(horizontal: false, vertical: true)
                                                   .accessibilityIdentifier("native-home-value")
                                           }

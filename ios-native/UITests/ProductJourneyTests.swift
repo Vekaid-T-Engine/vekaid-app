@@ -234,6 +234,8 @@ final class ProductJourneyTests: XCTestCase {
     func testCertificationCenterOpensRelatedLessonWithoutEmptySearch() {
         let app = XCUIApplication()
         app.launchArguments = [
+            // Independent of test order: alone (targeted run 48257815406) it opened on onboarding.
+            "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
             "-vekaid.native.academy.locale.v1", "fr",
             "-vekaid.native.reduceMotion.v1", "YES"

@@ -205,7 +205,7 @@ struct VEKAIDKicker: View {
             .minimumScaleFactor(0.55)
             .allowsTightening(true)
             .layoutPriority(1)
-            .foregroundStyle(VEKAIDTheme.ink.opacity(0.86))
+            .foregroundStyle(VEKAIDTheme.ink.opacity(0.94))
             .accessibilityHidden(true)
     }
 }
@@ -241,7 +241,7 @@ struct VEKAIDScreenIntro: View {
             VEKAIDBrandRow(kicker: kicker, hairlineOpacity: contrast ? 0.6 : 0.24)
             Text(summary)
                 .font(.title3.weight(.light))
-                .foregroundStyle(VEKAIDTheme.ink.opacity(contrast ? 1 : 0.86))
+                .foregroundStyle(VEKAIDTheme.ink.opacity(contrast ? 1 : 0.94))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .textCase(nil)
@@ -303,6 +303,8 @@ struct VEKAIDSectionLabel: View {
             .font(.caption.weight(.semibold))
             .tracking(VEKAIDSignature.labelTracking(for: title))
             .textCase(.uppercase)
+            // Small caps on graphite: the system secondary grey failed the contrast audit (9 Dec).
+            .foregroundStyle(VEKAIDTheme.ink.opacity(0.82))
     }
 }
 
@@ -594,7 +596,7 @@ struct VEKAIDDockSurface: View {
     var body: some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            Color.clear.glassEffect(.regular.tint(Color(white: 0.07).opacity(0.72)), in: shape)
+            Color.clear.glassEffect(.regular.tint(Color(white: 0.07).opacity(0.80)), in: shape)
         } else {
             legacy
         }
@@ -605,7 +607,8 @@ struct VEKAIDDockSurface: View {
 
     private var legacy: some View {
         shape.fill(.ultraThinMaterial)
-            .overlay(shape.fill(Color(white: 0.07).opacity(0.72)))
+            // 0.72 let bright content behind the dock lower its labels' contrast (audit, 9 Dec).
+            .overlay(shape.fill(Color(white: 0.07).opacity(0.80)))
     }
 }
 
@@ -745,10 +748,11 @@ struct VEKAIDDock<ID: Hashable>: View {
                 Text(item.title)
                     .font(.caption2.weight(.semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    .minimumScaleFactor(0.5)
+                    .allowsTightening(true)   // "Accueil", "Académie" were reported clipped (9 Dec)
                     .environment(\.layoutDirection, layoutDirection)
             }
-            .foregroundStyle(onCapsule ? Color(white: 0.07) : Color(white: highContrast ? 1 : 0.87))
+            .foregroundStyle(onCapsule ? Color(white: 0.07) : Color(white: highContrast ? 1 : 0.95))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
         }

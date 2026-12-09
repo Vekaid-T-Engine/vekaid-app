@@ -39,7 +39,7 @@ enum VEKAIDTheme {
     // Role colors derived from the effective dark web surface, not older tinted variants.
     static let backdrop = Color(red: 5 / 255, green: 5 / 255, blue: 5 / 255)
     static let ink = Color(white: 0.98)
-    static let muted = Color(white: 0.72)
+    static let muted = Color(white: 0.78)   // 0.72 failed the automated contrast audit (9 Dec)
     static let paper = Color(white: 0.94)
     static let onPaper = Color(white: 0.07)
 }
@@ -62,7 +62,8 @@ struct VEKAIDAtmosphere: View {
                         .clipped()
                         .opacity(0.65)
                     LinearGradient(
-                        colors: [.black.opacity(0.18), .black.opacity(0.72), .black.opacity(0.96)],
+                        // Darker at the top, where the hero title and value line sit (contrast audit, 9 Dec).
+                        colors: [.black.opacity(0.42), .black.opacity(0.78), .black.opacity(0.96)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
