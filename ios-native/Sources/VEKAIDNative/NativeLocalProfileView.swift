@@ -40,7 +40,11 @@ struct NativeLocalProfileView: View {
                         data = encoded
                         saved = true
                     }.disabled(!loaded || candidate == nil)
-                    if saved { Text(copy(.saved)).foregroundStyle(.secondary) }
+                    if saved {
+                        Text(copy(.saved))
+                            .foregroundStyle(VEKAIDTheme.ink)
+                            .accessibilityIdentifier("native-profile-saved")
+                    }
                 }
             }
             if !data.isEmpty && !blocked {
@@ -49,6 +53,8 @@ struct NativeLocalProfileView: View {
                 }
             }
         }
+        .onChange(of: alias) { _ in saved = false }
+        .onChange(of: focus) { _ in saved = false }
         .navigationTitle(copy(.title))
         .confirmationDialog(copy(.confirmRemoval), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(copy(.confirm), role: .destructive) {
