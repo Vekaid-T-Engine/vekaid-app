@@ -24,13 +24,13 @@ struct NativeMissionHero<Status: View>: View {
             brand
             VEKAIDHeadline(text: title)
                 .padding(.top, 6)
-            status().font(.subheadline.monospacedDigit())
+            status().font(.subheadline)
                 .foregroundStyle(VEKAIDTheme.muted)
             searchButton.padding(.top, 4)
             if decorate && !type.isAccessibilitySize {
                 orbit
                     .vekaidEntrance()
-                    .frame(height: 262)
+                    .frame(height: 140)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 6)
             }
