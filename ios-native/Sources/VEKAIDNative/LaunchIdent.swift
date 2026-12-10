@@ -53,6 +53,7 @@ struct LaunchIdent: View {
                     .rotationEffect(.degrees(motion.sweepAngle))
                     .opacity(motion.sweepOpacity)
                 VEKAIDMark()
+                    .trim(from: 0, to: motion.markReveal)
                     .stroke(highContrast ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
                             style: StrokeStyle(lineWidth: side * 0.72 * 18 / 160,
                                                lineCap: .round, lineJoin: .round))

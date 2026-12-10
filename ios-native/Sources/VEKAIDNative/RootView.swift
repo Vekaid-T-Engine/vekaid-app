@@ -30,7 +30,9 @@ public struct RootView: View {
     @Environment(\.locale) private var systemLocale
     @AppStorage(NativeShellLocale.preferenceKey) private var preferredLanguage = ""
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showIdent = true
+    @State private var identBackgroundedAt: TimeInterval?
     @State private var commandSearch = false
     @State private var pendingCommand: NativeCommand?
     @State private var importedGitHubSnapshot: NativeGitHubSnapshot?
@@ -96,7 +98,19 @@ public struct RootView: View {
         .environment(\.vekaidIncreasedContrast, appIncreasedContrast)
         .environment(\.vekaidLargerTouchTargets, largerTouchTargets)
         .environment(\.defaultMinListRowHeight, NativeTouchTargets.minimum(inheritedListRowHeight, enlarged: largerTouchTargets))
-        .task(id: reduceMotion) {
+        .onChange(of: scenePhase) { phase in
+            if phase == .background {
+                identBackgroundedAt = ProcessInfo.processInfo.systemUptime
+                showIdent = false
+            } else if phase == .active, let backgroundedAt = identBackgroundedAt {
+                identBackgroundedAt = nil
+                showIdent = NativeLaunchMotion.shouldReplay(
+                    afterBackground: ProcessInfo.processInfo.systemUptime - backgroundedAt,
+                    reduceMotion: reduceMotion
+                )
+            }
+        }
+        .task(id: showIdent && !reduceMotion) {
             guard showIdent else { return }
             if !reduceMotion { try? await Task.sleep(nanoseconds: NativeLaunchMotion.durationMS * 1_000_000) } // Ident duration only; no data load waits on it.
             guard !Task.isCancelled else { return }
