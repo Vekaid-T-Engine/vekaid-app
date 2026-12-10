@@ -47,7 +47,7 @@ struct NativeLocalProfileView: View {
                     }
                 }
             }
-            if !data.isEmpty && !blocked {
+            if !data.isEmpty {
                 Section {
                     Button(copy(.remove), role: .destructive) { confirmDelete = true }
                 }
@@ -58,7 +58,11 @@ struct NativeLocalProfileView: View {
         .navigationTitle(copy(.title))
         .confirmationDialog(copy(.confirmRemoval), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(copy(.confirm), role: .destructive) {
-                alias = ""; focus = ""; data = Data(); saved = false
+                alias = ""
+                focus = ""
+                data = Data()
+                blocked = false
+                saved = false
             }
         }
         .task {
