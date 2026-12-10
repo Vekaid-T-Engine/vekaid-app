@@ -377,18 +377,34 @@ private struct AcademyReviewCard: View {
     let language: AcademyLanguage
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.dynamicTypeSize) private var type
+    private var fraction: Double { min(1, max(0, Double(studied) / Double(max(1, total)))) }
     private var highContrast: Bool { systemContrast == .increased || appContrast }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
-            Image(systemName: "books.vertical")
-                .font(.title3.weight(.semibold))
-                .accessibilityHidden(true)
+            HStack(alignment: .center, spacing: 16) {
+                if !type.isAccessibilitySize {
+                    ZStack {
+                        Circle().stroke(Color.white.opacity(0.18), lineWidth: 7)
+                        Circle().trim(from: 0, to: fraction)
+                            .stroke(Color.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .animation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.4), value: fraction)
+                        Image(systemName: "books.vertical").font(.title3.weight(.semibold))
+                    }
+                    .frame(width: 60, height: 60)
+                    .accessibilityHidden(true)
+                }
+                Text(language.label("{n} / {n} étudiées · pas une certification", numbers: [studied, total]))
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(highContrast ? .white : .white.opacity(0.82))
+            }
             Text(language.label("{n} fiches à réviser", numbers: [due]))
                 .font(.title2.weight(.semibold))
-            Text(language.label("{n} / {n} étudiées · pas une certification", numbers: [studied, total]))
-                .font(.subheadline)
-                .foregroundStyle(highContrast ? .white : .white.opacity(0.82))
             ProgressView(value: Double(studied), total: Double(max(1, total)))
                 .tint(.white)
                 .accessibilityHidden(true)
