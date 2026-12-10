@@ -17,9 +17,9 @@ struct NativeVekCompanion: View {
                     && !highContrast && !reduceTransparency {
                     TimelineView(.animation(minimumInterval: 1.0 / 24)) { now in
                         drawing(.sample(at: now.date.timeIntervalSinceReferenceDate, animated: true))
-                    }.frame(width: 76, height: 72)
+                    }.frame(width: 116, height: 110)
                 } else {
-                    drawing(.resting).frame(width: 76, height: 72)
+                    drawing(.resting).frame(width: 116, height: 110)
                 }
                 Text(verbatim: "Vek").font(.headline.weight(.semibold))
             }
