@@ -411,7 +411,6 @@ struct VEKAIDDockButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed && !reduceMotion ? VEKAIDMotionTokens.pressScale : 1)
-            .opacity(configuration.isPressed ? 0.78 : 1)
             .animation(reduceMotion ? nil : VEKAIDMotionTokens.press, value: configuration.isPressed)
     }
 }
@@ -596,7 +595,7 @@ struct VEKAIDDockSurface: View {
     var body: some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            Color.clear.glassEffect(.regular.tint(Color(white: 0.07).opacity(0.80)), in: shape)
+            Color.clear.glassEffect(.regular, in: shape)
         } else {
             legacy
         }
@@ -628,6 +627,9 @@ struct VEKAIDDock<ID: Hashable>: View {
     @State private var decision: VEKAIDDockDragRule.Decision = .undecided
     @State private var ignoreTapsUntil = Date.distantPast
     @GestureState private var touching = false
+
+    private let indicatorShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+    private let indicatorVerticalInset: CGFloat = 6
 
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
     private var highContrast: Bool { systemContrast == .increased || appContrast }
@@ -684,10 +686,10 @@ struct VEKAIDDock<ID: Hashable>: View {
     }
 
     private func indicator(height: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
+        indicatorShape
             .fill(highContrast ? Color.white : Color(white: 0.93))   // #ededed
             .shadow(color: .black.opacity(0.33), radius: 6, y: 3)    // 0 3px 12px #0005
-            .frame(width: geometry.itemWidth, height: max(0, height - 2 * 6))
+            .frame(width: geometry.itemWidth, height: max(0, height - 2 * indicatorVerticalInset))
             .position(x: indicatorX, y: height / 2)
             .opacity(width > 0 ? 1 : 0)
             .allowsHitTesting(false)
@@ -732,7 +734,6 @@ struct VEKAIDDock<ID: Hashable>: View {
 
     private func dockButton(_ item: VEKAIDDockItem<ID>, index: Int) -> some View {
         let selected = item.id == selection
-        let onCapsule = previewIndex.map { $0 == index } ?? selected
         return Button {
             guard dragX == nil, Date() >= ignoreTapsUntil else { return }
             if selected {
@@ -742,18 +743,21 @@ struct VEKAIDDock<ID: Hashable>: View {
                 withAnimation(glide) { selection = item.id }
             }
         } label: {
-            VStack(spacing: 3) {
-                VEKAIDDockIcon(glyph: item.glyph, size: min(iconSize, 30))
-                    .modifier(VEKAIDDockIconPop(active: selected, reduceMotion: reduceMotion))
-                Text(item.title)
-                    .font(.caption2.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .allowsTightening(true)   // "Accueil", "Académie" were reported clipped (9 Dec)
-                    .environment(\.layoutDirection, layoutDirection)
-            }
-            .foregroundStyle(onCapsule ? Color(white: 0.07) : Color(white: highContrast ? 1 : 0.95))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            dockLabel(item, selected: selected)
+                .foregroundStyle(Color(white: highContrast ? 1 : 0.95))
+                .overlay {
+                    // Invert foreground only where the silver indicator actually passes beneath it.
+                    dockLabel(item, selected: selected)
+                        .foregroundStyle(Color(white: 0.07))
+                        .mask {
+                            indicatorShape
+                                .frame(width: geometry.itemWidth,
+                                       height: VEKAIDSignature.dockHeight - 2 * indicatorVerticalInset)
+                                .offset(x: indicatorX - geometry.center(of: index))
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             .contentShape(Rectangle())
         }
         .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion))
@@ -765,6 +769,20 @@ struct VEKAIDDock<ID: Hashable>: View {
         .accessibilityShowsLargeContentViewer {
             Label { Text(item.title) } icon: { VEKAIDDockIcon(glyph: item.glyph) }
         }
+    }
+
+    private func dockLabel(_ item: VEKAIDDockItem<ID>, selected: Bool) -> some View {
+        VStack(spacing: 3) {
+            VEKAIDDockIcon(glyph: item.glyph, size: min(iconSize, 30))
+                .modifier(VEKAIDDockIconPop(active: selected, reduceMotion: reduceMotion))
+            Text(item.title)
+                .font(.caption2.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .allowsTightening(true)   // "Accueil", "Académie" were reported clipped (9 Dec)
+                .environment(\.layoutDirection, layoutDirection)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
