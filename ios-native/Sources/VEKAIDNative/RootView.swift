@@ -297,6 +297,8 @@ public struct RootView: View {
                                                   .accessibilityIdentifier("native-home-value")
                                           }
                                           missionStatus()
+                                          // Keep the two primary navigation actions above the scroll fold.
+                                          homePrimaryActions
                                           nextMissionPanel
                                       }
                                   })
@@ -309,7 +311,6 @@ public struct RootView: View {
                     missionFilter = filter
                     selection = .work
                 }
-                homePrimaryActions
                 briefingEntry
                 NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
                                        active: selection == .home) {
