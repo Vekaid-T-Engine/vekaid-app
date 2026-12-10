@@ -29,7 +29,7 @@ struct NativeBriefingView: View {
             }
             if let reading {
                 Section {
-                    ForEach(Array(reading.edition.items.enumerated()), id: \.offset) { _, article in
+                    ForEach(Array(reading.edition.items.enumerated()), id: \.offset) { position, article in
                         let content = article.localized(language)
                         NavigationLink {
                             NativeBriefingDetail(article: article, content: content, linkLabel: text("Source"),
@@ -38,7 +38,15 @@ struct NativeBriefingView: View {
                             VStack(alignment: .leading, spacing: 7) {
                                 Text(verbatim: content.category).font(.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
-                                Text(verbatim: content.title).font(.headline)
+                                Text(verbatim: content.title)
+                                    .font(position == 0 ? .title2.weight(.semibold) : .headline)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if position == 0 {
+                                    Text(verbatim: content.summary)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(4)
+                                }
                                 Text(verbatim: article.source + " · " + article.date)
                                     .font(.caption).foregroundStyle(.secondary)
                                 if content.language != language {
@@ -50,7 +58,7 @@ struct NativeBriefingView: View {
                                         .accessibilityIdentifier("native-briefing-original-language")
                                 }
                             }
-                            .padding(.vertical, 7)
+                            .padding(.vertical, position == 0 ? 14 : 7)
                             .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
                             .accessibilityElement(children: .combine)
                         }
