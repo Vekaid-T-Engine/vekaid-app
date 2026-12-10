@@ -234,14 +234,24 @@ struct NativeLiveView: View {
                             if stale { Text(copy(.stale)).foregroundStyle(.secondary) }
                         }
                         ForEach(NativeLocalLiveReport.metrics, id: \.self) { key in
-                            HStack {
-                                Text(metricTitle(key))
-                                Spacer()
-                                if let value = device.reading?.hardware[key] {
-                                    Text(value.formatted(.number.precision(.fractionLength(0...2))) +
-                                         (key == "gpu_temperature_c" ? " °C" : " %")).monospacedDigit()
-                                } else { Text("—") }
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Text(metricTitle(key))
+                                    Spacer()
+                                    if let value = device.reading?.hardware[key] {
+                                        Text(value.formatted(.number.precision(.fractionLength(0...2))) +
+                                             (key == "gpu_temperature_c" ? " °C" : " %")).monospacedDigit()
+                                    } else { Text("—") }
+                                }
+                                if let value = device.reading?.hardware[key],
+                                   key != "gpu_temperature_c", value.isFinite,
+                                   (0...100).contains(value) {
+                                    ProgressView(value: value, total: 100)
+                                        .tint(stale ? .gray : VEKAIDTheme.paper)
+                                        .accessibilityHidden(true)
+                                }
                             }
+                            .accessibilityElement(children: .combine)
                         }
                     }
                 }

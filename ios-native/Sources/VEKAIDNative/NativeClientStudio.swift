@@ -60,7 +60,14 @@ struct NativeClientStudioView: View {
         let mine = kind.missions(in: store.missions)
         VEKAIDSignatureList {
             Section {
-                Text(kind.detail(language)).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 10) {
+                    Image(systemName: kind.icon).font(.system(size: 30, weight: .light))
+                        .accessibilityHidden(true)
+                    Text(kind.name(language)).font(.title2.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                    Text(kind.detail(language)).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 8)
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: draftID, title: "", studio: kind.rawValue),
                                         language: language, creating: true) { draft in
@@ -72,6 +79,7 @@ struct NativeClientStudioView: View {
                     }
                 } label: {
                     Label(language.text(.newMission), systemImage: "square.and.pencil")
+                        .font(.headline)
                 }
                 .disabled(!store.available || store.missions.count >= NativeMissionChanges.maxCount)
                 .accessibilityIdentifier("native-studio-new-\(kind.rawValue)")

@@ -43,7 +43,13 @@ struct NativeCodeIntelligenceView: View {
                     }
                 }
                 .onChange(of: selection) { _ in result = nil; notice = nil }
-                Button(tr("Analyser le code", "Analyze code")) { analyze() }
+                Button {
+                    analyze()
+                } label: {
+                    Label(tr("Analyser le code", "Analyze code"), systemImage: "chevron.left.forwardslash.chevron.right")
+                        .frame(maxWidth: .infinity)
+                }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .accessibilityIdentifier("native-code-analyze")
                 if let notice { Text(notice).accessibilityAddTraits(.updatesFrequently) }
             } header: {
@@ -56,6 +62,11 @@ struct NativeCodeIntelligenceView: View {
                     Text(result.recognized.formatted(.number.locale(language.locale)) + "/"
                          + result.lines.count.formatted(.number.locale(language.locale))
                          + tr(" lignes reconnues par les règles.", " lines recognized by rules."))
+                    if !result.lines.isEmpty {
+                        ProgressView(value: Double(result.recognized), total: Double(result.lines.count))
+                            .tint(VEKAIDTheme.paper)
+                            .accessibilityHidden(true)
+                    }
                     if result.warnings.isEmpty {
                         Text(tr("Aucun motif connu repéré ; cela ne garantit pas la sécurité.",
                                 "No known pattern found; this does not guarantee safety."))

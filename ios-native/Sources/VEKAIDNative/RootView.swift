@@ -288,7 +288,7 @@ public struct RootView: View {
                                       commandSearch = true
                                   }, status: {
                                       VStack(alignment: .leading, spacing: 10) {
-                                          if loaded && !failed && openMissions == 0 {
+                                          if loaded && !failed {
                                               // A new user learns what the app is for (same sentence as onboarding).
                                               Text(NativeOnboarding.text(.description, locale: language.identifier))
                                                   .font(.subheadline)
@@ -297,12 +297,13 @@ public struct RootView: View {
                                                   .accessibilityIdentifier("native-home-value")
                                           }
                                           missionStatus()
+                                          // Keep the two primary navigation actions above the scroll fold.
                                           homePrimaryActions
+                                          nextMissionPanel
                                       }
                                   })
                 // Refinement lot 1: the next action first, then what suits the profile, then the
                 // day; source coverage and the companion follow. Nothing removed, only reordered.
-                nextMissionPanel
                 NativeForYouPanel(language: language, open: openSuggestion)
                 NativeTodaySummaryView(language: language,
                                        missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
