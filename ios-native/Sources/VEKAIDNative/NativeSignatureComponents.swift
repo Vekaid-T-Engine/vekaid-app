@@ -596,7 +596,7 @@ struct VEKAIDDockSurface: View {
     var body: some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            Color.clear.glassEffect(.regular.tint(Color(white: 0.07).opacity(0.80)), in: shape)
+            Color.clear.glassEffect(.regular, in: shape)
         } else {
             legacy
         }
