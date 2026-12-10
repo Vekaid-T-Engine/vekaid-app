@@ -16,6 +16,7 @@ struct NativeMissionEditor: View {
     @State private var acceptance: String
     @State private var tests: String
     @State private var failed = false
+    @State private var verificationExpanded = false
 
     init(mission: Mission, language: NativeShellLocale, creating: Bool = false, write: @escaping (Mission) -> Bool) {
         self.mission = mission
@@ -44,6 +45,9 @@ struct NativeMissionEditor: View {
                 TextField(language.text(.missionTitle), text: $title)
                     .accessibilityLabel(Text(language.text(.missionTitle)))
                     .accessibilityIdentifier("native-mission-editor-title")
+                if !title.isEmpty && NativeMissionChanges.title(title) == nil {
+                    limitNotice(id: "title")
+                }
                 if !creating {
                     Toggle(language.text(.completedStatus), isOn: $completed)
                 }
@@ -56,27 +60,40 @@ struct NativeMissionEditor: View {
                     .accessibilityLabel(Text(copy.text(.outcomePrompt)))
                     .accessibilityIdentifier("native-mission-outcome")
                     .lineLimit(2...5)
+                if outcome.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "outcome") }
             }
-            VEKAIDSection(copy.text(.verification)) {
-                notes(copy.text(.constraints), $constraints)
-                notes(copy.text(.acceptance), $acceptance)
-                notes(copy.text(.tests), $tests)
+            if creating {
+                VStack(alignment: .leading) {
+                    DisclosureGroup(isExpanded: $verificationExpanded) {
+                        verificationFields
+                    } label: {
+                        Text(copy.text(.verification))
+                    }
+                    .accessibilityIdentifier("native-mission-verification")
+                    if !verificationExpanded && [constraints, acceptance, tests].contains(where: {
+                        $0.utf16.count > NativeMissionChanges.maxNote
+                    }) {
+                        limitNotice(id: "verification")
+                    }
+                }
+            } else {
+                VEKAIDSection(copy.text(.verification)) {
+                    verificationFields
+                }
             }
             VEKAIDSection(copy.text(.evidence)) {
                 TextField(copy.text(.evidencePrompt), text: $evidence, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.evidencePrompt)))
                     .lineLimit(2...5)
+                if evidence.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "evidence") }
                 Text(copy.text(.linkPolicy))
                     .font(.footnote).foregroundStyle(.secondary)
-            }
-            if updated == nil {
-                Text(copy.text(.limits))
-                    .foregroundStyle(.secondary)
             }
             if failed {
                 Text(copy.text(.saveFailure))
             }
         }
+        .onChange(of: updated) { _ in failed = false }
         .navigationTitle(creating ? language.text(.newMission) : copy.text(.details))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -87,9 +104,27 @@ struct NativeMissionEditor: View {
             }
         }
     }
-    private func notes(_ label: String, _ value: Binding<String>) -> some View {
-        TextField(label, text: value, axis: .vertical)
-            .accessibilityLabel(Text(label))
-            .lineLimit(2...5)
+    @ViewBuilder private var verificationFields: some View {
+        notes(copy.text(.constraints), $constraints, id: "constraints")
+        notes(copy.text(.acceptance), $acceptance, id: "acceptance")
+        notes(copy.text(.tests), $tests, id: "tests")
+    }
+
+    private func notes(_ label: String, _ value: Binding<String>, id: String = "context") -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TextField(label, text: value, axis: .vertical)
+                .accessibilityLabel(Text(label))
+                .lineLimit(2...5)
+            if value.wrappedValue.utf16.count > NativeMissionChanges.maxNote {
+                limitNotice(id: id)
+            }
+        }
+    }
+
+    private func limitNotice(id: String) -> some View {
+        Text(copy.text(.limits))
+            .font(.footnote)
+            .foregroundStyle(VEKAIDTheme.ink)
+            .accessibilityIdentifier("native-mission-limit-" + id)
     }
 }

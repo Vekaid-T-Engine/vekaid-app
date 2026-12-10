@@ -251,12 +251,42 @@ jobs:
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           xcodegen generate
+      - name: Build native iOS 26 simulator app and tests
+        run: |
+          set -euo pipefail
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$SIM_DEVICE" -derivedDataPath app-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build-for-testing
+      - name: Package the public simulator app
+        run: |
+          set -euo pipefail
+          APP=app-build/Build/Products/Debug-iphonesimulator/VEKAID.app
+          PLIST="$APP/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = com.vekaid.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$PLIST")" = iphonesimulator
+          SDK=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$PLIST")
+          [[ "$SDK" =~ ^iphonesimulator26 ]]
+          xcrun vtool -show-build "$APP/VEKAID" | grep -E 'platform IOSSIMULATOR$'
+          test -z "$(find "$APP" \( -name 'ecosystem-web-baseline.json' -o -name 'work-board-web.json' -o -name 'playbook-public.json' -o -name '*VEKAIDInternalResources*' \) -print)"
+          test -z "$(find "$APP" \( -name '*.mobileprovision' -o -name 'embedded.provisionprofile' \) -print)"
+          mkdir -p simulator-preview
+          ditto -c -k --keepParent "$APP" simulator-preview/VEKAID-iphonesimulator.zip
+          git rev-parse HEAD > simulator-preview/source-sha.txt
+          git rev-parse 'HEAD^{tree}' > simulator-preview/source-tree.txt
+          xcodebuild -version > simulator-preview/xcode.txt
+          printf '%s\n' "$SDK" > simulator-preview/sdk.txt
+          xcrun lipo -archs "$APP/VEKAID" > simulator-preview/architectures.txt
+          (cd simulator-preview && shasum -a 256 VEKAID-iphonesimulator.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iOS26-Native-Simulator
+          path: ios-native/simulator-preview/
+          if-no-files-found: error
+          retention-days: 7
       - name: Commercial UI journeys
         run: |
           set -euo pipefail
           # Targeted run (workflow input): keep only the identifiers of this bundle; skip if none.
           FILTER=(); if [ -n "$ONLY_TESTING" ]; then IFS=',' read -ra IDS <<< "$ONLY_TESTING"; for id in "${IDS[@]}"; do id=$(echo "$id" | xargs); case "$id" in VEKAIDUITests/*) FILTER+=("-only-testing:$id");; esac; done; if [ ${#FILTER[@]} -eq 0 ]; then echo "Targeted run: nothing for VEKAIDUITests"; exit 0; fi; fi
-          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$SIM_DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney26.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $TEST_TIMEOUTS ${FILTER[@]+"${FILTER[@]}"} test
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$SIM_DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney26.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $TEST_TIMEOUTS ${FILTER[@]+"${FILTER[@]}"} test-without-building
       - name: Export allowlisted screenshots
         id: screens
         if: always()

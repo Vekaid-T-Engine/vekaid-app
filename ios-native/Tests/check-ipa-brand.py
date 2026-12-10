@@ -1,8 +1,38 @@
-"""Fail if an actual packaged iPhone app loses its launch or Home Screen branding."""
+"""Verify packaged iPhone branding, owner-data exclusion and the privacy manifest."""
 import plistlib
 import re
 import sys
 import zipfile
+
+
+def check_privacy_manifest(ipa, root):
+    path = root + "PrivacyInfo.xcprivacy"
+    candidates = [e for e in ipa.infolist() if e.filename == path]
+    if len(candidates) != 1 or candidates[0].file_size > 256 * 1024:
+        raise ValueError("Missing, duplicate or oversized app PrivacyInfo.xcprivacy")
+    manifest = plistlib.loads(ipa.read(candidates[0]))
+    if (not isinstance(manifest, dict)
+            or type(manifest.get("NSPrivacyTracking")) is not bool
+            or any(not isinstance(manifest.get(key), list) for key in (
+                "NSPrivacyTrackingDomains", "NSPrivacyCollectedDataTypes",
+                "NSPrivacyAccessedAPITypes"))):
+        raise ValueError("Invalid app privacy manifest structure")
+    reasons_by_api = {}
+    for entry in manifest["NSPrivacyAccessedAPITypes"]:
+        api = entry.get("NSPrivacyAccessedAPIType") if isinstance(entry, dict) else None
+        reasons = entry.get("NSPrivacyAccessedAPITypeReasons") if isinstance(entry, dict) else None
+        if (not isinstance(api, str) or not api.startswith("NSPrivacyAccessedAPICategory")
+                or api in reasons_by_api or not isinstance(reasons, list) or not reasons
+                or any(not isinstance(reason, str) or not re.fullmatch(r"[A-Z0-9]{4}\.[0-9]+", reason)
+                       for reason in reasons)):
+            raise ValueError("Invalid or duplicate privacy API category or reason")
+        reasons_by_api[api] = reasons
+    # Packaging regression gate only; does not establish privacy compliance.
+    for category, reason in (("UserDefaults", "CA92.1"), ("SystemBootTime", "35F9.1"),
+                             ("FileTimestamp", "C617.1")):
+        if reason not in reasons_by_api.get("NSPrivacyAccessedAPICategory" + category, []):
+            raise ValueError(f"Missing VEKAID privacy reason: {category} {reason}")
+
 
 with zipfile.ZipFile(sys.argv[1]) as ipa:
     root = "Payload/VEKAID.app/"
@@ -32,7 +62,9 @@ with zipfile.ZipFile(sys.argv[1]) as ipa:
         "VEKAIDInternalResources" in p
         or p.rsplit("/", 1)[-1] in {"ecosystem-web-baseline.json", "work-board-web.json", "playbook-public.json"}))
     assert not internal, "Internal resources in the commercial IPA: " + ", ".join(internal)
+    check_privacy_manifest(ipa, root)
     print(f"VEKAID · com.vekaid.app · version {version} · build {build}")
     print("Packaged primary icon:", ", ".join(icon_files))
     print("Packaged launch storyboard: LaunchScreen; packaged asset catalog: Assets.car")
     print("No owner-space resource in the commercial IPA")
+    print("Packaged privacy manifest: present with expected Required Reason API declarations")

@@ -40,19 +40,29 @@ struct NativeLocalProfileView: View {
                         data = encoded
                         saved = true
                     }.disabled(!loaded || candidate == nil)
-                    if saved { Text(copy(.saved)).foregroundStyle(.secondary) }
+                    if saved {
+                        Text(copy(.saved))
+                            .foregroundStyle(VEKAIDTheme.ink)
+                            .accessibilityIdentifier("native-profile-saved")
+                    }
                 }
             }
-            if !data.isEmpty && !blocked {
+            if !data.isEmpty {
                 Section {
                     Button(copy(.remove), role: .destructive) { confirmDelete = true }
                 }
             }
         }
+        .onChange(of: alias) { _ in saved = false }
+        .onChange(of: focus) { _ in saved = false }
         .navigationTitle(copy(.title))
         .confirmationDialog(copy(.confirmRemoval), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(copy(.confirm), role: .destructive) {
-                alias = ""; focus = ""; data = Data(); saved = false
+                alias = ""
+                focus = ""
+                data = Data()
+                blocked = false
+                saved = false
             }
         }
         .task {
