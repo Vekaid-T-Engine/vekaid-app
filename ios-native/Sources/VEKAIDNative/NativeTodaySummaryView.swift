@@ -15,6 +15,15 @@ struct NativeTodaySummaryView: View {
                     .padding(.bottom, 5)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("native-today-local-summary")
+                if case .count(let active) = missions.active,
+                   case .count(let completed) = missions.completed,
+                   active + completed > 0 {
+                    ProgressView(value: Double(completed), total: Double(active + completed))
+                        .tint(VEKAIDTheme.paper)
+                        .accessibilityLabel(Text(language.text(.completedStatus)))
+                        .accessibilityValue(Text(verbatim: "\(completed.formatted(.number.locale(language.locale))) / \((active + completed).formatted(.number.locale(language.locale)))"))
+                        .padding(.vertical, 8)
+                }
                 Button {
                     onMissions(.active)
                 } label: {
