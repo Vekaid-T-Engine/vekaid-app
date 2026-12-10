@@ -30,7 +30,14 @@ final class NativeAccountSpaceJourneyTests: XCTestCase {
         app.buttons["Ajouter"].tap()
         let row = app.staticTexts[title]
         app.reveal(row, attempts: 2)
-        XCTAssertTrue(row.waitForExistence(timeout: 6), title)
+        let shown = row.waitForExistence(timeout: 6)
+        if !shown {
+            // Diagnostic only (SDK 26 runs 48443705951/48451315933): the job keeps no screenshot on
+            // failure, so print what is on screen. Fictitious data; the assertion below is unchanged.
+            print("ACCOUNT-SPACE-DIAGNOSTIC field=\(app.textFields["native-mission-new-title"].value ?? "nil")")
+            print("ACCOUNT-SPACE-DIAGNOSTIC tree:\n\(app.debugDescription)")
+        }
+        XCTAssertTrue(shown, title)
     }
 
     private func choose(_ app: XCUIApplication, _ profile: String) {
