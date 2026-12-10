@@ -32,3 +32,16 @@ Créé le 8 décembre 2026 (Claude). Préparation seulement : **aucune soumissio
 2. Revue du manifeste par Dot, puis réponse du propriétaire sur les données collectées.
 3. Seulement après la recette du lot de perfectionnement : un candidat IPA unique compilé avec Xcode 26, puis ProofGate.
 4. Signature et soumission : comptes et décisions du propriétaire.
+
+
+## §2.1 – Parcours de revue pour le prochain candidat (à vérifier sur l’IPA exact)
+
+Le mode invité ne demande ni identifiants du propriétaire ni données privées. Tester sur une installation propre avec des données de démonstration :
+
+1. Ouvrir VEKAID, choisir « Explorer sans compte », puis vérifier que l’accès Workspace fonctionne depuis le premier écran.
+2. Dans Workspace, utiliser un JSON de test sans donnée personnelle pour vérifier aperçu, import et export. Aucune opération sur les données du propriétaire.
+3. Dans Travail, créer une mission de test, ajouter un résultat attendu, fermer puis rouvrir l’application. La mission et son résultat doivent rester accessibles.
+4. Dans Académie, ouvrir un parcours et une leçon, puis vérifier que la reprise correspond à la progression enregistrée avec la fixture de test.
+5. Dans Profil, vérifier la conservation et le retrait du profil **local**. Ce retrait n’est ni une suppression de compte distant ni une preuve d’isolation des données en production.
+
+GitHub (Device Flow) est un connecteur facultatif, pas un compte VEKAID. Si le prochain candidat inclut une fonctionnalité qui exige une invitation Windows ou un authentifiant, fournir dans les notes App Review un accès de test périssable autorisé ou une démonstration complète acceptée par Apple. Ne jamais transmettre de jeton ni d’identifiants privés dans le dépôt. Statut du parcours complet, d’iPad et de l’accès de revue : **UNVERIFIED** tant que les tests n’ont pas été réalisés sur le build retenu. [Apple, App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#app-completeness).
