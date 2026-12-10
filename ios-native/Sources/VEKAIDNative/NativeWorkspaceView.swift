@@ -32,27 +32,6 @@ struct NativeWorkspaceView: View {
                     if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
                     if !ready && message == nil { ProgressView() }
                 }
-            } else {
-                VEKAIDSection(tr(.local)) {
-                    Text(tr(.migration))
-                        .foregroundStyle(.secondary)
-                    Button { importing = true } label: {
-                        Label(tr(.importBackup), systemImage: "square.and.arrow.down")
-                    }
-                    .accessibilityIdentifier("native-workspace-import")
-                    .disabled(!ready)
-                    Button {
-                        do {
-                            guard let store else { return }
-                            exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
-                            exporting = true
-                        } catch { message = tr(.exportError) }
-                    } label: {
-                        Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
-                    }
-                    .disabled(!ready)
-                    if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
-                }
             }
             if ready {
                 ForEach(notesOnly ? [NativeWorkspace.Group.notes] : NativeWorkspace.Group.allCases) { group in
@@ -77,6 +56,28 @@ struct NativeWorkspaceView: View {
                     } header: {
                         VEKAIDSectionLabel(groupTitle(group))
                     }
+                }
+            }
+            if !notesOnly {
+                VEKAIDSection(tr(.local)) {
+                    Text(tr(.migration))
+                        .foregroundStyle(.secondary)
+                    Button { importing = true } label: {
+                        Label(tr(.importBackup), systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("native-workspace-import")
+                    .disabled(!ready)
+                    Button {
+                        do {
+                            guard let store else { return }
+                            exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
+                            exporting = true
+                        } catch { message = tr(.exportError) }
+                    } label: {
+                        Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(!ready)
+                    if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
                 }
             }
         }
