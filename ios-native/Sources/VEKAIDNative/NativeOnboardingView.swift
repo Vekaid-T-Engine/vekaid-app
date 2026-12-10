@@ -4,7 +4,15 @@ struct NativeOnboardingView: View {
     let language: NativeShellLocale
     let finish: (NativeOnboarding.Goal?) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @State private var choosingGoal = false
+
+    private func showGoals(_ value: Bool) {
+        withAnimation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.28)) {
+            choosingGoal = value
+        }
+    }
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
 
     private func copy(_ key: NativeOnboarding.TextKey) -> String {
@@ -27,9 +35,9 @@ struct NativeOnboardingView: View {
                 }
                 .accessibilityHidden(true)
                 if choosingGoal {
-                    goalPicker
+                    goalPicker.transition(.opacity)
                 } else {
-                    welcome
+                    welcome.transition(.opacity)
                 }
             }
             .padding(VEKAIDTheme.pageInset)
@@ -37,7 +45,6 @@ struct NativeOnboardingView: View {
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
         }
-        .id(choosingGoal)
         .background { VEKAIDAtmosphere() }
     }
 
@@ -56,19 +63,19 @@ struct NativeOnboardingView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             VStack(spacing: 10) {
-                Button(copy(.explore)) { finish(nil) }
+                Button(copy(.choose)) { showGoals(true) }
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
-                    .accessibilityIdentifier("native-onboarding-explore")
-                Button(copy(.choose)) { choosingGoal = true }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                     .accessibilityIdentifier("native-onboarding-choose")
+                Button(copy(.explore)) { finish(nil) }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    .accessibilityIdentifier("native-onboarding-explore")
             }
         }
     }
 
     private var goalPicker: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Button { choosingGoal = false } label: {
+            Button { showGoals(false) } label: {
                 Label(copy(.back), systemImage: "chevron.backward")
                     .frame(minHeight: 44)
             }
