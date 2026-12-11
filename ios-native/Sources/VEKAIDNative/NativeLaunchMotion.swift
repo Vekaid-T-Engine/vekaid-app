@@ -16,6 +16,13 @@ struct NativeLaunchMotion {
         self.active = active && !reduceMotion
     }
 
+    /// The original Web ident draws the existing mark after 120 ms, over 750 ms.
+    var markReveal: Double { active ? ease(phase(0.12, 0.75)) : 1 }
+
+    static func shouldReplay(afterBackground duration: TimeInterval, reduceMotion: Bool) -> Bool {
+        !reduceMotion && duration.isFinite && duration > 1.5
+    }
+
     var markScale: Double {
         guard active else { return 1 }
         if seconds < 0.54 { return 0.94 + ease(phase(0.06, 0.48)) * 0.08 }

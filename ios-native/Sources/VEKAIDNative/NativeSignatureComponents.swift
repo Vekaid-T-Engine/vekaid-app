@@ -672,11 +672,14 @@ struct VEKAIDDock<ID: Hashable>: View {
         }
         .contentShape(shape)
         .coordinateSpace(name: "vekaid.dock")
-        .simultaneousGesture(dragGesture)
+        .highPriorityGesture(dragGesture, including: .all)
         .onChange(of: touching) { isTouching in
-            // A touch the system cancelled never reaches onEnded: put the indicator back.
+            // GestureState can reset before onEnded. Defer cancellation to allow
+            // the completed drag to commit its selection first.
             guard !isTouching else { return }
-            DispatchQueue.main.async { if dragX != nil { cancelDrag() } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                if !touching && dragX != nil { cancelDrag() }
+            }
         }
         .environment(\.layoutDirection, .leftToRight)
         .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
@@ -708,7 +711,8 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
             .onEnded { value in
                 defer { decision = .undecided }
-                guard decision == .drag, dragX != nil else { dragX = nil; return }
+                let completed = decision == .drag || (decision == .undecided && VEKAIDDockDragRule.decide(value.translation) == .drag)
+                guard completed, width > 0, !visual.isEmpty else { dragX = nil; return }
                 ignoreTapsUntil = Date().addingTimeInterval(VEKAIDDockDragRule.tapSuppression)
                 let target = visual[geometry.nearest(to: value.location.x)].id
                 if target != selection { selectionHaptic() }
