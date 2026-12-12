@@ -1,0 +1,42 @@
+# VEKAID Native · Matrice cumulative des enseignements (HIG, vidéos, références)
+
+Date : 2026-12-12. Base : pile #174 → #175 → #176 (`codex/native-glass-navigation`, 3ccde21).
+
+## Sources de preuve
+
+- **Tests :** run macOS 49016877746, job `build` 150768983763 sur 2e6c8fd. Résultat : 315 cas passés, 0 échec, dont 47 parcours XCUITest. C'est le dernier job `build` vert de la pile. Sur 3ccde21, le job `sdk26` échoue sur « Timed out waiting for AX loaded notification » : c'est l'exécuteur de tests UI, pas le code produit.
+- **Captures :** artefact `VEKAID-iOS-Journey-screens` du même run, 42 PNG en 1206×2622, toutes regardées une par une.
+- **Vidéos de mouvement :** artefact `VEKAID-iOS-Simulator-motion`, fichiers `cold-motion-enabled.mp4` et `cold-reduce-motion.mp4`.
+- **Vidéos de référence VID-01 à VID-12 :** seul le résumé écrit de `workflow/ADDENDUM-2026-12-04-VIDEO-REFERENCES.md` est disponible. Les vidéos elles-mêmes ne sont pas accessibles à Claude, donc aucune analyse vidéo n'est inventée ; seules les règles écrites sont appliquées.
+- **Statut des corrections de ce lot (85779c5 et suivants) :** UNVERIFIED tant que la CI macOS de la PR n'a pas tourné.
+- **iPhone réel et Appetize :** aucune exécution réelle n'a eu lieu. Toute ligne qui en dépend reste UNVERIFIED.
+
+## Matrice
+
+| ID / provenance | Enseignement | Écran VEKAID | Implémentation existante | Écart | Correction | Fichier Swift | Test | Preuve visuelle | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| hig-text-fields-placeholder (design-references) | Le placeholder ne remplace pas un libellé | Preuves de compétences, Workspace | `TextField(label)` sans libellé visible | Le libellé disparaît dès la saisie (captures 08 et Workspace) | `NativeLabeledField` affiche une légende visible ; le libellé d'accessibilité est inchangé | NativeLabeledField.swift, NativeSkillEvidenceView.swift, NativeWorkspaceView.swift | Parcours existants `textFields["Titre"]` / `["标题"]` (requête par libellé) | Avant : capture 08 | UNVERIFIED (CI) |
+| hig-text-fields-placeholder | Idem | Ajout rapide Travail, éditeur de mission | Placeholder « Titre » / « Ajouter » | Même écart | Non corrigé : fichiers réservés par #174–#176 (NativeMissionEditor, RootView) | — | — | Capture 02 | FAIL (réservé, signalé) |
+| SHELL-LOCALIZATION + §8 mission | Pas de texte tronqué ou réduit | Dock, 16 langues | `minimumScaleFactor(0.55)` dans le dock | pt « Acompanhamento » (14 car.) réduit et peu lisible ; ja « プロフィール » légèrement réduit | pt devient « Seguimento » (aligné sur es « Seguimiento ») ; ja conservé (terme iOS standard, lisible) | NativeShellLocale.swift | `ShellLocaleTests.testDockLabelsFitWithoutShrinkingInEveryLanguage` (≤ 12 caractères, 16 langues) | Planche `dock-langs` (10 langues, captures 32-Accueil-*) | UNVERIFIED (CI) |
+| HIG Typography / hiérarchie | Un seul grand titre par écran | Studio | Titre « Studio » + sous-titre en `.largeTitle` | Deux grands titres concurrents (capture 23) | Le sous-titre passe en `.title3` atténué | NativeReleaseView.swift | `NativeReleaseLocaleJourneyTests`, `ProductJourneyTests.testWorkOpensStudioAndReleaseChecklist` | Avant : capture 23 | UNVERIFIED (CI) |
+| HIG Buttons / ANTI-AI-SLOP | Une surface pleine claire signale l'action principale | Studio → Release & Discover | Lien de navigation en surface « paper » pleine | Une simple navigation lue comme l'action principale | Ligne de navigation identique aux quatre autres (panneau discret + chevron) | NativeReleaseView.swift | Mêmes parcours (`staticTexts["Release & Discover"]`) | Avant : capture 23 | UNVERIFIED (CI) |
+| hig-accessibility / Dynamic Type | Les icônes de contenu suivent la taille du texte | Studio client (détail) | `.font(.system(size: 30))` fixe | Ne grandit pas avec Dynamic Type | `.font(.largeTitle.weight(.light))` | NativeClientStudio.swift | `NativeClientStudioJourneyTests` | — | UNVERIFIED (CI) |
+| hig-accessibility-targets, wcag22-2.5.8 | Cibles ≥ 44×44 pt | Live, Veille (zh) | Grande zone de toucher | — | — | (existant) | `NativeIntelligenceAccessibilityJourneyTests.testChineseAvailabilityRouteUsesLargeHitTarget…` | Captures Live-no-invitation-zh-Hans | PASS (2e6c8fd) |
+| VID-05 | Verre natif sur la navigation, logo et identité conservés | Dock, filtres de missions | Liquid Glass sur le dock et les filtres (#176) | Rendu sur appareil réel non observé | — (réservé #176) | NativeSignatureComponents.swift (réservé) | `NativeSignatureTests.testDock*` (6 cas) | Captures 01–05 | PASS simulateur · UNVERIFIED iPhone |
+| VID-06 | Contraste, Reduce Motion/Transparency, fallback opaque | Toute l'app | Reduce Transparency traité dans 7 fichiers ; Reduce Motion sur toutes les animations (horloges `TimelineView` seulement ailleurs) | Fallback opaque non capturé visuellement | — | VEKAIDDesign.swift et autres | `NativeLaunchMotionTests.testReducedMotion*`, `NativeVekMotionTests.testReducedAndInactiveMotionHaveARestingPose` | `cold-reduce-motion.mp4` | PASS Motion · UNVERIFIED Transparency (aucune capture) |
+| chatgpt-motion-gesture-continuity | Geste continu, relâchement sous le doigt | Dock | Glisser continu | — | — | réservé | `NativeDockDragJourneyTests` (2 cas, dont RTL) | Vidéo motion | PASS (2e6c8fd) |
+| LAUNCH-MOTION-PARITY | V métallique, anneaux, vague de points ; reprise au premier plan | Lancement | `NativeLaunchMotion` | Parité visuelle avec le web jugée sur vidéo simulateur seulement | — | réservé | `NativeLaunchMotionTests` (4 cas), `NativeSignatureTests.testDotWave*` / `testOrbit*` | `cold-motion-enabled.mp4` | PASS simulateur · UNVERIFIED iPhone |
+| chatgpt-mobbin-onboarding | Valeur avant question, passer possible | Onboarding | Mode invité, six objectifs | Les CTA du bas sont petits et laissent un grand vide (capture 22) | Non corrigé : vue d'onboarding à confirmer hors fichiers réservés au prochain lot | — | `NativeOnboardingJourneyTests` (2 cas) | Capture 22 | PASS fonctionnel · écart visuel P2 ouvert |
+| hig-managing-accounts-passkeys, wcag22-3.3.8 | Connexion accessible, sans faux état connecté | Profil / comptes | Invité + espaces isolés ; aucun fournisseur déclaré | Apple/Google indisponibles sans Apple Developer Program (payant) | Aucune (budget 0 €) | — | `NativeAccountsTests.testCurrentBuildDeclaresNoProvider`, `NativeAccountSpaceJourneyTests` | — | PASS honnêteté · BLOQUÉ (compte développeur) |
+| Recherche (HIG Search) | Un seul point d'entrée de recherche clair | Accueil | Loupe dans la barre + champ dans la page | Deux entrées (captures 01 et 25) | Non corrigé : RootView/NativeCommandPalette réservés | — | `ProductJourneyTests.testColdLaunchLeavesHomeSearchReachable…` | Capture 01 | FAIL (réservé, signalé) |
+| Langue (HIG Settings) | Un réglage à un seul endroit | Académie | Ligne « Langue » répétée (Académie et Profil) | Doublon (capture 03) | À décider : utile comme raccourci de contenu, à confirmer avec le propriétaire | AcademyView.swift | — | Capture 03 | N/A (décision produit) |
+| ANTI-AI-SLOP « illustrations stéréotypées » | Pas de mascotte générique | Aujourd'hui (Vek) | Robot compagnon décoratif | Risque de cliché | Signalé uniquement : fonctionnalité existante, aucune suppression | — | `NativeVekCompanionEvidenceTests` | Capture Vek-companion-today-fr-reduced-motion | N/A (décision propriétaire) |
+| VID-01, VID-03, VID-04, VID-11, VID-12 | Cartographier, comparer, ne rien supprimer, centraliser, intégrer par lots | Processus | Ce document, lot sur branche isolée hors fichiers réservés | — | — | — | — | — | PASS (processus) |
+| VID-02 (VKA-VID-B) | Actions Comprendre/Expliquer/Auditer sur données réelles | Work/Academy | Code Intelligence hors ligne | Pas d'action « Comparer » dédiée | Non traité dans ce lot | — | `NativeCodeIntelligence*` | — | UNVERIFIED |
+| VID-07, VID-08, VID-09, VID-10 | Acquisition, métriques consenties, monétisation, Discover carrière | Marketing / Discover | Aucune télémétrie | Hors périmètre de l'interface native de ce lot | Aucune (pas de télémétrie inventée, pas d'abonnement) | — | — | — | N/A |
+
+## Ce qui reste à prouver
+
+- **CI macOS sur la PR de ce lot :** obligatoire pour faire passer de UNVERIFIED à PASS les lignes corrigées.
+- **Captures après correction :** à prendre dans les mêmes conditions que l'avant (même artefact `VEKAID-iOS-Journey-screens`).
+- **Écarts dans des fichiers réservés :** recherche double à l'Accueil et placeholder de l'ajout rapide de mission. Ils sont transmis aux propriétaires de #174–#176 ; aucune modification concurrente n'a été faite.
