@@ -298,7 +298,15 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Package tests on an iPhone simulator
-        run: xcodebuild -scheme VEKAIDNative-Package -destination "platform=iOS Simulator,id=$SIM_DEVICE" CODE_SIGNING_ALLOWED=NO test
+        run: |
+          set -euo pipefail
+          # Xcode discovers the generated project instead of Package.swift when both are present.
+          # Temporarily move the generated project out of the package root, restoring it even on failure.
+          project_hold=$(mktemp -d)
+          mv VEKAID.xcodeproj "$project_hold/"
+          trap 'mv "$project_hold/VEKAID.xcodeproj" .; rmdir "$project_hold"' EXIT
+          xcodebuild -list
+          xcodebuild -scheme VEKAIDNative-Package -destination "platform=iOS Simulator,id=$SIM_DEVICE" CODE_SIGNING_ALLOWED=NO test
       - name: Build native iOS 26 simulator app and tests
         run: |
           set -euo pipefail
