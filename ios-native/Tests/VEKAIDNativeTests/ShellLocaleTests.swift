@@ -25,6 +25,22 @@ final class ShellLocaleTests: XCTestCase {
         }
     }
 
+    /// The five dock labels share one row on a 393 pt iPhone. Screenshots from the CI journey
+    /// show 12 characters at full size ("Monitoraggio") while 14 ("Acompanhamento") are scaled
+    /// down until hard to read, so a longer label must be shortened in the copy, not by scaling.
+    func testDockLabelsFitWithoutShrinkingInEveryLanguage() {
+        let dock: [NativeShellKey] = [.home, .work, .academy, .intel, .you]
+        for code in NativeShellLocale.supported {
+            let language = NativeShellLocale.resolve(code, systemIdentifier: "en")
+            for key in dock {
+                let label = language.text(key)
+                XCTAssertFalse(label.isEmpty, "\(code) \(key)")
+                XCTAssertLessThanOrEqual(label.count, 12, "\(code) dock label too long: \(label)")
+            }
+        }
+        XCTAssertEqual(NativeShellLocale.resolve("pt", systemIdentifier: "en").text(.intel), "Seguimento")
+    }
+
     func testCJKAndArabicAreRealLabelsAndCountsMatchSystemDigits() {
         let zh = NativeShellLocale.resolve("zh-Hans", systemIdentifier: "en")
         let ar = NativeShellLocale.resolve("ar", systemIdentifier: "en")

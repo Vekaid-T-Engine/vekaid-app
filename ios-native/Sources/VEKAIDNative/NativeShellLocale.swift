@@ -157,8 +157,8 @@ struct NativeShellLocale: Equatable {
             "Gegevens", "Werkruimte en migratie", "Safari en de app slaan gegevens apart op. Bij importeren worden geen webgegevens verwijderd."
         ],
         "pt": [
-            "Início", "Trabalho", "Academia", "Acompanhamento", "Perfil", "Hoje", "Gestão de missões", "Acesso rápido",
-            "Abrir Trabalho", "Abrir Academia", "Abrir acompanhamento ao vivo", "Ler o boletim", "Abrir espaço de trabalho",
+            "Início", "Trabalho", "Academia", "Seguimento", "Perfil", "Hoje", "Gestão de missões", "Acesso rápido",
+            "Abrir Trabalho", "Abrir Academia", "Abrir seguimento ao vivo", "Ler o boletim", "Abrir espaço de trabalho",
             "Missões ativas", "Armazenamento indisponível", "A ler as missões locais",
             "Idioma", "Idioma do iPhone", "Aplica-se ao Início, à navegação e à Academia. Alguns ecrãs e conteúdos mantêm o idioma original.",
             "Acessibilidade", "Reduzir movimento no VEKAID", "A definição de movimento reduzido do iOS tem prioridade.",
