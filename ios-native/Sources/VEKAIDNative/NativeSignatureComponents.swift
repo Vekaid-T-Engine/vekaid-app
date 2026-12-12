@@ -407,11 +407,13 @@ enum VEKAIDMotionTokens {
 /// with Reduce Motion.
 struct VEKAIDDockButtonStyle: ButtonStyle {
     let reduceMotion: Bool
+    let pressChanged: (Bool) -> Void
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed && !reduceMotion ? VEKAIDMotionTokens.pressScale : 1)
             .animation(reduceMotion ? nil : VEKAIDMotionTokens.press, value: configuration.isPressed)
+            .onChange(of: configuration.isPressed, perform: pressChanged)
     }
 }
 
@@ -589,8 +591,8 @@ enum VEKAIDDockDragRule {
 /// Liquid Glass, tinted with the historical graphite so the dock keeps its identity. Earlier
 /// systems, and builds made with an older SDK, keep the material and graphite veil of build 26.
 /// Increase Contrast and Reduce Transparency still get the opaque fill (see VEKAIDDock).
-struct VEKAIDDockSurface: View {
-    let shape: RoundedRectangle
+struct VEKAIDDockSurface<S: Shape>: View {
+    let shape: S
 
     var body: some View {
         #if compiler(>=6.2)
@@ -611,6 +613,47 @@ struct VEKAIDDockSurface: View {
     }
 }
 
+private struct VEKAIDDockBend: Shape {
+    var center: CGFloat
+    var lift: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(center, lift) }
+        set { (center, lift) = (newValue.first, newValue.second) }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let radius = min(22, rect.width / 2, rect.height / 2)
+        let top = rect.minY
+        let left = rect.minX + radius
+        let right = rect.maxX - radius
+        let peak = min(max(center, left), right)
+        let leading = max(left, peak - 32)
+        let trailing = min(right, peak + 32)
+        let raised = top - lift
+        return Path { path in
+            path.move(to: CGPoint(x: left, y: top))
+            path.addLine(to: CGPoint(x: leading, y: top))
+            path.addCurve(to: CGPoint(x: peak, y: raised),
+                          control1: CGPoint(x: (leading + peak) / 2, y: top),
+                          control2: CGPoint(x: (leading + peak) / 2, y: raised))
+            path.addCurve(to: CGPoint(x: trailing, y: top),
+                          control1: CGPoint(x: (peak + trailing) / 2, y: raised),
+                          control2: CGPoint(x: (peak + trailing) / 2, y: top))
+            path.addLine(to: CGPoint(x: right, y: top))
+            path.addArc(center: CGPoint(x: right, y: top + radius), radius: radius,
+                        startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+            path.addArc(center: CGPoint(x: right, y: rect.maxY - radius), radius: radius,
+                        startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+            path.addArc(center: CGPoint(x: left, y: rect.maxY - radius), radius: radius,
+                        startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
+            path.addArc(center: CGPoint(x: left, y: top + radius), radius: radius,
+                        startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+            path.closeSubpath()
+        }
+    }
+}
+
 struct VEKAIDDock<ID: Hashable>: View {
     let items: [VEKAIDDockItem<ID>]
     @Binding var selection: ID
@@ -624,6 +667,7 @@ struct VEKAIDDock<ID: Hashable>: View {
     @ScaledMetric(relativeTo: .caption2) private var iconSize: CGFloat = 22
     @State private var width: CGFloat = 0
     @State private var dragX: CGFloat?
+    @State private var pressedItem: ID?
     @State private var decision: VEKAIDDockDragRule.Decision = .undecided
     @State private var ignoreTapsUntil = Date.distantPast
     @GestureState private var touching = false
@@ -644,7 +688,11 @@ struct VEKAIDDock<ID: Hashable>: View {
     private var glide: Animation? { reduceMotion ? nil : VEKAIDDockDragRule.glide }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let hitShape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let pressedCenter = visual.firstIndex { $0.id == pressedItem }.map { geometry.center(of: $0) }
+        let bend = !reduceMotion && (dragX != nil || pressedCenter != nil)
+        let shape = VEKAIDDockBend(center: dragX != nil ? indicatorX : (pressedCenter ?? indicatorX),
+                                   lift: bend ? 6 : 0)
         HStack(spacing: VEKAIDDockGeometry.spacing) {
             ForEach(Array(visual.enumerated()), id: \.element.id) { index, item in
                 dockButton(item, index: index)
@@ -667,10 +715,10 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         }
         .overlay {
-            shape.strokeBorder(Color.white.opacity(highContrast ? 0.6 : 0.16), lineWidth: 1)
+            shape.stroke(Color.white.opacity(highContrast ? 0.6 : 0.20), lineWidth: 1)
                 .allowsHitTesting(false)
         }
-        .contentShape(shape)
+        .contentShape(hitShape)
         .coordinateSpace(name: "vekaid.dock")
         .highPriorityGesture(dragGesture, including: .all)
         .onChange(of: touching) { isTouching in
@@ -764,7 +812,15 @@ struct VEKAIDDock<ID: Hashable>: View {
                 }
             .contentShape(Rectangle())
         }
-        .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion))
+        .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion) { pressed in
+            withAnimation(reduceMotion || dragX != nil ? nil : VEKAIDMotionTokens.press) {
+                if pressed {
+                    pressedItem = item.id
+                } else if pressedItem == item.id {
+                    pressedItem = nil
+                }
+            }
+        })
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier(item.identifier)

@@ -562,11 +562,7 @@ public struct RootView: View {
                 }.accessibilityIdentifier("native-work-release-open")
             }
             VEKAIDSection(language.text(.missions)) {
-                Picker(language.text(.missionFilter), selection: $missionFilter) {
-                    Text(language.text(.allMissions)).tag(NativeMissionFilter.all)
-                    Text(language.text(.activeStatus)).tag(NativeMissionFilter.active)
-                    Text(language.text(.completedStatus)).tag(NativeMissionFilter.done)
-                }.accessibilityIdentifier("native-mission-filter")
+                NativeMissionFilterControl(language: language, selection: $missionFilter)
                 let results = missionFilter.apply(missions, query: missionSearch)
                 if loaded && !failed && results.isEmpty {
                     Text(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches))
@@ -733,6 +729,111 @@ public struct RootView: View {
             missions = proposal
             return true
         } catch { failed = true; return false }
+    }
+}
+
+private struct NativeMissionFilterControl: View {
+    let language: NativeShellLocale
+    @Binding var selection: NativeMissionFilter
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+
+    private let filters = NativeMissionFilter.allCases
+    private var opaque: Bool { reduceTransparency || systemContrast == .increased || appContrast }
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+
+    var body: some View {
+        Group {
+            if textSize.isAccessibilitySize {
+                Picker(language.text(.missionFilter), selection: $selection) {
+                    ForEach(filters) { filter in
+                        Text(title(filter)).tag(filter)
+                    }
+                }
+            } else {
+                segments
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(language.text(.missionFilter))
+                    .accessibilityValue(title(selection))
+            }
+        }
+        .accessibilityIdentifier("native-mission-filter")
+    }
+
+    private var segments: some View {
+        HStack(spacing: 0) {
+            ForEach(filters) { filter in
+                Button {
+                    selection = filter
+                } label: {
+                    Text(title(filter))
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, minHeight: 44, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == filter ? [.isSelected] : [])
+                .accessibilityIdentifier("native-mission-filter-" + filter.rawValue)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(3)
+        .background {
+            let track = RoundedRectangle(cornerRadius: 16, style: .continuous)
+            ZStack {
+                if opaque {
+                    track.fill(Color(white: 0.10))
+                } else {
+                    track.fill(.ultraThinMaterial)
+                    track.fill(Color(white: 0.06).opacity(0.65))
+                }
+                track.strokeBorder(.white.opacity(opaque ? 0.65 : 0.18))
+                let index = filters.firstIndex(of: selection) ?? 0
+                let visualIndex = direction == .rightToLeft ? filters.count - 1 - index : index
+                let indicator = NativeMissionFilterHighlight(position: CGFloat(visualIndex), count: filters.count)
+                indicator.fill(Color(white: opaque ? 0.30 : 0.24))
+                indicator.stroke(.white.opacity(opaque ? 0.85 : 0.36), lineWidth: 1)
+            }
+            .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.85), value: selection)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func title(_ filter: NativeMissionFilter) -> String {
+        switch filter {
+        case .all: language.text(.allMissions)
+        case .active: language.text(.activeStatus)
+        case .done: language.text(.completedStatus)
+        }
+    }
+}
+
+private struct NativeMissionFilterHighlight: Shape {
+    var position: CGFloat
+    let count: Int
+
+    var animatableData: CGFloat {
+        get { position }
+        set { position = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let track = rect.insetBy(dx: 3, dy: 3)
+        let segmentWidth = track.width / CGFloat(count)
+        let index = min(max(position, 0), CGFloat(count - 1))
+        let distanceFromCenter = abs(index - index.rounded())
+        let width = segmentWidth * (1 + 0.60 * distanceFromCenter)
+        let center = track.minX + (index + 0.5) * segmentWidth
+        let highlight = CGRect(x: center - width / 2, y: track.minY, width: width, height: track.height)
+        return RoundedRectangle(cornerRadius: 13, style: .continuous).path(in: highlight)
     }
 }
 
