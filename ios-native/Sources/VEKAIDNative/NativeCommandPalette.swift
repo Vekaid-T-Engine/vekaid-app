@@ -4,6 +4,9 @@ struct NativeCommandPalette: View {
     let language: NativeShellLocale
     let open: (NativeCommand) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var query = ""
     @FocusState private var focused: Bool
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
@@ -13,7 +16,7 @@ struct NativeCommandPalette: View {
         let results = NativeCommand.results(query, language: language)
             .filter { NativeInternalSpace.isVisible($0, internalSpace: internalSpace) }
         NavigationStack {
-            VEKAIDSignatureList {
+            List {
                 TextField(copy.title, text: $query)
                     .focused($focused)
                     .submitLabel(.go)
@@ -21,8 +24,10 @@ struct NativeCommandPalette: View {
                     .autocorrectionDisabled()
                     .onSubmit { if let first = results.first { open(first) } }
                     .accessibilityIdentifier("native-command-query")
+                    .listRowBackground(rowBackground)
                 if results.isEmpty {
                     Text(copy.empty).foregroundStyle(.secondary)
+                        .listRowBackground(rowBackground)
                 }
                 ForEach(results) { command in
                     Button { open(command) } label: {
@@ -31,6 +36,14 @@ struct NativeCommandPalette: View {
                             .contentShape(Rectangle())
                     }
                     .accessibilityIdentifier("native-command-" + command.rawValue)
+                    .listRowBackground(rowBackground)
+                }
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background {
+                if #unavailable(iOS 16.4) {
+                    Color(white: 0.08).ignoresSafeArea()
                 }
             }
             .navigationTitle(copy.title)
@@ -44,5 +57,31 @@ struct NativeCommandPalette: View {
             .onAppear { focused = true }
         }
         .nativeShellLocale(language)
+        .modifier(CommandPalettePresentation(opaque: reduceTransparency || systemContrast == .increased || appContrast))
+    }
+
+    private var rowBackground: Color {
+        Color(white: 0.12).opacity(reduceTransparency || systemContrast == .increased || appContrast ? 1 : 0.78)
+    }
+}
+
+private struct CommandPalettePresentation: ViewModifier {
+    let opaque: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 16.4, *) {
+            content.presentationBackground {
+                if opaque {
+                    Color(white: 0.08)
+                } else {
+                    Rectangle()
+                        .fill(.regularMaterial)
+                        .overlay(Color(white: 0.05).opacity(0.58))
+                }
+            }
+        } else {
+            content
+        }
     }
 }

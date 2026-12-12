@@ -21,5 +21,12 @@ final class NativeTodaySummaryJourneyTests: XCTestCase {
         let filter = app.descendants(matching: .any)["native-mission-filter"].firstMatch
         XCTAssertTrue(filter.waitForExistence(timeout: 8))
         XCTAssertTrue([filter.label, filter.value as? String ?? ""].contains { $0.localizedStandardContains("terminé") })
+        let active = app.buttons["native-mission-filter-active"]
+        XCTAssertTrue(active.waitForExistence(timeout: 8))
+        app.reveal(active, attempts: 4)
+        XCTAssertTrue(active.isHittable)
+        active.tap()
+        XCTAssertTrue(active.isSelected)
+        XCTAssertFalse(app.buttons["native-mission-filter-done"].isSelected)
     }
 }
