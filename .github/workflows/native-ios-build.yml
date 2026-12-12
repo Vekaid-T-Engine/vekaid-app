@@ -280,7 +280,7 @@ jobs:
           SDK=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$PLIST")
           [[ "$SDK" =~ ^iphonesimulator26 ]]
           xcrun vtool -show-build "$APP/VEKAID" | grep -E 'platform IOSSIMULATOR$'
-          xcrun lipo -verify_arch arm64 x86_64 "$APP/VEKAID"
+          xcrun lipo "$APP/VEKAID" -verify_arch arm64 x86_64
           test -z "$(find "$APP" \( -name 'ecosystem-web-baseline.json' -o -name 'work-board-web.json' -o -name 'playbook-public.json' -o -name '*VEKAIDInternalResources*' \) -print)"
           test -z "$(find "$APP" \( -name '*.mobileprovision' -o -name 'embedded.provisionprofile' \) -print)"
           mkdir -p simulator-preview
