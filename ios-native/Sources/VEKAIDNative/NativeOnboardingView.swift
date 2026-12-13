@@ -89,7 +89,8 @@ struct NativeOnboardingView: View {
                 Text(commerce(.welcomeTag).uppercased(with: language.locale))
                     .font(.caption.weight(.semibold))
                     .tracking(language.identifier == "zh-Hans" || language.identifier == "ja" || language.identifier == "ko" || language.isRightToLeft ? 0 : 1.6)
-                    .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                    // Silver, not titanium: blue marks what can be tapped or what progresses (HIG, Color).
+                    .foregroundStyle(VEKAIDTheme.metallicHighlight)
                     .accessibilityHidden(true)
                 heading(.headline, id: "native-onboarding-welcome")
                 Text(copy(.description))
