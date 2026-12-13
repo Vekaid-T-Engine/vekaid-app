@@ -49,10 +49,23 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         app.descendants(matching: .any)["native-account-premium"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["native-paywall-title"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.descendants(matching: .any)["native-paywall-free"].firstMatch.exists)
-        // No product is published for this build: the paywall says so and nothing can be bought.
+        // Two honest outcomes, never an endless spinner:
+        // - no product reachable (App Store not available): the paywall says so and nothing can be bought;
+        // - the scheme's local StoreKit test configuration is active: real StoreKit test products,
+        //   marked as a test environment, and the subscribe button is live (no real transaction).
         let unavailable = app.descendants(matching: .any)["native-paywall-unavailable"].firstMatch
-        XCTAssertTrue(unavailable.waitForExistence(timeout: 20))
-        XCTAssertFalse(app.buttons["native-paywall-subscribe"].isEnabled)
+        let testEnvironment = app.descendants(matching: .any)["native-paywall-test-environment"].firstMatch
+        let settled = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in unavailable.exists || testEnvironment.exists }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 25), .completed,
+                       "The paywall must leave the loading state: offers unavailable, or StoreKit test offers")
+        XCTAssertFalse(app.descendants(matching: .any)["native-paywall-loading"].firstMatch.exists)
+        if unavailable.exists {
+            XCTAssertFalse(app.buttons["native-paywall-subscribe"].isEnabled)
+        } else {
+            XCTAssertTrue(app.descendants(matching: .any)["native-paywall-plan-monthly"].firstMatch.exists)
+            XCTAssertTrue(app.descendants(matching: .any)["native-paywall-plan-yearly"].firstMatch.exists)
+        }
         let restore = app.buttons["native-paywall-restore"]
         app.reveal(restore, attempts: 4)
         XCTAssertTrue(restore.exists)

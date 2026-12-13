@@ -123,6 +123,7 @@ struct NativePaywallView: View {
                         .font(.footnote.weight(.semibold))
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .background(Capsule().strokeBorder(Color.white.opacity(0.35)))
+                        .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("native-paywall-test-environment")
                 }
                 freePlan
@@ -185,11 +186,14 @@ struct NativePaywallView: View {
         case .idle, .loading:
             HStack(spacing: 10) { ProgressView(); Text(text(.loading)) }
                 .foregroundStyle(VEKAIDTheme.muted)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("native-paywall-loading")
         case .unavailable, .failed:
             VEKAIDPanel(.quiet) {
                 Label(text(.offersUnavailable), systemImage: "bag.badge.questionmark")
                     .font(.subheadline)
             }
+            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("native-paywall-unavailable")
         case .loaded:
             VStack(spacing: 12) {
