@@ -28,7 +28,10 @@ enum NativeCommerceCopy {
 
     /// The yearly saving, already computed from the two StoreKit prices; never a fixed number.
     static func savings(_ percent: Int, _ locale: String) -> String {
-        text(.savings, locale).replacingOccurrences(of: "{n}", with: percent.formatted(.number.locale(.init(identifier: locale))))
+        // A no-break space keeps the number with its sign ("33 %" wrapped before "%" on iOS 26).
+        text(.savings, locale)
+            .replacingOccurrences(of: "{n}", with: percent.formatted(.number.locale(.init(identifier: locale))))
+            .replacingOccurrences(of: " %", with: "\u{00A0}%")
     }
 
     static func isComplete(_ locale: String) -> Bool {

@@ -56,25 +56,41 @@ Avec Augmenter le contraste ou Réduire la transparence :
 
 Aucun nouvel effet animé permanent n'est ajouté.
 
-## 4. ProofGate (lot a792ed7)
+## 4. ProofGate
 
-**Verdicts tant que la CI macOS et la recette visuelle de Kevin n'ont pas eu lieu.**
+**Mesures sur 4f4fa9e** : run 49113894647.
+
+- Job `build` : Xcode 16.4, simulateur iOS 18.
+- Job `sdk26` : Xcode 26.3, simulateur iOS 26.
+
+**Captures** :
+
+- `evidence/titanium-blue/before-after-ios18.jpg` : six écrans, avant (f7e11a2) et après (4f4fa9e) ;
+- `evidence/titanium-blue/commercial-ios26.jpg` : écrans commerciaux sous iOS 26.
+
+**Archive Appetize** : artefact `VEKAID-iOS26-Native-Simulator` du même run.
 
 | Contrôle | Verdict | Preuve |
 |---|---|---|
-| Identité historique préservée | PASS (code) | V, `VEKAIDMark.silver`, orbite, lancement non modifiés ; diff a792ed7 |
-| Accent bleu subtil | UNVERIFIED | captures après en attente |
-| Cohérence graphique | UNVERIFIED | captures après en attente |
-| Lisibilité et contraste | PASS (calcul) | `VEKAIDColorTokenTests` : ratios WCAG de chaque rôle sur chaque surface |
-| VoiceOver | PASS (code) | aucun libellé ni trait modifié ; parcours UI en attente |
-| Dynamic Type | PASS (code) | aucune taille changée |
-| Réduire les animations | PASS (code) | aucun effet animé ajouté |
-| Réduire la transparence / Augmenter le contraste | PASS (code) | remplissages neutres et opaques conservés |
-| iOS 16 et suivants | UNVERIFIED | `glassEffect(.tint)` limité à iOS 26 derrière `#available` ; CI en attente |
-| 16 langues | PASS (code) | aucun texte modifié |
-| RTL | UNVERIFIED | parcours arabes en attente |
-| Performances | PASS (code) | dégradés statiques, aucun nouveau `TimelineView` |
-| Non-régression fonctionnelle | UNVERIFIED | CI en attente |
-| Gestes du dock | UNVERIFIED | `NativeDockDragJourneyTests` en attente ; seule la couleur de la capsule change |
-| Authentification et StoreKit 2 | UNVERIFIED | tests en attente ; délai de 10 s ajouté au chargement des offres |
-| Validation artistique | UNVERIFIED | recette visuelle de Kevin |
+| Identité historique préservée | PASS | V, orbite, wordmark et lancement identiques sur les captures avant/après ; `VEKAIDMark.silver` non modifié |
+| Accent bleu subtil | PASS (à confirmer par Kevin) | Bleu seulement sur les liens, interrupteurs actifs, sélecteurs, filtre choisi, indicateur de page et offre choisie ; surfaces et textes neutres |
+| Cohérence graphique | PASS | Même rôle, même couleur sur tous les écrans capturés |
+| Qualité commerciale | UNVERIFIED | Recette de Kevin. Défaut corrigé après les captures : pastille « Économie de 33 % » coupée sur deux lignes sous iOS 26 (corrigé dans le commit suivant, test ajouté) |
+| Lisibilité et contraste | PASS | `VEKAIDColorTokenTests` (ratios WCAG) ; captures |
+| VoiceOver | PASS | Parcours UI fondés sur les libellés d'accessibilité : 50/50 sous iOS 18 et iOS 26 |
+| Dynamic Type | PASS | Capture `29-Accueil-Texte-Accessible` ; tailles inchangées |
+| Réduire les animations | PASS | Parcours lancés avec Réduire les animations ; aucun effet animé ajouté |
+| Réduire la transparence / Augmenter le contraste | PASS (code) | Repli neutre et opaque dans le code ; pas de capture dédiée |
+| iOS 16 et suivants | PASS (compilation) | Cible iOS 16 compilée avec Xcode 16.4 et 26.3 ; teinte du verre seulement sous `#available(iOS 26)`. Aucun appareil iOS 16 testé |
+| 16 langues | PASS | Captures `32-Accueil-*` dans les 16 langues ; `NativeCommerceTests` |
+| Navigation RTL | PASS | `28-Accueil-Arabe`, `45-Connexion-Arabe`, `NativeDockDragJourneyTests` (ordre RTL) |
+| Performances | PASS (code) | Dégradés statiques, aucun nouveau `TimelineView` ; pas de mesure Instruments |
+| Non-régression fonctionnelle | PASS | 266 tests du paquet et 50 parcours UI sous iOS 18 et sous iOS 26 |
+| Gestes du dock | PASS | `NativeDockDragJourneyTests` (relâchement sous le doigt, RTL) sous iOS 18 et iOS 26 |
+| Authentification et StoreKit 2 | PASS | `NativeCommerceTests`, achat `NativeSubscriptionStoreKitTests`, `NativeCommercialExperienceJourneyTests` sous les deux systèmes |
+| Validation artistique | UNVERIFIED | Recette visuelle de Kevin |
+
+**Échecs CI restants, hors code produit** (zone build ChatGPT) :
+
+- l'enregistrement vidéo du simulateur dépasse 12 s, déjà le cas sur la base #176 ;
+- le job `sdk26` atteint sa limite de 120 min pendant la dernière étape, la build appareil non signée.

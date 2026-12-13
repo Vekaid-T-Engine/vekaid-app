@@ -21,7 +21,10 @@ final class NativeCommerceTests: XCTestCase {
                 XCTAssertNotEqual(NativeCommerceCopy.text(.offersUnavailable, code), NativeCommerceCopy.text(.offersUnavailable, "en"), code)
             }
         }
-        XCTAssertEqual(NativeCommerceCopy.savings(33, "fr"), "Économie de 33 %")
+        XCTAssertEqual(NativeCommerceCopy.savings(33, "fr"), "Économie de 33\u{00A0}%")
+        for code in NativeShellLocale.supported {
+            XCTAssertFalse(NativeCommerceCopy.savings(33, code).contains(" %"), "\(code): the sign must not wrap alone")
+        }
         XCTAssertEqual(NativeCommerceCopy.text(.signInTitle, "zh-Hans"), "登录 VEKAID")
         XCTAssertEqual(NativeCommerceCopy.text(.signInTitle, "sv"), NativeCommerceCopy.text(.signInTitle, "en"))
     }

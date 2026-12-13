@@ -215,15 +215,16 @@ struct NativePaywallView: View {
                     .foregroundStyle(isSelected ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.muted)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(yearly ? text(.yearly) : text(.monthly)).font(.headline)
-                        if yearly, let percent = store.yearlySavingsPercent {
-                            Text(NativeCommerceCopy.savings(percent, language.identifier))
-                                .font(.caption.weight(.bold))
-                                .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(Capsule().fill(VEKAIDTheme.selectedFill))
-                                .foregroundStyle(VEKAIDTheme.ink)
-                        }
+                    Text(yearly ? text(.yearly) : text(.monthly)).font(.headline)
+                    // Its own line, never squeezed beside the title (it wrapped on iOS 26).
+                    if yearly, let percent = store.yearlySavingsPercent {
+                        Text(NativeCommerceCopy.savings(percent, language.identifier))
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Capsule().fill(VEKAIDTheme.selectedFill))
+                            .foregroundStyle(VEKAIDTheme.ink)
                     }
                     Text(product.displayName).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                 }
