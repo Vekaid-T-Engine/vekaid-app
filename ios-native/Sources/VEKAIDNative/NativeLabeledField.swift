@@ -2,9 +2,11 @@ import SwiftUI
 
 /// A form text field whose label stays visible while the user types.
 ///
-/// HIG (Text fields): a placeholder disappears on input and does not replace a label. The label
-/// stays the field's accessibility label, so VoiceOver and UI tests still find it by name, and the
-/// visible caption is hidden from VoiceOver to avoid reading it twice.
+/// HIG (Text fields): a placeholder disappears on input and does not replace a label. While the
+/// field is empty the label is its placeholder, exactly as before; once text is entered the same
+/// label shows as a caption above, so it is never lost. The caption's space is always reserved,
+/// so typing does not shift the form, and it is hidden from VoiceOver, which already reads the
+/// field's label.
 struct NativeLabeledField: View {
     let label: String
     @Binding var text: String
@@ -16,8 +18,9 @@ struct NativeLabeledField: View {
             Text(label)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                .opacity(text.isEmpty ? 0 : 1)
                 .accessibilityHidden(true)
-            TextField(label, text: $text, prompt: Text(verbatim: ""), axis: axis)
+            TextField(label, text: $text, axis: axis)
                 .lineLimit(lines)
         }
     }
