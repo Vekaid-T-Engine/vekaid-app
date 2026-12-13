@@ -10,8 +10,8 @@ import UIKit
 // Everything here is decorative or navigational: no data, no network, no telemetry.
 
 enum VEKAIDSignature {
-    static let rowFill = Color(white: 0.068)
-    static let rowFillContrast = Color(white: 0.12)
+    static let rowFill = VEKAIDTheme.Elevation.secondary.color
+    static let rowFillContrast = VEKAIDTheme.Elevation.primary.color
     static let hairline = Color.white.opacity(0.11)
     static let hairlineContrast = Color.white.opacity(0.5)
     static let dockHeight: CGFloat = 64
@@ -612,7 +612,7 @@ struct VEKAIDDockSurface<S: Shape>: View {
     private var legacy: some View {
         shape.fill(.ultraThinMaterial)
             // 0.72 let bright content behind the dock lower its labels' contrast (audit, 9 Dec).
-            .overlay(shape.fill(VEKAIDTheme.surface.opacity(0.80)))
+            .overlay(shape.fill(VEKAIDTheme.floating.opacity(0.80)))
     }
 }
 
@@ -706,7 +706,7 @@ struct VEKAIDDock<ID: Hashable>: View {
         .background {
             ZStack {
                 if highContrast || reduceTransparency {
-                    shape.fill(Color(white: 0.08))
+                    shape.fill(VEKAIDTheme.floating)   // the dock floats: top elevation, opaque
                 } else {
                     VEKAIDDockSurface(shape: shape)
                 }

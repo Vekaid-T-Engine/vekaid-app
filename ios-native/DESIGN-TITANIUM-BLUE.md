@@ -31,6 +31,28 @@ Les valeurs ne sont écrites que dans `Sources/VEKAIDNative/VEKAIDDesign.swift`.
 
 Le V officiel garde son dégradé argent historique (`VEKAIDMark.silver`), sans modification.
 
+## 2 bis. Hiérarchie des surfaces en mode sombre (13 décembre 2026)
+
+Plus une surface est haute, plus elle est claire. La profondeur se lit sans bordure marquée ni ombre lourde. Les quatre niveaux sont définis dans `VEKAIDTheme.Elevation` et nulle part ailleurs.
+
+| Niveau | Valeur | Surfaces |
+|---|---|---|
+| `background` | `#0B0D10` | fond des écrans (atmosphère) |
+| `secondary` | `#12161B` | cartes secondaires, lignes de liste, panneaux discrets, piste des filtres |
+| `primary` | `#1A1F26` | carte principale d'un écran, cartes d'offres Premium, en-tête Academy, boutons secondaires |
+| `floating` | `#252C35` | feuille de connexion, recherche globale, dock (repli opaque et voile sous iOS 16 à 25) |
+
+Règles :
+
+- **Contours :** les traits fins passent de 18 % à 10 % (cartes principales) et de 9 % à 6 % (cartes secondaires). Ils restent forts avec Augmenter le contraste.
+- **Liquid Glass :** le verre du dock sous iOS 26 est conservé. La recherche globale garde le matériau système, voilé du niveau flottant, ou opaque avec Réduire la transparence.
+- **Composants système :** fenêtres de confirmation (`confirmationDialog`, `alert`) et menus contextuels gardent les matériaux système (HIG). Ils ne sont pas recolorés : N/A.
+- **Tests (`VEKAIDColorTokenTests`) :**
+  - valeurs exactes des quatre niveaux ;
+  - luminance strictement croissante, avec un écart de contraste d'au moins 1,05 entre deux niveaux voisins ;
+  - texte (≥ 7:1), texte secondaire (≥ 7:1), titane (≥ 4,5:1) et titane lumineux (≥ 7:1) lisibles à chaque niveau.
+- **Contraste mesuré sur le niveau flottant :** texte 12,9:1, texte secondaire 8,7:1, titane 4,73:1.
+
 ## 3. Application
 
 | Écran | Accent appliqué | Ce qui reste neutre |

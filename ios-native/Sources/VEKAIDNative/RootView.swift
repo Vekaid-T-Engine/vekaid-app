@@ -796,10 +796,10 @@ private struct NativeMissionFilterControl: View {
             let track = RoundedRectangle(cornerRadius: 16, style: .continuous)
             ZStack {
                 if opaque {
-                    track.fill(Color(white: 0.10))
+                    track.fill(VEKAIDTheme.Elevation.primary.color)
                 } else {
                     track.fill(.ultraThinMaterial)
-                    track.fill(Color(white: 0.06).opacity(0.65))
+                    track.fill(VEKAIDTheme.Elevation.secondary.color.opacity(0.65))
                 }
                 track.strokeBorder(.white.opacity(opaque ? 0.65 : 0.18))
                 let index = filters.firstIndex(of: selection) ?? 0

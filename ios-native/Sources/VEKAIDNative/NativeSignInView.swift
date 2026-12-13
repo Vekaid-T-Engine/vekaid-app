@@ -51,7 +51,9 @@ struct NativeSignInView: View {
                 .opacity(appeared ? 1 : 0)
                 .offset(y: appeared || systemReduceMotion || appReduceMotion ? 0 : 16)
             }
-            .background { VEKAIDAtmosphere() }
+            // A sheet floats above the app: the top elevation, opaque, so the system's
+            // Reduce Transparency setting changes nothing here.
+            .background { VEKAIDTheme.floating.ignoresSafeArea() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(text(.cancel)) { done(false) }

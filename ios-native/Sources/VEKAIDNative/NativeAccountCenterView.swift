@@ -238,7 +238,7 @@ struct NativePaywallView: View {
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .background {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill(VEKAIDTheme.interactiveSurface)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill(VEKAIDTheme.Elevation.primary.color)
                     if isSelected {
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
                             .strokeBorder(VEKAIDTheme.liquidSilver, lineWidth: 2)

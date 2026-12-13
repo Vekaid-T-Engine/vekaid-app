@@ -77,12 +77,34 @@ enum VEKAIDTheme {
         static let surfaceRaised = RGB(0x1A1F26)         // lifted graphite for primary cards and secondary buttons
         static let mutedText = RGB(0xC5CCD5)             // silver lightened for body text (≥ 7:1 on graphite)
         static let selectedSurface = RGB(0xDCE6F2)       // soft white touched by titanium: the dock's active capsule
+        static let floating = RGB(0x252C35)              // floating windows (owner-validated, 13 Dec 2026)
+    }
+
+    /// Dark-mode surface hierarchy (owner lesson, 13 December 2026): the higher a surface sits,
+    /// the lighter it is, so depth reads without heavy borders or shadows. Every surface of the
+    /// app takes one of these four levels; `VEKAIDColorTokenTests` checks the order and contrast.
+    enum Elevation: Int, CaseIterable {
+        case background   // graphite #0B0D10: screens
+        case secondary    // #12161B: secondary cards, list rows, quiet panels
+        case primary      // #1A1F26: the primary card of a screen, plan cards, secondary buttons
+        case floating     // #252C35: sheets, global search, dock fallback, floating windows
+
+        var rgb: RGB {
+            switch self {
+            case .background: Palette.graphite
+            case .secondary: Palette.surface
+            case .primary: Palette.surfaceRaised
+            case .floating: Palette.floating
+            }
+        }
+        var color: Color { rgb.color }
     }
 
     // Surfaces and text (previous roles keep their names, so every screen follows).
     static let backdrop = Palette.graphite.color
     static let surface = Palette.surface.color
     static let surfaceRaised = Palette.surfaceRaised.color
+    static let floating = Elevation.floating.color
     static let ink = Palette.softWhite.color
     static let muted = Palette.mutedText.color     // 0.72 grey failed the contrast audit (9 Dec); this one is lighter
     static let paper = Palette.softWhite.color
@@ -176,20 +198,16 @@ struct VEKAIDPanel<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 if tier == .raised {
-                    shape.fill(
-                        LinearGradient(
-                            colors: [VEKAIDTheme.surfaceRaised.opacity(solid ? 1 : 0.94),
-                                     VEKAIDTheme.backdrop.opacity(solid ? 1 : 0.88)],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )
-                    )
-                    .shadow(color: .black.opacity(solid ? 0 : 0.4), radius: 16, y: 8)
+                    // Primary level: lighter than the secondary cards around it, so it leads.
+                    shape.fill(VEKAIDTheme.Elevation.primary.color.opacity(solid ? 1 : 0.94))
+                        .shadow(color: .black.opacity(solid ? 0 : 0.3), radius: 14, y: 6)
                 } else {
-                    shape.fill((solid ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface).opacity(solid ? 1 : 0.82))
+                    shape.fill((solid ? VEKAIDTheme.Elevation.primary : VEKAIDTheme.Elevation.secondary).color.opacity(solid ? 1 : 0.88))
                 }
             }
             .overlay {
-                shape.strokeBorder(Color.white.opacity(solid ? 0.54 : (tier == .raised ? 0.18 : 0.09)), lineWidth: 1)
+                // Depth comes from the elevation; the hairline stays faint (strong with Increase Contrast).
+                shape.strokeBorder(Color.white.opacity(solid ? 0.54 : (tier == .raised ? 0.10 : 0.06)), lineWidth: 1)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

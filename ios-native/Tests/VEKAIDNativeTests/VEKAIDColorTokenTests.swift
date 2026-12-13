@@ -32,6 +32,32 @@ final class VEKAIDColorTokenTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.softWhite), 7, "primary button")
     }
 
+    /// Dark-mode elevation (owner lesson, 13 December 2026): each level is lighter than the one
+    /// below, by a step large enough to read, and the four values are the validated ones.
+    func testSurfacesGetLighterWithElevation() {
+        typealias E = VEKAIDTheme.Elevation
+        XCTAssertEqual(E.allCases.map(\.rgb), [.init(0x0B0D10), .init(0x12161B), .init(0x1A1F26), .init(0x252C35)])
+        for (lower, upper) in zip(E.allCases, E.allCases.dropFirst()) {
+            XCTAssertGreaterThan(upper.rgb.luminance, lower.rgb.luminance, "\(upper) must be lighter than \(lower)")
+            XCTAssertGreaterThanOrEqual(upper.rgb.contrast(with: lower.rgb), 1.05, "\(upper) must stand out from \(lower)")
+        }
+        // Depth, not a new colour: every level keeps a slight blue cast and stays a dark neutral.
+        for level in E.allCases {
+            XCTAssertGreaterThanOrEqual(level.rgb.blue, level.rgb.red)
+            XCTAssertLessThan(level.rgb.luminance, 0.05)
+        }
+    }
+
+    /// Text, secondary text and the titanium accent stay readable at every elevation (WCAG 2.2).
+    func testTextAndAccentStayReadableAtEveryElevation() {
+        for level in VEKAIDTheme.Elevation.allCases {
+            XCTAssertGreaterThanOrEqual(P.softWhite.contrast(with: level.rgb), 7, "ink on \(level)")
+            XCTAssertGreaterThanOrEqual(P.mutedText.contrast(with: level.rgb), 7, "muted on \(level)")
+            XCTAssertGreaterThanOrEqual(P.titanium.contrast(with: level.rgb), 4.5, "titanium on \(level)")
+            XCTAssertGreaterThanOrEqual(P.titaniumBright.contrast(with: level.rgb), 7, "bright titanium on \(level)")
+        }
+    }
+
     /// Accents stay desaturated: no neon. Saturation (HSV) of every accent but the reserved
     /// interactive one stays under 55 % (the official deep titanium is at 51 %).
     func testAccentsAreDesaturatedTitanium() {
