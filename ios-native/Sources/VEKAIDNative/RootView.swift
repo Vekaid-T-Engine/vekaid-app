@@ -636,6 +636,13 @@ public struct RootView: View {
     private var settings: some View {
         VEKAIDSignatureList {
             Section {
+                // Account, Premium, privacy and support (commercial rectification P0).
+                NavigationLink {
+                    NativeAccountCenterView(language: language)
+                } label: {
+                    Label(NativeCommerceCopy.text(.accountTitle, language.identifier), systemImage: "person.crop.circle.badge.checkmark")
+                }
+                .accessibilityIdentifier("native-account-center")
                 NavigationLink {
                     NativeLocalProfileView(language: language)
                 } label: {

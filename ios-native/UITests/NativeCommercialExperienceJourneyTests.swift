@@ -1,0 +1,116 @@
+import XCTest
+
+/// The commercial rectification P0, on the installed app: premium welcome, sign-in screen with
+/// honest provider states, account centre, Premium offers, privacy and support. The simulator
+/// build carries no Apple entitlement, no Google client ID and no App Store products, so the
+/// journey checks that each of these is shown as not enabled rather than simulated.
+final class NativeCommercialExperienceJourneyTests: XCTestCase {
+    @MainActor
+    func testPremiumWelcomeOpensAnHonestSignInAndKeepsGuestMode() {
+        let app = launch(onboardingDone: false)
+        let welcome = app.staticTexts["native-onboarding-welcome"]
+        XCTAssertTrue(welcome.waitForExistence(timeout: 12))
+        XCTAssertTrue(app.descendants(matching: .any)["native-onboarding-values"].firstMatch.exists)
+        capture(app, "40-Accueil-Premium")
+
+        let signIn = app.buttons["native-onboarding-sign-in"]
+        app.reveal(signIn, attempts: 4)
+        XCTAssertTrue(signIn.waitForExistence(timeout: 8))
+        signIn.tap()
+        XCTAssertTrue(app.staticTexts["native-signin-title"].waitForExistence(timeout: 8))
+        // No entitlement and no client ID in this build: both providers say so and cannot sign in.
+        XCTAssertTrue(app.descendants(matching: .any)["native-signin-apple-inactive"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["native-signin-google-inactive"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["native-signin-google"].isEnabled)
+        capture(app, "41-Connexion")
+
+        let guest = app.buttons["native-signin-guest"]
+        app.reveal(guest, attempts: 4)
+        guest.tap()
+        XCTAssertTrue(welcome.waitForExistence(timeout: 8), "Guest mode keeps the welcome and every feature")
+        let explore = app.buttons["native-onboarding-explore"]
+        app.reveal(explore, attempts: 4)
+        explore.tap()
+        XCTAssertTrue(app.dockButton("Accueil").waitForExistence(timeout: 12))
+    }
+
+    @MainActor
+    func testAccountCentreShowsGuestPremiumOffersPrivacyAndSupport() {
+        let app = launch(onboardingDone: true)
+        app.dockButton("Profil").tapDock()
+        let centre = app.descendants(matching: .any)["native-account-center"].firstMatch
+        XCTAssertTrue(centre.waitForExistence(timeout: 12))
+        centre.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["native-account-guest"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["native-account-sync"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["native-account-delete"].exists, "Nothing to delete without an account")
+        capture(app, "42-Compte-Invite")
+
+        app.descendants(matching: .any)["native-account-premium"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["native-paywall-title"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["native-paywall-free"].firstMatch.exists)
+        // No product is published for this build: the paywall says so and nothing can be bought.
+        let unavailable = app.descendants(matching: .any)["native-paywall-unavailable"].firstMatch
+        XCTAssertTrue(unavailable.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["native-paywall-subscribe"].isEnabled)
+        let restore = app.buttons["native-paywall-restore"]
+        app.reveal(restore, attempts: 4)
+        XCTAssertTrue(restore.exists)
+        capture(app, "43-Premium-Offres")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let privacy = app.descendants(matching: .any)["native-account-privacy"].firstMatch
+        XCTAssertTrue(privacy.waitForExistence(timeout: 8))
+        privacy.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["native-privacy-policy-pending"].firstMatch.waitForExistence(timeout: 8))
+        capture(app, "44-Confidentialite")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let support = app.descendants(matching: .any)["native-account-support"].firstMatch
+        XCTAssertTrue(support.waitForExistence(timeout: 8))
+        support.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["native-support-pending"].firstMatch.waitForExistence(timeout: 8))
+    }
+
+    @MainActor
+    func testArabicSignInIsTranslatedAndMirrored() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA",
+            "-vekaid.native.academy.locale.v1", "ar",
+            "-vekaid.native.reduceMotion.v1", "YES",
+            "-vekaid.native.onboarding.v1.completed", "NO"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let signIn = app.buttons["native-onboarding-sign-in"]
+        app.reveal(signIn, attempts: 4)
+        XCTAssertTrue(signIn.waitForExistence(timeout: 12))
+        XCTAssertEqual(signIn.label, "لديّ حساب بالفعل")
+        signIn.tap()
+        let title = app.staticTexts["native-signin-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 8))
+        XCTAssertEqual(title.label, "تسجيل الدخول إلى VEKAID")
+        capture(app, "45-Connexion-Arabe")
+    }
+
+    @MainActor
+    private func launch(onboardingDone: Bool) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES",
+            "-vekaid.native.onboarding.v1.completed", onboardingDone ? "YES" : "NO"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        return app
+    }
+
+    private func capture(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

@@ -7,6 +7,12 @@ struct NativeOnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @State private var choosingGoal = false
+    @State private var signingIn = false
+    @State private var page = 0
+    @State private var revealed = false
+    @State private var heroStart = Date()
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var pagerHeight = 132.0
 
     private func showGoals(_ value: Bool) {
         withAnimation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.28)) {
@@ -19,22 +25,17 @@ struct NativeOnboardingView: View {
         NativeOnboarding.text(key, locale: language.identifier)
     }
 
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+
+    private func commerce(_ key: NativeCommerceCopy.Key) -> String {
+        NativeCommerceCopy.text(key, language.identifier)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
-                HStack(spacing: 10) {
-                    // VEKAIDMark is an open path. Filling it closes the V into a triangle.
-                    VEKAIDMark()
-                        .stroke(VEKAIDMark.silver,
-                                style: StrokeStyle(lineWidth: 26 * 18 / 160, lineCap: .round, lineJoin: .round))
-                        .frame(width: 26, height: 26)
-                    Text("VEKAID")
-                        .font(.subheadline.monospaced().weight(.semibold))
-                        .tracking(4)
-                        .foregroundStyle(VEKAIDTheme.muted)
-                }
-                .accessibilityHidden(true)
                 if choosingGoal {
+                    wordmark
                     goalPicker.transition(.opacity)
                 } else {
                     welcome.transition(.opacity)
@@ -46,31 +47,161 @@ struct NativeOnboardingView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .background { VEKAIDAtmosphere() }
+        .sheet(isPresented: $signingIn) {
+            NativeSignInView(language: language) { signedIn in
+                signingIn = false
+                if signedIn { finish(nil) }
+            }
+        }
+        .onAppear {
+            heroStart = .now
+            withAnimation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.86).delay(0.08)) {
+                revealed = true
+            }
+        }
     }
 
-    private var welcome: some View {
-        VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
-            heading(.headline, id: "native-onboarding-welcome")
-            Text(copy(.description))
-                .font(.title3)
+    private var wordmark: some View {
+        HStack(spacing: 10) {
+            // VEKAIDMark is an open path. Filling it closes the V into a triangle.
+            VEKAIDMark()
+                .stroke(VEKAIDMark.silver,
+                        style: StrokeStyle(lineWidth: 26 * 18 / 160, lineCap: .round, lineJoin: .round))
+                .frame(width: 26, height: 26)
+            Text("VEKAID")
+                .font(.subheadline.monospaced().weight(.semibold))
+                .tracking(4)
                 .foregroundStyle(VEKAIDTheme.muted)
-            VEKAIDPanel {
-                VStack(alignment: .leading, spacing: 12) {
-                    benefit(.skills)
-                    benefit(.projects)
-                    benefit(.computer)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// The premium welcome: the historical V in its liquid-silver orbit, one promise, three
+    /// swipeable values, then the choice. Motion is a single settle; Reduce Motion shows the
+    /// final pose at once.
+    private var welcome: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            hero
+                .frame(maxWidth: .infinity)
+                .opacity(revealed ? 1 : 0)
+                .scaleEffect(revealed || reduceMotion ? 1 : 0.92)
+            VStack(alignment: .leading, spacing: 10) {
+                Text(commerce(.welcomeTag).uppercased(with: language.locale))
+                    .font(.caption.weight(.semibold))
+                    .tracking(language.identifier == "zh-Hans" || language.identifier == "ja" || language.identifier == "ko" || language.isRightToLeft ? 0 : 1.6)
+                    .foregroundStyle(VEKAIDTheme.muted)
+                    .accessibilityHidden(true)
+                heading(.headline, id: "native-onboarding-welcome")
+                Text(copy(.description))
+                    .font(.title3)
+                    .foregroundStyle(VEKAIDTheme.muted)
             }
+            .opacity(revealed ? 1 : 0)
+            .offset(y: revealed || reduceMotion ? 0 : 14)
+            values
+                .opacity(revealed ? 1 : 0)
+                .offset(y: revealed || reduceMotion ? 0 : 22)
             VStack(spacing: 10) {
                 Button(copy(.choose)) { showGoals(true) }
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("native-onboarding-choose")
                 Button(copy(.explore)) { finish(nil) }
                     .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("native-onboarding-explore")
+                Button(commerce(.signInLink)) { signingIn = true }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VEKAIDTheme.ink)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("native-onboarding-sign-in")
+            }
+            .controlSize(.large)
+            .opacity(revealed ? 1 : 0)
+        }
+    }
+
+    private var hero: some View {
+        VStack(spacing: 14) {
+            // The historical orbit and silver V, one sweep every 14 s as on Home; a still frame
+            // with Reduce Motion. Decorative, never a status.
+            Group {
+                if reduceMotion {
+                    VEKAIDSignatureOrbit()
+                } else {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30)) { now in
+                        VEKAIDSignatureOrbit(phase: VEKAIDOrbitMotion.phase(at: now.date.timeIntervalSince(heroStart) + 2.5))
+                    }
+                }
+            }
+            .frame(width: 220, height: 220)
+            Text("VEKAID")
+                .font(.title3.monospaced().weight(.semibold))
+                .tracking(9)
+                .foregroundStyle(VEKAIDMark.silver)
+                .accessibilityHidden(true)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private let pages: [(icon: String, title: NativeCommerceCopy.Key, body: NativeCommerceCopy.Key)] = [
+        ("graduationcap", .page1Title, .page1Body),
+        ("checklist", .page2Title, .page2Body),
+        ("newspaper", .page3Title, .page3Body)
+    ]
+
+    /// Three values. At accessibility text sizes they stack, so nothing is cut by a fixed height.
+    @ViewBuilder private var values: some View {
+        if typeSize.isAccessibilitySize {
+            VEKAIDPanel {
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(pages.indices, id: \.self) { index in valuePage(index) }
+                }
+            }
+        } else {
+            VStack(spacing: 12) {
+                TabView(selection: $page) {
+                    ForEach(pages.indices, id: \.self) { index in
+                        VEKAIDPanel { valuePage(index) }
+                            .padding(.horizontal, 2)
+                            .tag(index)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .frame(height: pagerHeight + 2 * VEKAIDTheme.cardInset)
+                .accessibilityIdentifier("native-onboarding-values")
+                HStack(spacing: 8) {
+                    ForEach(pages.indices, id: \.self) { index in
+                        Capsule()
+                            .fill(index == page ? VEKAIDTheme.ink : Color.white.opacity(0.28))
+                            .frame(width: index == page ? 22 : 7, height: 7)
+                    }
+                }
+                .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75), value: page)
+                .accessibilityHidden(true)
             }
         }
+    }
+
+    private func valuePage(_ index: Int) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: pages[index].icon)
+                .font(.title2.weight(.light))
+                .foregroundStyle(VEKAIDMark.silver)
+                .frame(width: 34)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(commerce(pages[index].title))
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                Text(commerce(pages[index].body))
+                    .font(.subheadline)
+                    .foregroundStyle(VEKAIDTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var goalPicker: some View {
