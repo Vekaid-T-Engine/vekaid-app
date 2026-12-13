@@ -247,7 +247,7 @@ struct NativeLiveView: View {
                                    key != "gpu_temperature_c", value.isFinite,
                                    (0...100).contains(value) {
                                     ProgressView(value: value, total: 100)
-                                        .tint(stale ? .gray : VEKAIDTheme.paper)
+                                        .tint(stale ? .gray : VEKAIDTheme.progress)
                                         .accessibilityHidden(true)
                                 }
                             }

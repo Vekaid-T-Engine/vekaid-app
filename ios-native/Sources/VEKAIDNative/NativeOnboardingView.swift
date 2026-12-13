@@ -89,7 +89,7 @@ struct NativeOnboardingView: View {
                 Text(commerce(.welcomeTag).uppercased(with: language.locale))
                     .font(.caption.weight(.semibold))
                     .tracking(language.identifier == "zh-Hans" || language.identifier == "ja" || language.identifier == "ko" || language.isRightToLeft ? 0 : 1.6)
-                    .foregroundStyle(VEKAIDTheme.muted)
+                    .foregroundStyle(VEKAIDTheme.accessibleAccent)
                     .accessibilityHidden(true)
                 heading(.headline, id: "native-onboarding-welcome")
                 Text(copy(.description))
@@ -173,7 +173,7 @@ struct NativeOnboardingView: View {
                 HStack(spacing: 8) {
                     ForEach(pages.indices, id: \.self) { index in
                         Capsule()
-                            .fill(index == page ? VEKAIDTheme.ink : Color.white.opacity(0.28))
+                            .fill(index == page ? VEKAIDTheme.accent : Color.white.opacity(0.28))
                             .frame(width: index == page ? 22 : 7, height: 7)
                     }
                 }

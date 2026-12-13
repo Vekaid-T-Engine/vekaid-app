@@ -72,16 +72,32 @@ final class NativeSubscriptionStore: ObservableObject {
     func load() async {
         guard state != .loading else { return }
         state = .loading
-        do {
-            let found = try await Product.products(for: NativeSubscriptionCatalog.identifiers)
+        // Without an App Store connection (CI simulator, Appetize) the request can stay pending
+        // for ever (run 49055348919): after the timeout the paywall says the offers are unavailable.
+        switch await Self.fetchProducts(timeout: Self.loadTimeout) {
+        case .some(.success(let found)):
             products = NativeSubscriptionCatalog.ordered(found) { $0.id }
             state = products.isEmpty ? .unavailable : .loaded
-        } catch {
+        case .some(.failure):
             products = []
             state = .failed
+        case .none:
+            products = []
+            state = .unavailable
         }
         await refreshEntitlements()
         Task { await self.loadEnvironment() }
+    }
+
+    static let loadTimeout: TimeInterval = 10
+
+    /// The products, the request's error, or nil when StoreKit did not answer in time. The
+    /// request is not awaited past the timeout, even if StoreKit ignores cancellation.
+    private static func fetchProducts(timeout: TimeInterval) async -> Result<[Product], Error>? {
+        await NativeFirstAnswer.race(timeout: timeout) {
+            do { return .success(try await Product.products(for: NativeSubscriptionCatalog.identifiers)) }
+            catch { return .failure(error) }
+        }
     }
 
     func purchase(_ product: Product) async {
@@ -137,5 +153,38 @@ final class NativeSubscriptionStore: ObservableObject {
     private func loadEnvironment() async {
         guard let result = try? await AppTransaction.shared, case .verified(let app) = result else { return }
         environment = Environment(rawValue: app.environment.rawValue)
+    }
+}
+
+/// Resolves with the operation's value, or nil after the timeout, whichever comes first; the
+/// later one is ignored. Used where a system request may never answer.
+enum NativeFirstAnswer {
+    static func race<T>(timeout: TimeInterval, _ operation: @escaping () async -> T) async -> T? {
+        let gate = Gate<T>()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            gate.set(continuation)
+            Task { gate.resume(await operation()) }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(max(0, timeout) * 1_000_000_000))
+                gate.resume(nil)
+            }
+        }
+    }
+
+    private final class Gate<T>: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<T?, Never>?
+
+        func set(_ value: CheckedContinuation<T?, Never>) {
+            lock.lock(); continuation = value; lock.unlock()
+        }
+
+        func resume(_ value: T?) {
+            lock.lock()
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(returning: value)
+        }
     }
 }

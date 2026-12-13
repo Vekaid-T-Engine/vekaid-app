@@ -44,7 +44,7 @@ struct NativeReleaseView: View {
                                     .font(.headline.monospacedDigit())
                             }
                             ProgressView(value: Double(completed), total: Double(max(1, total)))
-                                .tint(VEKAIDTheme.paper)
+                                .tint(VEKAIDTheme.progress)
                         }
                     }
                 }

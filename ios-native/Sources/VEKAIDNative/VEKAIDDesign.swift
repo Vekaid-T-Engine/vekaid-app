@@ -36,12 +36,81 @@ enum VEKAIDTheme {
     static let cardInset: CGFloat = 16
     static let corner: CGFloat = 20
 
-    // Role colors derived from the effective dark web surface, not older tinted variants.
-    static let backdrop = Color(red: 5 / 255, green: 5 / 255, blue: 5 / 255)
-    static let ink = Color(white: 0.98)
-    static let muted = Color(white: 0.78)   // 0.72 failed the automated contrast audit (9 Dec)
-    static let paper = Color(white: 0.94)
-    static let onPaper = Color(white: 0.07)
+    // MARK: Graphite × Liquid Silver × Subtle Titanium Blue (owner-validated, 13 December 2026)
+    // The only place in the app where colour values are written. Screens use the semantic roles
+    // below, never a raw value (VEKAIDColorTokenTests). Success, warning and error keep the
+    // system's semantic colours. Direction: about 85 % neutral surfaces, 10 % silver and white,
+    // at most 5 % titanium blue, and always subordinate to contrast and accessibility.
+
+    /// A colour as 8-bit sRGB, so tests can measure its contrast.
+    struct RGB: Equatable {
+        let red: Int, green: Int, blue: Int
+        init(_ hex: Int) { red = (hex >> 16) & 0xFF; green = (hex >> 8) & 0xFF; blue = hex & 0xFF }
+        var color: Color { Color(red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255) }
+
+        /// WCAG 2.x relative luminance.
+        var luminance: Double {
+            func channel(_ value: Int) -> Double {
+                let c = Double(value) / 255
+                return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+        }
+
+        func contrast(with other: RGB) -> Double {
+            let (a, b) = (luminance, other.luminance)
+            return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        }
+    }
+
+    /// The official palette.
+    enum Palette {
+        static let graphite = RGB(0x0B0D10)              // deep graphite
+        static let surface = RGB(0x12161B)               // dark surface
+        static let silver = RGB(0xAEB7C2)                // metallic silver
+        static let softWhite = RGB(0xF3F5F7)             // soft white
+        static let titanium = RGB(0x7298C9)              // titanium blue, main
+        static let titaniumBright = RGB(0xB7D2F2)        // titanium blue, luminous
+        static let titaniumDeep = RGB(0x405D82)          // titanium blue, deep
+        static let titaniumInteractive = RGB(0x4E7BFF)  // reserved for states that need a stronger cue
+        // Derived steps, documented here rather than scattered in screens.
+        static let surfaceRaised = RGB(0x1A1F26)         // lifted graphite for primary cards and secondary buttons
+        static let mutedText = RGB(0xC5CCD5)             // silver lightened for body text (≥ 7:1 on graphite)
+        static let selectedSurface = RGB(0xDCE6F2)       // soft white touched by titanium: the dock's active capsule
+    }
+
+    // Surfaces and text (previous roles keep their names, so every screen follows).
+    static let backdrop = Palette.graphite.color
+    static let surface = Palette.surface.color
+    static let surfaceRaised = Palette.surfaceRaised.color
+    static let ink = Palette.softWhite.color
+    static let muted = Palette.mutedText.color     // 0.72 grey failed the contrast audit (9 Dec); this one is lighter
+    static let paper = Palette.softWhite.color
+    static let onPaper = Palette.graphite.color
+
+    // Semantic roles.
+    static let accent = Palette.titanium.color                       // main accent: progress, tint, links
+    static let accentSecondary = Palette.titaniumBright.color        // secondary accent, small accented text
+    static let selected = Palette.titaniumBright.color               // selected marks on graphite
+    static let selectedSurface = Palette.selectedSurface.color       // a selected element drawn as a light surface
+    static let selectedFill = Palette.titaniumDeep.color             // a selected segment behind light text
+    static let pressed = Palette.titaniumDeep.color                  // pressed outline
+    static let focus = Palette.titaniumInteractive.color             // focus ring and strongest interactive cue
+    static let metallicHighlight = Palette.silver.color              // metallic reflection
+    static let glassTint = Palette.titanium.color.opacity(0.10)      // tint of Liquid Glass surfaces
+    static let progress = Palette.titanium.color                     // progress indicators
+    static let interactiveSurface = Palette.surface.color            // a tappable card's fill
+    static let accessibleAccent = Palette.titaniumBright.color       // accent for text, high-contrast safe
+    /// The app-wide control tint (links, toggles, pickers): titanium, 6.5:1 on graphite.
+    static let tint = Palette.titanium.color
+
+    /// The silver V and its metallic sheen, with a titanium reflection at the far end: felt
+    /// rather than seen. The V's geometry never changes.
+    static let liquidSilver = LinearGradient(stops: [
+        .init(color: Palette.softWhite.color, location: 0),
+        .init(color: Palette.silver.color, location: 0.55),
+        .init(color: Palette.titaniumBright.color, location: 1)
+    ], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
 struct VEKAIDAtmosphere: View {
@@ -63,10 +132,13 @@ struct VEKAIDAtmosphere: View {
                         .opacity(0.65)
                     LinearGradient(
                         // Darker at the top, where the hero title and value line sit (contrast audit, 9 Dec).
-                        colors: [.black.opacity(0.42), .black.opacity(0.78), .black.opacity(0.96)],
+                        colors: [VEKAIDTheme.backdrop.opacity(0.42), VEKAIDTheme.backdrop.opacity(0.78), VEKAIDTheme.backdrop.opacity(0.96)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
+                    // A titanium reflection in one corner, static and faint: felt before it is seen.
+                    RadialGradient(colors: [VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.16), .clear],
+                                   center: .topTrailing, startRadius: 0, endRadius: proxy.size.width * 0.95)
                 }
             }
         }
@@ -106,14 +178,14 @@ struct VEKAIDPanel<Content: View>: View {
                 if tier == .raised {
                     shape.fill(
                         LinearGradient(
-                            colors: [Color(white: 0.115).opacity(solid ? 1 : 0.94),
-                                     Color(white: 0.047).opacity(solid ? 1 : 0.88)],
+                            colors: [VEKAIDTheme.surfaceRaised.opacity(solid ? 1 : 0.94),
+                                     VEKAIDTheme.backdrop.opacity(solid ? 1 : 0.88)],
                             startPoint: .topLeading, endPoint: .bottomTrailing
                         )
                     )
                     .shadow(color: .black.opacity(solid ? 0 : 0.4), radius: 16, y: 8)
                 } else {
-                    shape.fill(Color(white: solid ? 0.09 : 0.055).opacity(solid ? 1 : 0.82))
+                    shape.fill((solid ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface).opacity(solid ? 1 : 0.82))
                 }
             }
             .overlay {
@@ -147,9 +219,13 @@ struct VEKAIDActionStyle: ButtonStyle {
             .frame(minWidth: 48, minHeight: 48)
             .frame(minWidth: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil,
                    minHeight: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil)
-            .background(shape.fill(primary ? VEKAIDTheme.paper : Color(white: 0.11)))
+            .background(shape.fill(primary ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised))
             .overlay {
-                shape.strokeBorder(Color.white.opacity(highContrast ? 0.72 : 0.22))
+                // Pressed: the outline takes the titanium accent; the colour follows the gesture, never replaces it.
+                shape.strokeBorder(configuration.isPressed && isEnabled
+                                   ? AnyShapeStyle(VEKAIDTheme.accent)
+                                   : AnyShapeStyle(Color.white.opacity(highContrast ? 0.72 : 0.22)),
+                                   lineWidth: configuration.isPressed ? 1.5 : 1)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }

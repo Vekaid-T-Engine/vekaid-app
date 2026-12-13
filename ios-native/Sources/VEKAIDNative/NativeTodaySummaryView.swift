@@ -19,7 +19,7 @@ struct NativeTodaySummaryView: View {
                    case .count(let completed) = missions.completed,
                    active + completed > 0 {
                     ProgressView(value: Double(completed), total: Double(active + completed))
-                        .tint(VEKAIDTheme.paper)
+                        .tint(VEKAIDTheme.progress)
                         .accessibilityLabel(Text(language.text(.completedStatus)))
                         .accessibilityValue(Text(verbatim: "\(completed.formatted(.number.locale(language.locale))) / \((active + completed).formatted(.number.locale(language.locale)))"))
                         .padding(.vertical, 8)

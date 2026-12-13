@@ -406,7 +406,7 @@ private struct AcademyReviewCard: View {
             Text(language.label("{n} fiches à réviser", numbers: [due]))
                 .font(.title2.weight(.semibold))
             ProgressView(value: Double(studied), total: Double(max(1, total)))
-                .tint(.white)
+                .tint(VEKAIDTheme.progress)
                 .accessibilityHidden(true)
         }
         .foregroundStyle(.white)

@@ -170,7 +170,9 @@ struct NativePaywallView: View {
                 }
                 Spacer(minLength: 8)
                 if !store.isPremium {
-                    Image(systemName: "checkmark.circle.fill").accessibilityLabel(text(.freePlanStatus))
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .accessibilityLabel(text(.freePlanStatus))
                 }
             }
         }
@@ -206,6 +208,7 @@ struct NativePaywallView: View {
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .font(.title3)
+                    .foregroundStyle(isSelected ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.muted)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
@@ -214,8 +217,8 @@ struct NativePaywallView: View {
                             Text(NativeCommerceCopy.savings(percent, language.identifier))
                                 .font(.caption.weight(.bold))
                                 .padding(.horizontal, 8).padding(.vertical, 3)
-                                .background(Capsule().fill(VEKAIDTheme.paper))
-                                .foregroundStyle(VEKAIDTheme.onPaper)
+                                .background(Capsule().fill(VEKAIDTheme.selectedFill))
+                                .foregroundStyle(VEKAIDTheme.ink)
                         }
                     }
                     Text(product.displayName).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
@@ -230,10 +233,10 @@ struct NativePaywallView: View {
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .background {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(white: 0.07))
+                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill(VEKAIDTheme.interactiveSurface)
                     if isSelected {
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(VEKAIDMark.silver, lineWidth: 2)
+                            .strokeBorder(VEKAIDTheme.liquidSilver, lineWidth: 2)
                             .matchedGeometryEffect(id: "plan-highlight", in: highlight)
                     } else {
                         RoundedRectangle(cornerRadius: 18, style: .continuous)

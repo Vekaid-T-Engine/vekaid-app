@@ -27,7 +27,7 @@ struct NativeSignInView: View {
                     providers
                     Toggle(text(.attachData), isOn: $attachGuestData)
                         .font(.subheadline)
-                        .tint(VEKAIDTheme.paper)
+                        .tint(VEKAIDTheme.accent)
                         .accessibilityIdentifier("native-signin-attach")
                     divider
                     Button(text(.guestContinue)) { done(false) }

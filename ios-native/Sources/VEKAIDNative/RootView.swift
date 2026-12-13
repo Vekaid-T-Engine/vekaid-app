@@ -87,7 +87,7 @@ public struct RootView: View {
         }
         .nativeShellLocale(language)
         .dynamicTypeSize(textScale.resolved(system: systemTextSize, larger: .xLarge, largest: .xxxLarge))
-        .tint(VEKAIDTheme.ink)
+        .tint(VEKAIDTheme.tint)   // titanium for links, toggles and pickers
         .preferredColorScheme(.dark)
         .overlay {
             if showIdent && !reduceMotion {
@@ -805,7 +805,8 @@ private struct NativeMissionFilterControl: View {
                 let index = filters.firstIndex(of: selection) ?? 0
                 let visualIndex = direction == .rightToLeft ? filters.count - 1 - index : index
                 let indicator = NativeMissionFilterHighlight(position: CGFloat(visualIndex), count: filters.count)
-                indicator.fill(Color(white: opaque ? 0.30 : 0.24))
+                // The chosen filter: a deep titanium segment; neutral and stronger with Increase Contrast.
+                indicator.fill(opaque ? Color(white: 0.30) : VEKAIDTheme.selectedFill)
                 indicator.stroke(.white.opacity(opaque ? 0.85 : 0.36), lineWidth: 1)
             }
             .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.85), value: selection)
