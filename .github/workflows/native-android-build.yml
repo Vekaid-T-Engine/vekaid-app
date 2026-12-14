@@ -45,6 +45,20 @@ jobs:
         run: ./gradlew -p core test --no-daemon
       - name: Lint, debug APK and unsigned release AAB
         run: ./gradlew :app:lintDebug :app:assembleDebug :app:bundleRelease --no-daemon
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real screenshots on an Android 14 emulator (French, Arabic, Chinese)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          working-directory: android-native
+          script: adb install -r app/build/outputs/apk/debug/app-debug.apk && python3 tools/capture_screens.py app/build/screens
       - name: Report what was built
         if: always()
         run: |
@@ -60,6 +74,7 @@ jobs:
             android-native/app/build/outputs/apk/debug/*.apk
             android-native/app/build/outputs/bundle/release/*.aab
             android-native/app/build/reports/lint-results-debug.html
+            android-native/app/build/screens/
             android-native/core/build/reports/tests/test/
           if-no-files-found: warn
           retention-days: 14
