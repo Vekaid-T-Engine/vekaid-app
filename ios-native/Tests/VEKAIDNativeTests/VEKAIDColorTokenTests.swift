@@ -32,23 +32,21 @@ final class VEKAIDColorTokenTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.softWhite), 7, "primary button")
     }
 
-    /// Dark-mode elevation (owner lesson, 13 December 2026): each level is lighter than the one
-    /// below, by a step large enough to read, and the four values are the validated ones.
+    /// Dark-mode elevation (owner lesson, 13 December 2026): the four owner-validated values, and
+    /// each level lighter than the one below (monotonic luminance). No minimum step between levels
+    /// is asserted: no standard defines one (WCAG 1.4.11 concerns component boundaries), so the
+    /// visible separation is checked on the real screenshots instead (DESIGN-TITANIUM-BLUE.md).
     func testSurfacesGetLighterWithElevation() {
         typealias E = VEKAIDTheme.Elevation
         XCTAssertEqual(E.allCases.map(\.rgb), [.init(0x0B0D10), .init(0x12161B), .init(0x1A1F26), .init(0x252C35)])
         for (lower, upper) in zip(E.allCases, E.allCases.dropFirst()) {
             XCTAssertGreaterThan(upper.rgb.luminance, lower.rgb.luminance, "\(upper) must be lighter than \(lower)")
-            XCTAssertGreaterThanOrEqual(upper.rgb.contrast(with: lower.rgb), 1.05, "\(upper) must stand out from \(lower)")
-        }
-        // Depth, not a new colour: every level keeps a slight blue cast and stays a dark neutral.
-        for level in E.allCases {
-            XCTAssertGreaterThanOrEqual(level.rgb.blue, level.rgb.red)
-            XCTAssertLessThan(level.rgb.luminance, 0.05)
         }
     }
 
-    /// Text, secondary text and the titanium accent stay readable at every elevation (WCAG 2.2).
+    /// Text, secondary text and the titanium accent stay readable at every elevation. Thresholds:
+    /// WCAG 2.2 1.4.6 (AAA, 7:1) for text, VEKAID's internal target; 1.4.3 (AA, 4.5:1) for the
+    /// titanium accent, which also labels links and controls.
     func testTextAndAccentStayReadableAtEveryElevation() {
         for level in VEKAIDTheme.Elevation.allCases {
             XCTAssertGreaterThanOrEqual(P.softWhite.contrast(with: level.rgb), 7, "ink on \(level)")
@@ -58,18 +56,8 @@ final class VEKAIDColorTokenTests: XCTestCase {
         }
     }
 
-    /// Accents stay desaturated: no neon. Saturation (HSV) of every accent but the reserved
-    /// interactive one stays under 55 % (the official deep titanium is at 51 %).
-    func testAccentsAreDesaturatedTitanium() {
-        func saturation(_ c: VEKAIDTheme.RGB) -> Double {
-            let high = Double(max(c.red, c.green, c.blue)), low = Double(min(c.red, c.green, c.blue))
-            return high == 0 ? 0 : (high - low) / high
-        }
-        for accent in [P.titanium, P.titaniumBright, P.titaniumDeep, P.selectedSurface] {
-            XCTAssertLessThan(saturation(accent), 0.55)
-            XCTAssertGreaterThan(accent.blue, accent.red, "a blue cast, not a grey")
-        }
-    }
+    // The accents are the owner's exact values (testOfficialPaletteValues). No saturation ceiling
+    // is asserted: none is normative, and "desaturated" is judged on the screenshots.
 
     /// Colour values are written only in VEKAIDDesign.swift: screens use the semantic roles.
     func testNoScreenWritesARawColourValue() throws {

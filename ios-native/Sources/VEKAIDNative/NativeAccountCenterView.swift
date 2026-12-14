@@ -11,6 +11,8 @@ struct NativeAccountCenterView: View {
     @State private var signingIn = false
     @State private var confirmDeletion = false
     @State private var deletionFailed = false
+    @State private var exportURL: URL?
+    @State private var exportFailed = false
 
     private func text(_ key: NativeCommerceCopy.Key) -> String {
         NativeCommerceCopy.text(key, language.identifier)
@@ -51,6 +53,15 @@ struct NativeAccountCenterView: View {
                 }
                 .accessibilityIdentifier("native-account-premium")
             }
+            Section(text(.dataTitle)) {
+                if let exportURL {
+                    ShareLink(item: exportURL) { Label(text(.exportTitle), systemImage: "square.and.arrow.up") }
+                        .accessibilityIdentifier("native-account-export")
+                } else if exportFailed {
+                    Text(text(.exportFailed)).font(.footnote).foregroundStyle(.secondary)
+                }
+                Text(text(.exportDetail)).font(.footnote).foregroundStyle(.secondary)
+            }
             Section(text(.syncTitle)) {
                 Label(text(.syncOff), systemImage: "icloud.slash")
                     .font(.subheadline)
@@ -68,7 +79,12 @@ struct NativeAccountCenterView: View {
             }
         }
         .navigationTitle(text(.accountTitle))
-        .task { await store.refreshEntitlements() }
+        .task {
+            if await NativeAccountMaintenance.revalidate() { session.signOut() }
+            await store.refreshEntitlements()
+            prepareExport()
+        }
+        .onChange(of: session.account) { _ in prepareExport() }
         .sheet(isPresented: $signingIn) {
             NativeSignInView(language: language) { _ in signingIn = false }
         }
@@ -77,6 +93,17 @@ struct NativeAccountCenterView: View {
             Button(text(.cancel), role: .cancel) {}
         } message: {
             Text(text(.deleteDetail))
+        }
+    }
+
+    /// The export file of the active space, prepared when the screen opens (small, local data).
+    private func prepareExport() {
+        do {
+            exportURL = try NativeAccountExport.write(NativeAccountExport.archive())
+            exportFailed = false
+        } catch {
+            exportURL = nil
+            exportFailed = true
         }
     }
 

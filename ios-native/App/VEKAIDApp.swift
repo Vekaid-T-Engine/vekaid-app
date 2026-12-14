@@ -19,6 +19,10 @@ struct VEKAIDApp: App {
     @AppStorage(RootView.activeSpaceKey) private var activeSpace = ""
 
     var body: some Scene {
-        WindowGroup { RootView().id(activeSpace) }
+        WindowGroup {
+            RootView().id(activeSpace)
+                // A revoked Sign in with Apple closes the account on this device (no stale session).
+                .task { await NativeAccountMaintenance.revalidate() }
+        }
     }
 }

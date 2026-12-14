@@ -15,7 +15,8 @@ enum NativeCommerceCopy {
         case restore, manage, offersUnavailable, testEnvironment, renewalTerms, restored
         case nothingToRestore, pending, purchaseFailed, purchased, privacyLocal, privacyTracking
         case privacyNetwork, privacyControl, privacyPolicy, privacyPolicyPending, supportBody, supportContact
-        case supportPending, versionLabel, loading
+        case supportPending, versionLabel, loading, dataTitle, exportTitle, exportDetail
+        case exportFailed
     }
 
     static let locales = ["fr", "en", "ar", "de", "es", "hi", "id", "it",
@@ -127,7 +128,11 @@ enum NativeCommerceCopy {
         .supportContact: "Contacter l’assistance",
         .supportPending: "Le canal d’assistance public sera publié avant la mise en ligne sur l’App Store.",
         .versionLabel: "Version",
-        .loading: "Chargement…"
+        .loading: "Chargement…",
+        .dataTitle: "Données",
+        .exportTitle: "Exporter mes données",
+        .exportDetail: "Un fichier JSON avec vos missions, votre progression, vos notes et vos réglages personnels sur cet appareil. Les jetons de connexion ne sont jamais exportés.",
+        .exportFailed: "Export impossible pour le moment. Aucune donnée n’a été modifiée."
     ]
 
     private static let en: [Key: String] = [
@@ -199,7 +204,11 @@ enum NativeCommerceCopy {
         .supportContact: "Contact support",
         .supportPending: "The public support channel will be published before release on the App Store.",
         .versionLabel: "Version",
-        .loading: "Loading…"
+        .loading: "Loading…",
+        .dataTitle: "Data",
+        .exportTitle: "Export my data",
+        .exportDetail: "A JSON file with your missions, progress, notes and personal settings on this device. Sign-in tokens are never exported.",
+        .exportFailed: "Export isn’t possible right now. No data was changed."
     ]
 
     private static let ar: [Key: String] = [
@@ -271,7 +280,11 @@ enum NativeCommerceCopy {
         .supportContact: "التواصل مع الدعم",
         .supportPending: "ستُنشر قناة الدعم العامة قبل الإطلاق على App Store.",
         .versionLabel: "الإصدار",
-        .loading: "جارٍ التحميل…"
+        .loading: "جارٍ التحميل…",
+        .dataTitle: "البيانات",
+        .exportTitle: "تصدير بياناتي",
+        .exportDetail: "ملف JSON يضم مهامك وتقدّمك وملاحظاتك وإعداداتك الشخصية على هذا الجهاز. لا تُصدَّر رموز تسجيل الدخول أبدًا.",
+        .exportFailed: "تعذّر التصدير حاليًا. لم تتغيّر أي بيانات."
     ]
 
     private static let de: [Key: String] = [
@@ -343,7 +356,11 @@ enum NativeCommerceCopy {
         .supportContact: "Support kontaktieren",
         .supportPending: "Der öffentliche Supportkanal wird vor der Veröffentlichung im App Store bereitgestellt.",
         .versionLabel: "Version",
-        .loading: "Wird geladen …"
+        .loading: "Wird geladen …",
+        .dataTitle: "Daten",
+        .exportTitle: "Meine Daten exportieren",
+        .exportDetail: "Eine JSON-Datei mit deinen Aufgaben, deinem Fortschritt, deinen Notizen und persönlichen Einstellungen auf diesem Gerät. Anmeldetoken werden nie exportiert.",
+        .exportFailed: "Export derzeit nicht möglich. Es wurden keine Daten geändert."
     ]
 
     private static let es: [Key: String] = [
@@ -415,7 +432,11 @@ enum NativeCommerceCopy {
         .supportContact: "Contactar con asistencia",
         .supportPending: "El canal de asistencia público se publicará antes del lanzamiento en el App Store.",
         .versionLabel: "Versión",
-        .loading: "Cargando…"
+        .loading: "Cargando…",
+        .dataTitle: "Datos",
+        .exportTitle: "Exportar mis datos",
+        .exportDetail: "Un archivo JSON con tus misiones, tu progreso, tus notas y tus ajustes personales de este dispositivo. Los tokens de inicio de sesión nunca se exportan.",
+        .exportFailed: "No se puede exportar ahora. No se modificó ningún dato."
     ]
 
     private static let hi: [Key: String] = [
@@ -487,7 +508,11 @@ enum NativeCommerceCopy {
         .supportContact: "सहायता से संपर्क करें",
         .supportPending: "सार्वजनिक सहायता चैनल App Store पर रिलीज़ से पहले प्रकाशित किया जाएगा।",
         .versionLabel: "संस्करण",
-        .loading: "लोड हो रहा है…"
+        .loading: "लोड हो रहा है…",
+        .dataTitle: "डेटा",
+        .exportTitle: "मेरा डेटा एक्सपोर्ट करें",
+        .exportDetail: "इस डिवाइस पर आपके मिशन, प्रगति, नोट्स और व्यक्तिगत सेटिंग्स वाली एक JSON फ़ाइल। साइन-इन टोकन कभी एक्सपोर्ट नहीं किए जाते।",
+        .exportFailed: "अभी एक्सपोर्ट संभव नहीं है। कोई डेटा नहीं बदला।"
     ]
 
     private static let id: [Key: String] = [
@@ -559,7 +584,11 @@ enum NativeCommerceCopy {
         .supportContact: "Hubungi dukungan",
         .supportPending: "Saluran dukungan publik akan diterbitkan sebelum rilis di App Store.",
         .versionLabel: "Versi",
-        .loading: "Memuat…"
+        .loading: "Memuat…",
+        .dataTitle: "Data",
+        .exportTitle: "Ekspor data saya",
+        .exportDetail: "File JSON berisi misi, kemajuan, catatan, dan pengaturan pribadi Anda di perangkat ini. Token masuk tidak pernah diekspor.",
+        .exportFailed: "Ekspor belum dapat dilakukan. Tidak ada data yang diubah."
     ]
 
     private static let it: [Key: String] = [
@@ -631,7 +660,11 @@ enum NativeCommerceCopy {
         .supportContact: "Contatta l’assistenza",
         .supportPending: "Il canale di assistenza pubblico sarà pubblicato prima del rilascio sull’App Store.",
         .versionLabel: "Versione",
-        .loading: "Caricamento…"
+        .loading: "Caricamento…",
+        .dataTitle: "Dati",
+        .exportTitle: "Esporta i miei dati",
+        .exportDetail: "Un file JSON con le tue missioni, i tuoi progressi, le tue note e le impostazioni personali su questo dispositivo. I token di accesso non vengono mai esportati.",
+        .exportFailed: "Esportazione non possibile al momento. Nessun dato è stato modificato."
     ]
 
     private static let ja: [Key: String] = [
@@ -703,7 +736,11 @@ enum NativeCommerceCopy {
         .supportContact: "サポートに問い合わせる",
         .supportPending: "公開用のサポート窓口はApp Storeでの公開前に掲載します。",
         .versionLabel: "バージョン",
-        .loading: "読み込み中…"
+        .loading: "読み込み中…",
+        .dataTitle: "データ",
+        .exportTitle: "データを書き出す",
+        .exportDetail: "この端末にあるミッション、進捗、メモ、個人設定を含むJSONファイルです。サインイン用のトークンは書き出されません。",
+        .exportFailed: "現在は書き出せません。データは変更されていません。"
     ]
 
     private static let ko: [Key: String] = [
@@ -775,7 +812,11 @@ enum NativeCommerceCopy {
         .supportContact: "지원팀에 문의",
         .supportPending: "공개 지원 채널은 App Store 출시 전에 게시됩니다.",
         .versionLabel: "버전",
-        .loading: "불러오는 중…"
+        .loading: "불러오는 중…",
+        .dataTitle: "데이터",
+        .exportTitle: "내 데이터 내보내기",
+        .exportDetail: "이 기기의 미션, 진행 상황, 메모, 개인 설정이 담긴 JSON 파일입니다. 로그인 토큰은 절대 내보내지 않습니다.",
+        .exportFailed: "지금은 내보낼 수 없습니다. 데이터는 변경되지 않았습니다."
     ]
 
     private static let nl: [Key: String] = [
@@ -847,7 +888,11 @@ enum NativeCommerceCopy {
         .supportContact: "Contact opnemen",
         .supportPending: "Het openbare ondersteuningskanaal wordt vóór de lancering in de App Store gepubliceerd.",
         .versionLabel: "Versie",
-        .loading: "Laden…"
+        .loading: "Laden…",
+        .dataTitle: "Gegevens",
+        .exportTitle: "Mijn gegevens exporteren",
+        .exportDetail: "Een JSON-bestand met je missies, voortgang, notities en persoonlijke instellingen op dit apparaat. Inlogtokens worden nooit geëxporteerd.",
+        .exportFailed: "Exporteren is nu niet mogelijk. Er zijn geen gegevens gewijzigd."
     ]
 
     private static let pt: [Key: String] = [
@@ -919,7 +964,11 @@ enum NativeCommerceCopy {
         .supportContact: "Contactar o apoio",
         .supportPending: "O canal de apoio público será publicado antes do lançamento na App Store.",
         .versionLabel: "Versão",
-        .loading: "A carregar…"
+        .loading: "A carregar…",
+        .dataTitle: "Dados",
+        .exportTitle: "Exportar os meus dados",
+        .exportDetail: "Um ficheiro JSON com as suas missões, o seu progresso, as suas notas e as suas definições pessoais neste dispositivo. Os tokens de sessão nunca são exportados.",
+        .exportFailed: "Não é possível exportar agora. Nenhum dado foi alterado."
     ]
 
     private static let ru: [Key: String] = [
@@ -991,7 +1040,11 @@ enum NativeCommerceCopy {
         .supportContact: "Связаться с поддержкой",
         .supportPending: "Публичный канал поддержки будет опубликован до выхода в App Store.",
         .versionLabel: "Версия",
-        .loading: "Загрузка…"
+        .loading: "Загрузка…",
+        .dataTitle: "Данные",
+        .exportTitle: "Экспортировать мои данные",
+        .exportDetail: "Файл JSON с вашими задачами, прогрессом, заметками и личными настройками на этом устройстве. Токены входа никогда не экспортируются.",
+        .exportFailed: "Сейчас экспорт невозможен. Данные не изменены."
     ]
 
     private static let tr: [Key: String] = [
@@ -1063,7 +1116,11 @@ enum NativeCommerceCopy {
         .supportContact: "Destekle iletişime geç",
         .supportPending: "Herkese açık destek kanalı App Store yayınından önce yayımlanacak.",
         .versionLabel: "Sürüm",
-        .loading: "Yükleniyor…"
+        .loading: "Yükleniyor…",
+        .dataTitle: "Veriler",
+        .exportTitle: "Verilerimi dışa aktar",
+        .exportDetail: "Bu cihazdaki görevlerini, ilerlemeni, notlarını ve kişisel ayarlarını içeren bir JSON dosyası. Giriş belirteçleri asla dışa aktarılmaz.",
+        .exportFailed: "Şu anda dışa aktarılamıyor. Hiçbir veri değiştirilmedi."
     ]
 
     private static let vi: [Key: String] = [
@@ -1135,7 +1192,11 @@ enum NativeCommerceCopy {
         .supportContact: "Liên hệ hỗ trợ",
         .supportPending: "Kênh hỗ trợ công khai sẽ được công bố trước khi phát hành trên App Store.",
         .versionLabel: "Phiên bản",
-        .loading: "Đang tải…"
+        .loading: "Đang tải…",
+        .dataTitle: "Dữ liệu",
+        .exportTitle: "Xuất dữ liệu của tôi",
+        .exportDetail: "Một tệp JSON gồm nhiệm vụ, tiến độ, ghi chú và cài đặt cá nhân của bạn trên thiết bị này. Mã đăng nhập không bao giờ được xuất.",
+        .exportFailed: "Hiện chưa thể xuất. Không có dữ liệu nào bị thay đổi."
     ]
 
     private static let zhHans: [Key: String] = [
@@ -1207,6 +1268,10 @@ enum NativeCommerceCopy {
         .supportContact: "联系支持",
         .supportPending: "公开支持渠道将在 App Store 上架前发布。",
         .versionLabel: "版本",
-        .loading: "正在加载…"
+        .loading: "正在加载…",
+        .dataTitle: "数据",
+        .exportTitle: "导出我的数据",
+        .exportDetail: "一个 JSON 文件，包含你在本设备上的任务、进度、笔记和个人设置。登录令牌从不导出。",
+        .exportFailed: "暂时无法导出，数据未被更改。"
     ]
 }

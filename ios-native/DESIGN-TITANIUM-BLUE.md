@@ -53,6 +53,12 @@ Règles :
   - texte (≥ 7:1), texte secondaire (≥ 7:1), titane (≥ 4,5:1) et titane lumineux (≥ 7:1) lisibles à chaque niveau.
 - **Contraste mesuré sur le niveau flottant :** texte 12,9:1, texte secondaire 8,7:1, titane 4,73:1.
 
+**Proof (719b18a, run 49174777027, iOS 18):**
+
+- 268 package tests and 50 + 15 UI journeys passed.
+- `evidence/elevation/before-after-ios18.jpg` compares 4f4fa9e and 719b18a on the same screens: the sign-in sheet and global search move to the floating level, the cards to their level, and the yearly saving stays on one line.
+- The visible separation between levels is judged on these captures. No numeric threshold is asserted, because none is normative.
+
 ## 3. Application
 
 | Écran | Accent appliqué | Ce qui reste neutre |

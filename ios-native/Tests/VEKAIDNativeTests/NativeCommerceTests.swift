@@ -1,3 +1,4 @@
+import AuthenticationServices
 import XCTest
 @testable import VEKAIDNative
 
@@ -156,5 +157,51 @@ final class NativeCommerceTests: XCTestCase {
         XCTAssertNil(NativeCommerceLinks.url("VEKAIDSupportURL", info: ["VEKAIDSupportURL": "http://example.com"]))
         XCTAssertEqual(NativeCommerceLinks.url("VEKAIDSupportURL", info: ["VEKAIDSupportURL": "https://example.com/help"])?.host,
                        "example.com")
+    }
+
+    // MARK: Export and revocation
+
+    func testExportHoldsOnlyTheActiveSpaceAndNeverTokens() throws {
+        let defaults = isolatedDefaults()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        defaults.set(Data("guest missions".utf8), forKey: "vekaid.native.missions.v1")
+        let guestFolder = root.appendingPathComponent("VEKAIDAcademy", isDirectory: true)
+        try FileManager.default.createDirectory(at: guestFolder, withIntermediateDirectories: true)
+        try Data("guest progress".utf8).write(to: guestFolder.appendingPathComponent("progress.json"))
+
+        let guest = try NativeAccountExport.archive(defaults: defaults, supportRoot: root)
+        XCTAssertEqual(guest.space, "guest")
+        XCTAssertEqual(guest.values["vekaid.native.missions.v1"], Data("guest missions".utf8))
+        XCTAssertEqual(guest.files["VEKAIDAcademy/progress.json"], Data("guest progress".utf8))
+
+        let account = try NativeAccountRegistry.signIn(provider: .google, subject: "g-1", attachGuestData: false, defaults: defaults)
+        let accountFolder = NativeAccounts.Space.account(account.id).directory(guestFolder)
+        try FileManager.default.createDirectory(at: accountFolder, withIntermediateDirectories: true)
+        try Data("account progress".utf8).write(to: accountFolder.appendingPathComponent("progress.json"))
+        defaults.set(Data("account missions".utf8), forKey: NativeAccounts.Space.account(account.id).key("vekaid.native.missions.v1"))
+
+        let mine = try NativeAccountExport.archive(defaults: defaults, supportRoot: root)
+        XCTAssertEqual(mine.space, account.id.uuidString.lowercased(), "A VEKAID identifier, never the provider subject")
+        XCTAssertEqual(mine.values["vekaid.native.missions.v1"], Data("account missions".utf8))
+        XCTAssertEqual(mine.files, ["VEKAIDAcademy/progress.json": Data("account progress".utf8)])
+
+        NativeAccountRegistry.signOut(defaults)
+        let back = try NativeAccountExport.archive(defaults: defaults, supportRoot: root)
+        XCTAssertEqual(Set(back.files.keys), ["VEKAIDAcademy/progress.json"], "The guest export never includes accounts/")
+        XCTAssertEqual(back.files["VEKAIDAcademy/progress.json"], Data("guest progress".utf8))
+
+        let url = try NativeAccountExport.write(back, directory: root)
+        let text = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(text.contains(NativeAccountExport.format))
+        XCTAssertFalse(text.contains("g-1"), "No provider subject in the export")
+        XCTAssertFalse(text.lowercased().contains("token"))
+    }
+
+    func testRevokedOrUnknownAppleCredentialClosesTheAccount() {
+        XCTAssertTrue(NativeAccountMaintenance.closesAccount(.revoked))
+        XCTAssertTrue(NativeAccountMaintenance.closesAccount(.notFound))
+        XCTAssertFalse(NativeAccountMaintenance.closesAccount(.authorized))
+        XCTAssertFalse(NativeAccountMaintenance.closesAccount(.transferred))
     }
 }

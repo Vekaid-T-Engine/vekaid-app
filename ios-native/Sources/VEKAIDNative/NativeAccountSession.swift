@@ -334,3 +334,87 @@ private final class NativeWebAuthAnchor: NSObject, ASWebAuthenticationPresentati
     init(_ anchor: ASPresentationAnchor) { self.anchor = anchor }
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { anchor }
 }
+
+/// Everything that belongs to the person in the active space, as one JSON file (App Review
+/// 5.1.1; Google Play user-data policy). Sign-in tokens and keychain items are never exported,
+/// and nothing of another space (guest or account) is included.
+enum NativeAccountExport {
+    static let format = "vekaid.personal-export.v1"
+    /// The Application Support folders that hold personal files (`NativeAccounts.personalFolder`).
+    static let folders = ["VEKAID-Local", "VEKAIDAcademy"]
+
+    struct Archive: Codable, Equatable {
+        let format: String
+        let exportedAt: Date
+        /// "guest", or the VEKAID account identifier: never a provider identifier.
+        let space: String
+        /// Personal values of the active space, keyed by their base key (property-list data).
+        let values: [String: Data]
+        /// Personal files, keyed by "<folder>/<relative path>".
+        let files: [String: Data]
+    }
+
+    static func archive(defaults: UserDefaults = .standard, supportRoot: URL? = nil, now: Date = .now) throws -> Archive {
+        let space = NativeAccounts.activeSpace(defaults)
+        var values: [String: Data] = [:]
+        for key in NativeAccounts.personalKeys {
+            guard let object = defaults.object(forKey: space.key(key)) else { continue }
+            values[key] = try (object as? Data)
+                ?? PropertyListSerialization.data(fromPropertyList: object, format: .xml, options: 0)
+        }
+        let root = try supportRoot ?? FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+        var files: [String: Data] = [:]
+        for folder in folders {
+            // Symlinks resolved on both sides (/var and /private/var on Apple systems).
+            let base = space.directory(root.appendingPathComponent(folder, isDirectory: true)).resolvingSymlinksInPath()
+            guard let walker = FileManager.default.enumerator(at: base, includingPropertiesForKeys: [.isRegularFileKey]) else { continue }
+            for case let file as URL in walker {
+                let path = file.resolvingSymlinksInPath().path
+                guard path.hasPrefix(base.path + "/") else { continue }
+                let relative = String(path.dropFirst(base.path.count + 1))
+                // The guest folder also contains the accounts' sub-folders: never export them.
+                if space == .guest, relative.hasPrefix("accounts/") { continue }
+                guard (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+                files[folder + "/" + relative] = try Data(contentsOf: file)
+            }
+        }
+        let name: String
+        switch space {
+        case .guest: name = "guest"
+        case .account(let id): name = id.uuidString.lowercased()
+        }
+        return Archive(format: format, exportedAt: now, space: name, values: values, files: files)
+    }
+
+    /// Writes the archive to a new temporary file for the share sheet.
+    static func write(_ archive: Archive, directory: URL = FileManager.default.temporaryDirectory) throws -> URL {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        let stamp = ISO8601DateFormatter().string(from: archive.exportedAt).replacingOccurrences(of: ":", with: "-")
+        let url = directory.appendingPathComponent("VEKAID-export-\(stamp).json")
+        try encoder.encode(archive).write(to: url, options: [.atomic, .completeFileProtection])
+        return url
+    }
+}
+
+/// Apple may revoke the app's access at any time (Settings › Apple ID › Sign in with Apple).
+/// At launch and when the account centre opens, a revoked or unknown Apple credential closes
+/// the account on this device; its data stays in its space (HIG, Managing accounts).
+public enum NativeAccountMaintenance {
+    static func closesAccount(_ state: ASAuthorizationAppleIDProvider.CredentialState) -> Bool {
+        state == .revoked || state == .notFound
+    }
+
+    /// True when the open account was closed because Apple revoked it.
+    @discardableResult
+    public static func revalidate(defaults: UserDefaults = .standard) async -> Bool {
+        guard let account = NativeAccountRegistry.active(defaults),
+              let apple = account.links.first(where: { $0.provider == .apple }) else { return false }
+        guard let state = try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: apple.subject),
+              closesAccount(state) else { return false }
+        NativeAccountRegistry.signOut(defaults)
+        return true
+    }
+}
