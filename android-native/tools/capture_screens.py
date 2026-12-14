@@ -31,14 +31,26 @@ def shot(name):
     (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", capture=True))
 
 
-def tap(label):
+def find(label):
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
     tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml", capture=True))
     for node in tree.iter("node"):
         if node.get("text") == label or node.get("content-desc") == label:
-            left, top, right, bottom = map(int, node.get("bounds").replace("][", ",").strip("[]").split(","))
+            return map(int, node.get("bounds").replace("][", ",").strip("[]").split(","))
+    return None
+
+
+def tap(label):
+    # The accessibility tree only lists what is on screen: scroll down, as a person would,
+    # until the control is visible (run 49198080397: "explore" sits below the fold).
+    for _ in range(4):
+        bounds = find(label)
+        if bounds:
+            left, top, right, bottom = bounds
             adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
             return
+        adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+        time.sleep(1)
     sys.exit(f"Not found on screen: {label}")
 
 
