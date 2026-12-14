@@ -31,6 +31,12 @@ def shot(name):
     (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p", capture=True))
 
 
+def screen_size():
+    size = adb("shell", "wm", "size", capture=True).decode().strip().split()[-1]
+    width, height = size.split("x")
+    return int(width), int(height)
+
+
 def find(label):
     adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
     tree = ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml", capture=True))
@@ -49,7 +55,8 @@ def tap(label):
             left, top, right, bottom = bounds
             adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
             return
-        adb("shell", "input", "swipe", "540", "1700", "540", "700", "300")
+        width, height = screen_size()
+        adb("shell", "input", "swipe", str(width // 2), str(height * 7 // 10), str(width // 2), str(height * 3 // 10), "300")
         time.sleep(1)
     sys.exit(f"Not found on screen: {label}")
 

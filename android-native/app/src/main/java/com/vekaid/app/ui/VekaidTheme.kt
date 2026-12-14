@@ -1,8 +1,11 @@
 package com.vekaid.app.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.vekaid.core.Rgb
 import com.vekaid.core.VekaidElevation
@@ -41,5 +44,10 @@ val VekaidColorScheme = darkColorScheme(
 @Composable
 fun VekaidTheme(content: @Composable () -> Unit) {
     // VEKAID's identity is dark graphite; the dark scheme is used whatever the system theme.
-    MaterialTheme(colorScheme = VekaidColorScheme, content = content)
+    // The Surface sets the content colour (soft white on graphite): without it, text outside a
+    // Material container falls back to black (first emulator capture: black headline).
+    MaterialTheme(colorScheme = VekaidColorScheme) {
+        Surface(color = VekaidColorScheme.background, contentColor = VekaidColorScheme.onBackground,
+            modifier = Modifier.fillMaxSize(), content = content)
+    }
 }
