@@ -1,0 +1,65 @@
+name: Native Android build
+
+# Linux only (no macOS minutes). Runs on pushes to the Android branch and on demand, not on
+# pull_request as well, so one commit is built once.
+on:
+  push:
+    branches: [claude/vekaid-android-native]
+    paths:
+      - 'android-native/**'
+      - 'shared/**'
+      - 'ios-native/Sources/VEKAIDNative/NativeShellLocale.swift'
+      - 'ios-native/Sources/VEKAIDNative/NativeOnboarding.swift'
+      - 'ios-native/Sources/VEKAIDNative/NativeCommerceCopy.swift'
+      - 'ios-native/Sources/VEKAIDNative/VEKAIDDesign.swift'
+      - '.github/workflows/native-android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Shared copy, tokens and Android strings match the reviewed iOS sources
+        run: |
+          python3 tools/extract_shared_copy.py
+          git diff --exit-code -- ../shared
+          python3 tools/check_token_parity.py
+          python3 tools/generate_android_strings.py --check
+      - name: Core tests (tokens, contrast, elevation, 16 languages, subscription rules)
+        run: ./gradlew -p core test --no-daemon
+      - name: Lint, debug APK and unsigned release AAB
+        run: ./gradlew :app:lintDebug :app:assembleDebug :app:bundleRelease --no-daemon
+      - name: Report what was built
+        if: always()
+        run: |
+          echo "## VEKAID Android — ${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"
+          find app/build/outputs -name '*.apk' -o -name '*.aab' | while read -r f; do
+            echo "- \`$f\` $(stat -c %s "$f") bytes, sha256 $(sha256sum "$f" | cut -c1-16)" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VEKAID-Android-${{ github.sha }}
+          path: |
+            android-native/app/build/outputs/apk/debug/*.apk
+            android-native/app/build/outputs/bundle/release/*.aab
+            android-native/app/build/reports/lint-results-debug.html
+            android-native/core/build/reports/tests/test/
+          if-no-files-found: warn
+          retention-days: 14

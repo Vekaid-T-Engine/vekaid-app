@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window background before Compose draws: VEKAID graphite, no white flash at launch. -->
+    <style name="Theme.VEKAID" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/vekaid_graphite</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="vekaid_graphite">#0B0D10</color>
+</resources>
