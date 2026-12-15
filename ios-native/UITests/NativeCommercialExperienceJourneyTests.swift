@@ -93,9 +93,11 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         capture(app, "44-Confidentialite")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let support = app.descendants(matching: .any)["native-account-support"].firstMatch
-        XCTAssertTrue(support.waitForExistence(timeout: 8))
-        // Lower since "Create account" and "Data" were added: bring it out from under the dock.
+        // Below the fold since "Create account" and "Data" were added. On iOS 26 a List does not
+        // expose rows it has not rendered yet (run 49460149247): scroll first, as a person would,
+        // then require the row.
         app.reveal(support, attempts: 4)
+        XCTAssertTrue(support.waitForExistence(timeout: 8))
         support.tap()
         XCTAssertTrue(app.descendants(matching: .any)["native-support-pending"].firstMatch.waitForExistence(timeout: 8))
     }

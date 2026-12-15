@@ -83,9 +83,11 @@ struct NativeAccountCenterView: View {
         }
         .navigationTitle(text(.accountTitle))
         .task {
+            // Local and instant: the export link is ready as soon as the screen opens (on the
+            // iOS 18 capture 42 it waited for the entitlement check).
+            prepareExport()
             if await NativeAccountMaintenance.revalidate() { session.signOut() }
             await store.refreshEntitlements()
-            prepareExport()
         }
         .onChange(of: session.account) { _ in prepareExport() }
         .sheet(item: $signInRequest) { mode in
