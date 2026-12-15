@@ -6,7 +6,7 @@ Updated 15 December 2026. Source of truth: the git history and the pull requests
 
 | Track | Branch | PR | Last known good |
 |---|---|---|---|
-| iOS (cumulative) | `claude/vekaid-v24-autonomous-engineering-qn3ffn` | #177 (stacked on #176 → #175 → #174) | 95bf94a: 269 package tests, 50 UI and 15 internal journeys (iOS 18), `sdk26` green; Appetize ZIP in run 49198043276 |
+| iOS (cumulative) | `claude/vekaid-v24-autonomous-engineering-qn3ffn` | #177 (stacked on #176 → #175 → #174) | **90179ee** (email / GitHub accounts, P0). `build` (iOS 18) **fully green**: 275 package tests, 50 UI journeys, 15 internal journeys, video evidence. Appetize ZIP: artifact `VEKAID-iOS26-Native-Simulator` 16834107291 of run 49441669583, SHA-256 `f2e2b04c…d888`, tree `ff2ef9b` = 90179ee. `sdk26` was stopped at 120 min by a degraded runner ("Timed out while evaluating UI query"); the job was re-run once |
 | Android (Kotlin / Compose / Material 3) | `claude/vekaid-android-native` | #179 | 3562013: green Linux CI, APK, AAB, Pixel 6 screenshots (fr / ar / zh) |
 | Workflow lessons | Vekaid-AI-Ecosystem `claude/vekaid-v24-autonomous-engineering-qn3ffn` | Ecosystem #79 | Addenda of 13 and 14 December |
 | Mandate | Vekaid-AI-Ecosystem `chatgpt/double-store-readiness` | Ecosystem #81 | `workflow/store-readiness/` |
@@ -26,7 +26,8 @@ Updated 15 December 2026. Source of truth: the git history and the pull requests
 
 ## Next actions, in order
 
-1. Recipe of the email/GitHub sign-up commit (after 95bf94a): CI, capture `46-Compte-Email`, Appetize link.
+1. Read the result of the single `sdk26` re-run of 90179ee (job 152192403786).
+   - Next code batch: in `NativeAccountCenterView`, prepare the export before awaiting the entitlements. On the iOS 18 capture `42-Compte-Invite`, the "Export my data" link was not shown yet when the screen opened.
 2. Owner (free): Firebase project and `VEKAIDFirebaseWebAPIKey`; decide on GitHub for the commercial build.
 3. Owner (paid, decision): Apple Developer Program, Play Console, Premium content and prices.
 4. Android parity, screen by screen. Lint backlog: `fullBackupContent`, adaptive icon, version bumps (#179 comment).
