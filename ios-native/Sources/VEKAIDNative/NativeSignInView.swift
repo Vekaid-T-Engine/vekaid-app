@@ -5,7 +5,12 @@ import SwiftUI
 /// Sign in with Apple; App Review 4.8). A provider that this build cannot really use is shown
 /// as not enabled and cannot be tapped: no simulated sign-in.
 struct NativeSignInView: View {
+    enum Mode: Equatable { case signIn, createAccount }
+
     let language: NativeShellLocale
+    /// "Create account" and "Sign in" open the same honest screen with its own title and the
+    /// email form in the matching mode.
+    var mode: Mode = .signIn
     /// True when an account was opened; false when the user went on as a guest or closed.
     let done: (Bool) -> Void
 
@@ -74,7 +79,7 @@ struct NativeSignInView: View {
                 .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 44 * 18 / 160, lineCap: .round, lineJoin: .round))
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
-            Text(text(.signInTitle))
+            Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("native-signin-title")
@@ -90,6 +95,57 @@ struct NativeSignInView: View {
             if !session.isAvailable(.apple) { inactive(text(.appleInactive), id: "native-signin-apple-inactive") }
             googleButton
             if !session.isAvailable(.google) { inactive(text(.googleInactive), id: "native-signin-google-inactive") }
+            githubButton
+            if !session.isAvailable(.github) { inactive(text(.githubInactive), id: "native-signin-github-inactive") }
+            emailButton
+        }
+    }
+
+    /// GitHub's Device Flow (GitHubAuthView); the identity GitHub's API confirms becomes the
+    /// account's link. Optional: VEKAID never depends on GitHub to work.
+    @ViewBuilder private var githubButton: some View {
+        if session.isAvailable(.github) {
+            NavigationLink {
+                GitHubAuthView(language: language) { identity in
+                    if session.completeGitHub(identity, attachGuestData: attachGuestData) { done(true) }
+                }
+            } label: { providerLabel(text(.githubContinue), icon: "chevron.left.forwardslash.chevron.right") }
+            .accessibilityIdentifier("native-signin-github")
+        } else {
+            providerLabel(text(.githubContinue), icon: "chevron.left.forwardslash.chevron.right")
+                .opacity(0.42)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("native-signin-github")
+        }
+    }
+
+    /// Email: always reachable, so creating an account is obvious; the form itself says when the
+    /// account service is not configured in this build.
+    private var emailButton: some View {
+        NavigationLink {
+            NativeEmailAuthView(language: language, session: session, mode: mode,
+                                attachGuestData: attachGuestData) { done(true) }
+        } label: { providerLabel(text(.emailContinue), icon: "envelope") }
+        .accessibilityIdentifier("native-signin-email")
+    }
+
+    private func providerLabel(_ title: String, icon: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon).accessibilityHidden(true)
+            Text(title).font(.body.weight(.semibold))
+        }
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .foregroundStyle(VEKAIDTheme.ink)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VEKAIDTheme.Elevation.primary.color))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14)))
+    }
+
+    static func providerName(_ provider: NativeAccounts.Provider, _ language: NativeShellLocale) -> String {
+        switch provider {
+        case .apple: "Apple"
+        case .google: "Google"
+        case .github: "GitHub"
+        case .email: NativeCommerceCopy.text(.emailLabel, language.identifier)
         }
     }
 

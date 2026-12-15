@@ -79,3 +79,34 @@ Ces étapes ont un coût ou demandent une décision : rien n'est fait sans accor
   - paywall mensuel / annuel avec restauration ;
   - vidéo des « 3 glass menus » : le surlignage élastique a été repris pour le choix de l'offre.
 - **Non repris :** la marque, la palette violette et les tarifs des références.
+
+## 5. Email accounts and GitHub: activation (added 15 December 2026)
+
+**Implemented and tested in code** (`NativeEmailAuth.swift`, `NativeEmailAuthView.swift`, `NativeEmailAuthTests`):
+
+- Create an account with an email address. The address must be verified before the VEKAID account opens.
+- Sign in, forgotten password. The messages never reveal whether an address has an account.
+- Session kept in the keychain of the account's space.
+- Sign-out.
+- Deletion at Firebase, then on the device.
+- Consented migration of guest data.
+
+It uses Firebase Authentication's REST API on the free **Spark** plan, with no SDK and no billing account. Checked limits in `firebase/FIREBASE-STUDY.md`; re-check before release.
+
+**To activate (owner, free):**
+
+1. Create the Firebase project (Spark, no card) and enable *Email/Password* in Authentication.
+2. Restrict the Web API key to the iOS app `com.vekaid.app` in Google Cloud: API restrictions to Identity Toolkit and Token Service. The key identifies the project and is not a secret; restricting it prevents misuse.
+3. Customise the verification and reset email templates (sender, VEKAID name, the 16 languages if wanted).
+4. Put `VEKAIDFirebaseWebAPIKey` in the Info.plist of the build that carries it (`project.yml`, `INFOPLIST_KEY_…` or an xcconfig). The screens then become active, with no other change.
+
+**GitHub (optional, never required to use VEKAID):** the Device Flow and its public client ID already exist (`Config/github-oauth-client-id.txt`). To offer "Continue with GitHub", decide whether the commercial build should carry `VEKAIDGitHubOAuthClientID`. The OAuth app currently belongs to the owner's account. A dedicated "VEKAID" GitHub organisation is recommended before release.
+
+**Proof levels** (ProofGate): see `STORE-READINESS.md` §1.
+
+| Flow | Interface | Code tested | External configuration | Real use | On device |
+|---|---|---|---|---|---|
+| Apple | Done | Done | Missing (Developer Program) | No | No |
+| Google | Done | Done | Missing (client ID) | No | No |
+| GitHub | Done | Done (existing flow) | Client ID not in the commercial build | No | No |
+| Email | Done | Done | Missing (Firebase project) | No | No |

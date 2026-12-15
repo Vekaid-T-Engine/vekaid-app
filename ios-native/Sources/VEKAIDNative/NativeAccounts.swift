@@ -14,7 +14,7 @@ import Foundation
 ///   never deletes or overwrites anything.
 enum NativeAccounts {
     enum Provider: String, CaseIterable, Codable, Sendable {
-        case google, apple, github
+        case google, apple, github, email
 
         /// Info.plist keys that a build must carry before the provider may be offered at all.
         /// Apple also needs the Sign in with Apple entitlement, which needs the paid Apple
@@ -23,7 +23,8 @@ enum NativeAccounts {
             switch self {
             case .google: "VEKAIDGoogleClientID"
             case .apple: "VEKAIDSignInWithAppleEnabled"
-            case .github: "VEKAIDGitHubAppClientID"
+            case .github: "VEKAIDGitHubOAuthClientID"
+            case .email: NativeEmailAuth.infoKey
             }
         }
     }

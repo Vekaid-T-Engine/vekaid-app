@@ -270,14 +270,109 @@ final class NativeAccountSession: ObservableObject {
         }
     }
 
+    // MARK: Email (Firebase Authentication)
+
+    /// An email sign-up waiting for the address to be verified; nothing is opened before that.
+    @Published private(set) var pendingVerification: NativeEmailAuth.Session?
+    @Published private(set) var emailFailure: NativeEmailAuth.Failure?
+
+    /// Tests replace the network with recorded answers; the app always uses URLSession.
+    var testingTransport: NativeEmailAuth.Transport?
+
+    var emailAuth: NativeEmailAuth? {
+        if let testingTransport { return NativeEmailAuth(info: info, transport: testingTransport) }
+        return NativeEmailAuth(info: info)
+    }
+
+    func signUpWithEmail(_ email: String, password: String) async {
+        guard let auth = emailAuth else { emailFailure = .notConfigured; return }
+        phase = .working
+        defer { if phase == .working { phase = .idle } }
+        do {
+            pendingVerification = try await auth.signUp(email: email, password: password)
+            emailFailure = nil
+        } catch let failure as NativeEmailAuth.Failure {
+            emailFailure = failure
+        } catch { emailFailure = .network }
+    }
+
+    func signInWithEmail(_ email: String, password: String, attachGuestData: Bool) async -> Bool {
+        guard let auth = emailAuth else { emailFailure = .notConfigured; return false }
+        phase = .working
+        defer { if phase == .working { phase = .idle } }
+        do {
+            let session = try await auth.signIn(email: email, password: password)
+            return await openVerified(session, auth: auth, attachGuestData: attachGuestData)
+        } catch let failure as NativeEmailAuth.Failure {
+            emailFailure = failure
+            return false
+        } catch { emailFailure = .network; return false }
+    }
+
+    /// After the user opened the verification link: opens the account only if Google confirms it.
+    func confirmVerification(attachGuestData: Bool) async -> Bool {
+        guard let auth = emailAuth, let session = pendingVerification else { return false }
+        return await openVerified(session, auth: auth, attachGuestData: attachGuestData)
+    }
+
+    func resendVerification() async {
+        guard let auth = emailAuth, let session = pendingVerification else { return }
+        do { try await auth.resendVerification(session) } catch { emailFailure = .network }
+    }
+
+    /// True when the request left the device; the message never says whether an account exists.
+    func sendPasswordReset(_ email: String) async -> Bool {
+        guard let auth = emailAuth else { emailFailure = .notConfigured; return false }
+        do { try await auth.sendPasswordReset(email: email); emailFailure = nil; return true }
+        catch let failure as NativeEmailAuth.Failure { emailFailure = failure; return false }
+        catch { emailFailure = .network; return false }
+    }
+
+    private func openVerified(_ session: NativeEmailAuth.Session, auth: NativeEmailAuth, attachGuestData: Bool) async -> Bool {
+        do {
+            let uid = try await auth.verifiedUID(session)
+            guard open(.email, subject: uid, attachGuestData: attachGuestData), let id = account?.id else { return false }
+            _ = NativeEmailSessionStore.save(session.refreshToken, account: id)
+            pendingVerification = nil
+            emailFailure = nil
+            return true
+        } catch let failure as NativeEmailAuth.Failure {
+            if failure == .notVerified { pendingVerification = session }
+            emailFailure = failure
+            return false
+        } catch { emailFailure = .network; return false }
+    }
+
+    // MARK: GitHub (existing Device Flow, identity validated against GitHub's API)
+
+    /// Called by GitHubAuthView once GitHub confirmed the identity: links it as a VEKAID account.
+    func completeGitHub(_ identity: GitHubAuthIdentity, attachGuestData: Bool) -> Bool {
+        open(.github, subject: String(identity.id), attachGuestData: attachGuestData)
+    }
+
     func signOut() {
+        if let id = account?.id { NativeEmailSessionStore.remove(account: id) }
         NativeAccountRegistry.signOut(defaults)
         account = nil
         phase = .idle
     }
 
-    func deleteActiveAccount() -> Bool {
+    func deleteActiveAccount() async -> Bool {
         guard let id = account?.id else { return false }
+        // An email account also exists at Firebase: delete it there first (App Review 5.1.1(v)).
+        // If the server cannot be reached, nothing is deleted and the user can retry.
+        if account?.links.contains(where: { $0.provider == .email }) == true {
+            guard let auth = emailAuth, let refresh = NativeEmailSessionStore.read(account: id) else {
+                phase = .failed
+                return false
+            }
+            do {
+                try await auth.deleteUser(try await auth.refresh(refresh))
+            } catch {
+                phase = .failed
+                return false
+            }
+        }
         do {
             try NativeAccountRegistry.delete(id, defaults: defaults)
             account = nil

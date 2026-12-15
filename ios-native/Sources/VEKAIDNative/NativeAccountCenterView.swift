@@ -9,6 +9,7 @@ struct NativeAccountCenterView: View {
     @StateObject private var session = NativeAccountSession()
     @StateObject private var store = NativeSubscriptionStore()
     @State private var signingIn = false
+    @State private var signInMode: NativeSignInView.Mode = .signIn
     @State private var confirmDeletion = false
     @State private var deletionFailed = false
     @State private var exportURL: URL?
@@ -37,7 +38,10 @@ struct NativeAccountCenterView: View {
                         Text(text(.guestDetail)).font(.subheadline).foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 4)
-                    Button(text(.signInTitle)) { signingIn = true }
+                    // Account creation stays reachable after onboarding (commercial P0).
+                    Button(text(.createAccount)) { signInMode = .createAccount; signingIn = true }
+                        .accessibilityIdentifier("native-account-create")
+                    Button(text(.signInAction)) { signInMode = .signIn; signingIn = true }
                         .accessibilityIdentifier("native-account-sign-in")
                 }
             }
@@ -86,10 +90,10 @@ struct NativeAccountCenterView: View {
         }
         .onChange(of: session.account) { _ in prepareExport() }
         .sheet(isPresented: $signingIn) {
-            NativeSignInView(language: language) { _ in signingIn = false }
+            NativeSignInView(language: language, mode: signInMode) { _ in signingIn = false }
         }
         .confirmationDialog(text(.deleteConfirm), isPresented: $confirmDeletion, titleVisibility: .visible) {
-            Button(text(.deleteAccount), role: .destructive) { deletionFailed = !session.deleteActiveAccount() }
+            Button(text(.deleteAccount), role: .destructive) { Task { deletionFailed = !(await session.deleteActiveAccount()) } }
             Button(text(.cancel), role: .cancel) {}
         } message: {
             Text(text(.deleteDetail))
@@ -111,7 +115,7 @@ struct NativeAccountCenterView: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(text(.accountActive), systemImage: "person.crop.circle.badge.checkmark")
                 .font(.headline)
-            Text(text(.signedInWith) + " " + account.links.map { $0.provider == .apple ? "Apple" : ($0.provider == .google ? "Google" : "GitHub") }
+            Text(text(.signedInWith) + " " + account.links.map { NativeSignInView.providerName($0.provider, language) }
                 .joined(separator: ", "))
                 .font(.subheadline)
             Text(text(.createdLabel) + " " + account.createdAt.formatted(.dateTime.day().month().year().locale(language.locale)))

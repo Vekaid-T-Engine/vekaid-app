@@ -8,6 +8,7 @@ struct NativeOnboardingView: View {
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @State private var choosingGoal = false
     @State private var signingIn = false
+    @State private var signInMode: NativeSignInView.Mode = .createAccount
     @State private var page = 0
     @State private var revealed = false
     @State private var heroStart = Date()
@@ -48,7 +49,7 @@ struct NativeOnboardingView: View {
         }
         .background { VEKAIDAtmosphere() }
         .sheet(isPresented: $signingIn) {
-            NativeSignInView(language: language) { signedIn in
+            NativeSignInView(language: language, mode: signInMode) { signedIn in
                 signingIn = false
                 if signedIn { finish(nil) }
             }
@@ -102,20 +103,26 @@ struct NativeOnboardingView: View {
             values
                 .opacity(revealed ? 1 : 0)
                 .offset(y: revealed || reduceMotion ? 0 : 22)
+            // Commercial P0: creating an account and signing in are the first, obvious choices;
+            // the goal and guest paths stay one tap away (App Review 5.1.1(v): use without an account).
             VStack(spacing: 10) {
-                Button(copy(.choose)) { showGoals(true) }
+                Button(commerce(.createAccount)) { signInMode = .createAccount; signingIn = true }
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("native-onboarding-create")
+                Button(commerce(.signInAction)) { signInMode = .signIn; signingIn = true }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("native-onboarding-sign-in")
+                Button(copy(.choose)) { showGoals(true) }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("native-onboarding-choose")
                 Button(copy(.explore)) { finish(nil) }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("native-onboarding-explore")
-                Button(commerce(.signInLink)) { signingIn = true }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(VEKAIDTheme.ink)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("native-onboarding-sign-in")
+                    .accessibilityIdentifier("native-onboarding-explore")
             }
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)

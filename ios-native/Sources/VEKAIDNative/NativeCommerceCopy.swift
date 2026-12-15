@@ -16,7 +16,10 @@ enum NativeCommerceCopy {
         case nothingToRestore, pending, purchaseFailed, purchased, privacyLocal, privacyTracking
         case privacyNetwork, privacyControl, privacyPolicy, privacyPolicyPending, supportBody, supportContact
         case supportPending, versionLabel, loading, dataTitle, exportTitle, exportDetail
-        case exportFailed
+        case exportFailed, createAccount, signInAction, githubContinue, githubInactive, emailContinue
+        case emailLabel, passwordLabel, passwordRule, createAction, forgotPassword, resetSent
+        case verifySent, verifyCheck, notVerified, emailServiceInactive, errorEmailExists, errorCredentials
+        case errorWeakPassword, errorTooMany, errorNetwork, invalidEmail
     }
 
     static let locales = ["fr", "en", "ar", "de", "es", "hi", "id", "it",
@@ -132,7 +135,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Données",
         .exportTitle: "Exporter mes données",
         .exportDetail: "Un fichier JSON avec vos missions, votre progression, vos notes et vos réglages personnels sur cet appareil. Les jetons de connexion ne sont jamais exportés.",
-        .exportFailed: "Export impossible pour le moment. Aucune donnée n’a été modifiée."
+        .exportFailed: "Export impossible pour le moment. Aucune donnée n’a été modifiée.",
+        .createAccount: "Créer un compte",
+        .signInAction: "Se connecter",
+        .githubContinue: "Continuer avec GitHub",
+        .githubInactive: "La connexion GitHub sera activée une fois l’application OAuth de VEKAID configurée.",
+        .emailContinue: "Continuer avec un e-mail",
+        .emailLabel: "Adresse e-mail",
+        .passwordLabel: "Mot de passe",
+        .passwordRule: "8 caractères minimum.",
+        .createAction: "Créer mon compte",
+        .forgotPassword: "Mot de passe oublié ?",
+        .resetSent: "Si un compte existe pour cette adresse, un e-mail de réinitialisation vient d’être envoyé.",
+        .verifySent: "Un e-mail de vérification a été envoyé. Ouvrez le lien, puis revenez ici.",
+        .verifyCheck: "J’ai vérifié mon adresse",
+        .notVerified: "Adresse pas encore vérifiée. Ouvrez le lien reçu par e-mail.",
+        .emailServiceInactive: "La création de compte par e-mail sera activée une fois le service de comptes de VEKAID configuré.",
+        .errorEmailExists: "Un compte existe déjà avec cette adresse. Connectez-vous.",
+        .errorCredentials: "Adresse ou mot de passe incorrect.",
+        .errorWeakPassword: "Mot de passe trop faible : 8 caractères minimum.",
+        .errorTooMany: "Trop de tentatives. Réessayez plus tard.",
+        .errorNetwork: "Connexion impossible. Vérifiez votre réseau et réessayez.",
+        .invalidEmail: "Adresse e-mail invalide."
     ]
 
     private static let en: [Key: String] = [
@@ -208,7 +232,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Data",
         .exportTitle: "Export my data",
         .exportDetail: "A JSON file with your missions, progress, notes and personal settings on this device. Sign-in tokens are never exported.",
-        .exportFailed: "Export isn’t possible right now. No data was changed."
+        .exportFailed: "Export isn’t possible right now. No data was changed.",
+        .createAccount: "Create account",
+        .signInAction: "Sign in",
+        .githubContinue: "Continue with GitHub",
+        .githubInactive: "GitHub sign-in will be enabled once VEKAID’s OAuth app is configured.",
+        .emailContinue: "Continue with email",
+        .emailLabel: "Email address",
+        .passwordLabel: "Password",
+        .passwordRule: "At least 8 characters.",
+        .createAction: "Create my account",
+        .forgotPassword: "Forgot password?",
+        .resetSent: "If an account exists for this address, a reset email has just been sent.",
+        .verifySent: "A verification email has been sent. Open the link, then come back here.",
+        .verifyCheck: "I’ve verified my address",
+        .notVerified: "Address not verified yet. Open the link in the email.",
+        .emailServiceInactive: "Email sign-up will be enabled once VEKAID’s account service is configured.",
+        .errorEmailExists: "An account already exists with this address. Sign in.",
+        .errorCredentials: "Incorrect email or password.",
+        .errorWeakPassword: "Password too weak: at least 8 characters.",
+        .errorTooMany: "Too many attempts. Try again later.",
+        .errorNetwork: "Can’t connect. Check your network and try again.",
+        .invalidEmail: "Invalid email address."
     ]
 
     private static let ar: [Key: String] = [
@@ -284,7 +329,28 @@ enum NativeCommerceCopy {
         .dataTitle: "البيانات",
         .exportTitle: "تصدير بياناتي",
         .exportDetail: "ملف JSON يضم مهامك وتقدّمك وملاحظاتك وإعداداتك الشخصية على هذا الجهاز. لا تُصدَّر رموز تسجيل الدخول أبدًا.",
-        .exportFailed: "تعذّر التصدير حاليًا. لم تتغيّر أي بيانات."
+        .exportFailed: "تعذّر التصدير حاليًا. لم تتغيّر أي بيانات.",
+        .createAccount: "إنشاء حساب",
+        .signInAction: "تسجيل الدخول",
+        .githubContinue: "المتابعة باستخدام GitHub",
+        .githubInactive: "سيُفعَّل تسجيل الدخول عبر GitHub بعد إعداد تطبيق OAuth الخاص بـ VEKAID.",
+        .emailContinue: "المتابعة بالبريد الإلكتروني",
+        .emailLabel: "عنوان البريد الإلكتروني",
+        .passwordLabel: "كلمة المرور",
+        .passwordRule: "8 أحرف على الأقل.",
+        .createAction: "إنشاء حسابي",
+        .forgotPassword: "هل نسيت كلمة المرور؟",
+        .resetSent: "إذا وُجد حساب بهذا العنوان، فقد أُرسل للتو بريد لإعادة التعيين.",
+        .verifySent: "أُرسل بريد للتحقق. افتح الرابط ثم عُد إلى هنا.",
+        .verifyCheck: "تحققت من عنواني",
+        .notVerified: "لم يتم التحقق من العنوان بعد. افتح الرابط في البريد.",
+        .emailServiceInactive: "سيُفعَّل التسجيل بالبريد الإلكتروني بعد إعداد خدمة حسابات VEKAID.",
+        .errorEmailExists: "يوجد حساب بهذا العنوان بالفعل. سجّل الدخول.",
+        .errorCredentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        .errorWeakPassword: "كلمة المرور ضعيفة جدًا: 8 أحرف على الأقل.",
+        .errorTooMany: "محاولات كثيرة جدًا. أعد المحاولة لاحقًا.",
+        .errorNetwork: "تعذّر الاتصال. تحقّق من الشبكة وأعد المحاولة.",
+        .invalidEmail: "عنوان بريد إلكتروني غير صالح."
     ]
 
     private static let de: [Key: String] = [
@@ -360,7 +426,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Daten",
         .exportTitle: "Meine Daten exportieren",
         .exportDetail: "Eine JSON-Datei mit deinen Aufgaben, deinem Fortschritt, deinen Notizen und persönlichen Einstellungen auf diesem Gerät. Anmeldetoken werden nie exportiert.",
-        .exportFailed: "Export derzeit nicht möglich. Es wurden keine Daten geändert."
+        .exportFailed: "Export derzeit nicht möglich. Es wurden keine Daten geändert.",
+        .createAccount: "Konto erstellen",
+        .signInAction: "Anmelden",
+        .githubContinue: "Weiter mit GitHub",
+        .githubInactive: "Die GitHub-Anmeldung wird aktiviert, sobald die OAuth-App von VEKAID eingerichtet ist.",
+        .emailContinue: "Weiter mit E-Mail",
+        .emailLabel: "E-Mail-Adresse",
+        .passwordLabel: "Passwort",
+        .passwordRule: "Mindestens 8 Zeichen.",
+        .createAction: "Mein Konto erstellen",
+        .forgotPassword: "Passwort vergessen?",
+        .resetSent: "Falls ein Konto für diese Adresse existiert, wurde gerade eine E-Mail zum Zurücksetzen gesendet.",
+        .verifySent: "Eine Bestätigungs-E-Mail wurde gesendet. Öffne den Link und kehre dann hierher zurück.",
+        .verifyCheck: "Ich habe meine Adresse bestätigt",
+        .notVerified: "Adresse noch nicht bestätigt. Öffne den Link in der E-Mail.",
+        .emailServiceInactive: "Die Registrierung per E-Mail wird aktiviert, sobald der Kontodienst von VEKAID eingerichtet ist.",
+        .errorEmailExists: "Für diese Adresse gibt es bereits ein Konto. Melde dich an.",
+        .errorCredentials: "E-Mail-Adresse oder Passwort falsch.",
+        .errorWeakPassword: "Passwort zu schwach: mindestens 8 Zeichen.",
+        .errorTooMany: "Zu viele Versuche. Versuche es später erneut.",
+        .errorNetwork: "Keine Verbindung. Prüfe dein Netzwerk und versuche es erneut.",
+        .invalidEmail: "Ungültige E-Mail-Adresse."
     ]
 
     private static let es: [Key: String] = [
@@ -436,7 +523,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Datos",
         .exportTitle: "Exportar mis datos",
         .exportDetail: "Un archivo JSON con tus misiones, tu progreso, tus notas y tus ajustes personales de este dispositivo. Los tokens de inicio de sesión nunca se exportan.",
-        .exportFailed: "No se puede exportar ahora. No se modificó ningún dato."
+        .exportFailed: "No se puede exportar ahora. No se modificó ningún dato.",
+        .createAccount: "Crear una cuenta",
+        .signInAction: "Iniciar sesión",
+        .githubContinue: "Continuar con GitHub",
+        .githubInactive: "El inicio de sesión con GitHub se activará cuando se configure la app OAuth de VEKAID.",
+        .emailContinue: "Continuar con correo",
+        .emailLabel: "Correo electrónico",
+        .passwordLabel: "Contraseña",
+        .passwordRule: "Mínimo 8 caracteres.",
+        .createAction: "Crear mi cuenta",
+        .forgotPassword: "¿Olvidaste la contraseña?",
+        .resetSent: "Si existe una cuenta con esta dirección, acabamos de enviar un correo para restablecerla.",
+        .verifySent: "Se ha enviado un correo de verificación. Abre el enlace y vuelve aquí.",
+        .verifyCheck: "Ya verifiqué mi dirección",
+        .notVerified: "Dirección aún no verificada. Abre el enlace del correo.",
+        .emailServiceInactive: "El registro por correo se activará cuando se configure el servicio de cuentas de VEKAID.",
+        .errorEmailExists: "Ya existe una cuenta con esta dirección. Inicia sesión.",
+        .errorCredentials: "Correo o contraseña incorrectos.",
+        .errorWeakPassword: "Contraseña demasiado débil: mínimo 8 caracteres.",
+        .errorTooMany: "Demasiados intentos. Inténtalo más tarde.",
+        .errorNetwork: "No se puede conectar. Revisa tu red e inténtalo de nuevo.",
+        .invalidEmail: "Correo electrónico no válido."
     ]
 
     private static let hi: [Key: String] = [
@@ -512,7 +620,28 @@ enum NativeCommerceCopy {
         .dataTitle: "डेटा",
         .exportTitle: "मेरा डेटा एक्सपोर्ट करें",
         .exportDetail: "इस डिवाइस पर आपके मिशन, प्रगति, नोट्स और व्यक्तिगत सेटिंग्स वाली एक JSON फ़ाइल। साइन-इन टोकन कभी एक्सपोर्ट नहीं किए जाते।",
-        .exportFailed: "अभी एक्सपोर्ट संभव नहीं है। कोई डेटा नहीं बदला।"
+        .exportFailed: "अभी एक्सपोर्ट संभव नहीं है। कोई डेटा नहीं बदला।",
+        .createAccount: "खाता बनाएँ",
+        .signInAction: "साइन इन करें",
+        .githubContinue: "GitHub के साथ जारी रखें",
+        .githubInactive: "VEKAID का OAuth ऐप सेट होने के बाद GitHub साइन-इन चालू होगा।",
+        .emailContinue: "ईमेल के साथ जारी रखें",
+        .emailLabel: "ईमेल पता",
+        .passwordLabel: "पासवर्ड",
+        .passwordRule: "कम से कम 8 अक्षर।",
+        .createAction: "मेरा खाता बनाएँ",
+        .forgotPassword: "पासवर्ड भूल गए?",
+        .resetSent: "अगर इस पते पर कोई खाता है, तो रीसेट ईमेल अभी भेजा गया है।",
+        .verifySent: "सत्यापन ईमेल भेजा गया है। लिंक खोलें, फिर यहाँ लौटें।",
+        .verifyCheck: "मैंने अपना पता सत्यापित कर लिया",
+        .notVerified: "पता अभी सत्यापित नहीं है। ईमेल में मिला लिंक खोलें।",
+        .emailServiceInactive: "VEKAID की खाता सेवा सेट होने के बाद ईमेल से साइन-अप चालू होगा।",
+        .errorEmailExists: "इस पते से एक खाता पहले से है। साइन इन करें।",
+        .errorCredentials: "ईमेल या पासवर्ड गलत है।",
+        .errorWeakPassword: "पासवर्ड बहुत कमज़ोर है: कम से कम 8 अक्षर।",
+        .errorTooMany: "बहुत ज़्यादा प्रयास। बाद में फिर कोशिश करें।",
+        .errorNetwork: "कनेक्ट नहीं हो सका। नेटवर्क जाँचें और फिर कोशिश करें।",
+        .invalidEmail: "अमान्य ईमेल पता।"
     ]
 
     private static let id: [Key: String] = [
@@ -588,7 +717,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Data",
         .exportTitle: "Ekspor data saya",
         .exportDetail: "File JSON berisi misi, kemajuan, catatan, dan pengaturan pribadi Anda di perangkat ini. Token masuk tidak pernah diekspor.",
-        .exportFailed: "Ekspor belum dapat dilakukan. Tidak ada data yang diubah."
+        .exportFailed: "Ekspor belum dapat dilakukan. Tidak ada data yang diubah.",
+        .createAccount: "Buat akun",
+        .signInAction: "Masuk",
+        .githubContinue: "Lanjutkan dengan GitHub",
+        .githubInactive: "Masuk dengan GitHub akan diaktifkan setelah aplikasi OAuth VEKAID dikonfigurasi.",
+        .emailContinue: "Lanjutkan dengan email",
+        .emailLabel: "Alamat email",
+        .passwordLabel: "Kata sandi",
+        .passwordRule: "Minimal 8 karakter.",
+        .createAction: "Buat akun saya",
+        .forgotPassword: "Lupa kata sandi?",
+        .resetSent: "Jika ada akun untuk alamat ini, email reset baru saja dikirim.",
+        .verifySent: "Email verifikasi telah dikirim. Buka tautannya, lalu kembali ke sini.",
+        .verifyCheck: "Saya sudah memverifikasi alamat",
+        .notVerified: "Alamat belum diverifikasi. Buka tautan di email.",
+        .emailServiceInactive: "Pendaftaran dengan email akan diaktifkan setelah layanan akun VEKAID dikonfigurasi.",
+        .errorEmailExists: "Sudah ada akun dengan alamat ini. Silakan masuk.",
+        .errorCredentials: "Email atau kata sandi salah.",
+        .errorWeakPassword: "Kata sandi terlalu lemah: minimal 8 karakter.",
+        .errorTooMany: "Terlalu banyak percobaan. Coba lagi nanti.",
+        .errorNetwork: "Tidak dapat terhubung. Periksa jaringan Anda dan coba lagi.",
+        .invalidEmail: "Alamat email tidak valid."
     ]
 
     private static let it: [Key: String] = [
@@ -664,7 +814,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Dati",
         .exportTitle: "Esporta i miei dati",
         .exportDetail: "Un file JSON con le tue missioni, i tuoi progressi, le tue note e le impostazioni personali su questo dispositivo. I token di accesso non vengono mai esportati.",
-        .exportFailed: "Esportazione non possibile al momento. Nessun dato è stato modificato."
+        .exportFailed: "Esportazione non possibile al momento. Nessun dato è stato modificato.",
+        .createAccount: "Crea un account",
+        .signInAction: "Accedi",
+        .githubContinue: "Continua con GitHub",
+        .githubInactive: "L’accesso con GitHub sarà attivato dopo la configurazione dell’app OAuth di VEKAID.",
+        .emailContinue: "Continua con email",
+        .emailLabel: "Indirizzo email",
+        .passwordLabel: "Password",
+        .passwordRule: "Almeno 8 caratteri.",
+        .createAction: "Crea il mio account",
+        .forgotPassword: "Password dimenticata?",
+        .resetSent: "Se esiste un account con questo indirizzo, è stata appena inviata un’email di reimpostazione.",
+        .verifySent: "È stata inviata un’email di verifica. Apri il link, poi torna qui.",
+        .verifyCheck: "Ho verificato l’indirizzo",
+        .notVerified: "Indirizzo non ancora verificato. Apri il link ricevuto via email.",
+        .emailServiceInactive: "La registrazione via email sarà attivata dopo la configurazione del servizio account di VEKAID.",
+        .errorEmailExists: "Esiste già un account con questo indirizzo. Accedi.",
+        .errorCredentials: "Email o password errati.",
+        .errorWeakPassword: "Password troppo debole: almeno 8 caratteri.",
+        .errorTooMany: "Troppi tentativi. Riprova più tardi.",
+        .errorNetwork: "Connessione impossibile. Controlla la rete e riprova.",
+        .invalidEmail: "Indirizzo email non valido."
     ]
 
     private static let ja: [Key: String] = [
@@ -740,7 +911,28 @@ enum NativeCommerceCopy {
         .dataTitle: "データ",
         .exportTitle: "データを書き出す",
         .exportDetail: "この端末にあるミッション、進捗、メモ、個人設定を含むJSONファイルです。サインイン用のトークンは書き出されません。",
-        .exportFailed: "現在は書き出せません。データは変更されていません。"
+        .exportFailed: "現在は書き出せません。データは変更されていません。",
+        .createAccount: "アカウントを作成",
+        .signInAction: "サインイン",
+        .githubContinue: "GitHubで続ける",
+        .githubInactive: "GitHubでのサインインは、VEKAIDのOAuthアプリの設定後に有効になります。",
+        .emailContinue: "メールで続ける",
+        .emailLabel: "メールアドレス",
+        .passwordLabel: "パスワード",
+        .passwordRule: "8文字以上。",
+        .createAction: "アカウントを作成する",
+        .forgotPassword: "パスワードをお忘れですか？",
+        .resetSent: "このアドレスのアカウントがある場合、再設定メールを送信しました。",
+        .verifySent: "確認メールを送信しました。リンクを開いてから、ここに戻ってください。",
+        .verifyCheck: "アドレスを確認しました",
+        .notVerified: "アドレスはまだ確認されていません。メールのリンクを開いてください。",
+        .emailServiceInactive: "メールでの登録は、VEKAIDのアカウントサービスの設定後に有効になります。",
+        .errorEmailExists: "このアドレスのアカウントは既にあります。サインインしてください。",
+        .errorCredentials: "メールアドレスまたはパスワードが正しくありません。",
+        .errorWeakPassword: "パスワードが弱すぎます：8文字以上にしてください。",
+        .errorTooMany: "試行回数が多すぎます。しばらくしてからお試しください。",
+        .errorNetwork: "接続できません。ネットワークを確認して再度お試しください。",
+        .invalidEmail: "メールアドレスが無効です。"
     ]
 
     private static let ko: [Key: String] = [
@@ -816,7 +1008,28 @@ enum NativeCommerceCopy {
         .dataTitle: "데이터",
         .exportTitle: "내 데이터 내보내기",
         .exportDetail: "이 기기의 미션, 진행 상황, 메모, 개인 설정이 담긴 JSON 파일입니다. 로그인 토큰은 절대 내보내지 않습니다.",
-        .exportFailed: "지금은 내보낼 수 없습니다. 데이터는 변경되지 않았습니다."
+        .exportFailed: "지금은 내보낼 수 없습니다. 데이터는 변경되지 않았습니다.",
+        .createAccount: "계정 만들기",
+        .signInAction: "로그인",
+        .githubContinue: "GitHub로 계속하기",
+        .githubInactive: "GitHub 로그인은 VEKAID의 OAuth 앱이 설정되면 활성화됩니다.",
+        .emailContinue: "이메일로 계속하기",
+        .emailLabel: "이메일 주소",
+        .passwordLabel: "비밀번호",
+        .passwordRule: "8자 이상.",
+        .createAction: "내 계정 만들기",
+        .forgotPassword: "비밀번호를 잊으셨나요?",
+        .resetSent: "이 주소의 계정이 있으면 재설정 이메일을 방금 보냈습니다.",
+        .verifySent: "인증 이메일을 보냈습니다. 링크를 연 뒤 여기로 돌아오세요.",
+        .verifyCheck: "주소를 인증했습니다",
+        .notVerified: "아직 인증되지 않은 주소입니다. 이메일의 링크를 여세요.",
+        .emailServiceInactive: "이메일 가입은 VEKAID 계정 서비스가 설정되면 활성화됩니다.",
+        .errorEmailExists: "이 주소로 된 계정이 이미 있습니다. 로그인하세요.",
+        .errorCredentials: "이메일 또는 비밀번호가 올바르지 않습니다.",
+        .errorWeakPassword: "비밀번호가 너무 약합니다: 8자 이상.",
+        .errorTooMany: "시도 횟수가 너무 많습니다. 나중에 다시 시도하세요.",
+        .errorNetwork: "연결할 수 없습니다. 네트워크를 확인한 뒤 다시 시도하세요.",
+        .invalidEmail: "올바르지 않은 이메일 주소입니다."
     ]
 
     private static let nl: [Key: String] = [
@@ -892,7 +1105,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Gegevens",
         .exportTitle: "Mijn gegevens exporteren",
         .exportDetail: "Een JSON-bestand met je missies, voortgang, notities en persoonlijke instellingen op dit apparaat. Inlogtokens worden nooit geëxporteerd.",
-        .exportFailed: "Exporteren is nu niet mogelijk. Er zijn geen gegevens gewijzigd."
+        .exportFailed: "Exporteren is nu niet mogelijk. Er zijn geen gegevens gewijzigd.",
+        .createAccount: "Account aanmaken",
+        .signInAction: "Inloggen",
+        .githubContinue: "Doorgaan met GitHub",
+        .githubInactive: "Inloggen met GitHub wordt geactiveerd zodra de OAuth-app van VEKAID is ingesteld.",
+        .emailContinue: "Doorgaan met e-mail",
+        .emailLabel: "E-mailadres",
+        .passwordLabel: "Wachtwoord",
+        .passwordRule: "Minimaal 8 tekens.",
+        .createAction: "Mijn account aanmaken",
+        .forgotPassword: "Wachtwoord vergeten?",
+        .resetSent: "Als er een account voor dit adres bestaat, is er zojuist een herstelmail verstuurd.",
+        .verifySent: "Er is een verificatiemail verstuurd. Open de link en kom hier terug.",
+        .verifyCheck: "Ik heb mijn adres geverifieerd",
+        .notVerified: "Adres nog niet geverifieerd. Open de link in de e-mail.",
+        .emailServiceInactive: "Registreren met e-mail wordt geactiveerd zodra de accountdienst van VEKAID is ingesteld.",
+        .errorEmailExists: "Er bestaat al een account met dit adres. Log in.",
+        .errorCredentials: "Onjuist e-mailadres of wachtwoord.",
+        .errorWeakPassword: "Wachtwoord te zwak: minimaal 8 tekens.",
+        .errorTooMany: "Te veel pogingen. Probeer het later opnieuw.",
+        .errorNetwork: "Geen verbinding. Controleer je netwerk en probeer opnieuw.",
+        .invalidEmail: "Ongeldig e-mailadres."
     ]
 
     private static let pt: [Key: String] = [
@@ -968,7 +1202,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Dados",
         .exportTitle: "Exportar os meus dados",
         .exportDetail: "Um ficheiro JSON com as suas missões, o seu progresso, as suas notas e as suas definições pessoais neste dispositivo. Os tokens de sessão nunca são exportados.",
-        .exportFailed: "Não é possível exportar agora. Nenhum dado foi alterado."
+        .exportFailed: "Não é possível exportar agora. Nenhum dado foi alterado.",
+        .createAccount: "Criar conta",
+        .signInAction: "Iniciar sessão",
+        .githubContinue: "Continuar com GitHub",
+        .githubInactive: "O início de sessão com GitHub será ativado quando a app OAuth do VEKAID estiver configurada.",
+        .emailContinue: "Continuar com email",
+        .emailLabel: "Endereço de email",
+        .passwordLabel: "Palavra-passe",
+        .passwordRule: "Mínimo de 8 caracteres.",
+        .createAction: "Criar a minha conta",
+        .forgotPassword: "Esqueceu-se da palavra-passe?",
+        .resetSent: "Se existir uma conta com este endereço, foi enviado um email de reposição.",
+        .verifySent: "Foi enviado um email de verificação. Abra a ligação e volte aqui.",
+        .verifyCheck: "Já verifiquei o endereço",
+        .notVerified: "Endereço ainda não verificado. Abra a ligação do email.",
+        .emailServiceInactive: "O registo por email será ativado quando o serviço de contas do VEKAID estiver configurado.",
+        .errorEmailExists: "Já existe uma conta com este endereço. Inicie sessão.",
+        .errorCredentials: "Email ou palavra-passe incorretos.",
+        .errorWeakPassword: "Palavra-passe demasiado fraca: mínimo de 8 caracteres.",
+        .errorTooMany: "Demasiadas tentativas. Tente mais tarde.",
+        .errorNetwork: "Não é possível ligar. Verifique a rede e tente novamente.",
+        .invalidEmail: "Endereço de email inválido."
     ]
 
     private static let ru: [Key: String] = [
@@ -1044,7 +1299,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Данные",
         .exportTitle: "Экспортировать мои данные",
         .exportDetail: "Файл JSON с вашими задачами, прогрессом, заметками и личными настройками на этом устройстве. Токены входа никогда не экспортируются.",
-        .exportFailed: "Сейчас экспорт невозможен. Данные не изменены."
+        .exportFailed: "Сейчас экспорт невозможен. Данные не изменены.",
+        .createAccount: "Создать аккаунт",
+        .signInAction: "Войти",
+        .githubContinue: "Продолжить с GitHub",
+        .githubInactive: "Вход через GitHub будет включён после настройки OAuth-приложения VEKAID.",
+        .emailContinue: "Продолжить с e-mail",
+        .emailLabel: "Адрес e-mail",
+        .passwordLabel: "Пароль",
+        .passwordRule: "Не менее 8 символов.",
+        .createAction: "Создать мой аккаунт",
+        .forgotPassword: "Забыли пароль?",
+        .resetSent: "Если для этого адреса есть аккаунт, письмо для сброса уже отправлено.",
+        .verifySent: "Письмо для подтверждения отправлено. Откройте ссылку и вернитесь сюда.",
+        .verifyCheck: "Я подтвердил адрес",
+        .notVerified: "Адрес ещё не подтверждён. Откройте ссылку из письма.",
+        .emailServiceInactive: "Регистрация по e-mail будет включена после настройки службы аккаунтов VEKAID.",
+        .errorEmailExists: "Аккаунт с этим адресом уже существует. Войдите.",
+        .errorCredentials: "Неверный e-mail или пароль.",
+        .errorWeakPassword: "Слишком слабый пароль: не менее 8 символов.",
+        .errorTooMany: "Слишком много попыток. Повторите позже.",
+        .errorNetwork: "Нет соединения. Проверьте сеть и повторите попытку.",
+        .invalidEmail: "Недействительный адрес e-mail."
     ]
 
     private static let tr: [Key: String] = [
@@ -1120,7 +1396,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Veriler",
         .exportTitle: "Verilerimi dışa aktar",
         .exportDetail: "Bu cihazdaki görevlerini, ilerlemeni, notlarını ve kişisel ayarlarını içeren bir JSON dosyası. Giriş belirteçleri asla dışa aktarılmaz.",
-        .exportFailed: "Şu anda dışa aktarılamıyor. Hiçbir veri değiştirilmedi."
+        .exportFailed: "Şu anda dışa aktarılamıyor. Hiçbir veri değiştirilmedi.",
+        .createAccount: "Hesap oluştur",
+        .signInAction: "Giriş yap",
+        .githubContinue: "GitHub ile devam et",
+        .githubInactive: "GitHub ile giriş, VEKAID’in OAuth uygulaması yapılandırıldığında etkinleştirilecek.",
+        .emailContinue: "E-posta ile devam et",
+        .emailLabel: "E-posta adresi",
+        .passwordLabel: "Şifre",
+        .passwordRule: "En az 8 karakter.",
+        .createAction: "Hesabımı oluştur",
+        .forgotPassword: "Şifreni mi unuttun?",
+        .resetSent: "Bu adres için bir hesap varsa, sıfırlama e-postası az önce gönderildi.",
+        .verifySent: "Doğrulama e-postası gönderildi. Bağlantıyı aç ve buraya dön.",
+        .verifyCheck: "Adresimi doğruladım",
+        .notVerified: "Adres henüz doğrulanmadı. E-postadaki bağlantıyı aç.",
+        .emailServiceInactive: "E-posta ile kayıt, VEKAID hesap hizmeti yapılandırıldığında etkinleştirilecek.",
+        .errorEmailExists: "Bu adresle zaten bir hesap var. Giriş yap.",
+        .errorCredentials: "E-posta veya şifre hatalı.",
+        .errorWeakPassword: "Şifre çok zayıf: en az 8 karakter.",
+        .errorTooMany: "Çok fazla deneme. Daha sonra tekrar dene.",
+        .errorNetwork: "Bağlanılamıyor. Ağını kontrol edip tekrar dene.",
+        .invalidEmail: "Geçersiz e-posta adresi."
     ]
 
     private static let vi: [Key: String] = [
@@ -1196,7 +1493,28 @@ enum NativeCommerceCopy {
         .dataTitle: "Dữ liệu",
         .exportTitle: "Xuất dữ liệu của tôi",
         .exportDetail: "Một tệp JSON gồm nhiệm vụ, tiến độ, ghi chú và cài đặt cá nhân của bạn trên thiết bị này. Mã đăng nhập không bao giờ được xuất.",
-        .exportFailed: "Hiện chưa thể xuất. Không có dữ liệu nào bị thay đổi."
+        .exportFailed: "Hiện chưa thể xuất. Không có dữ liệu nào bị thay đổi.",
+        .createAccount: "Tạo tài khoản",
+        .signInAction: "Đăng nhập",
+        .githubContinue: "Tiếp tục với GitHub",
+        .githubInactive: "Đăng nhập bằng GitHub sẽ được bật sau khi cấu hình ứng dụng OAuth của VEKAID.",
+        .emailContinue: "Tiếp tục với email",
+        .emailLabel: "Địa chỉ email",
+        .passwordLabel: "Mật khẩu",
+        .passwordRule: "Tối thiểu 8 ký tự.",
+        .createAction: "Tạo tài khoản của tôi",
+        .forgotPassword: "Quên mật khẩu?",
+        .resetSent: "Nếu có tài khoản với địa chỉ này, email đặt lại vừa được gửi.",
+        .verifySent: "Email xác minh đã được gửi. Mở liên kết rồi quay lại đây.",
+        .verifyCheck: "Tôi đã xác minh địa chỉ",
+        .notVerified: "Địa chỉ chưa được xác minh. Hãy mở liên kết trong email.",
+        .emailServiceInactive: "Đăng ký bằng email sẽ được bật sau khi cấu hình dịch vụ tài khoản của VEKAID.",
+        .errorEmailExists: "Đã có tài khoản với địa chỉ này. Hãy đăng nhập.",
+        .errorCredentials: "Email hoặc mật khẩu không đúng.",
+        .errorWeakPassword: "Mật khẩu quá yếu: tối thiểu 8 ký tự.",
+        .errorTooMany: "Quá nhiều lần thử. Hãy thử lại sau.",
+        .errorNetwork: "Không thể kết nối. Hãy kiểm tra mạng và thử lại.",
+        .invalidEmail: "Địa chỉ email không hợp lệ."
     ]
 
     private static let zhHans: [Key: String] = [
@@ -1272,6 +1590,27 @@ enum NativeCommerceCopy {
         .dataTitle: "数据",
         .exportTitle: "导出我的数据",
         .exportDetail: "一个 JSON 文件，包含你在本设备上的任务、进度、笔记和个人设置。登录令牌从不导出。",
-        .exportFailed: "暂时无法导出，数据未被更改。"
+        .exportFailed: "暂时无法导出，数据未被更改。",
+        .createAccount: "创建账户",
+        .signInAction: "登录",
+        .githubContinue: "使用 GitHub 继续",
+        .githubInactive: "VEKAID 的 OAuth 应用配置完成后，将启用 GitHub 登录。",
+        .emailContinue: "使用邮箱继续",
+        .emailLabel: "邮箱地址",
+        .passwordLabel: "密码",
+        .passwordRule: "至少 8 个字符。",
+        .createAction: "创建我的账户",
+        .forgotPassword: "忘记密码？",
+        .resetSent: "如果该地址存在账户，重置邮件已发送。",
+        .verifySent: "验证邮件已发送。请打开链接后回到这里。",
+        .verifyCheck: "我已验证邮箱",
+        .notVerified: "邮箱尚未验证。请打开邮件中的链接。",
+        .emailServiceInactive: "VEKAID 账户服务配置完成后，将启用邮箱注册。",
+        .errorEmailExists: "该地址已有账户，请登录。",
+        .errorCredentials: "邮箱或密码不正确。",
+        .errorWeakPassword: "密码太弱：至少 8 个字符。",
+        .errorTooMany: "尝试次数过多，请稍后再试。",
+        .errorNetwork: "无法连接。请检查网络后重试。",
+        .invalidEmail: "邮箱地址无效。"
     ]
 }

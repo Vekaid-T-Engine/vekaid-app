@@ -13,6 +13,8 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["native-onboarding-values"].firstMatch.exists)
         capture(app, "40-Accueil-Premium")
 
+        // Creating an account and signing in are the first choices of the welcome.
+        XCTAssertTrue(app.buttons["native-onboarding-create"].exists)
         let signIn = app.buttons["native-onboarding-sign-in"]
         app.reveal(signIn, attempts: 4)
         XCTAssertTrue(signIn.waitForExistence(timeout: 8))
@@ -22,7 +24,18 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["native-signin-apple-inactive"].firstMatch.exists)
         XCTAssertTrue(app.descendants(matching: .any)["native-signin-google-inactive"].firstMatch.exists)
         XCTAssertFalse(app.buttons["native-signin-google"].isEnabled)
+        XCTAssertTrue(app.descendants(matching: .any)["native-signin-github-inactive"].firstMatch.exists)
         capture(app, "41-Connexion")
+
+        // Email account: always reachable; without the account service configured in this build
+        // the form says so and cannot send anything (no simulated sign-up).
+        let email = app.buttons["native-signin-email"]
+        app.reveal(email, attempts: 4)
+        email.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["native-email-inactive"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["native-email-submit"].isEnabled)
+        capture(app, "46-Compte-Email")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
 
         let guest = app.buttons["native-signin-guest"]
         app.reveal(guest, attempts: 4)
@@ -44,6 +57,7 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["native-account-guest"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertTrue(app.descendants(matching: .any)["native-account-sync"].firstMatch.exists)
         XCTAssertFalse(app.buttons["native-account-delete"].exists, "Nothing to delete without an account")
+        XCTAssertTrue(app.buttons["native-account-create"].exists, "Account creation stays reachable from Profile")
         capture(app, "42-Compte-Invite")
 
         app.descendants(matching: .any)["native-account-premium"].firstMatch.tap()
@@ -98,7 +112,7 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         let signIn = app.buttons["native-onboarding-sign-in"]
         app.reveal(signIn, attempts: 4)
         XCTAssertTrue(signIn.waitForExistence(timeout: 12))
-        XCTAssertEqual(signIn.label, "لديّ حساب بالفعل")
+        XCTAssertEqual(signIn.label, "تسجيل الدخول")
         signIn.tap()
         let title = app.staticTexts["native-signin-title"]
         XCTAssertTrue(title.waitForExistence(timeout: 8))

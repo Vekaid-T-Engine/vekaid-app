@@ -23,7 +23,7 @@ CAPTURES = frozenset({
     "28-Accueil-Arabe", "29-Accueil-Texte-Accessible", "30-Veille-Anglais", "31-Veille-Langue-App",
     # Commercial rectification P0 (13 December 2026): welcome, sign-in, account, Premium, privacy.
     "40-Accueil-Premium", "41-Connexion", "42-Compte-Invite", "43-Premium-Offres",
-    "44-Confidentialite", "45-Connexion-Arabe",
+    "44-Confidentialite", "45-Connexion-Arabe", "46-Compte-Email",
     "32-Accueil-fr", "32-Accueil-en", "32-Accueil-ar", "32-Accueil-de", "32-Accueil-es", "32-Accueil-hi", "32-Accueil-id", "32-Accueil-it", "32-Accueil-ja", "32-Accueil-ko", "32-Accueil-nl", "32-Accueil-pt", "32-Accueil-ru", "32-Accueil-tr", "32-Accueil-vi", "32-Accueil-zh-Hans",
 })
 PNG = b"\x89PNG\r\n\x1a\n"
