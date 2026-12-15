@@ -8,8 +8,7 @@ struct NativeAccountCenterView: View {
 
     @StateObject private var session = NativeAccountSession()
     @StateObject private var store = NativeSubscriptionStore()
-    @State private var signingIn = false
-    @State private var signInMode: NativeSignInView.Mode = .signIn
+    @State private var signInRequest: NativeSignInView.Mode?
     @State private var confirmDeletion = false
     @State private var deletionFailed = false
     @State private var exportURL: URL?
@@ -39,9 +38,9 @@ struct NativeAccountCenterView: View {
                     }
                     .padding(.vertical, 4)
                     // Account creation stays reachable after onboarding (commercial P0).
-                    Button(text(.createAccount)) { signInMode = .createAccount; signingIn = true }
+                    Button(text(.createAccount)) { signInRequest = .createAccount }
                         .accessibilityIdentifier("native-account-create")
-                    Button(text(.signInAction)) { signInMode = .signIn; signingIn = true }
+                    Button(text(.signInAction)) { signInRequest = .signIn }
                         .accessibilityIdentifier("native-account-sign-in")
                 }
             }
@@ -89,8 +88,8 @@ struct NativeAccountCenterView: View {
             prepareExport()
         }
         .onChange(of: session.account) { _ in prepareExport() }
-        .sheet(isPresented: $signingIn) {
-            NativeSignInView(language: language, mode: signInMode) { _ in signingIn = false }
+        .sheet(item: $signInRequest) { mode in
+            NativeSignInView(language: language, mode: mode) { _ in signInRequest = nil }
         }
         .confirmationDialog(text(.deleteConfirm), isPresented: $confirmDeletion, titleVisibility: .visible) {
             Button(text(.deleteAccount), role: .destructive) { Task { deletionFailed = !(await session.deleteActiveAccount()) } }

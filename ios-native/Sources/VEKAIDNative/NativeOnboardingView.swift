@@ -7,8 +7,9 @@ struct NativeOnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @State private var choosingGoal = false
-    @State private var signingIn = false
-    @State private var signInMode: NativeSignInView.Mode = .createAccount
+    /// The sheet is driven by the requested mode itself, so it always opens in that mode
+    /// (with a separate flag it opened in the previous mode: run 49425274214, Arabic journey).
+    @State private var signInRequest: NativeSignInView.Mode?
     @State private var page = 0
     @State private var revealed = false
     @State private var heroStart = Date()
@@ -48,9 +49,9 @@ struct NativeOnboardingView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .background { VEKAIDAtmosphere() }
-        .sheet(isPresented: $signingIn) {
-            NativeSignInView(language: language, mode: signInMode) { signedIn in
-                signingIn = false
+        .sheet(item: $signInRequest) { mode in
+            NativeSignInView(language: language, mode: mode) { signedIn in
+                signInRequest = nil
                 if signedIn { finish(nil) }
             }
         }
@@ -106,11 +107,11 @@ struct NativeOnboardingView: View {
             // Commercial P0: creating an account and signing in are the first, obvious choices;
             // the goal and guest paths stay one tap away (App Review 5.1.1(v): use without an account).
             VStack(spacing: 10) {
-                Button(commerce(.createAccount)) { signInMode = .createAccount; signingIn = true }
+                Button(commerce(.createAccount)) { signInRequest = .createAccount }
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("native-onboarding-create")
-                Button(commerce(.signInAction)) { signInMode = .signIn; signingIn = true }
+                Button(commerce(.signInAction)) { signInRequest = .signIn }
                     .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("native-onboarding-sign-in")

@@ -5,7 +5,10 @@ import SwiftUI
 /// Sign in with Apple; App Review 4.8). A provider that this build cannot really use is shown
 /// as not enabled and cannot be tapped: no simulated sign-in.
 struct NativeSignInView: View {
-    enum Mode: Equatable { case signIn, createAccount }
+    enum Mode: Hashable, Identifiable {
+        case signIn, createAccount
+        var id: Self { self }
+    }
 
     let language: NativeShellLocale
     /// "Create account" and "Sign in" open the same honest screen with its own title and the

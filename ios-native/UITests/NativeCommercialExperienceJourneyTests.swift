@@ -94,6 +94,8 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let support = app.descendants(matching: .any)["native-account-support"].firstMatch
         XCTAssertTrue(support.waitForExistence(timeout: 8))
+        // Lower since "Create account" and "Data" were added: bring it out from under the dock.
+        app.reveal(support, attempts: 4)
         support.tap()
         XCTAssertTrue(app.descendants(matching: .any)["native-support-pending"].firstMatch.waitForExistence(timeout: 8))
     }
