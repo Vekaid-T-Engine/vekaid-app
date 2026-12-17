@@ -1,5 +1,15 @@
 # VEKAID Native · Handoff for the next agent (Claude, Dot, ChatGPT)
 
+## 17 December 2026 · PR #177
+
+The 835a907 rerun of [49472173300](https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/49472173300) passed sdk26. The iOS 18 job failed finalizing the first movie after 12 seconds. The new recorder calls simctl directly, folds termination into launch, allows 60 seconds for finalization and requires two playable movies. Recheck both motion modes, screenshots, RTL, guest, account and dock on the new revision. Never promote an earlier artifact or treat a timeout as a pass.
+
+See [the activation and rollback checklist](ios-native/COMMERCIAL-PREREQUISITES.md#5-email-accounts-and-github-activation-added-15-december-2026). Windows checks use the repository LF bytes for Academy. Its byte-for-byte generator sees CRLF as a change. The symlink exclusion test needs a symlink-capable runner. Close the temporary plist before atomic replacement on Windows.
+
+Visual baseline: root icon-192.png belongs to the historical web manifest (d7800d1). Never route it into the native target. Public pages reference the existing native silver LaunchMark without changing it. The build 28 source 23c5c64 is rollback evidence only. Preserve the later V reveal (86967f1), glass interactions (2e6c8fd), Titanium Blue (a792ed7) and surface hierarchy (719b18a). Verify against the PR 177 source 835a907 and its motion captures before visual acceptance.
+
+### Historical snapshot
+
 Updated 15 December 2026. Source of truth: the git history and the pull requests below. This file only points to them.
 
 ## Where things are

@@ -93,12 +93,20 @@ Ces étapes ont un coût ou demandent une décision : rien n'est fait sans accor
 
 It uses Firebase Authentication's REST API on the free **Spark** plan, with no SDK and no billing account. Checked limits in `firebase/FIREBASE-STUDY.md`; re-check before release.
 
-**To activate (owner, free):**
+**Recette du 17 décembre 2026** · [Passation #177](https://github.com/Vekaid-T-Engine/vekaid-app/pull/177#issuecomment-7812936014)
 
-1. Create the Firebase project (Spark, no card) and enable *Email/Password* in Authentication.
-2. Restrict the Web API key to the iOS app `com.vekaid.app` in Google Cloud: API restrictions to Identity Toolkit and Token Service. The key identifies the project and is not a secret; restricting it prevents misuse.
-3. Customise the verification and reset email templates (sender, VEKAID name, the 16 languages if wanted).
-4. Put `VEKAIDFirebaseWebAPIKey` in the Info.plist of the build that carries it (`project.yml`, `INFOPLIST_KEY_…` or an xcconfig). The screens then become active, with no other change.
+Le propriétaire indique que Spark, e-mail et Google sont activés. Les deux noms de secrets Actions existent. La validité des valeurs et les envois réels restent à vérifier. Conserver les modèles d’e-mail standard. Ne pas modifier les restrictions de clé avant la recette des deux API.
+
+1. Les builds PR et Appetize restent sans configuration Firebase/Google. Pour produire une IPA ARM64 ordinaire, lancer manuellement Native iPhone IPA sur la branche de #177 avec le champ de révision vide. Vérifier le SHA de la source, le SDK, le manifeste de confidentialité et la somme de contrôle. Cette IPA est non signée.
+2. Pour une recette configurée, faire relire indépendamment le SHA complet, y compris les workflows et scripts de build. Après accord, le responsable renseigne la variable de dépôt `VEKAID_REVIEWED_NATIVE_SHA` pour ce seul SHA. Lancer manuellement le même workflow sur la branche de #177 avec ce SHA dans `reviewed_sha`. Retirer la variable après usage. Ne pas utiliser cette procédure sur une PR non revue. Cette comparaison bloque les erreurs de sélection dans ce workflow, elle ne protège pas contre un auteur capable de modifier les workflows du dépôt.
+3. Une seule étape après compilation reçoit `VEKAID_FIREBASE_API_KEY` et `VEKAID_GOOGLE_CLIENT_ID`. L’injection produit `VEKAIDFirebaseWebAPIKey`, `VEKAIDGoogleClientID` et le schéma iOS inversé dans `CFBundleURLTypes`. Ces paramètres client sont extractibles de l’IPA téléchargeable du dépôt public. Aucune clé privée ni compte de service. Ne jamais journaliser URL de requête, plist, jetons ou captures de connexion.
+4. Le client Google utilise directement OAuth avec PKCE S256, state et la portée openid. Vérifier dans le navigateur système le retour exact par le schéma inversé suivi de `:/oauthredirect`, la récupération du sujet, l’annulation et les refus. Ce flux ne lie pas automatiquement une identité Google à un compte Firebase e-mail.
+5. Avec une identité de recette autorisée, vérifier sur iPhone la saisie, le collage et le gestionnaire de mots de passe (14/15/4096/4097 à la création, ancien mot de passe à la connexion), l’envoi et le renvoi du lien, le refus avant vérification, la confirmation, la réinitialisation et la reconnexion. Vérifier l’isolement invité et compte, la déconnexion, le refus hors ligne et le renouvellement avant suppression d’un compte de recette explicitement sacrifiable. Les tests de transport à réponses synthétiques ne prouvent aucun envoi réel.
+6. Identity Toolkit et Secure Token transmettent le bundle effectif dans `X-Ios-Bundle-Identifier`. Ce champ est déclaratif. Si une nouvelle signature change le bundle, la clé restreinte et le client OAuth iOS peuvent refuser l’application. Relever le bundle installé et valider les deux API et OAuth avant toute restriction. Ne pas élargir une autorisation pour contourner un refus.
+
+**Pages** · GitHub Pages sert la racine de main. Les sources de cette PR sont dans `native/`, `native/privacy/`, `native/support/` et `native/delete/`. Vérifier leur publication HTTPS et leur contenu avant de renseigner les liens en production. Le suivi GitHub est public. Une voie de contact privée, la validation éditoriale de la politique et la récupération hors application restent nécessaires avant mise en ligne commerciale.
+
+**Retour arrière** · Relancer une IPA sans configuration, retirer la révision autorisée et, si nécessaire, annuler les commits par de nouveaux commits. Aucun changement de données ou de configuration Firebase n’est requis.
 
 **GitHub (optional, never required to use VEKAID):** the Device Flow and its public client ID already exist (`Config/github-oauth-client-id.txt`). To offer "Continue with GitHub", decide whether the commercial build should carry `VEKAIDGitHubOAuthClientID`. The OAuth app currently belongs to the owner's account. A dedicated "VEKAID" GitHub organisation is recommended before release.
 
@@ -107,6 +115,6 @@ It uses Firebase Authentication's REST API on the free **Spark** plan, with no S
 | Flow | Interface | Code tested | External configuration | Real use | On device |
 |---|---|---|---|---|---|
 | Apple | Done | Done | Missing (Developer Program) | No | No |
-| Google | Done | Done | Missing (client ID) | No | No |
+| Google | Done | Done | Client declared, recipe pending | No | No |
 | GitHub | Done | Done (existing flow) | Client ID not in the commercial build | No | No |
-| Email | Done | Done | Missing (Firebase project) | No | No |
+| Email | Done | Done | Project declared, recipe pending | No | No |

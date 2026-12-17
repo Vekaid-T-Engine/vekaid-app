@@ -29,7 +29,7 @@ Every Google line marked "to re-read" has to be re-read in Play Console at submi
 | A03 | Reviewer notes and demo account | Depends on login | No remote login | N/A | — |
 | A04 | SDK and Xcode required at submission (iOS 26 SDK) | Yes | `sdk26` job: Xcode 26.3, `DTSDKName` checked, 50/50 UI journeys (4f4fa9e) | PASS (simulator) | Re-check on the submission date |
 | A05 | Privacy manifest, required-reason APIs, third-party SDKs | Yes | `App/PrivacyInfo.xcprivacy` (UserDefaults CA92.1, systemUptime 35F9.1, file attributes C617.1); no third-party SDK (Google sign-in without SDK) | PASS (declared) | Re-check after every new API |
-| A06-a | 4.8 Equivalent login option when Google signs in | Yes, once Google is enabled | Apple and Google are enabled together; Apple's own button is in place | **BLOCKED** | Developer Program (entitlement) and Google client ID |
+| A06-a | 4.8 Equivalent login option when Google signs in | Yes, once Google is enabled | Apple and Google are enabled together; Apple's own button is in place | **BLOCKED** | Developer Program (entitlement) and real Google device validation |
 | A06-b | 5.1.1(v) Use without an account | Yes | Guest mode, every feature (`NativeOnboardingJourneyTests`, `NativeCommercialExperienceJourneyTests`) | PASS | — |
 | A06-c | 5.1.1(v) Account deletion in the app | Yes | Deletion with confirmation; removes only that account's keys, files and keychain items (`NativeCommerceTests.testDeletingAnAccount…`) | PASS (on device). Server-side Apple revocation: BLOCKED | Backend function (cost decision) |
 | A06-d | 5.1.1(v) Revoke credentials | Yes | A revoked Apple credential closes the account at launch and in the account centre (`NativeAccountMaintenance`, test) | PASS (logic); UNVERIFIED (real Apple account) | Requires the entitlement |
@@ -70,7 +70,7 @@ Every Google line marked "to re-read" has to be re-read in Play Console at submi
 | C01-b | Data isolated between spaces | PASS | `NativeAccountSpaceJourneyTests`, `NativeCommerceTests` (deletion, export) |
 | C01-c | Offline use | PASS (iOS) | Journeys without network; StoreKit stops after 10 s |
 | C01-d | Functional non-regression | PASS | 719b18a: 268 package tests, 50 UI and 15 internal journeys (iOS 18) |
-| C01-e | Simulator video recording | **FAIL (tooling)** | `simctl recordVideo` / `terminate` timeouts in `native-ios-build.yml`, as on the base #176. Not hidden, owned by the build chain |
+| C01-e | Simulator video recording | **UNVERIFIED** | 835a907 timed out at recorder finalization. Require two playable clips from the corrected workflow |
 
 ## 4. Scores per axis
 
