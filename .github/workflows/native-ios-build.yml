@@ -38,6 +38,11 @@ jobs:
         working-directory: ios-native
     steps:
       - uses: actions/checkout@v4
+      - name: Exercise recorder and packaging safeguards without credentials
+        run: |
+          python3 -m unittest discover -s Tests -p test_native_delivery.py
+          python3 Tests/test-configure-ipa-github-auth.py
+          python3 -m unittest discover -s tests -p test_simulator_evidence.py
       - name: Inspect Xcode
         run: xcodebuild -version && xcrun simctl list devices available
       - name: Compile SwiftUI package for iOS Simulator
@@ -166,52 +171,22 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Record actual Simulator launch motion
-        timeout-minutes: 3
+        timeout-minutes: 7
         run: |
           set -euo pipefail
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
-          python3 - "$DEVICE" <<'PY'
-          import pathlib
-          import signal
-          import subprocess
-          import sys
-          import time
-
-          device = sys.argv[1]
-          app_id = "com.vekaid.app"
-          evidence = pathlib.Path("simulator-evidence")
-          simctl = ["xcrun", "simctl"]
-          for name, reduce in (("cold-motion-enabled", "NO"), ("cold-reduce-motion", "YES")):
-              subprocess.run([*simctl, "terminate", device, app_id], timeout=15, stderr=subprocess.DEVNULL)
-              movie = evidence / f"{name}.mp4"
-              with (evidence / f"{name}.log").open("w") as log:
-                  # Start directly so the recorder can receive SIGINT and finalize the movie.
-                  with subprocess.Popen([*simctl, "io", device, "recordVideo", "--codec=h264",
-                                         "--force", str(movie)], stdout=log, stderr=subprocess.STDOUT) as recorder:
-                      try:
-                          time.sleep(2)
-                          if recorder.poll() is not None:
-                              raise RuntimeError(f"Simulator recorder exited early: {name}")
-                          launched = subprocess.check_output(
-                              [*simctl, "launch", device, app_id, "-vekaid.native.reduceMotion.v1", reduce],
-                              text=True, timeout=20)
-                          with (evidence / "motion-launch.txt").open("a") as launch_log:
-                              launch_log.write(launched)
-                          time.sleep(4)
-                      finally:
-                          recorder.send_signal(signal.SIGINT)
-                          try:
-                              status = recorder.wait(timeout=12)
-                          except subprocess.TimeoutExpired:
-                              recorder.kill()
-                              raise
-                      if status not in (0, 130, -signal.SIGINT):
-                          raise RuntimeError(f"Simulator recorder failed ({status}): {name}")
-              # QuickTime reads the movie only once simctl has finalized its moov atom.
-              payload = movie.read_bytes()
-              if b"moov" not in payload or b"mdat" not in payload:
-                  raise RuntimeError(f"Simulator movie is incomplete: {name}")
-          PY
+          python3 Tests/record_launch.py "$DEVICE"
+          # Read real movie metadata, not just file size or exit status.
+          xcrun swift - <<'SWIFT'
+          import AVFoundation
+          for name in ["cold-motion-enabled", "cold-reduce-motion"] {
+              let asset = AVURLAsset(url: URL(fileURLWithPath: "simulator-evidence/\(name).mp4"))
+              let seconds = asset.duration.seconds
+              guard seconds.isFinite, seconds >= 4, !asset.tracks(withMediaType: .video).isEmpty,
+                    asset.isPlayable else { fatalError("Unusable simulator recording") }
+              print(name, seconds)
+          }
+          SWIFT
           shasum -a 256 simulator-evidence/cold-*.mp4 > simulator-evidence/motion.sha256
       - uses: actions/upload-artifact@v4
         with:
