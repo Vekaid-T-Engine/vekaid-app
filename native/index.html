@@ -3,22 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>VEKAID Native · VEKAID pour iPhone</title>
-  <meta name="description" content="Organisez votre travail sur iPhone et retrouvez vos cours Academy hors ligne. Vous pouvez commencer en mode invité.">
-  <link rel="icon" type="image/png" href="./../ios-native/App/Assets.xcassets/LaunchMark.imageset/LaunchMark.png">
+  <meta name="theme-color" content="#0B0D10">
+  <title>VEKAID · Apprendre, comprendre, avancer.</title>
+  <meta name="description" content="VEKAID réunit vos missions, vos connaissances et votre veille dans un espace natif pour iPhone. Découvrez le projet en cours de validation.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="VEKAID · Apprendre, comprendre, avancer.">
+  <meta property="og:description" content="Un espace pour apprendre, organiser vos missions et suivre votre progression. Projet natif iPhone en cours de validation.">
+  <link rel="icon" type="image/png" href="../ios-native/App/Assets.xcassets/LaunchMark.imageset/LaunchMark.png">
   <link rel="stylesheet" href="./native.css">
 </head>
-<body>
-<header><nav aria-label="Navigation principale"><a href="./" aria-current="page">VEKAID Native</a> <a href="./privacy/">Confidentialité</a> <a href="./support/">Assistance</a> <a href="./delete/">Suppression</a></nav></header>
-<main>
-  <img src="./../ios-native/App/Assets.xcassets/LaunchMark.imageset/LaunchMark.png" width="92" height="92" alt="">
-  <h1>Gardez le fil de vos missions.</h1>
-  <p class="lead">Organisez votre travail sur iPhone et retrouvez vos cours Academy hors ligne. Vous pouvez commencer en mode invité.</p>
-  <h2>Un espace à vous</h2>
-<p>Vos missions, vos notes et votre progression restent sur cet appareil. Si vous ouvrez un compte, vous choisissez de copier ou non les données de l’espace invité.</p>
-<h2>Avant de changer d’iPhone</h2>
-<p>La synchronisation entre appareils reste désactivée. Dans Profil, ouvrez Compte et abonnement, puis choisissez « Exporter mes données ». Gardez le fichier dans un emplacement privé.</p>
+<body class="landing">
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="site-header"><nav aria-label="Navigation principale">
+  <a class="brand" href="./" aria-current="page"><img src="../ios-native/App/Assets.xcassets/LaunchMark.imageset/LaunchMark.png" width="32" height="32" alt="">VEKAID</a>
+  <a href="#experience">L’expérience</a><a href="#projet">Le projet</a><a href="./support/">Assistance</a>
+</nav></header>
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">VEKAID · Application native iPhone</p>
+      <h1 id="hero-title">Apprendre.<br>Comprendre.<br><em>Avancer.</em></h1>
+      <p class="lead">Un espace pour garder le fil de vos missions, approfondir vos connaissances et suivre votre progression.</p>
+      <a class="primary-link" href="#experience">Découvrir VEKAID <span aria-hidden="true">↘</span></a>
+      <p class="status-note">Version en préparation · Pas encore disponible sur l’App Store.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+      <img class="hero-mark" src="../ios-native/App/Assets.xcassets/LaunchMark.imageset/LaunchMark.png" width="240" height="240" alt="">
+      <div class="art-caption"><span>01 / IDENTITÉ</span><span>GRAPHITE · SILVER</span></div>
+    </div>
+  </section>
+  <section class="experience" id="experience" aria-labelledby="experience-title">
+    <div class="section-intro"><p class="eyebrow">L’expérience</p><h2 id="experience-title">Moins de dispersion.<br>Plus de continuité.</h2><p>Des espaces complémentaires, réunis dans une application conçue pour évoluer avec vous.</p></div>
+    <article class="feature"><p class="feature-index" aria-hidden="true">01</p><div><h3>Academy</h3><p class="feature-title">Apprendre à votre rythme.</p><p>Retrouvez vos cours et votre progression, y compris hors connexion pour les contenus disponibles localement.</p></div><div class="feature-art academy-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div></article>
+    <article class="feature"><p class="feature-index" aria-hidden="true">02</p><div><h3>Workspace</h3><p class="feature-title">Garder le fil de vos missions.</p><p>Organisez votre travail et vos notes dans un espace personnel. Reprenez là où vous vous êtes arrêté.</p></div><div class="feature-art work-art" aria-hidden="true"><span></span><span></span><span></span></div></article>
+    <article class="feature"><p class="feature-index" aria-hidden="true">03</p><div><h3>Veille</h3><p class="feature-title">Rester curieux.</p><p>Consultez les briefings publics lorsqu’ils sont disponibles et gardez vos connaissances en mouvement.</p></div><div class="feature-art radar-art" aria-hidden="true"><span></span><span></span><span></span></div></article>
+  </section>
+  <section class="trust" id="projet" aria-labelledby="trust-title">
+    <div><p class="eyebrow">Votre espace</p><h2 id="trust-title">Votre progression vous appartient.</h2></div>
+    <div><p>Le mode invité vous permet de découvrir l’application sans créer de compte. Les missions, notes et progrès restent actuellement sur l’appareil.</p><p>La synchronisation entre appareils n’est pas encore activée. L’export des données est prévu dans Profil, rubrique Compte et abonnement. Les connexions aux fournisseurs restent soumises à validation réelle.</p><a href="./privacy/">Comprendre la confidentialité <span aria-hidden="true">↗</span></a></div>
+  </section>
+  <section class="closing" aria-labelledby="closing-title"><p class="eyebrow">Un produit en construction</p><h2 id="closing-title">VEKAID prend forme.</h2><p>La version native est en cours de recette. Nous ne publions pas de lien de téléchargement avant validation.</p><a class="secondary-link" href="./support/">Consulter l’assistance <span aria-hidden="true">↗</span></a></section>
 </main>
-<footer>VEKAID pour iPhone · Version de préparation · 17 décembre 2026</footer>
+<footer><span>VEKAID · Version de préparation</span><nav aria-label="Informations légales"><a href="./privacy/">Confidentialité</a><a href="./support/">Assistance</a><a href="./delete/">Suppression du compte</a></nav></footer>
 </body>
 </html>
