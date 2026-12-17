@@ -2,8 +2,7 @@ import Foundation
 import Security
 
 /// Email accounts through Firebase Authentication's public REST API (Identity Toolkit), on the
-/// free Spark plan. No SDK, no secret: the Web API key only identifies the project (it is
-/// restricted to the app in Google Cloud), and every answer comes from Google's servers.
+/// free Spark plan. No SDK, no secret: the Web API key only identifies the project (the bundle header is not attestation), and every answer comes from Google's servers.
 ///
 /// Real flows: sign-up, email verification, sign-in, password reset, session refresh, server-side
 /// account deletion. Until `VEKAIDFirebaseWebAPIKey` is set in a build, the screens say the
@@ -12,8 +11,7 @@ struct NativeEmailAuth {
     static let infoKey = "VEKAIDFirebaseWebAPIKey"
     static let base = URL(string: "https://identitytoolkit.googleapis.com/v1/")!
     static let tokenEndpoint = URL(string: "https://securetoken.googleapis.com/v1/token")!
-    /// NIST SP 800-63B §5.1.1.2: memorised secrets of at least 8 characters.
-    static let minimumPasswordLength = 8
+    static let passwordLength = 15...4096
 
     enum Failure: Error, Equatable {
         case notConfigured, invalidEmail, weakPassword, emailExists, invalidCredentials
@@ -28,15 +26,19 @@ struct NativeEmailAuth {
 
     typealias Transport = (URLRequest) async throws -> (Data, URLResponse)
 
+    private let bundleID: String
     let apiKey: String
     let transport: Transport
 
     init?(info: [String: Any] = Bundle.main.infoDictionary ?? [:],
           transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }) {
-        guard let key = info[Self.infoKey] as? String,
+        guard let bundle = info["CFBundleIdentifier"] as? String, !bundle.isEmpty,
+              bundle.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }),
+              let key = info[Self.infoKey] as? String,
               (20...100).contains(key.count), key.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }) else {
             return nil
         }
+        bundleID = bundle
         apiKey = key
         self.transport = transport
     }
@@ -52,19 +54,25 @@ struct NativeEmailAuth {
 
     static func validate(email: String, password: String) throws {
         guard isPlausibleEmail(email) else { throw Failure.invalidEmail }
-        guard password.count >= minimumPasswordLength else { throw Failure.weakPassword }
+        guard passwordLength.contains(password.count) else { throw Failure.weakPassword }
     }
 
     // MARK: Requests
 
-    func request(_ method: String, _ body: [String: Any]) -> URLRequest {
-        var parts = URLComponents(url: Self.base.appendingPathComponent("accounts:" + method), resolvingAgainstBaseURL: false)!
+    private func post(_ url: URL, contentType: String) -> URLRequest {
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         parts.queryItems = [URLQueryItem(name: "key", value: apiKey)]
         var request = URLRequest(url: parts.url!)
         request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        request.setValue(bundleID, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
         request.timeoutInterval = 20
+        return request
+    }
+
+    func request(_ method: String, _ body: [String: Any]) -> URLRequest {
+        var request = post(Self.base.appendingPathComponent("accounts:" + method), contentType: "application/json")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
         return request
     }
 
@@ -109,18 +117,15 @@ struct NativeEmailAuth {
 
     /// A fresh ID token from the stored refresh token (Secure Token API).
     func refresh(_ refreshToken: String) async throws -> Session {
-        var parts = URLComponents(url: Self.tokenEndpoint, resolvingAgainstBaseURL: false)!
-        parts.queryItems = [URLQueryItem(name: "key", value: apiKey)]
-        var request = URLRequest(url: parts.url!)
-        request.httpMethod = "POST"
-        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var request = post(Self.tokenEndpoint, contentType: "application/x-www-form-urlencoded")
         var form = URLComponents()
         form.queryItems = [URLQueryItem(name: "grant_type", value: "refresh_token"), URLQueryItem(name: "refresh_token", value: refreshToken)]
-        request.httpBody = form.percentEncodedQuery?.data(using: .utf8)
+        request.httpBody = form.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
         let data = try await exchange(request)
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let uid = object["user_id"] as? String, let id = object["id_token"] as? String,
-              let next = object["refresh_token"] as? String else { throw Failure.invalidResponse }
+              let next = object["refresh_token"] as? String,
+              !uid.isEmpty, uid.count <= 128, !id.isEmpty, !next.isEmpty else { throw Failure.invalidResponse }
         return Session(uid: uid, idToken: id, refreshToken: next)
     }
 
@@ -146,7 +151,8 @@ struct NativeEmailAuth {
     static func session(_ data: Data) throws -> Session {
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let uid = object["localId"] as? String, !uid.isEmpty, uid.count <= 128,
-              let id = object["idToken"] as? String, let refresh = object["refreshToken"] as? String else {
+              let id = object["idToken"] as? String, let refresh = object["refreshToken"] as? String,
+              !id.isEmpty, !refresh.isEmpty else {
             throw Failure.invalidResponse
         }
         return Session(uid: uid, idToken: id, refreshToken: refresh)
@@ -156,11 +162,11 @@ struct NativeEmailAuth {
     /// screen never says whether an address has an account.
     static func failure(_ data: Data) -> Failure {
         let message = ((try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? [String: Any])?["message"] as? String ?? ""
-        let code = message.split(separator: " ").first.map(String.init) ?? message
+        let code = message.split(whereSeparator: { $0 == ":" || $0.isWhitespace }).first.map(String.init) ?? message
         switch code {
         case "EMAIL_EXISTS": return .emailExists
         case "INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND", "INVALID_PASSWORD": return .invalidCredentials
-        case "WEAK_PASSWORD": return .weakPassword
+        case "WEAK_PASSWORD", "PASSWORD_DOES_NOT_MEET_REQUIREMENTS", "PASSWORD_TOO_LONG": return .weakPassword
         case "INVALID_EMAIL", "MISSING_EMAIL": return .invalidEmail
         case "TOO_MANY_ATTEMPTS_TRY_LATER": return .tooManyAttempts
         case "USER_DISABLED": return .userDisabled

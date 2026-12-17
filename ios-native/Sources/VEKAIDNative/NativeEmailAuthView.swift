@@ -57,11 +57,14 @@ struct NativeEmailAuthView: View {
                     Text(text(.passwordLabel)).font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
                     SecureField(text(.passwordLabel), text: $password)
                         .textContentType(mode == .createAccount ? .newPassword : .password)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                         .accessibilityIdentifier("native-email-password")
                     if mode == .createAccount {
                         Text(text(.passwordRule)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                Text(text(.signInPrivacy)).font(.footnote).foregroundStyle(.secondary)
                 Button {
                     Task { await submit() }
                 } label: {

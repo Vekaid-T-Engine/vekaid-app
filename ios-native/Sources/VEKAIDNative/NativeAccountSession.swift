@@ -167,8 +167,12 @@ struct NativeGoogleOAuth: Equatable {
 
     /// The code from the redirect, only when the state matches the one this app sent.
     func code(from callback: URL, expectedState: String) throws -> String {
-        guard callback.scheme == redirectScheme,
-              let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems else {
+        guard var parts = URLComponents(url: callback, resolvingAgainstBaseURL: false),
+              let items = parts.queryItems else { throw Failure.invalidResponse }
+        parts.query = nil
+        guard parts.string == redirectURI, !expectedState.isEmpty,
+              items.filter({ $0.name == "state" }).count == 1,
+              items.filter({ $0.name == "code" }).count <= 1 else {
             throw Failure.invalidResponse
         }
         if items.contains(where: { $0.name == "error" }) { throw Failure.denied }
@@ -352,6 +356,8 @@ final class NativeAccountSession: ObservableObject {
 
     func signOut() {
         if let id = account?.id { NativeEmailSessionStore.remove(account: id) }
+        pendingVerification = nil
+        emailFailure = nil
         NativeAccountRegistry.signOut(defaults)
         account = nil
         phase = .idle
@@ -367,7 +373,12 @@ final class NativeAccountSession: ObservableObject {
                 return false
             }
             do {
-                try await auth.deleteUser(try await auth.refresh(refresh))
+                let renewed = try await auth.refresh(refresh)
+                guard account?.id == id,
+                      account?.links.contains(where: { $0.provider == .email && $0.subject == renewed.uid }) == true else {
+                    throw NativeEmailAuth.Failure.invalidResponse
+                }
+                try await auth.deleteUser(renewed)
             } catch {
                 phase = .failed
                 return false

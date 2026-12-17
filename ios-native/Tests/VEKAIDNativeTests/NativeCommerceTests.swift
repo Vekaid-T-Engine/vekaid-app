@@ -16,6 +16,10 @@ final class NativeCommerceTests: XCTestCase {
         XCTAssertEqual(Set(NativeCommerceCopy.locales), Set(NativeShellLocale.supported))
         for code in NativeShellLocale.supported {
             XCTAssertTrue(NativeCommerceCopy.isComplete(code), code)
+            for key in [NativeCommerceCopy.Key.passwordRule, .errorWeakPassword] {
+                let rule = NativeCommerceCopy.text(key, code)
+                XCTAssertTrue(rule.contains("15") && rule.contains("4096"), code)
+            }
             XCTAssertTrue(NativeCommerceCopy.text(.savings, code).contains("{n}"), code)
             if code != "en" {
                 XCTAssertNotEqual(NativeCommerceCopy.text(.signInTitle, code), NativeCommerceCopy.text(.signInTitle, "en"), code)
@@ -67,6 +71,11 @@ final class NativeCommerceTests: XCTestCase {
     func testGoogleCallbackNeedsTheSameStateAndACode() throws {
         let google = try NativeGoogleOAuth(clientID: "123-abc.apps.googleusercontent.com")
         let base = "com.googleusercontent.apps.123-abc:/oauthredirect"
+        for bad in [base + "?state=s1&state=x&code=c", base + "?state=s1&code=c&code=d",
+                    base + "?state=s1&code=c#fragment", google.redirectScheme + "://other/oauthredirect?state=s1&code=c",
+                    google.redirectScheme + ":/wrong?state=s1&code=c"] {
+            XCTAssertThrowsError(try google.code(from: URL(string: bad)!, expectedState: "s1"))
+        }
         XCTAssertEqual(try google.code(from: URL(string: base + "?state=s1&code=xyz")!, expectedState: "s1"), "xyz")
         XCTAssertThrowsError(try google.code(from: URL(string: base + "?state=other&code=xyz")!, expectedState: "s1")) {
             XCTAssertEqual($0 as? NativeGoogleOAuth.Failure, .stateMismatch)
@@ -137,7 +146,8 @@ final class NativeCommerceTests: XCTestCase {
 
     func testThisBuildOffersNoProviderItCannotUse() {
         XCTAssertTrue(NativeAccounts.availableProviders([:]).isEmpty)
-        XCTAssertEqual(NativeAccounts.availableProviders(["VEKAIDGoogleClientID": "1-a.apps.googleusercontent.com",
+        XCTAssertEqual(NativeAccounts.availableProviders(["CFBundleURLTypes": [["CFBundleURLSchemes": ["com.googleusercontent.apps.1-a"]]],
+                                                          "VEKAIDGoogleClientID": "1-a.apps.googleusercontent.com",
                                                           "VEKAIDSignInWithAppleEnabled": true]), [.google, .apple])
     }
 

@@ -88,7 +88,14 @@ enum NativeAccounts {
     /// Providers this build can really offer: only those whose configuration is present.
     static func availableProviders(_ info: [String: Any]) -> [Provider] {
         Provider.allCases.filter { provider in
-            switch info[provider.configurationKey] {
+            if provider == .email { return NativeEmailAuth(info: info) != nil }
+            if provider == .google {
+                guard let raw = info[provider.configurationKey] as? String,
+                      let google = try? NativeGoogleOAuth(clientID: raw),
+                      let types = info["CFBundleURLTypes"] as? [[String: Any]] else { return false }
+                return types.contains { ($0["CFBundleURLSchemes"] as? [String])?.contains(google.redirectScheme) == true }
+            }
+            return switch info[provider.configurationKey] {
             case let flag as Bool: flag
             case let value as String: !value.isEmpty
             default: false
