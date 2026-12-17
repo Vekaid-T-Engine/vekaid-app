@@ -67,16 +67,20 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         // - no product reachable (App Store not available): the paywall says so and nothing can be bought;
         // - the scheme's local StoreKit test configuration is active: real StoreKit test products,
         //   marked as a test environment, and the subscribe button is live (no real transaction).
-        let unavailable = app.descendants(matching: .any)["native-paywall-unavailable"].firstMatch
-        let testEnvironment = app.descendants(matching: .any)["native-paywall-test-environment"].firstMatch
-        let settled = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in unavailable.exists || testEnvironment.exists }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 25), .completed,
-                       "The paywall must leave the loading state: offers unavailable, or StoreKit test offers")
+        // A single snapshot must identify one of the two rendered outcomes. In run
+        // 50110650588 two sequential exists calls crossed the transition and stalled XCTest.
+        let outcomes = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == %@ OR identifier == %@", "native-paywall-unavailable", "native-paywall-test-environment"))
+        let settled = outcomes.firstMatch
+        XCTAssertTrue(settled.waitForExistence(timeout: 25),
+                      "The paywall must leave the loading state: offers unavailable, or StoreKit test offers")
+        XCTAssertEqual(outcomes.count, 1, "The two outcomes are mutually exclusive")
         XCTAssertFalse(app.descendants(matching: .any)["native-paywall-loading"].firstMatch.exists)
-        if unavailable.exists {
+        if settled.identifier == "native-paywall-unavailable" {
             XCTAssertFalse(app.buttons["native-paywall-subscribe"].isEnabled)
         } else {
+            XCTAssertEqual(settled.identifier, "native-paywall-test-environment")
+            XCTAssertTrue(app.buttons["native-paywall-subscribe"].isEnabled)
             XCTAssertTrue(app.descendants(matching: .any)["native-paywall-plan-monthly"].firstMatch.exists)
             XCTAssertTrue(app.descendants(matching: .any)["native-paywall-plan-yearly"].firstMatch.exists)
         }

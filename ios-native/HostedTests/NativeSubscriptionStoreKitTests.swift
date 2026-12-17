@@ -32,7 +32,14 @@ final class NativeSubscriptionStoreKitTests: XCTestCase {
         XCTAssertTrue(store.isPremium)
 
         session.clearTransactions()
-        await store.refreshEntitlements()
+        // The local StoreKit daemon can still expose the previous entitlement just
+        // after clearTransactions (50109195582). Observe revocation with a hard bound.
+        let deadline = ProcessInfo.processInfo.systemUptime + 10
+        repeat {
+            await store.refreshEntitlements()
+            if !store.isPremium { break }
+            try await Task.sleep(nanoseconds: 200_000_000)
+        } while ProcessInfo.processInfo.systemUptime < deadline
         XCTAssertFalse(store.isPremium, "No transaction, no Premium")
     }
 }
