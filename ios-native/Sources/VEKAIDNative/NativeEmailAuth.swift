@@ -1,6 +1,21 @@
 import Foundation
 import Security
 
+/// Passwords, authorization codes and tokens must never follow an HTTP redirect.
+/// The user-facing Google authorization flow stays in the system browser.
+final class NativeAuthHTTP: NSObject, URLSessionTaskDelegate {
+    private static let session = URLSession(configuration: .ephemeral, delegate: NativeAuthHTTP(), delegateQueue: nil)
+
+    static func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        try await session.data(for: request)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 /// Email accounts through Firebase Authentication's public REST API (Identity Toolkit), on the
 /// free Spark plan. No SDK, no secret: the Web API key only identifies the project (the bundle header is not attestation), and every answer comes from Google's servers.
 ///
@@ -31,7 +46,7 @@ struct NativeEmailAuth {
     let transport: Transport
 
     init?(info: [String: Any] = Bundle.main.infoDictionary ?? [:],
-          transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }) {
+          transport: @escaping Transport = NativeAuthHTTP.send) {
         guard let bundle = info["CFBundleIdentifier"] as? String, !bundle.isEmpty,
               bundle.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }),
               let key = info[Self.infoKey] as? String,
@@ -184,9 +199,12 @@ enum NativeEmailSessionStore {
         let name = NativeAccounts.Space.account(account).keychainAccount("email-session")
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                     kSecAttrService as String: service, kSecAttrAccount as String: name]
-        SecItemDelete(query as CFDictionary)
+        let value = Data(refreshToken.utf8)
+        // Keep the existing credential intact when the keychain refuses a rotation.
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: value] as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
         var item = query
-        item[kSecValueData as String] = Data(refreshToken.utf8)
+        item[kSecValueData as String] = value
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
     }

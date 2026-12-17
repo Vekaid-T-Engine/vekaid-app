@@ -77,6 +77,9 @@ final class NativeCommerceTests: XCTestCase {
             XCTAssertThrowsError(try google.code(from: URL(string: bad)!, expectedState: "s1"))
         }
         XCTAssertEqual(try google.code(from: URL(string: base + "?state=s1&code=xyz")!, expectedState: "s1"), "xyz")
+        XCTAssertThrowsError(try google.code(from: URL(string: base + "?state=other&error=access_denied")!, expectedState: "s1")) {
+            XCTAssertEqual($0 as? NativeGoogleOAuth.Failure, .stateMismatch)
+        }
         XCTAssertThrowsError(try google.code(from: URL(string: base + "?state=other&code=xyz")!, expectedState: "s1")) {
             XCTAssertEqual($0 as? NativeGoogleOAuth.Failure, .stateMismatch)
         }

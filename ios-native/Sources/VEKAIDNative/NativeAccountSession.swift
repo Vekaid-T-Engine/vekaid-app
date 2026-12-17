@@ -175,8 +175,8 @@ struct NativeGoogleOAuth: Equatable {
               items.filter({ $0.name == "code" }).count <= 1 else {
             throw Failure.invalidResponse
         }
-        if items.contains(where: { $0.name == "error" }) { throw Failure.denied }
         guard items.first(where: { $0.name == "state" })?.value == expectedState else { throw Failure.stateMismatch }
+        if items.contains(where: { $0.name == "error" }) { throw Failure.denied }
         guard let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty else { throw Failure.missingCode }
         return code
     }
@@ -253,18 +253,22 @@ final class NativeAccountSession: ObservableObject {
             return false
         }
         phase = .working
+        defer {
+            webSession = nil
+            webAnchor = nil
+        }
         let verifier = NativeGoogleOAuth.makeVerifier()
         let state = NativeGoogleOAuth.makeVerifier()
         do {
             let callback = try await authenticate(google.authorizationURL(verifier: verifier, state: state),
                                                   scheme: google.redirectScheme)
             let code = try google.code(from: callback, expectedState: state)
-            let (tokenData, tokenResponse) = try await URLSession.shared.data(for: google.tokenRequest(code: code, verifier: verifier))
+            let (tokenData, tokenResponse) = try await NativeAuthHTTP.send(google.tokenRequest(code: code, verifier: verifier))
             guard (tokenResponse as? HTTPURLResponse)?.statusCode == 200 else { throw NativeGoogleOAuth.Failure.invalidResponse }
             let accessToken = try NativeGoogleOAuth.accessToken(from: tokenData)
             var request = URLRequest(url: NativeGoogleOAuth.userInfoEndpoint)
             request.setValue("Bearer " + accessToken, forHTTPHeaderField: "Authorization")
-            let (userData, userResponse) = try await URLSession.shared.data(for: request)
+            let (userData, userResponse) = try await NativeAuthHTTP.send(request)
             guard (userResponse as? HTTPURLResponse)?.statusCode == 200 else { throw NativeGoogleOAuth.Failure.invalidResponse }
             let subject = try NativeGoogleOAuth.subject(from: userData)
             return open(.google, subject: subject, attachGuestData: attachGuestData)
@@ -372,7 +376,8 @@ final class NativeAccountSession: ObservableObject {
     }
 
     func deleteActiveAccount() async -> Bool {
-        guard let id = account?.id else { return false }
+        guard phase != .working, let id = account?.id else { return false }
+        phase = .working
         // An email account also exists at Firebase: delete it there first (App Review 5.1.1(v)).
         // If the server cannot be reached, nothing is deleted and the user can retry.
         if account?.links.contains(where: { $0.provider == .email }) == true {
@@ -386,7 +391,13 @@ final class NativeAccountSession: ObservableObject {
                       account?.links.contains(where: { $0.provider == .email && $0.subject == renewed.uid }) == true else {
                     throw NativeEmailAuth.Failure.invalidResponse
                 }
+                // Keep the rotated credential if the subsequent server deletion fails.
+                guard NativeEmailSessionStore.save(renewed.refreshToken, account: id) else {
+                    phase = .failed
+                    return false
+                }
                 try await auth.deleteUser(renewed)
+                guard account?.id == id else { return false }
             } catch {
                 phase = .failed
                 return false

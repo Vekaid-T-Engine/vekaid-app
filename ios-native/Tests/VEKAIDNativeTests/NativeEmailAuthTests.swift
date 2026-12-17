@@ -35,6 +35,21 @@ final class NativeEmailAuthTests: XCTestCase {
         return defaults
     }
 
+    func testCredentialsAreNeverForwardedOnHTTPRedirect() throws {
+        let endpoint = NativeEmailAuth.tokenEndpoint
+        let response = try XCTUnwrap(HTTPURLResponse(url: endpoint, statusCode: 307, httpVersion: nil, headerFields: nil))
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        var called = false
+        NativeAuthHTTP().urlSession(session, task: session.dataTask(with: endpoint),
+                                    willPerformHTTPRedirection: response,
+                                    newRequest: URLRequest(url: URL(string: "https://example.invalid/")!)) { next in
+            XCTAssertNil(next)
+            called = true
+        }
+        XCTAssertTrue(called)
+    }
+
     func testNotConfiguredMeansNothingIsSent() {
         XCTAssertNil(NativeEmailAuth(info: [:]))
         XCTAssertNil(NativeEmailAuth(info: [NativeEmailAuth.infoKey: key]))

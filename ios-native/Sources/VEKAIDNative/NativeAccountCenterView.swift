@@ -24,9 +24,11 @@ struct NativeAccountCenterView: View {
                 if let account = session.account {
                     accountSummary(account)
                     Button(text(.signOut)) { session.signOut() }
+                        .disabled(session.phase == .working)
                         .accessibilityIdentifier("native-account-sign-out")
                     Text(text(.signOutDetail)).font(.footnote).foregroundStyle(.secondary)
                     Button(text(.deleteAccount), role: .destructive) { confirmDeletion = true }
+                        .disabled(session.phase == .working)
                         .accessibilityIdentifier("native-account-delete")
                     if deletionFailed { Text(text(.deleteFailed)).font(.footnote).foregroundStyle(.secondary) }
                 } else {

@@ -93,6 +93,8 @@ Ces étapes ont un coût ou demandent une décision : rien n'est fait sans accor
 
 It uses Firebase Authentication's REST API on the free **Spark** plan, with no SDK and no billing account. Checked limits in `firebase/FIREBASE-STUDY.md`; re-check before release.
 
+[Procédure et critères sur iPhone](RECETTE-AUTH-P0.md)
+
 **Recette du 17 décembre 2026** · [Passation #177](https://github.com/Vekaid-T-Engine/vekaid-app/pull/177#issuecomment-7812936014)
 
 Le propriétaire indique que Spark, e-mail et Google sont activés. Les deux noms de secrets Actions existent. La validité des valeurs et les envois réels restent à vérifier. Conserver les modèles d’e-mail standard. Ne pas modifier les restrictions de clé avant la recette des deux API.
