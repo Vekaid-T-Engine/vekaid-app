@@ -235,9 +235,12 @@ private struct WorkspaceEntryEditor: View {
     var body: some View {
         VEKAIDSignatureForm {
             VEKAIDSection(section) {
-                TextField(tr(.title), text: $title)
+                NativeLabeledField(label: tr(.title), text: $title)
                 if let entry { Text(verbatim: entry.date).font(.footnote).foregroundStyle(.secondary) }
-                TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel(tr(.body))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tr(.body)).font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
+                    TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel(tr(.body))
+                }
             }
             if let removalError {
                 Text(tr(removalError))

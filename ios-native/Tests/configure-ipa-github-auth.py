@@ -47,15 +47,15 @@ def patch(path, client_id):
     if client_id is None:
         return
     values[KEY] = client_id
+    # Windows requires the temporary handle to be closed before atomic replacement.
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
         pending = Path(out.name)
-        try:
-            plistlib.dump(values, out, fmt=plistlib.FMT_BINARY)
-            out.flush()
-            os.chmod(pending, path.stat().st_mode & 0o777)
-            pending.replace(path)
-        finally:
-            pending.unlink(missing_ok=True)
+    try:
+        pending.write_bytes(plistlib.dumps(values, fmt=plistlib.FMT_BINARY))
+        os.chmod(pending, path.stat().st_mode & 0o777)
+        pending.replace(path)
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def verify(path, client_id):

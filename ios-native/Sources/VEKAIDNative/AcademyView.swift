@@ -406,7 +406,7 @@ private struct AcademyReviewCard: View {
             Text(language.label("{n} fiches à réviser", numbers: [due]))
                 .font(.title2.weight(.semibold))
             ProgressView(value: Double(studied), total: Double(max(1, total)))
-                .tint(.white)
+                .tint(VEKAIDTheme.progress)
                 .accessibilityHidden(true)
         }
         .foregroundStyle(.white)
@@ -414,7 +414,7 @@ private struct AcademyReviewCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             let frame = RoundedRectangle(cornerRadius: 24, style: .continuous)
-            frame.fill(LinearGradient(colors: [Color(white: 0.145), Color(white: 0.052)],
+            frame.fill(LinearGradient(colors: [VEKAIDTheme.Elevation.primary.color, VEKAIDTheme.Elevation.secondary.color],
                                       startPoint: .topLeading, endPoint: .bottomTrailing))
             frame.strokeBorder(.white.opacity(highContrast ? 0.56 : 0.19), lineWidth: 1)
         }

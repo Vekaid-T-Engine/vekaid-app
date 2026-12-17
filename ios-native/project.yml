@@ -30,7 +30,11 @@ targets:
   VEKAIDHostedTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [HostedTests]
+    sources:
+      - path: HostedTests
+      # Local StoreKit configuration with test values only: SKTestSession reads it from this bundle.
+      - path: StoreKit/VEKAIDStoreKitTest.storekit
+        buildPhase: resources
     dependencies:
       - target: VEKAID
       - package: VEKAIDNative
@@ -95,6 +99,9 @@ schemes:
     build:
       targets:
         VEKAID: all
+    # Xcode runs only: purchases go to the local StoreKit test store, never to the App Store.
+    run:
+      storeKitConfiguration: StoreKit/VEKAIDStoreKitTest.storekit
     test:
       targets:
         - VEKAIDHostedTests

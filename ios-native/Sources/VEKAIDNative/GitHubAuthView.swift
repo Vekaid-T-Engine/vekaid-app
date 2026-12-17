@@ -76,6 +76,8 @@ struct GitHubAuthView: View {
     @State private var fetchingRepositories = false
     @State private var repositoryError = false
     let language: NativeShellLocale
+    /// Sign-in screen only: told once GitHub's API confirmed a fresh identity, to link it.
+    var onConfirmed: ((GitHubAuthIdentity) -> Void)? = nil
 
     private func copy(_ key: GitHubAuthCopy.Key) -> String {
         GitHubAuthCopy.text(key, language.identifier)
@@ -285,6 +287,7 @@ struct GitHubAuthView: View {
                         try current(marker)
                         try GitHubAuthKeychain(clientID: config.clientID).store(credential)
                         phase = .confirmed(identity, credential.expiresAt)
+                        onConfirmed?(identity)
                         request = nil
                         return
                     }
@@ -304,6 +307,7 @@ struct GitHubAuthView: View {
                 let identity = try await verify(credential, GitHubAuthTransport())
                 try current(marker)
                 phase = .confirmed(identity, credential.expiresAt)
+                onConfirmed?(identity)
                 request = nil
             } catch {
                 if flowID == marker, !Task.isCancelled,
