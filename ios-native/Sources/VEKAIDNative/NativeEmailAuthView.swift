@@ -87,11 +87,18 @@ struct NativeEmailAuthView: View {
             }
             if session.pendingVerification != nil {
                 VEKAIDSection(text(.verifyCheck)) {
-                    Text(text(.verifySent))
+                    if session.emailFailure == nil { Text(text(.verifySent)) }
+                    Button(text(.resendVerification)) {
+                        resetSent = false
+                        Task { await session.resendVerification() }
+                    }
+                    .disabled(working)
+                    .accessibilityIdentifier("native-email-resend")
                     Button(text(.verifyCheck)) {
                         Task { if await session.confirmVerification(attachGuestData: attachGuestData) { done() } }
                     }
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .disabled(working)
                     .accessibilityIdentifier("native-email-verified")
                 }
             }

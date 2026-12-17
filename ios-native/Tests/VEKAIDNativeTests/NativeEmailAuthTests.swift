@@ -115,6 +115,32 @@ final class NativeEmailAuthTests: XCTestCase {
         XCTAssertEqual(code("SOMETHING_NEW"), .invalidResponse)
     }
 
+    func testVerificationResendUsesPendingIdentityAndReportsThrottling() async {
+        let recorder = Recorder()
+        recorder.answers = [
+            (200, #"{"localId":"u","idToken":"i","refreshToken":"r"}"#),
+            (200, #"{"users":[{"localId":"u","emailVerified":false}]}"#),
+            (400, #"{"error":{"message":"TOO_MANY_ATTEMPTS_TRY_LATER"}}"#),
+            (200, "{}"),
+            (400, #"{"error":{"message":"INVALID_LOGIN_CREDENTIALS"}}"#)
+        ]
+        let session = NativeAccountSession(defaults: isolatedDefaults(), info: info)
+        session.testingTransport = { try recorder.send($0) }
+        _ = await session.signInWithEmail("a@b.co", password: "legacy", attachGuestData: false)
+        XCTAssertEqual(session.emailFailure, .notVerified)
+        await session.resendVerification()
+        XCTAssertEqual(session.emailFailure, .tooManyAttempts)
+        XCTAssertEqual(recorder.body(2)["idToken"] as? String, "i")
+        XCTAssertEqual(recorder.body(2)["requestType"] as? String, "VERIFY_EMAIL")
+        await session.resendVerification()
+        XCTAssertNil(session.emailFailure)
+        XCTAssertNil(session.account)
+        _ = await session.signInWithEmail("other@b.co", password: "legacy", attachGuestData: false)
+        XCTAssertNil(session.pendingVerification)
+        await session.resendVerification()
+        XCTAssertEqual(recorder.requests.count, 5)
+    }
+
     func testPasswordResetNeverTellsWhetherTheAddressHasAnAccount() async throws {
         let recorder = Recorder()
         recorder.answers = [(400, #"{"error":{"message":"EMAIL_NOT_FOUND"}}"#), (200, "{}")]

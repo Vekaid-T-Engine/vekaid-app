@@ -290,6 +290,7 @@ final class NativeAccountSession: ObservableObject {
 
     func signUpWithEmail(_ email: String, password: String) async {
         guard let auth = emailAuth else { emailFailure = .notConfigured; return }
+        pendingVerification = nil
         phase = .working
         defer { if phase == .working { phase = .idle } }
         do {
@@ -302,6 +303,7 @@ final class NativeAccountSession: ObservableObject {
 
     func signInWithEmail(_ email: String, password: String, attachGuestData: Bool) async -> Bool {
         guard let auth = emailAuth else { emailFailure = .notConfigured; return false }
+        pendingVerification = nil
         phase = .working
         defer { if phase == .working { phase = .idle } }
         do {
@@ -315,13 +317,19 @@ final class NativeAccountSession: ObservableObject {
 
     /// After the user opened the verification link: opens the account only if Google confirms it.
     func confirmVerification(attachGuestData: Bool) async -> Bool {
-        guard let auth = emailAuth, let session = pendingVerification else { return false }
+        guard phase != .working, let auth = emailAuth, let session = pendingVerification else { return false }
+        phase = .working
+        defer { if phase == .working { phase = .idle } }
         return await openVerified(session, auth: auth, attachGuestData: attachGuestData)
     }
 
     func resendVerification() async {
-        guard let auth = emailAuth, let session = pendingVerification else { return }
-        do { try await auth.resendVerification(session) } catch { emailFailure = .network }
+        guard phase != .working, let auth = emailAuth, let session = pendingVerification else { return }
+        phase = .working
+        defer { phase = .idle }
+        do { try await auth.resendVerification(session); emailFailure = nil }
+        catch let failure as NativeEmailAuth.Failure { emailFailure = failure }
+        catch { emailFailure = .network }
     }
 
     /// True when the request left the device; the message never says whether an account exists.
