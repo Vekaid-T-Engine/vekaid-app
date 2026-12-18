@@ -51,3 +51,12 @@ External reference principles: Apple Human Interface Guidelines — [tab bars](h
 | Cost | No new paid service, dependency or subscription. Use only standard public-repository CI; billing not independently audited in this session. |
 
 Release is blocked until build and regression evidence is green, screenshots are actually reviewed, critical reported defects are resolved, and the device candidate is accepted. A test count is not UX acceptance.
+
+
+## Follow-up — first CI result
+Run 50277611295: SwiftUI package 278 tests including one skipped, zero failures; app UI 52 tests, 2 failures. Both new refonte scenarios passed. SDK 26 job cancelled, commercial UI suite failed, packaging skipped; no Appetize archive from this run. Failure details from genuine CI logs:
+- ProductJourneyTests.testWorkOffersAtlasMigrationWithoutReplacingMissions: XCTest found the row text but failed scrolling it into view (computed hit point -1,-1); JSON chooser never appeared. Move the import entry to primary quick access, before potentially unbounded missions; retain the storage guard and original import closure.
+- NativeCommercialExperienceJourneyTests.testAccountCentreShowsGuestPremiumOffersPrivacyAndSupport: privacy pending element never appeared after tapping account privacy; project.yml has no configured privacy URL. Bring privacy/support immediately after Premium and expose the existing explicit policy status before the informational rows. Root cause of the second failure remains a hypothesis until native repro/retest.
+- Accessibility audit logs also flagged contrast; review separately with visual proof, not treated as an automatic pass.
+
+No tests disabled, altered or relaxed. Repeat native CI on the follow-up commit before declaring either correction passed. No physical or Appetize acceptance yet.

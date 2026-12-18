@@ -547,6 +547,18 @@ public struct RootView: View {
                 }
             }
             VEKAIDSection(language.text(.quickAccess)) {
+                // Migration is a primary work action, not a row after the potentially unbounded missions list.
+                if loaded && !failed {
+                    NavigationLink {
+                        NativeMissionImportView(missions: missions, language: language) { plan in
+                            guard let proposal = try? plan.apply(to: missions) else { return false }
+                            return save(proposal)
+                        }
+                    } label: {
+                        Label(NativeMissionImportView.title(language), systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("native-work-import-missions")
+                }
                 // The user's own repositories through the read-only GitHub App; absent from builds
                 // without its public client ID and slug, so no entry point can fail by design.
                 if let gitHubApp = GitHubApp.Configuration.bundled() {
@@ -613,18 +625,6 @@ public struct RootView: View {
                     }.disabled(failed)
                 }
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
-            }
-            if loaded && !failed {
-                VEKAIDSection(language.text(.data)) {
-                    NavigationLink {
-                        NativeMissionImportView(missions: missions, language: language) { plan in
-                            guard let proposal = try? plan.apply(to: missions) else { return false }
-                            return save(proposal)
-                        }
-                    } label: {
-                        Label(NativeMissionImportView.title(language), systemImage: "square.and.arrow.down")
-                    }
-                }
             }
         }
         .scrollContentBackground(.hidden)
