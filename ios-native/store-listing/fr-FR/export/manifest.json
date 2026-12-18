@@ -1,0 +1,112 @@
+{
+  "locale": "fr-FR",
+  "source_commit": "990540792864eeddc1c9c6fe68d62f530c00ced6",
+  "source_target": "iOS Simulator",
+  "source_index_sha256": "df64b9e731252e29afd2d11feed914dcbc2ffc9d1a090f0d669cc72b1c9014ec",
+  "logo_sha256": "66ee53c6ab72ceb3c9dc1e4bfb3d0f80fb9679d6a594c3bcbf47fc3823392679",
+  "panels": [
+    {
+      "file": "01-accueil.png",
+      "headline": "Travaillez, apprenez, restez informé.",
+      "source": "01-Accueil.png",
+      "source_sha256": "94b57b7dbf3ce7a17020317559231c20c3e286c292c973d9d3e13c2be10f05b8",
+      "output_sha256": "dcbef2a323b07e0cbf9583f12ac06f98d6debb26eaa457bcfb4490d9851f5a9f",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "angle": -2.0,
+      "widget_crop": null
+    },
+    {
+      "file": "02-missions.png",
+      "headline": "Pilotez vos missions.",
+      "source": "02-Travail.png",
+      "source_sha256": "3d16858d8e2448a64f3df6d11dca76e633c47512fd6fd1a0fdd8a3d72736a305",
+      "output_sha256": "7147d5ebba1ca8676eec1fd18c69c511795fb887a59744d573734b2acdf68ba7",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "angle": 1.8,
+      "widget_crop": null
+    },
+    {
+      "file": "03-academie.png",
+      "headline": "Développez vos compétences.",
+      "source": "03-Academie.png",
+      "source_sha256": "3a3783f569f93404caef6f046219f66e76273d99b6d1f78b4e35bf7b92c452f8",
+      "output_sha256": "e84100335c811566beffa711f0e015fda4168388e88ba7e3f350216cfabf025c",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "angle": -1.6,
+      "widget_crop": [
+        48,
+        1122,
+        1158,
+        1590
+      ]
+    },
+    {
+      "file": "04-preuves.png",
+      "headline": "Documentez vos preuves.",
+      "source": "08-Registre-preuves-Git.png",
+      "source_sha256": "a35da232f7fbd7f226c09e504cd14d5b935776d23c7f0f5c052af8fa9a0651a3",
+      "output_sha256": "8e1115706a089081da7ef67f3f28b10269eae51bf90a02009c0e76c49308ea7f",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "angle": 0.0,
+      "widget_crop": null
+    },
+    {
+      "file": "05-veille.png",
+      "headline": "Suivez votre veille tech.",
+      "source": "11-Veille-Sources.png",
+      "source_sha256": "1810a5e7a1e1f91a2bcac13202e004ab8738735762d2dd9867b9cfb6595c3020",
+      "output_sha256": "a45694fa78fdf3181a948fd8a5012b9d5e710247354f4d5df1fb0f54dea7cf18",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "angle": 2.0,
+      "widget_crop": null
+    },
+    {
+      "file": "06-studio.png",
+      "headline": "Préparez vos créations.",
+      "source": "23-Studio.png",
+      "source_sha256": "ec66f6388fba635a579d4c7a46d7bed85a0670d7290b029f10686ff2a5be87ab",
+      "output_sha256": "d6b03ebebd9f95c1f0b089402933d86d0347c2d60efdeaa6594f6898d1b3ab7d",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "angle": -1.8,
+      "widget_crop": null
+    },
+    {
+      "file": "07-invite.png",
+      "headline": "Explorez sans compte.",
+      "source": "42-Compte-Invite.png",
+      "source_sha256": "a606e0b5d5489afd38a24245ed567878a2ed2e31e04bfb8451b677ba53d88976",
+      "output_sha256": "4043c23a8b77f1ffcbe527de8439d2d0d49c55d9adc76854d28b33c19273cd26",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "angle": 0.0,
+      "widget_crop": null
+    }
+  ]
+}
