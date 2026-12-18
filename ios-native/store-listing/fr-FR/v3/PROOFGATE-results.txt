@@ -1,0 +1,10 @@
+PASS: original simulator archive SHA-256
+PASS 01-accueil.png 68d906faec8775bd source, render, export, text bounds
+PASS 02-missions.png e0e40469531aea49 source, render, export, text bounds
+PASS 03-academie.png f071d47eb2c768e6 source, render, export, text bounds
+PASS 04-preuves.png 16beb55cd135ec78 source, render, export, text bounds
+PASS 05-veille.png cf466cb1a1429f65 source, render, export, text bounds
+PASS 06-studio.png c131e2a2f1b5dc43 source, render, export, text bounds
+PASS 07-invite.png bcb743fad2c97c76 source, render, export, text bounds
+PASS: modified native screenshot rejected before creating any export
+PASS: 7 original captures, 7 distinct Blender renders, 7 distinct RGB PNGs 1206x2622, all text bounds; no Apple approval implied.

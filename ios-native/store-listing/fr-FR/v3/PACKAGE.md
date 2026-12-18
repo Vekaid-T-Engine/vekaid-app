@@ -1,0 +1,1 @@
+Binary assets and original native captures are included in private Library delivery VEKAID-AppStore-FR-V3.zip (libfile_87601b5550ac81919ba19f6f2f9c07e4). SHA-256 579c8711f01a792b564219b917944b8a4ce3aaa77127912567cd99d63b3c98c2. This branch stores text source, proof and manifest only; unpack archive for offline regeneration. No native runtime changes.

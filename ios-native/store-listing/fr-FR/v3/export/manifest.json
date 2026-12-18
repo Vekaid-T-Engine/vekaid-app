@@ -1,0 +1,313 @@
+{
+  "version": "V3 Titanium Campaign",
+  "locale": "fr-FR",
+  "source_commit": "990540792864eeddc1c9c6fe68d62f530c00ced6",
+  "source_target": "iOS Simulator",
+  "source_index_sha256": "df64b9e731252e29afd2d11feed914dcbc2ffc9d1a090f0d669cc72b1c9014ec",
+  "background_sha256": "843fb7398883fc044240bddc33e015ef7787af179cca291545a1a53ca6e93f18",
+  "render_script_sha256": "875f8f2d38f7764175c12c209644da4c9bb59ed7ac5e67480c4d653f215408d0",
+  "fonts_sha256": {
+    "BarlowCondensed_700Bold_Italic.ttf": "3219b6922fc6d3ff63f553450b8c06902afbffe50174b51cbda8cd9790ab94a2",
+    "Manrope_700Bold.ttf": "42f1d9457585365aff770da0605923d5adceb8a390761c031a60ae076e93b0db",
+    "Manrope_400Regular.ttf": "b5e3105945aac85a820133ec66b516a4514e6fb242b31f2696b15adf43683d46",
+    "BarlowCondensed_700Bold.ttf": "53550669f93c07de6221e051905462f862066459eb50148268b5628104a58a30"
+  },
+  "panels": [
+    {
+      "headline": "PRENEZ DE L’AVANCE.",
+      "subtitle": "Missions, compétences et veille réunies dans VEKAID.",
+      "headline_boxes": [
+        [
+          86,
+          225,
+          520,
+          339
+        ],
+        [
+          84,
+          346,
+          890,
+          477
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          84,
+          522,
+          713,
+          566
+        ],
+        [
+          84,
+          580,
+          499,
+          615
+        ]
+      ],
+      "source": "01-Accueil.png",
+      "source_sha256": "94b57b7dbf3ce7a17020317559231c20c3e286c292c973d9d3e13c2be10f05b8",
+      "render_sha256": "d8ed12823817a67687ab80d8c9d78597478209ef09056b490a5058e8d6a3c9bc",
+      "alignment": "left",
+      "phone_composition_zoom": 1.1,
+      "file": "01-accueil.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "68d906faec8775bd6ed9d181fc71404c41cc6e0cc92bbd911d95b14239428cf6"
+    },
+    {
+      "headline": "GARDEZ LE CAP.",
+      "subtitle": "Retrouvez vos priorités. Reprenez vos missions.",
+      "headline_boxes": [
+        [
+          655,
+          120,
+          1122,
+          244
+        ],
+        [
+          548,
+          251,
+          1117,
+          413
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          654,
+          458,
+          1122,
+          502
+        ],
+        [
+          660,
+          516,
+          1122,
+          557
+        ]
+      ],
+      "source": "02-Travail.png",
+      "source_sha256": "3d16858d8e2448a64f3df6d11dca76e633c47512fd6fd1a0fdd8a3d72736a305",
+      "render_sha256": "894d45b67df3218ce180a03feb180473dc103d51b86b88de476bb5353ec80a31",
+      "alignment": "right",
+      "phone_composition_zoom": 1.11,
+      "file": "02-missions.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "e0e40469531aea49faf81915d37338114adfc009fdb44de48924e5503ddf5759"
+    },
+    {
+      "headline": "APPRENEZ. PROGRESSEZ.",
+      "subtitle": "Des fiches, des parcours, des exercices à pratiquer.",
+      "headline_boxes": [
+        [
+          82,
+          119,
+          759,
+          242
+        ],
+        [
+          84,
+          249,
+          893,
+          376
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          84,
+          421,
+          581,
+          463
+        ],
+        [
+          84,
+          479,
+          588,
+          523
+        ]
+      ],
+      "source": "03-Academie.png",
+      "source_sha256": "3a3783f569f93404caef6f046219f66e76273d99b6d1f78b4e35bf7b92c452f8",
+      "render_sha256": "64230af41e254632835fc0610261fba55557b7c16ec85cd592022045cc93b268",
+      "alignment": "left",
+      "phone_composition_zoom": 1.16,
+      "file": "03-academie.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "f071d47eb2c768e6be5bb536484665703f86246a5d4881982e33bf797f3e9b34"
+    },
+    {
+      "headline": "VALORISEZ VOS ACQUIS.",
+      "subtitle": "Conservez vos preuves de compétences.",
+      "headline_boxes": [
+        [
+          83,
+          1845,
+          659,
+          1956
+        ],
+        [
+          95,
+          1963,
+          828,
+          2108
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          84,
+          2153,
+          895,
+          2197
+        ]
+      ],
+      "source": "08-Registre-preuves-Git.png",
+      "source_sha256": "a35da232f7fbd7f226c09e504cd14d5b935776d23c7f0f5c052af8fa9a0651a3",
+      "render_sha256": "ac8519ba383648f6a70acbd4db582045f63da04b5ccc61eb6b04d8b9118683df",
+      "alignment": "left",
+      "phone_composition_zoom": 1.0,
+      "file": "04-preuves.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "16beb55cd135ec784f344ba7905d7b652f847442cc026b69ae7c2118b21ed4e6"
+    },
+    {
+      "headline": "RESTEZ À LA PAGE.",
+      "subtitle": "Retrouvez votre veille tech et les sources à consulter.",
+      "headline_boxes": [
+        [
+          378,
+          120,
+          831,
+          244
+        ],
+        [
+          249,
+          251,
+          949,
+          419
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          340,
+          464,
+          866,
+          497
+        ],
+        [
+          346,
+          522,
+          861,
+          557
+        ]
+      ],
+      "source": "11-Veille-Sources.png",
+      "source_sha256": "1810a5e7a1e1f91a2bcac13202e004ab8738735762d2dd9867b9cfb6595c3020",
+      "render_sha256": "9e99acd9147ac32b8d617daa986315c94b4796711af8e5ceb6238a162956b8ef",
+      "alignment": "center",
+      "phone_composition_zoom": 1.12,
+      "file": "05-veille.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "cf466cb1a1429f65a899fa9b31c6a8e99d5fa8badef7584a28a4af3572472691"
+    },
+    {
+      "headline": "DE L’IDÉE AU PROJET.",
+      "subtitle": "Organisez vos créations avec le Studio VEKAID.",
+      "headline_boxes": [
+        [
+          551,
+          120,
+          1121,
+          277
+        ],
+        [
+          389,
+          284,
+          1119,
+          416
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          646,
+          461,
+          1122,
+          506
+        ],
+        [
+          687,
+          519,
+          1122,
+          552
+        ]
+      ],
+      "source": "23-Studio.png",
+      "source_sha256": "ec66f6388fba635a579d4c7a46d7bed85a0670d7290b029f10686ff2a5be87ab",
+      "render_sha256": "5fa0549ca2f06a85c3c59e6c6db343f39f0e325a5ddb7d2431c5ab2d23f7d4ad",
+      "alignment": "right",
+      "phone_composition_zoom": 1.06,
+      "file": "06-studio.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "c131e2a2f1b5dc437298a6a6bc95ed2f03047ca2d55ff54d6a2438fbaf3cb27b"
+    },
+    {
+      "headline": "À VOUS DE JOUER.",
+      "subtitle": "Explorez VEKAID sans compte.",
+      "headline_boxes": [
+        [
+          388,
+          112,
+          816,
+          264
+        ],
+        [
+          246,
+          271,
+          957,
+          419
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          305,
+          464,
+          901,
+          506
+        ]
+      ],
+      "source": "42-Compte-Invite.png",
+      "source_sha256": "a606e0b5d5489afd38a24245ed567878a2ed2e31e04bfb8451b677ba53d88976",
+      "render_sha256": "ed5c42026044408390c5e4c70e1068b76300c2676794fa1817b0c4b00b97aad9",
+      "alignment": "center",
+      "phone_composition_zoom": 1.0,
+      "file": "07-invite.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "bcb743fad2c97c7692a52a051c0ecf268ffe71f860704ad4844cd1e8a1aa742f"
+    }
+  ]
+}
