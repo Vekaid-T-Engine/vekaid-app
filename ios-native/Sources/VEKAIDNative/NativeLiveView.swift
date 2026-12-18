@@ -188,9 +188,17 @@ struct NativeLiveView: View {
             VEKAIDSection(copy(.privateConnection),
                           intro: VEKAIDScreenIntro(kicker: "VEKAID / Live",
                                                    summary: NativeOnboarding.title(.computer, locale: language.identifier))) {
-                Text(copy(.readOnly)).foregroundStyle(.secondary)
-                Text(connectionStatus).font(.subheadline)
-                    .accessibilityIdentifier("native-live-status")
+                VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: device.credential == nil ? "desktopcomputer" : "antenna.radiowaves.left.and.right")
+                        .font(.title)
+                        .foregroundStyle(VEKAIDTheme.accentSecondary)
+                        .accessibilityHidden(true)
+                    Text(connectionStatus).font(.title2.weight(.semibold))
+                        .accessibilityIdentifier("native-live-status")
+                    Text(copy(.readOnly)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                }
+                .padding(.vertical, 8)
+                if device.busy { ProgressView() }
                 if let c = device.credential {
                     Text(c.host.host ?? "").font(.caption).privacySensitive()
                     Button(copy(.refresh)) { Task { await device.refresh() } }.disabled(!device.canRefresh)
@@ -199,7 +207,11 @@ struct NativeLiveView: View {
                 SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
                     .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
                     .disabled(device.busy || photo != nil)
-                Button(copy(.scanCamera)) { showCameraScanner = true }
+                Button { showCameraScanner = true } label: {
+                    Label(copy(.scanCamera), systemImage: "qrcode.viewfinder")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .disabled(device.busy || photo != nil)
                     .accessibilityIdentifier("native-live-camera")
                 PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)
@@ -226,6 +238,11 @@ struct NativeLiveView: View {
                 .accessibilityIdentifier("live-local-report")
             }
             VEKAIDSection(copy(.hardware)) {
+                if device.reading == nil {
+                    Label(connectionStatus, systemImage: "chart.bar.xaxis")
+                        .font(.subheadline)
+                        .foregroundStyle(VEKAIDTheme.muted)
+                } else {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let stale = device.reading?.isStale(at: context.date) ?? true
                     VStack(alignment: .leading, spacing: 12) {
@@ -254,6 +271,7 @@ struct NativeLiveView: View {
                             .accessibilityElement(children: .combine)
                         }
                     }
+                }
                 }
             }
             if let reading = device.reading, !reading.providers.isEmpty {

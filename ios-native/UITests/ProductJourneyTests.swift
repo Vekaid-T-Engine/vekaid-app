@@ -469,6 +469,72 @@ final class ProductJourneyTests: XCTestCase {
         capture(app, "13-Import-Missions-Atlas")
     }
 
+    /// New shell: verify the command action and dock occupy separate hit regions.
+    @MainActor
+    func testRedesignHomeActionsAndDockHaveSeparateHitRegions() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let search = app.buttons["native-hero-search"]
+        let dock = app.dockButton("Accueil")
+        waitFor(search)
+        waitFor(dock)
+        XCTAssertTrue(search.isHittable)
+        XCTAssertTrue(dock.isHittable)
+        XCTAssertLessThanOrEqual(search.frame.maxY, dock.frame.minY)
+        capture(app, "REFONTE-Home")
+        search.tap()
+        waitFor(app.textFields["native-command-query"])
+    }
+
+    /// The physical build showed mirrored Latin text until relaunch. Check both RTL and
+    /// return to LTR in the same process, and retain screenshots for glyph-level review.
+    @MainActor
+    func testRedesignLanguageDirectionChangesWithoutRelaunch() {
+        let app = XCUIApplication()
+        // Do not override the app's preferred language through NSArgumentDomain:
+        // the picker must be able to write and read its actual preference.
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let home = app.buttons["vekaid.dock.home"]
+        let profile = app.buttons["vekaid.dock.you"]
+        waitFor(profile)
+        profile.tapDock()
+        let picker = app.descendants(matching: .any)["native-shell-language-picker"].firstMatch
+        app.reveal(picker, attempts: 4)
+        waitFor(picker)
+        picker.tap()
+        let arabic = app.buttons["العربية"]
+        waitFor(arabic)
+        arabic.tap()
+        waitFor(profile)
+        waitFor(app.dockButton("الملف الشخصي"))
+        XCTAssertGreaterThan(home.frame.midX, profile.frame.midX)
+        capture(app, "REFONTE-RTL")
+        app.reveal(picker, attempts: 4)
+        waitFor(picker)
+        picker.tap()
+        let english = app.buttons["English"]
+        waitFor(english)
+        english.tap()
+        waitFor(profile)
+        waitFor(app.dockButton("Profile"))
+        XCTAssertLessThan(home.frame.midX, profile.frame.midX)
+        waitFor(app.staticTexts["Local profile"])
+        capture(app, "REFONTE-LTR-before-relaunch")
+    }
+
     @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.dockButton(title)
