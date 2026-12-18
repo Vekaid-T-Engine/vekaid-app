@@ -1,0 +1,22 @@
+{
+ "comment": "Strings that exist only on Android. Same tone as the reviewed iOS copy; no machine translation.",
+ "keys": ["android_porting_title", "android_porting_body", "android_offers_unavailable"],
+ "locales": {
+  "fr": ["Version Android en préparation", "Cet écran arrive dans une prochaine version Android. Ses fonctions existent déjà sur iPhone.", "Offres indisponibles ici : aucun produit n’est publié sur Google Play pour cette version. Aucun achat n’est possible."],
+  "en": ["Android version in progress", "This screen is coming in a future Android version. Its features already exist on iPhone.", "Offers unavailable here: no product is published on Google Play for this version. No purchase is possible."],
+  "ar": ["إصدار Android قيد الإعداد", "تصل هذه الشاشة في إصدار Android قادم. ميزاتها متاحة بالفعل على iPhone.", "لا توجد عروض هنا: لم يُنشر أي منتج على Google Play لهذا الإصدار. لا يمكن الشراء."],
+  "de": ["Android-Version in Vorbereitung", "Dieser Bildschirm kommt in einer späteren Android-Version. Seine Funktionen gibt es bereits auf dem iPhone.", "Hier keine Angebote verfügbar: Für diese Version ist kein Produkt bei Google Play veröffentlicht. Es ist kein Kauf möglich."],
+  "es": ["Versión de Android en preparación", "Esta pantalla llegará en una próxima versión de Android. Sus funciones ya existen en iPhone.", "Ofertas no disponibles aquí: no hay ningún producto publicado en Google Play para esta versión. No es posible comprar."],
+  "hi": ["Android संस्करण तैयार हो रहा है", "यह स्क्रीन अगले Android संस्करण में आएगी। इसकी सुविधाएँ iPhone पर पहले से मौजूद हैं।", "यहाँ कोई ऑफ़र उपलब्ध नहीं: इस संस्करण के लिए Google Play पर कोई प्रोडक्ट प्रकाशित नहीं है। ख़रीद संभव नहीं है।"],
+  "id": ["Versi Android sedang disiapkan", "Layar ini hadir di versi Android berikutnya. Fiturnya sudah tersedia di iPhone.", "Penawaran tidak tersedia di sini: tidak ada produk yang diterbitkan di Google Play untuk versi ini. Pembelian tidak dapat dilakukan."],
+  "it": ["Versione Android in preparazione", "Questa schermata arriverà in una prossima versione Android. Le sue funzioni esistono già su iPhone.", "Offerte non disponibili qui: nessun prodotto è pubblicato su Google Play per questa versione. Nessun acquisto è possibile."],
+  "ja": ["Android版を準備中", "この画面は今後のAndroid版で提供されます。機能はすでにiPhoneで利用できます。", "ここでは利用できません：このバージョン向けの商品はGoogle Playで公開されていません。購入はできません。"],
+  "ko": ["Android 버전 준비 중", "이 화면은 다음 Android 버전에 제공됩니다. 기능은 이미 iPhone에 있습니다.", "여기서는 이용할 수 없습니다: 이 버전용으로 Google Play에 게시된 상품이 없습니다. 구매할 수 없습니다."],
+  "nl": ["Android-versie in voorbereiding", "Dit scherm komt in een volgende Android-versie. De functies bestaan al op iPhone.", "Hier geen aanbiedingen beschikbaar: voor deze versie is geen product op Google Play gepubliceerd. Er is geen aankoop mogelijk."],
+  "pt": ["Versão Android em preparação", "Este ecrã chega numa próxima versão Android. As suas funções já existem no iPhone.", "Ofertas indisponíveis aqui: nenhum produto está publicado no Google Play para esta versão. Nenhuma compra é possível."],
+  "ru": ["Версия для Android готовится", "Этот экран появится в следующей версии для Android. Его функции уже есть на iPhone.", "Здесь нет предложений: для этой версии в Google Play не опубликовано ни одного продукта. Покупка невозможна."],
+  "tr": ["Android sürümü hazırlanıyor", "Bu ekran bir sonraki Android sürümünde gelecek. Özellikleri iPhone’da zaten var.", "Burada teklif yok: bu sürüm için Google Play’de yayımlanmış ürün yok. Satın alma yapılamaz."],
+  "vi": ["Phiên bản Android đang được chuẩn bị", "Màn hình này sẽ có trong phiên bản Android tiếp theo. Các tính năng đã có trên iPhone.", "Không có ưu đãi ở đây: chưa có sản phẩm nào được phát hành trên Google Play cho phiên bản này. Không thể mua."],
+  "zh-Hans": ["Android 版本准备中", "此页面将在后续 Android 版本中提供，其功能已在 iPhone 上可用。", "此处暂无方案：此版本尚未在 Google Play 上架任何商品，无法购买。"]
+ }
+}
