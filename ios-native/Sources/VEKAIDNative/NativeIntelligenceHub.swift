@@ -30,13 +30,15 @@ struct NativeIntelligenceHub: View {
             VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
                 VEKAIDPanel {
                     VStack(alignment: .leading, spacing: 9) {
-                        row(.briefing, title: language.text(.dailyBriefing), icon: "newspaper",
-                            subtitle: language.text(.briefingProvenance))
+                        Text(language.text(.dailyBriefing))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(VEKAIDTheme.accentSecondary)
+                            .accessibilityAddTraits(.isHeader)
                         if let reading = previewReading, let first = reading.edition.items.first {
-                            Divider()
                             let item = first.localized(language.identifier)
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(verbatim: item.title).font(.subheadline.weight(.semibold))
+                                Text(verbatim: item.title).font(.title2.weight(.semibold))
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .environment(\.layoutDirection, item.language == "ar" ? .rightToLeft : .leftToRight)
                                 Text(verbatim: first.source + " · " + first.date).font(.caption)
                                     .foregroundStyle(VEKAIDTheme.muted)
@@ -52,15 +54,19 @@ struct NativeIntelligenceHub: View {
                             }
                             .accessibilityElement(children: .combine)
                             .accessibilityIdentifier("native-briefing-offline-preview")
+                        } else {
+                            Text(language.text(.briefingProvenance))
+                                .font(.subheadline)
+                                .foregroundStyle(VEKAIDTheme.muted)
                         }
+                        row(.briefing, title: language.text(.readBriefing), icon: "newspaper")
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(systems)
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
-                    VEKAIDPanel {
-                        VStack(spacing: 0) {
+                    VStack(spacing: 0) {
                             row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
                             Divider()
                             row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
@@ -82,7 +88,6 @@ struct NativeIntelligenceHub: View {
                                 row(.availability, title: NativeManualAvailabilityCopy.text(.title, language),
                                     icon: "clock.badge.questionmark")
                             }
-                        }
                     }
                 }
             }
@@ -124,7 +129,9 @@ struct NativeIntelligenceHub: View {
         NavigationLink(value: route) {
             HStack(spacing: 12) {
                 Image(systemName: icon)
-                    .foregroundStyle(VEKAIDTheme.muted)
+                    .font(.title3)
+                    .frame(width: 32)
+                    .foregroundStyle(VEKAIDTheme.accentSecondary)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
                     Text(title).font(.headline)

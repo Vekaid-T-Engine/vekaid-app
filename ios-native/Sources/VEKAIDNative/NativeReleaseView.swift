@@ -216,6 +216,7 @@ struct NativeStudioView: View {
     let language: NativeShellLocale
     /// The user's missions. Commercial app: the four cards are the user's own projects of each kind.
     var store: NativeStudioMissions? = nil
+    @Environment(\.dynamicTypeSize) private var type
     private func tr(_ key: NativeReleaseCopy.Key) -> String {
         NativeReleaseCopy.text(key, language: language)
     }
@@ -264,37 +265,45 @@ struct NativeStudioView: View {
                     .buttonStyle(.plain)
                 }
                 } else if let store {
-                    // Commercial app: the same four kinds, built only on this user's own projects.
-                    ForEach(NativeStudioKind.allCases) { kind in
-                        NavigationLink {
-                            NativeClientStudioView(kind: kind, language: language, store: store)
-                        } label: {
-                            // Refinement lot 3: four equal kinds, so no raised card; the icon sits on the
-                            // title line, which keeps the four within one screen above the dock.
-                            VEKAIDPanel(.quiet) {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    // A creative workspace is a visual index, not another settings list.
+                    let columns = type.isAccessibilitySize
+                        ? [GridItem(.flexible(), spacing: 12)]
+                        : [GridItem(.adaptive(minimum: 146), spacing: 12)]
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
+                        ForEach(NativeStudioKind.allCases) { kind in
+                            NavigationLink {
+                                NativeClientStudioView(kind: kind, language: language, store: store)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 12) {
+                                    HStack {
                                         Image(systemName: kind.icon)
-                                            .font(.title3.weight(.medium))
-                                            .frame(minWidth: 26)
+                                            .font(.largeTitle.weight(.light))
+                                            .foregroundStyle(VEKAIDTheme.accentSecondary)
                                             .accessibilityHidden(true)
-                                        Text(kind.name(language)).font(.title3.weight(.semibold))
-                                        Spacer(minLength: 8)
+                                        Spacer(minLength: 6)
                                         Text(kind.missions(in: store.missions).count.formatted(.number.locale(language.locale)))
-                                            .font(.subheadline.monospacedDigit())
+                                            .font(.headline.monospacedDigit())
                                             .foregroundStyle(VEKAIDTheme.muted)
-                                        Image(systemName: "chevron.forward")
-                                            .font(.caption.weight(.semibold))
-                                            .accessibilityHidden(true)
                                     }
+                                    Text(kind.name(language)).font(.headline)
+                                        .fixedSize(horizontal: false, vertical: true)
                                     Text(kind.detail(language))
                                         .font(.subheadline)
                                         .foregroundStyle(VEKAIDTheme.muted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "arrow.forward")
+                                        .font(.subheadline.weight(.semibold))
+                                        .accessibilityHidden(true)
                                 }
+                                .padding(15)
+                                .frame(maxWidth: .infinity, minHeight: 160, alignment: .topLeading)
+                                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: VEKAIDTheme.corner))
+                                .foregroundStyle(VEKAIDTheme.ink)
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("native-studio-kind-\(kind.rawValue)")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("native-studio-kind-\(kind.rawValue)")
                     }
                 }
                 // A navigation row, styled like the rows above: a filled paper surface reads as the

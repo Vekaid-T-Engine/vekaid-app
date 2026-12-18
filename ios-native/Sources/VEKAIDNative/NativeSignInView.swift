@@ -30,7 +30,7 @@ struct NativeSignInView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 18) {
                     header
                     providers
                     Toggle(text(.attachData), isOn: $attachGuestData)
@@ -83,7 +83,7 @@ struct NativeSignInView: View {
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
             Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
-                .font(.largeTitle.bold())
+                .font(.largeTitle.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("native-signin-title")
             Text(text(.signInSubtitle))
@@ -94,13 +94,23 @@ struct NativeSignInView: View {
 
     private var providers: some View {
         VStack(alignment: .leading, spacing: 12) {
-            appleButton
-            if !session.isAvailable(.apple) { inactive(text(.appleInactive), id: "native-signin-apple-inactive") }
-            googleButton
-            if !session.isAvailable(.google) { inactive(text(.googleInactive), id: "native-signin-google-inactive") }
-            githubButton
-            if !session.isAvailable(.github) { inactive(text(.githubInactive), id: "native-signin-github-inactive") }
+            // Available routes first; inactive providers stay visible with their real reason.
+            if session.isAvailable(.apple) { appleButton }
+            if session.isAvailable(.google) { googleButton }
+            if session.isAvailable(.github) { githubButton }
             emailButton
+            if !session.isAvailable(.apple) {
+                appleButton
+                inactive(text(.appleInactive), id: "native-signin-apple-inactive")
+            }
+            if !session.isAvailable(.google) {
+                googleButton
+                inactive(text(.googleInactive), id: "native-signin-google-inactive")
+            }
+            if !session.isAvailable(.github) {
+                githubButton
+                inactive(text(.githubInactive), id: "native-signin-github-inactive")
+            }
         }
     }
 

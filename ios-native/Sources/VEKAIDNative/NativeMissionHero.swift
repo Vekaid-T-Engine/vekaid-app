@@ -20,29 +20,33 @@ struct NativeMissionHero<Status: View>: View {
     private var decorate: Bool { !highContrast && !reduceTransparency }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 16) {
             brand
-            VEKAIDHeadline(text: title)
-                .padding(.top, 6)
-            status().font(.subheadline)
-                .foregroundStyle(VEKAIDTheme.muted)
-            searchButton.padding(.top, 4)
             if decorate && !type.isAccessibilitySize {
-                orbit
-                    .vekaidEntrance()
-                    .frame(height: 140)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 6)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 12) {
+                        VEKAIDHeadline(text: title)
+                        Spacer(minLength: 0)
+                        orbit.frame(width: 92, height: 92)
+                    }
+                    VEKAIDHeadline(text: title)
+                }
+            } else {
+                VEKAIDHeadline(text: title)
             }
+            searchButton
+            status()
+                .font(.subheadline)
+                .foregroundStyle(VEKAIDTheme.muted)
         }
         .foregroundStyle(VEKAIDTheme.ink)
         .background(alignment: .top) {
             if decorate {
-                VEKAIDDotField()
-                    .vekaidEntrance()
-                    .frame(height: 330)
-                    .padding(.horizontal, -VEKAIDTheme.pageInset)
-                    .offset(y: 24)
+                VEKAIDDotField(intensity: 0.35)
+                    .frame(height: 200)
+                    .mask(LinearGradient(colors: [.black, .clear],
+                                         startPoint: .top, endPoint: .bottom))
+                    .allowsHitTesting(false)
             }
         }
     }
@@ -63,8 +67,8 @@ struct NativeMissionHero<Status: View>: View {
             VEKAIDMark()
                 .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 22 * 18 / 160, lineCap: .round, lineJoin: .round))
                 .frame(width: 22, height: 22)
-            VEKAIDKicker(text: "VEKAID / Intelligence")
-            Rectangle().fill(.white.opacity(decorate ? 0.24 : 0.60)).frame(height: 1)
+            VEKAIDKicker(text: "VEKAID")
+            Spacer(minLength: 0)
         }
         .accessibilityHidden(true)
     }
@@ -75,7 +79,7 @@ struct NativeMissionHero<Status: View>: View {
                 Image(systemName: "magnifyingglass").accessibilityHidden(true)
                 Text(searchLabel).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Image(systemName: "arrow.forward.up.right").font(.caption.weight(.semibold))
+                Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 15)
@@ -92,5 +96,6 @@ struct NativeMissionHero<Status: View>: View {
                 .accessibilityHidden(true)
         }
         .accessibilityIdentifier("native-hero-search")
+        .keyboardShortcut("k", modifiers: .command)
     }
 }

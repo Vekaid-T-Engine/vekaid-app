@@ -104,26 +104,30 @@ struct NativeOnboardingView: View {
             values
                 .opacity(revealed ? 1 : 0)
                 .offset(y: revealed || reduceMotion ? 0 : 22)
-            // Commercial P0: creating an account and signing in are the first, obvious choices;
-            // the goal and guest paths stay one tap away (App Review 5.1.1(v): use without an account).
+            // Demonstrate value before requiring an identity. Account and guest routes remain available.
             VStack(spacing: 10) {
-                Button(commerce(.createAccount)) { signInRequest = .createAccount }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("native-onboarding-create")
+                Button { showGoals(true) } label: {
+                    Label(copy(.choose), systemImage: "arrow.forward")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                .accessibilityIdentifier("native-onboarding-choose")
+                Button { finish(nil) } label: {
+                    Text(copy(.explore)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                .accessibilityIdentifier("native-onboarding-explore")
+                Divider().padding(.vertical, 4)
+                Button { signInRequest = .createAccount } label: {
+                    Text(commerce(.createAccount)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                .accessibilityIdentifier("native-onboarding-create")
                 Button(commerce(.signInAction)) { signInRequest = .signIn }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("native-onboarding-sign-in")
-                Button(copy(.choose)) { showGoals(true) }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                    .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("native-onboarding-choose")
-                Button(copy(.explore)) { finish(nil) }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VEKAIDTheme.ink)
+                    .foregroundStyle(VEKAIDTheme.accentSecondary)
                     .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("native-onboarding-explore")
+                    .accessibilityIdentifier("native-onboarding-sign-in")
             }
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
@@ -143,7 +147,7 @@ struct NativeOnboardingView: View {
                     }
                 }
             }
-            .frame(width: 220, height: 220)
+            .frame(width: 158, height: 158)
             Text("VEKAID")
                 .font(.title3.monospaced().weight(.semibold))
                 .tracking(9)

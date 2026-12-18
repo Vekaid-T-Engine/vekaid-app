@@ -32,9 +32,9 @@ extension EnvironmentValues {
 
 enum VEKAIDTheme {
     static let pageInset: CGFloat = 18
-    static let sectionGap: CGFloat = 26
+    static let sectionGap: CGFloat = 24
     static let cardInset: CGFloat = 16
-    static let corner: CGFloat = 20
+    static let corner: CGFloat = 18
 
     // MARK: Graphite × Liquid Silver × Subtle Titanium Blue (owner-validated, 13 December 2026)
     // The only place in the app where colour values are written. Screens use the semantic roles
@@ -151,15 +151,15 @@ struct VEKAIDAtmosphere: View {
                         .scaledToFill()
                         .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
                         .clipped()
-                        .opacity(0.65)
+                        .opacity(0.47)
                     LinearGradient(
                         // Darker at the top, where the hero title and value line sit (contrast audit, 9 Dec).
-                        colors: [VEKAIDTheme.backdrop.opacity(0.42), VEKAIDTheme.backdrop.opacity(0.78), VEKAIDTheme.backdrop.opacity(0.96)],
+                        colors: [VEKAIDTheme.backdrop.opacity(0.60), VEKAIDTheme.backdrop.opacity(0.86), VEKAIDTheme.backdrop.opacity(0.98)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                     // A titanium reflection in one corner, static and faint: felt before it is seen.
-                    RadialGradient(colors: [VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.16), .clear],
+                    RadialGradient(colors: [VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.20), .clear],
                                    center: .topTrailing, startRadius: 0, endRadius: proxy.size.width * 0.95)
                 }
             }
@@ -199,10 +199,10 @@ struct VEKAIDPanel<Content: View>: View {
             .background {
                 if tier == .raised {
                     // Primary level: lighter than the secondary cards around it, so it leads.
-                    shape.fill(VEKAIDTheme.Elevation.primary.color.opacity(solid ? 1 : 0.94))
-                        .shadow(color: .black.opacity(solid ? 0 : 0.3), radius: 14, y: 6)
+                    shape.fill(VEKAIDTheme.Elevation.primary.color)
+                        .shadow(color: .black.opacity(solid ? 0 : 0.16), radius: 8, y: 3)
                 } else {
-                    shape.fill((solid ? VEKAIDTheme.Elevation.primary : VEKAIDTheme.Elevation.secondary).color.opacity(solid ? 1 : 0.88))
+                    shape.fill((solid ? VEKAIDTheme.Elevation.primary : VEKAIDTheme.Elevation.secondary).color)
                 }
             }
             .overlay {

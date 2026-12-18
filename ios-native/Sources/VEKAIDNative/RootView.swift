@@ -130,7 +130,6 @@ public struct RootView: View {
             NavigationStack(path: $homeCommands) {
                 home
                     .vekaidSectionEntrance(started: sectionEntrance(.home))
-                    .toolbar { commandToolbar }
                     .navigationDestination(for: NativeCommand.self, destination: commandDestination)
             }.vekaidDockHost().tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
             NavigationStack {
@@ -159,9 +158,10 @@ public struct RootView: View {
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
         }
-        .overlay(alignment: .bottom) {
+        // Layout, not an overlay: tabs and scroll content stay above the dock, including nested screens.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot)
-                .ignoresSafeArea(.keyboard, edges: .bottom)
+                .background(VEKAIDTheme.backdrop.ignoresSafeArea(edges: .bottom))
         }
         .onChange(of: selection) { _ in
             sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime
@@ -311,13 +311,13 @@ public struct RootView: View {
                                                   .accessibilityIdentifier("native-home-value")
                                           }
                                           missionStatus()
-                                          // Keep the two primary navigation actions above the scroll fold.
                                           homePrimaryActions
                                           nextMissionPanel
                                       }
                                   })
                 // Refinement lot 1: the next action first, then what suits the profile, then the
                 // day; source coverage and the companion follow. Nothing removed, only reordered.
+                briefingEntry
                 NativeForYouPanel(language: language, open: openSuggestion)
                 NativeTodaySummaryView(language: language,
                                        missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
@@ -325,14 +325,13 @@ public struct RootView: View {
                     missionFilter = filter
                     selection = .work
                 }
-                briefingEntry
                 NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
                                        active: selection == .home) {
                     intelligenceRoutes.removeAll()
                     selection = .intelligence
                 }
-                NativeVekCompanion()
                 quickAccess
+                NativeVekCompanion()
             }
             .padding(VEKAIDTheme.pageInset)
             .frame(maxWidth: 620, alignment: .leading)
@@ -380,7 +379,8 @@ public struct RootView: View {
         VEKAIDPanel {
             VStack(alignment: .leading, spacing: 10) {
                 Text(language.text(.nextAction))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(VEKAIDTheme.accentSecondary)
                     .accessibilityAddTraits(.isHeader)
                 switch NativeMissionNext.resolve(missions, loaded: loaded, failed: failed) {
                 case .loading:
@@ -388,20 +388,24 @@ public struct RootView: View {
                 case .unavailable:
                     Text(language.text(.storageProtected)).foregroundStyle(VEKAIDTheme.muted)
                 case .empty:
-                    Text(language.text(.noActiveMission)).font(.title3.weight(.semibold))
+                    Text(language.text(.noActiveMission)).font(.title2.weight(.semibold))
                     Text(language.text(.startLocalMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
-                    Button(language.text(.newMission)) {
+                    Button {
                         missionFilter = .all
                         missionSearch = ""
                         selection = .work
+                    } label: {
+                        Label(language.text(.newMission), systemImage: "plus")
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                 case .resume(let mission):
-                    Text(verbatim: mission.title).font(.title3.weight(.semibold))
+                    Text(verbatim: mission.title).font(.title2.weight(.semibold))
                     Text(language.text(.whyThisMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                     NavigationLink {
                         missionEditor(mission)
                     } label: {
                         Label(language.text(.resumeMission), systemImage: "arrow.forward")
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
@@ -439,8 +443,8 @@ public struct RootView: View {
                     // Refinement lot 4: Work and Academy rows repeated the dock one tap away and were
                     // removed; this row stays because it opens Live directly, which the dock does not.
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
-                    Divider()
                     if NativeInternalSpace.isOn(internalSpace) {
+                        Divider()
                         // Perimeters B and C: VEKAID team tools and the owner's own projects.
                         NavigationLink { GuardianAuditsView(language: language) } label: {
                             quickRow("VEKAID Guardian", icon: "checkmark.shield")
@@ -453,11 +457,8 @@ public struct RootView: View {
                         NavigationLink { NativeGitHubSnapshotView(language: language, snapshot: $importedGitHubSnapshot) } label: {
                             quickRow("GitHub", icon: "point.3.connected.trianglepath.dotted")
                         }
-                        Divider()
                     }
-                    NavigationLink { NativeWorkspaceView(language: language) } label: {
-                        quickRow(language.text(.openWorkspace), icon: "tray.full")
-                    }
+                    // Workspace is already a primary Home action above.
                 }.buttonStyle(.plain)
             }
         }
@@ -495,7 +496,7 @@ public struct RootView: View {
     }
 
     private var work: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             VEKAIDSection(language.text(.newMission),
                           intro: VEKAIDScreenIntro(kicker: "VEKAID / Work",
                                                    summary: NativeOnboarding.title(.projects, locale: language.identifier))) {
@@ -514,11 +515,19 @@ public struct RootView: View {
                 }
                 .disabled(!loaded || failed || missions.count >= NativeMissionChanges.maxCount)
                 .accessibilityIdentifier("native-work-create-structured")
-                TextField(language.text(.missionTitle), text: $title)
-                    .focused($workTitleFocused)
-                    .submitLabel(.done)
-                    .onSubmit { workTitleFocused = false }
-                    .accessibilityIdentifier("native-mission-new-title")
+                VStack(alignment: .leading, spacing: 5) {
+                    if !title.isEmpty {
+                        Text(language.text(.missionTitle))
+                            .font(.footnote)
+                            .foregroundStyle(VEKAIDTheme.muted)
+                            .accessibilityHidden(true)
+                    }
+                    TextField(language.text(.missionTitle), text: $title)
+                        .focused($workTitleFocused)
+                        .submitLabel(.done)
+                        .onSubmit { workTitleFocused = false }
+                        .accessibilityIdentifier("native-mission-new-title")
+                }
                 Button(language.text(.addMission)) {
                     guard let value = NativeMissionChanges.title(title),
                           missions.count < NativeMissionChanges.maxCount else { return }
@@ -538,6 +547,18 @@ public struct RootView: View {
                 }
             }
             VEKAIDSection(language.text(.quickAccess)) {
+                // Migration is a primary work action, not a row after the potentially unbounded missions list.
+                if loaded && !failed {
+                    NavigationLink {
+                        NativeMissionImportView(missions: missions, language: language) { plan in
+                            guard let proposal = try? plan.apply(to: missions) else { return false }
+                            return save(proposal)
+                        }
+                    } label: {
+                        Label(NativeMissionImportView.title(language), systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("native-work-import-missions")
+                }
                 // The user's own repositories through the read-only GitHub App; absent from builds
                 // without its public client ID and slug, so no entry point can fail by design.
                 if let gitHubApp = GitHubApp.Configuration.bundled() {
@@ -556,6 +577,8 @@ public struct RootView: View {
                 }
                 NavigationLink { NativeStudioView(language: language, store: studioStore) } label: {
                     Label("Studio", systemImage: "film")
+                            .font(.headline)
+                            .foregroundStyle(VEKAIDTheme.ink)
                 }.accessibilityIdentifier("native-work-studio-open")
                 NavigationLink { NativeReleaseView(language: language) } label: {
                     Label("Release & Discover", systemImage: "checklist")
@@ -565,15 +588,30 @@ public struct RootView: View {
                 NativeMissionFilterControl(language: language, selection: $missionFilter)
                 let results = missionFilter.apply(missions, query: missionSearch)
                 if loaded && !failed && results.isEmpty {
-                    Text(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches))
-                        .foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches),
+                              systemImage: "tray")
+                            .font(.headline)
+                            .foregroundStyle(VEKAIDTheme.ink)
+                        if missions.isEmpty {
+                            Text(language.text(.startLocalMission))
+                                .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                        }
+                    }
+                    .padding(.vertical, 8)
                 }
                 ForEach(results) { mission in
                     NavigationLink {
                         missionEditor(mission)
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(verbatim: mission.title).font(.headline)
+                            Label {
+                                Text(verbatim: mission.title).font(.headline)
+                            } icon: {
+                                Image(systemName: mission.completed ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(mission.completed ? VEKAIDTheme.accentSecondary : VEKAIDTheme.muted)
+                                    .accessibilityHidden(true)
+                            }
                             if let preview = mission.workPreview {
                                 Text(verbatim: preview)
                                     .font(.subheadline)
@@ -587,18 +625,6 @@ public struct RootView: View {
                     }.disabled(failed)
                 }
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
-            }
-            if loaded && !failed {
-                VEKAIDSection(language.text(.data)) {
-                    NavigationLink {
-                        NativeMissionImportView(missions: missions, language: language) { plan in
-                            guard let proposal = try? plan.apply(to: missions) else { return false }
-                            return save(proposal)
-                        }
-                    } label: {
-                        Label(NativeMissionImportView.title(language), systemImage: "square.and.arrow.down")
-                    }
-                }
             }
         }
         .scrollContentBackground(.hidden)
@@ -640,7 +666,28 @@ public struct RootView: View {
                 NavigationLink {
                     NativeAccountCenterView(language: language)
                 } label: {
-                    Label(NativeCommerceCopy.text(.accountTitle, language.identifier), systemImage: "person.crop.circle.badge.checkmark")
+                    HStack(alignment: .center, spacing: 15) {
+                        Image(systemName: "person.crop.circle")
+                            .font(.largeTitle.weight(.light))
+                            .foregroundStyle(VEKAIDTheme.accentSecondary)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(NativeCommerceCopy.text(.accountTitle, language.identifier))
+                                .font(.headline)
+                            if let account = NativeAccountRegistry.active() {
+                                Text(NativeCommerceCopy.text(.signedInWith, language.identifier) + " " +
+                                     account.links.map { NativeSignInView.providerName($0.provider, language) }.joined(separator: ", "))
+                                    .font(.subheadline)
+                                    .foregroundStyle(VEKAIDTheme.muted)
+                            } else {
+                                Text(NativeCommerceCopy.text(.guestMode, language.identifier))
+                                    .font(.subheadline)
+                                    .foregroundStyle(VEKAIDTheme.muted)
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 9)
                 }
                 .accessibilityIdentifier("native-account-center")
                 NavigationLink {

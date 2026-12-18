@@ -12,6 +12,7 @@ struct NativeLanguageSettings: View {
                     Text(NativeShellLocale.name(code)).tag(code)
                 }
             }
+            .accessibilityIdentifier("native-shell-language-picker")
         } header: {
             Text(language.text(.language))
         } footer: {

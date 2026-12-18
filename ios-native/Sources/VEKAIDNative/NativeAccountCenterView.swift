@@ -34,14 +34,21 @@ struct NativeAccountCenterView: View {
                 } else {
                     VStack(alignment: .leading, spacing: 6) {
                         Label(text(.guestMode), systemImage: "person.crop.circle.badge.questionmark")
-                            .font(.headline)
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(VEKAIDTheme.ink)
                             .accessibilityIdentifier("native-account-guest")
                         Text(text(.guestDetail)).font(.subheadline).foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 4)
                     // Account creation stays reachable after onboarding (commercial P0).
-                    Button(text(.createAccount)) { signInRequest = .createAccount }
-                        .accessibilityIdentifier("native-account-create")
+                    Button {
+                        signInRequest = .createAccount
+                    } label: {
+                        Text(text(.createAccount))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .accessibilityIdentifier("native-account-create")
                     Button(text(.signInAction)) { signInRequest = .signIn }
                         .accessibilityIdentifier("native-account-sign-in")
                 }
@@ -58,6 +65,16 @@ struct NativeAccountCenterView: View {
                 }
                 .accessibilityIdentifier("native-account-premium")
             }
+            Section {
+                NavigationLink { NativePrivacyView(language: language) } label: {
+                    Label(text(.privacyTitle), systemImage: "hand.raised")
+                }
+                .accessibilityIdentifier("native-account-privacy")
+                NavigationLink { NativeSupportView(language: language) } label: {
+                    Label(text(.supportTitle), systemImage: "questionmark.bubble")
+                }
+                .accessibilityIdentifier("native-account-support")
+            }
             Section(text(.dataTitle)) {
                 if let exportURL {
                     ShareLink(item: exportURL) { Label(text(.exportTitle), systemImage: "square.and.arrow.up") }
@@ -71,16 +88,6 @@ struct NativeAccountCenterView: View {
                 Label(text(.syncOff), systemImage: "icloud.slash")
                     .font(.subheadline)
                     .accessibilityIdentifier("native-account-sync")
-            }
-            Section {
-                NavigationLink { NativePrivacyView(language: language) } label: {
-                    Label(text(.privacyTitle), systemImage: "hand.raised")
-                }
-                .accessibilityIdentifier("native-account-privacy")
-                NavigationLink { NativeSupportView(language: language) } label: {
-                    Label(text(.supportTitle), systemImage: "questionmark.bubble")
-                }
-                .accessibilityIdentifier("native-account-support")
             }
         }
         .navigationTitle(text(.accountTitle))
@@ -117,7 +124,8 @@ struct NativeAccountCenterView: View {
     private func accountSummary(_ account: NativeAccounts.Account) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(text(.accountActive), systemImage: "person.crop.circle.badge.checkmark")
-                .font(.headline)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(VEKAIDTheme.ink)
             Text(text(.signedInWith) + " " + account.links.map { NativeSignInView.providerName($0.provider, language) }
                 .joined(separator: ", "))
                 .font(.subheadline)
@@ -355,18 +363,18 @@ struct NativePrivacyView: View {
     var body: some View {
         VEKAIDSignatureList {
             Section {
-                Label(text(.privacyLocal), systemImage: "iphone")
-                Label(text(.privacyTracking), systemImage: "eye.slash")
-                Label(text(.privacyNetwork), systemImage: "network")
-                Label(text(.privacyControl), systemImage: "square.and.arrow.up")
-            }
-            Section {
                 if let policy {
                     Link(text(.privacyPolicy), destination: policy)
                 } else {
                     Text(text(.privacyPolicyPending)).foregroundStyle(.secondary)
                         .accessibilityIdentifier("native-privacy-policy-pending")
                 }
+            }
+            Section {
+                Label(text(.privacyLocal), systemImage: "iphone")
+                Label(text(.privacyTracking), systemImage: "eye.slash")
+                Label(text(.privacyNetwork), systemImage: "network")
+                Label(text(.privacyControl), systemImage: "square.and.arrow.up")
             }
         }
         .navigationTitle(text(.privacyTitle))

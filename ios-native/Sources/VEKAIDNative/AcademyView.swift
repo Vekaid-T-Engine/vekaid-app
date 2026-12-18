@@ -116,7 +116,7 @@ struct AcademyView: View {
     }
 
     private func library(_ index: AcademyIndex, _ language: AcademyLanguage) -> some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             // The active filter comes first: a learner sent here by a suggestion sees at once that
             // the list is filtered and how to see everything (it used to sit below the settings).
             if focusCybersecurity {
@@ -171,8 +171,7 @@ struct AcademyView: View {
                     }
                 }
                 Picker(selection: $chosenLocale) {
-                    Text(systemLocale.localizedString(forIdentifier: systemLocale.identifier) ?? systemLocale.identifier)
-                        .tag("")
+                    Text(shell.text(.systemLanguage)).tag("")
                     ForEach(index.locales, id: \.self) { tag in
                         Text(Locale(identifier: tag).localizedString(forIdentifier: tag) ?? tag).tag(tag)
                     }
@@ -192,7 +191,8 @@ struct AcademyView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(lesson.title).font(.headline)
-                            Text(lesson.topic).font(.subheadline)
+                            Text(lesson.topic).font(.caption.weight(.semibold))
+                                .foregroundStyle(VEKAIDTheme.accentSecondary)
                             // Progress at a glance (refinement lot 4): the state also has a shape, not only words.
                             let studied = progress.reviews[lesson.id] != nil
                             Label(language.text(studied ? "Déjà étudiée" : "À découvrir"),
@@ -224,7 +224,15 @@ struct AcademyView: View {
                 NavigationLink {
                     detail(next, language)
                 } label: {
-                    Label(language.text("Commencer une révision"), systemImage: "clock.arrow.circlepath")
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label(language.text("Commencer une révision"), systemImage: "clock.arrow.circlepath")
+                            .font(.headline)
+                        Text(next.title)
+                            .font(.subheadline)
+                            .foregroundStyle(VEKAIDTheme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 5)
                 }
             }
             if persistenceFailed {
@@ -390,7 +398,7 @@ private struct AcademyReviewCard: View {
                     ZStack {
                         Circle().stroke(Color.white.opacity(0.18), lineWidth: 7)
                         Circle().trim(from: 0, to: fraction)
-                            .stroke(Color.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .stroke(highContrast ? Color.white : VEKAIDTheme.accentSecondary, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .animation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.4), value: fraction)
                         Image(systemName: "books.vertical").font(.title3.weight(.semibold))
@@ -404,7 +412,7 @@ private struct AcademyReviewCard: View {
                     .foregroundStyle(highContrast ? .white : .white.opacity(0.82))
             }
             Text(language.label("{n} fiches à réviser", numbers: [due]))
-                .font(.title2.weight(.semibold))
+                .font(.title.weight(.semibold))
             ProgressView(value: Double(studied), total: Double(max(1, total)))
                 .tint(VEKAIDTheme.progress)
                 .accessibilityHidden(true)
@@ -433,7 +441,7 @@ private struct AcademyLessonView: View {
     @AccessibilityFocusState private var resultFocused: Bool
 
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             VEKAIDSection(language.text("Comprendre")) {
                 Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                 Text(lesson.explanation).textSelection(.enabled)
@@ -546,7 +554,8 @@ private struct AcademyCareerView<LessonDestination: View>: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(lesson.title).font(.headline)
-                            Text(lesson.topic).font(.subheadline)
+                            Text(lesson.topic).font(.caption.weight(.semibold))
+                                .foregroundStyle(VEKAIDTheme.accentSecondary)
                             // Progress at a glance (refinement lot 4): the state also has a shape, not only words.
                             let studied = progress.reviews[lesson.id] != nil
                             Label(language.text(studied ? "Déjà étudiée" : "À découvrir"),

@@ -14,8 +14,8 @@ enum VEKAIDSignature {
     static let rowFillContrast = VEKAIDTheme.Elevation.primary.color
     static let hairline = Color.white.opacity(0.11)
     static let hairlineContrast = Color.white.opacity(0.5)
-    static let dockHeight: CGFloat = 64
-    static let dockBottomGap: CGFloat = 6
+    static let dockHeight: CGFloat = 60
+    static let dockBottomGap: CGFloat = 8
     /// Bottom space each tab reserves so the floating dock never covers content.
     static var dockReservedSpace: CGFloat { dockHeight + dockBottomGap + 10 }
 
@@ -240,9 +240,8 @@ struct VEKAIDScreenIntro: View {
     var body: some View {
         let contrast = systemContrast == .increased || appContrast
         VStack(alignment: .leading, spacing: 12) {
-            VEKAIDBrandRow(kicker: kicker, hairlineOpacity: contrast ? 0.6 : 0.24)
             Text(summary)
-                .font(.title3.weight(.light))
+                .font(.subheadline.weight(.regular))
                 .foregroundStyle(VEKAIDTheme.ink.opacity(contrast ? 1 : 0.94))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -302,9 +301,8 @@ struct VEKAIDSectionLabel: View {
 
     var body: some View {
         Text(verbatim: title)
-            .font(.caption.weight(.semibold))
-            .tracking(VEKAIDSignature.labelTracking(for: title))
-            .textCase(.uppercase)
+            .font(.subheadline.weight(.semibold))
+            .textCase(nil)
             // Small caps on graphite: the system secondary grey failed the contrast audit (9 Dec).
             .foregroundStyle(VEKAIDTheme.ink.opacity(0.82))
     }
@@ -312,7 +310,7 @@ struct VEKAIDSectionLabel: View {
 
 /// Large, light, tightly tracked headline like the Web hero. Scales with Dynamic Type.
 struct VEKAIDHeadline: View {
-    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 44
+    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 35
     let text: String
 
     init(text: String) {
@@ -320,8 +318,8 @@ struct VEKAIDHeadline: View {
     }
     var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .light))
-            .tracking(-1.1)
+            .font(.system(size: size, weight: .semibold))
+            .tracking(-0.65)
             .foregroundStyle(VEKAIDTheme.ink)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
@@ -333,21 +331,32 @@ struct VEKAIDHeadline: View {
 /// A `List` restyled as graphite cards over the VEKAID atmosphere. Rows, sections,
 /// identifiers and behaviour are the caller's, unchanged.
 struct VEKAIDSignatureList<Content: View>: View {
+    @Environment(\.layoutDirection) private var direction
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     private var highContrast: Bool { systemContrast == .increased || appContrast }
     private let content: Content
+    private let editorial: Bool
 
-    init(@ViewBuilder content: () -> Content) {
+    init(editorial: Bool = false, @ViewBuilder content: () -> Content) {
+        self.editorial = editorial
         self.content = content()
     }
 
     var body: some View {
-        List {
+        let list = List {
             Group { content }
-                .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast : VEKAIDSignature.rowFill)
+                .listRowBackground(editorial && !highContrast ? Color.clear
+                                   : (highContrast ? VEKAIDSignature.rowFillContrast : VEKAIDSignature.rowFill))
                 .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
         }
+        Group {
+            if editorial { list.listStyle(.plain) }
+            else { list.listStyle(.insetGrouped) }
+        }
+        // Force the underlying UIKit collection to rebuild only if its writing direction changes.
+        // Root state, account, draft bindings and navigation remain outside this identity.
+        .id(direction)
         .scrollContentBackground(.hidden)
         .background { VEKAIDSignatureBackdrop() }
     }
@@ -355,6 +364,7 @@ struct VEKAIDSignatureList<Content: View>: View {
 
 /// `Form` with the same graphite rows, hairlines and backdrop as `VEKAIDSignatureList`.
 struct VEKAIDSignatureForm<Content: View>: View {
+    @Environment(\.layoutDirection) private var direction
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     private var highContrast: Bool { systemContrast == .increased || appContrast }
@@ -370,6 +380,9 @@ struct VEKAIDSignatureForm<Content: View>: View {
                 .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast : VEKAIDSignature.rowFill)
                 .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
         }
+        // Force the underlying UIKit collection to rebuild only if its writing direction changes.
+        // Root state, account, draft bindings and navigation remain outside this identity.
+        .id(direction)
         .scrollContentBackground(.hidden)
         .background { VEKAIDSignatureBackdrop() }
     }
@@ -380,8 +393,8 @@ struct VEKAIDSignatureBackdrop: View {
     var body: some View {
         ZStack(alignment: .top) {
             VEKAIDAtmosphere()
-            VEKAIDDotField(intensity: 0.55)
-                .frame(height: 300)
+            VEKAIDDotField(intensity: 0.23)
+                .frame(height: 188)
                 .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
                 .ignoresSafeArea(edges: .top)
         }
@@ -601,6 +614,7 @@ struct VEKAIDDockSurface<S: Shape>: View {
         if #available(iOS 26.0, *) {
             // A light titanium tint in the glass, so the dock reads as VEKAID without turning blue.
             Color.clear.glassEffect(.regular.tint(VEKAIDTheme.glassTint), in: shape)
+                .overlay(shape.fill(VEKAIDTheme.floating.opacity(0.42)))
         } else {
             legacy
         }
@@ -612,7 +626,7 @@ struct VEKAIDDockSurface<S: Shape>: View {
     private var legacy: some View {
         shape.fill(.ultraThinMaterial)
             // 0.72 let bright content behind the dock lower its labels' contrast (audit, 9 Dec).
-            .overlay(shape.fill(VEKAIDTheme.floating.opacity(0.80)))
+            .overlay(shape.fill(VEKAIDTheme.floating.opacity(0.86)))
     }
 }
 
@@ -675,7 +689,7 @@ struct VEKAIDDock<ID: Hashable>: View {
     @State private var ignoreTapsUntil = Date.distantPast
     @GestureState private var touching = false
 
-    private let indicatorShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+    private let indicatorShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     private let indicatorVerticalInset: CGFloat = 6
 
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
@@ -733,7 +747,7 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
-        .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
+        .shadow(color: .black.opacity(0.24), radius: 8, y: 3)
         .padding(.horizontal, 12)
         .padding(.bottom, VEKAIDSignature.dockBottomGap)
         .accessibilityElement(children: .contain)
@@ -853,32 +867,19 @@ struct VEKAIDDock<ID: Hashable>: View {
 }
 
 extension View {
-    /// Applied to each tab's NavigationStack: hides the system tab bar and reserves the dock's space.
-    /// iOS 17+: a bottom content margin, which flows through the environment to every scroll view of
-    /// the stack, pushed screens included (a safe-area inset on the stack does not reach them).
+    /// Applied to each tab's NavigationStack: hides the system tab bar.
+    /// The root now reserves space with a single safe-area inset around the whole TabView.
+    /// Do not reserve it again per child; that would create a double bottom gap.
     @ViewBuilder
     func vekaidDockHost() -> some View {
-        if #available(iOS 17.0, *) {
-            self
-                .toolbar(.hidden, for: .tabBar)
-                .contentMargins(.bottom, VEKAIDSignature.dockReservedSpace, for: .scrollContent)
-        } else {
-            self
-                .toolbar(.hidden, for: .tabBar)
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    Color.clear
-                        .frame(height: VEKAIDSignature.dockReservedSpace)
-                        .accessibilityHidden(true)
-                        .allowsHitTesting(false)
-                }
-        }
+        self.toolbar(.hidden, for: .tabBar)
     }
 }
 
 // MARK: - Navigation bar typography
 
 #if canImport(UIKit)
-/// Condensed bold titles (the Web's "Work / Learn / Veille" headings) on transparent bars.
+/// Professional system typography, with Dynamic Type and the existing Graphite navigation.
 enum VEKAIDNavigationAppearance {
     private static var installed = false
 
@@ -886,9 +887,9 @@ enum VEKAIDNavigationAppearance {
         guard !installed else { return }
         installed = true
         let large = UIFontMetrics(forTextStyle: .largeTitle)
-            .scaledFont(for: UIFont.systemFont(ofSize: 36, weight: .bold, width: .condensed))
+            .scaledFont(for: UIFont.systemFont(ofSize: 34, weight: .semibold))
         let inline = UIFontMetrics(forTextStyle: .headline)
-            .scaledFont(for: UIFont.systemFont(ofSize: 17, weight: .semibold, width: .condensed))
+            .scaledFont(for: UIFont.systemFont(ofSize: 17, weight: .semibold))
         let ink = UIColor(white: 0.98, alpha: 1)
         let scrolled = UINavigationBarAppearance()
         scrolled.configureWithDefaultBackground()
