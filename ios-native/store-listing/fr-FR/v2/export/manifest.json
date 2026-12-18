@@ -1,0 +1,499 @@
+{
+  "version": "V2 Titanium Editorial",
+  "source_commit": "990540792864eeddc1c9c6fe68d62f530c00ced6",
+  "source_target": "iOS Simulator",
+  "source_index_sha256": "df64b9e731252e29afd2d11feed914dcbc2ffc9d1a090f0d669cc72b1c9014ec",
+  "background_sha256": "843fb7398883fc044240bddc33e015ef7787af179cca291545a1a53ca6e93f18",
+  "logo_sha256": "66ee53c6ab72ceb3c9dc1e4bfb3d0f80fb9679d6a594c3bcbf47fc3823392679",
+  "fonts_sha256": {
+    "Manrope_700Bold.ttf": "42f1d9457585365aff770da0605923d5adceb8a390761c031a60ae076e93b0db",
+    "Manrope_400Regular.ttf": "b5e3105945aac85a820133ec66b516a4514e6fb242b31f2696b15adf43683d46"
+  },
+  "locale": "fr-FR",
+  "source": {
+    "01-Accueil.png": "94b57b7dbf3ce7a17020317559231c20c3e286c292c973d9d3e13c2be10f05b8",
+    "02-Travail.png": "3d16858d8e2448a64f3df6d11dca76e633c47512fd6fd1a0fdd8a3d72736a305",
+    "03-Academie.png": "3a3783f569f93404caef6f046219f66e76273d99b6d1f78b4e35bf7b92c452f8",
+    "08-Registre-preuves-Git.png": "a35da232f7fbd7f226c09e504cd14d5b935776d23c7f0f5c052af8fa9a0651a3",
+    "11-Veille-Sources.png": "1810a5e7a1e1f91a2bcac13202e004ab8738735762d2dd9867b9cfb6595c3020",
+    "15-Academy-Parcours-Cloud.png": "a31e1dffd96ed3856c6b8fef7e5ff22de512166c65850db9e31d3a70e51b0a61",
+    "23-Studio.png": "ec66f6388fba635a579d4c7a46d7bed85a0670d7290b029f10686ff2a5be87ab",
+    "27-Academie-Defilement.png": "c9ebc468761abf6b7cd0b0f810f0552370a1e716eeb540a9f3d3bf553fed2b66",
+    "42-Compte-Invite.png": "a606e0b5d5489afd38a24245ed567878a2ed2e31e04bfb8451b677ba53d88976"
+  },
+  "panels": [
+    {
+      "headline": "Vos missions, vos compétences, votre veille.",
+      "headline_boxes": [
+        [
+          88,
+          218,
+          777,
+          310
+        ],
+        [
+          88,
+          327,
+          1011,
+          435
+        ],
+        [
+          88,
+          436,
+          680,
+          515
+        ]
+      ],
+      "layers": [
+        {
+          "kind": "device",
+          "source": "01-Accueil.png",
+          "crop": null,
+          "angle": -5,
+          "position": [
+            -16,
+            730
+          ],
+          "size": [
+            1226,
+            2292
+          ],
+          "clip": [
+            16,
+            0,
+            4,
+            400
+          ]
+        }
+      ],
+      "file": "01-accueil.png",
+      "mode": "RGB",
+      "size": [
+        1206,
+        2622
+      ],
+      "output_sha256": "849c9fa968a4c610908cc22f83815dbae2f5e3edad38282970ca17873de66f53"
+    },
+    {
+      "headline": "Chaque mission compte.",
+      "headline_boxes": [
+        [
+          88,
+          170,
+          958,
+          279
+        ],
+        [
+          88,
+          286,
+          534,
+          391
+        ]
+      ],
+      "layers": [
+        {
+          "kind": "crop",
+          "source": "02-Travail.png",
+          "crop": [
+            49,
+            1170,
+            1157,
+            2048
+          ],
+          "angle": -4,
+          "position": [
+            102,
+            679
+          ],
+          "size": [
+            1020,
+            835
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "crop",
+          "source": "01-Accueil.png",
+          "crop": [
+            51,
+            1347,
+            1156,
+            1920
+          ],
+          "angle": 3,
+          "position": [
+            68,
+            1590
+          ],
+          "size": [
+            1048,
+            588
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "02-missions.png",
+      "mode": "RGB",
+      "size": [
+        1206,
+        2622
+      ],
+      "output_sha256": "ec4c3bfdec76a292f53afbb046b80ea2db7beff25058766f341028c1c5e677ff"
+    },
+    {
+      "headline": "Apprenez. Passez à la pratique.",
+      "headline_boxes": [
+        [
+          88,
+          158,
+          601,
+          258
+        ],
+        [
+          88,
+          266,
+          1115,
+          374
+        ]
+      ],
+      "layers": [
+        {
+          "kind": "crop",
+          "source": "15-Academy-Parcours-Cloud.png",
+          "crop": [
+            35,
+            190,
+            1171,
+            2046
+          ],
+          "angle": 3,
+          "position": [
+            133,
+            600
+          ],
+          "size": [
+            976,
+            1510
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "crop",
+          "source": "03-Academie.png",
+          "crop": [
+            48,
+            1119,
+            1158,
+            1593
+          ],
+          "angle": -4,
+          "position": [
+            45,
+            2150
+          ],
+          "size": [
+            911,
+            446
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "03-academie.png",
+      "mode": "RGB",
+      "size": [
+        1206,
+        2622
+      ],
+      "output_sha256": "d03e3057405dea42738f78b530b57b3f7476bdcd04b11361ac9a6b464aba4914"
+    },
+    {
+      "headline": "Documentez vos preuves.",
+      "headline_boxes": [
+        [
+          88,
+          2045,
+          772,
+          2127
+        ],
+        [
+          88,
+          2160,
+          764,
+          2249
+        ]
+      ],
+      "layers": [
+        {
+          "kind": "crop",
+          "source": "08-Registre-preuves-Git.png",
+          "crop": [
+            28,
+            330,
+            1178,
+            1430
+          ],
+          "angle": 4,
+          "position": [
+            68,
+            380
+          ],
+          "size": [
+            1078,
+            1038
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "crop",
+          "source": "27-Academie-Defilement.png",
+          "crop": [
+            48,
+            711,
+            1158,
+            1185
+          ],
+          "angle": -4,
+          "position": [
+            80,
+            1450
+          ],
+          "size": [
+            1040,
+            507
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "04-preuves.png",
+      "mode": "RGB",
+      "size": [
+        1206,
+        2622
+      ],
+      "output_sha256": "33e27a71d421818564c821761dc2818245e83ad42b3b287ced136f458dd582a4"
+    },
+    {
+      "headline": "Une veille sourcée.",
+      "headline_boxes": [
+        [
+          88,
+          145,
+          673,
+          239
+        ],
+        [
+          88,
+          274,
+          613,
+          376
+        ]
+      ],
+      "layers": [
+        {
+          "kind": "crop",
+          "source": "11-Veille-Sources.png",
+          "crop": [
+            49,
+            402,
+            1157,
+            981
+          ],
+          "angle": -4,
+          "position": [
+            45,
+            710
+          ],
+          "size": [
+            1088,
+            625
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "crop",
+          "source": "11-Veille-Sources.png",
+          "crop": [
+            49,
+            1050,
+            1157,
+            1682
+          ],
+          "angle": 3,
+          "position": [
+            118,
+            1440
+          ],
+          "size": [
+            1010,
+            615
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "05-veille.png",
+      "mode": "RGB",
+      "size": [
+        1206,
+        2622
+      ],
+      "output_sha256": "4941158f7e13f1db0d70ca4ce740ffc60ac28ea964522bbc737170bb2052b164"
+    },
+    {
+      "headline": "Préparez vos projets créatifs.",
+      "headline_boxes": [
+        [
+          88,
+          168,
+          735,
+          276
+        ],
+        [
+          88,
+          276,
+          896,
+          384
+        ]
+      ],
+      "layers": [
+        {
+          "kind": "device",
+          "source": "23-Studio.png",
+          "crop": null,
+          "angle": -6,
+          "position": [
+            -10,
+            690
+          ],
+          "size": [
+            1293,
+            2364
+          ],
+          "clip": [
+            10,
+            0,
+            77,
+            432
+          ]
+        }
+      ],
+      "file": "06-studio.png",
+      "mode": "RGB",
+      "size": [
+        1206,
+        2622
+      ],
+      "output_sha256": "88abc37acc6be919ebaf8f659592ade2fd5cc3a7a8df7ff795aa52f5eedb9fae"
+    },
+    {
+      "headline": "Commencez sans compte.",
+      "headline_boxes": [
+        [
+          88,
+          145,
+          795,
+          233
+        ],
+        [
+          88,
+          267,
+          845,
+          376
+        ]
+      ],
+      "layers": [
+        {
+          "kind": "device",
+          "source": "42-Compte-Invite.png",
+          "crop": null,
+          "angle": 2,
+          "position": [
+            214,
+            670
+          ],
+          "size": [
+            925,
+            1860
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "crop",
+          "source": "42-Compte-Invite.png",
+          "crop": [
+            48,
+            507,
+            1158,
+            1124
+          ],
+          "angle": -3,
+          "position": [
+            44,
+            1065
+          ],
+          "size": [
+            941,
+            561
+          ],
+          "clip": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "07-invite.png",
+      "mode": "RGB",
+      "size": [
+        1206,
+        2622
+      ],
+      "output_sha256": "30d4a016320af3e53237bddeb2152f72ae0276b00452e8293de6ba701d99d63b"
+    }
+  ]
+}

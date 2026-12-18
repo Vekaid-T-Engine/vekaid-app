@@ -1,0 +1,10 @@
+PASS 01-accueil.png sha256 849c9fa968a4c610 titles and actual crops
+PASS 02-missions.png sha256 ec4c3bfdec76a292 titles and actual crops
+PASS 03-academie.png sha256 d03e3057405dea42 titles and actual crops
+PASS 04-preuves.png sha256 33e27a71d4218185 titles and actual crops
+PASS 05-veille.png sha256 4941158f7e13f1db titles and actual crops
+PASS 06-studio.png sha256 88abc37acc6be919 titles and actual crops
+PASS 07-invite.png sha256 30d4a016320af3e5 titles and actual crops
+PASS: 6 panoramic seams (mean/max RGB delta on bare background): [[1.201, 55.0], [0.559, 23.0], [0.488, 29.0], [0.744, 36.0], [0.665, 33.0], [0.938, 43.0]]
+PASS: tampered source rejected before output creation (exit 1 )
+PASS: authentic captures, 7 RGB 1206x2622 PNGs, title bounds, uncut isolated cards, and intentional hero/device edge crops.
