@@ -1,0 +1,329 @@
+{
+  "version": "V4 Graphite",
+  "locale": "fr-FR",
+  "source_commit": "990540792864eeddc1c9c6fe68d62f530c00ced6",
+  "source_target": "iOS Simulator",
+  "source_index_sha256": "df64b9e731252e29afd2d11feed914dcbc2ffc9d1a090f0d669cc72b1c9014ec",
+  "background_sha256": "843fb7398883fc044240bddc33e015ef7787af179cca291545a1a53ca6e93f18",
+  "render_script_sha256": "6eb4b7c0b50564487006fe19577a2ec6e63814c3ac4b87f9a28ff8238f1c19eb",
+  "fonts_sha256": {
+    "Manrope_700Bold.ttf": "42f1d9457585365aff770da0605923d5adceb8a390761c031a60ae076e93b0db",
+    "Manrope_400Regular.ttf": "b5e3105945aac85a820133ec66b516a4514e6fb242b31f2696b15adf43683d46"
+  },
+  "panels": [
+    {
+      "headline": "Votre travail. Votre progression.",
+      "subtitle": "Missions, compétences et veille. Tout au même endroit.",
+      "headline_boxes": [
+        [
+          85,
+          214,
+          763,
+          297
+        ],
+        [
+          85,
+          340,
+          1071,
+          449
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          85,
+          492,
+          753,
+          538
+        ],
+        [
+          85,
+          554,
+          548,
+          590
+        ]
+      ],
+      "source": "01-Accueil.png",
+      "source_sha256": "94b57b7dbf3ce7a17020317559231c20c3e286c292c973d9d3e13c2be10f05b8",
+      "render_sha256": "9c409d333fad3b2fd03ca52f583efefa31dd69a5eb5e3866806dd922c2e7d4eb",
+      "alignment": "left",
+      "phone_composition_zoom": 1.04,
+      "phone_bbox": [
+        58,
+        845,
+        1201,
+        2622
+      ],
+      "file": "01-accueil.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "27be20a0a4975daf51401961f88ac0e7661381806ad052531104ca6ef93d4130"
+    },
+    {
+      "headline": "Gardez le contrôle de vos missions.",
+      "subtitle": "Retrouvez vos priorités et les prochaines actions.",
+      "headline_boxes": [
+        [
+          85,
+          155,
+          1042,
+          241
+        ],
+        [
+          85,
+          279,
+          942,
+          361
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          85,
+          404,
+          1104,
+          450
+        ]
+      ],
+      "source": "02-Travail.png",
+      "source_sha256": "3d16858d8e2448a64f3df6d11dca76e633c47512fd6fd1a0fdd8a3d72736a305",
+      "render_sha256": "bff4c51a80738df77ff0c5d0436f7025c2acb208b70f847aaae72a06c32ee759",
+      "alignment": "left",
+      "phone_composition_zoom": 1.05,
+      "phone_bbox": [
+        29,
+        967,
+        1109,
+        2622
+      ],
+      "file": "02-missions.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "2af13abbce9a6e051197563ca7deda703f580322fb811ff1057499df14c5a631"
+    },
+    {
+      "headline": "Apprenez à votre rythme.",
+      "subtitle": "Des parcours, des fiches et des exercices.",
+      "headline_boxes": [
+        [
+          85,
+          155,
+          712,
+          277
+        ],
+        [
+          85,
+          288,
+          850,
+          401
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          85,
+          444,
+          952,
+          488
+        ]
+      ],
+      "source": "03-Academie.png",
+      "source_sha256": "3a3783f569f93404caef6f046219f66e76273d99b6d1f78b4e35bf7b92c452f8",
+      "render_sha256": "b7026e2e101db64786e751f8f6a06159aca1287eb12b30c95a3407441afc9bf5",
+      "alignment": "left",
+      "phone_composition_zoom": 1.09,
+      "phone_bbox": [
+        103,
+        867,
+        1149,
+        2622
+      ],
+      "file": "03-academie.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "38be1535b2d9b30898af5724ce0141daf5d0066a6f1f4eb22969c76b87935f36"
+    },
+    {
+      "headline": "Vos acquis, preuves à l’appui.",
+      "subtitle": "Documentez vos compétences.",
+      "headline_boxes": [
+        [
+          85,
+          2055,
+          690,
+          2164
+        ],
+        [
+          85,
+          2183,
+          1016,
+          2299
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          85,
+          2342,
+          738,
+          2388
+        ]
+      ],
+      "source": "08-Registre-preuves-Git.png",
+      "source_sha256": "a35da232f7fbd7f226c09e504cd14d5b935776d23c7f0f5c052af8fa9a0651a3",
+      "render_sha256": "5ae20f5476ddd5e6097e9da8d0e016ea52952961238c9289c291f8090e8cc7d6",
+      "alignment": "left",
+      "phone_composition_zoom": 1.0,
+      "phone_bbox": [
+        135,
+        84,
+        1027,
+        1698
+      ],
+      "file": "04-preuves.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "7b7150313ac1994a2b40af77f7cde9b40db519fe85362e14203ec3c7349b4d0d"
+    },
+    {
+      "headline": "L’essentiel de la veille tech.",
+      "subtitle": "Suivez les actualités et retrouvez leurs sources.",
+      "headline_boxes": [
+        [
+          85,
+          155,
+          842,
+          243
+        ],
+        [
+          85,
+          288,
+          821,
+          376
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          85,
+          419,
+          1071,
+          455
+        ]
+      ],
+      "source": "11-Veille-Sources.png",
+      "source_sha256": "1810a5e7a1e1f91a2bcac13202e004ab8738735762d2dd9867b9cfb6595c3020",
+      "render_sha256": "302e0c29123597f22c4255f6f770e7e0e0baa1d1c343ffcae2c7d8d6620e6b11",
+      "alignment": "left",
+      "phone_composition_zoom": 1.06,
+      "phone_bbox": [
+        99,
+        949,
+        1171,
+        2622
+      ],
+      "file": "05-veille.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "bd1b96b896f1868d22588d86e872ce7f36c45fc0037339c5932604edf462471d"
+    },
+    {
+      "headline": "De l’idée à la création.",
+      "subtitle": "Préparez vos projets dans le Studio VEKAID.",
+      "headline_boxes": [
+        [
+          85,
+          155,
+          566,
+          251
+        ],
+        [
+          85,
+          288,
+          808,
+          384
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          85,
+          427,
+          979,
+          473
+        ]
+      ],
+      "source": "23-Studio.png",
+      "source_sha256": "ec66f6388fba635a579d4c7a46d7bed85a0670d7290b029f10686ff2a5be87ab",
+      "render_sha256": "8d4fea7bd1911e66bb65892b30a352427f726d818b29086fd4bed93c359fa1bb",
+      "alignment": "left",
+      "phone_composition_zoom": 1.04,
+      "phone_bbox": [
+        0,
+        900,
+        1163,
+        2622
+      ],
+      "file": "06-studio.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "ba9e3db37f5666ebb4618977778a5b671b803c01cfc5f3af407400d00f5ee463"
+    },
+    {
+      "headline": "Découvrez VEKAID sans compte.",
+      "subtitle": "Explorez l’application en mode invité.",
+      "headline_boxes": [
+        [
+          85,
+          155,
+          1038,
+          243
+        ],
+        [
+          85,
+          278,
+          777,
+          379
+        ]
+      ],
+      "subtitle_boxes": [
+        [
+          85,
+          422,
+          844,
+          468
+        ]
+      ],
+      "source": "42-Compte-Invite.png",
+      "source_sha256": "a606e0b5d5489afd38a24245ed567878a2ed2e31e04bfb8451b677ba53d88976",
+      "render_sha256": "11a71621cae8a09b4647a4bfd6556ff7793fa73465a061387586c4080f5a0c55",
+      "alignment": "left",
+      "phone_composition_zoom": 1.0,
+      "phone_bbox": [
+        195,
+        894,
+        1011,
+        2469
+      ],
+      "file": "07-invite.png",
+      "size": [
+        1206,
+        2622
+      ],
+      "mode": "RGB",
+      "output_sha256": "41e6fffa1449b7cde63b45544a71234ec9a893f67dff537a6def2e10445d1b01"
+    }
+  ]
+}

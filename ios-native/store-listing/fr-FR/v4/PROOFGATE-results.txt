@@ -1,0 +1,11 @@
+PASS: identical V2 titanium artwork, pinned SHA-256
+PASS: original simulator archive SHA-256
+PASS 01-accueil.png 27be20a0a4975daf pixel equality, title/device separation; minimum text contrast 12.31:1
+PASS 02-missions.png 2af13abbce9a6e05 pixel equality, title/device separation; minimum text contrast 8.87:1
+PASS 03-academie.png 38be1535b2d9b308 pixel equality, title/device separation; minimum text contrast 10.94:1
+PASS 04-preuves.png 7b7150313ac1994a pixel equality, title/device separation; minimum text contrast 14.25:1
+PASS 05-veille.png bd1b96b896f1868d pixel equality, title/device separation; minimum text contrast 8.97:1
+PASS 06-studio.png ba9e3db37f5666eb pixel equality, title/device separation; minimum text contrast 10.90:1
+PASS 07-invite.png 41e6fffa1449b7cd pixel equality, title/device separation; minimum text contrast 13.00:1
+PASS: modified native screenshot rejected before creating any export
+PASS: 7 original captures, 7 distinct Blender renders, 7 distinct RGB PNGs 1206x2622, all text bounds; no Apple approval implied.
