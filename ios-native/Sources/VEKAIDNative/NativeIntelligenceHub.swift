@@ -27,6 +27,12 @@ struct NativeIntelligenceHub: View {
 
     var body: some View {
         NativeProductCanvas {
+            #if DEBUG
+            Text(verbatim: "DEBUG · PREVIEW 02")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(VEKAIDTheme.muted)
+                .accessibilityIdentifier("native-preview-update-proof")
+            #endif
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 9) {
                         Text(language.text(.dailyBriefing))
