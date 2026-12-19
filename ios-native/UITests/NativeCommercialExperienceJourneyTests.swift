@@ -55,7 +55,9 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         XCTAssertTrue(centre.waitForExistence(timeout: 12))
         centre.tap()
         XCTAssertTrue(app.descendants(matching: .any)["native-account-guest"].firstMatch.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.descendants(matching: .any)["native-account-sync"].firstMatch.exists)
+        let sync = app.descendants(matching: .any)["native-account-sync"].firstMatch
+        XCTAssertTrue(sync.waitForExistence(timeout: 8))
+        XCTAssertTrue(sync.isHittable, "The actual sync state belongs on the visible account identity screen")
         XCTAssertFalse(app.buttons["native-account-delete"].exists, "Nothing to delete without an account")
         XCTAssertTrue(app.buttons["native-account-create"].exists, "Account creation stays reachable from Profile")
         capture(app, "42-Compte-Invite")
@@ -91,7 +93,9 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let privacy = app.descendants(matching: .any)["native-account-privacy"].firstMatch
+        app.reveal(privacy, attempts: 4)
         XCTAssertTrue(privacy.waitForExistence(timeout: 8))
+        XCTAssertTrue(privacy.isHittable)
         privacy.tap()
         XCTAssertTrue(app.descendants(matching: .any)["native-privacy-policy-pending"].firstMatch.waitForExistence(timeout: 8))
         capture(app, "44-Confidentialite")

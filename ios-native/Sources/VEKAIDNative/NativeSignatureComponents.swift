@@ -161,10 +161,15 @@ struct VEKAIDSignatureOrbit: View {
                     .stroke(highContrast ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
                             style: StrokeStyle(lineWidth: max(2, side * 0.16 * 18 / 160), lineCap: .round, lineJoin: .round))
                     .frame(width: side * 0.16, height: side * 0.16)
-                orbitWord("SKILLS").offset(y: -side * 0.5 + 8)
-                orbitWord("LAB").offset(y: side * 0.5 - 8)
-                orbitWord("FLOW").offset(x: -side * 0.5 + 18)
-                orbitWord("CODE").offset(x: side * 0.5 - 18)
+                // The original mark stays intact. The four labels need room:
+                // in the 80pt product hero they collide with the V, so keep
+                // only the genuine orbit and mark there.
+                if side >= 140 {
+                    orbitWord("SKILLS").offset(y: -side * 0.5 + 8)
+                    orbitWord("LAB").offset(y: side * 0.5 - 8)
+                    orbitWord("FLOW").offset(x: -side * 0.5 + 18)
+                    orbitWord("CODE").offset(x: side * 0.5 - 18)
+                }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
@@ -955,12 +960,13 @@ struct NativeProductGrid<Content: View>: View {
     private let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
-        LazyVGrid(columns: type.isAccessibilitySize
-                  ? [GridItem(.flexible(), spacing: 10)]
-                  : [GridItem(.adaptive(minimum: 146), spacing: 10)],
-                  alignment: .leading, spacing: 10) {
-            content
-        }
+        // These are short, primary navigation groups, not a long collection.
+        // Eager layout keeps off-screen actions in the accessibility tree after
+        // scrolling to the learner profile; large text receives a full-width row.
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        layout { content }
     }
 }
 

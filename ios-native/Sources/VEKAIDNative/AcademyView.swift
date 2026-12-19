@@ -138,13 +138,15 @@ struct AcademyView: View {
                 } label: {
                     NativeProductTile(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
                 }.buttonStyle(.plain).accessibilityIdentifier("academy-career-library")
-                let shell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
-                NavigationLink {
-                    NativeSkillEvidenceView(language: shell)
-                } label: {
-                    NativeProductRoute(title: NativeSkillEvidenceView.title(shell), icon: "list.bullet.clipboard")
-                }.buttonStyle(.plain)
             }
+            // A navigation row here spans the entire canvas, not an orphaned
+            // third tile with a narrow, hyphenated label.
+            let evidenceShell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
+            NavigationLink {
+                NativeSkillEvidenceView(language: evidenceShell)
+            } label: {
+                NativeProductRoute(title: NativeSkillEvidenceView.title(evidenceShell), icon: "list.bullet.clipboard")
+            }.buttonStyle(.plain).accessibilityIdentifier("academy-evidence-library")
             // Refinement lot 2c: paths above, settings here (progress backup first, then language),
             // study cards below. The backup keeps its place: reachable without scrolling the cards
             // (NativeAcademyMigrationJourneyTests failed once on SDK 26 with the language above it).

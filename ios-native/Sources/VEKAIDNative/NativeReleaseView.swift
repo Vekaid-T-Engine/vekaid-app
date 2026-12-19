@@ -279,7 +279,7 @@ struct NativeStudioView: View {
                         }.buttonStyle(.plain).accessibilityIdentifier("native-studio-kind-\(featured.rawValue)")
                     }
                     LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                        ForEach(Array(NativeStudioKind.allCases.dropFirst())) { kind in
+                        ForEach(NativeStudioKind.allCases.filter { $0 != .image && $0 != .voice }) { kind in
                             NavigationLink {
                                 NativeClientStudioView(kind: kind, language: language, store: store)
                             } label: {
@@ -314,6 +314,14 @@ struct NativeStudioView: View {
                             .accessibilityIdentifier("native-studio-kind-\(kind.rawValue)")
                         }
                     }
+                    let voice = NativeStudioKind.voice
+                    NavigationLink {
+                            NativeClientStudioView(kind: voice, language: language, store: store)
+                        } label: {
+                            NativeProductRoute(title: voice.name(language), icon: voice.icon,
+                                               detail: voice.detail(language) + " · " +
+                                                voice.missions(in: store.missions).count.formatted(.number.locale(language.locale)))
+                    }.buttonStyle(.plain).accessibilityIdentifier("native-studio-kind-\(voice.rawValue)")
                 }
                 // A navigation row, styled like the rows above: a filled paper surface reads as the
                 // screen's primary action, which opening another screen is not.

@@ -22,3 +22,12 @@ Reference decisions are based on the reviewed 20-board design archive and HIG/Th
 - Existing PR #180 failed two distinct UI scenarios on iOS 26 (mission/editor reachability and account flow) and Arabic on both SDKs; no assumption these are fixed until rerun. Account flow remains subject to investigation.
 - Require actual compiled artifact, matching source tree, no disabling failing tests, accessible Dynamic Type/RTL/Reduce Motion and physical-device review. Appetize only after qualified candidate; keep earlier preview until replaced deliberately.
 - Budget: no paid service introduced; CI billing not independently audited. No native release or fusion authorized.
+
+
+## Recette 19 December — correction following first native CI
+
+- Run 50512745638 compiled both SDKs; 278 package tests each, 1 skipped, 0 failures. iOS 18: 51/53 UI passed; iOS 26: 52/53 passed. Product rebuild geometry and Arabic mission editor passed both. Exact prior candidate: head a99a17d53669270920a8cddb21123ad21a64e375, merge tree 21ac6c440bf9f986bc82049a4ce6e45fe33744ec.
+- Actual iOS 26 screenshot artifact 17321756187 opened and six product spaces inspected: the main compositions changed, but the academy evidence row was squeezed into a narrow third tile, the compact orbit wordmarks collided, and the Studio voice tile was orphaned. Move the two secondary rows full-width and suppress orbit words only at compact sizes. Keep real project counts and existing assets.
+- Guest/registered account: move the honest local-only sync state beside the identity, not below the off-screen export section. Do not claim or enable synchronization. Keep account creation, sign-out, deletion, Premium, export, support and privacy. The UI test requires the state to be visible and genuinely hit-testable.
+- Account isolation journey: the previous log shows the primary Home grid button was absent from the accessibility tree after selecting a profile lower in the scroll view. Keep the primary pair eager and scroll toward top to reach the original element; strengthen the assertion to require existence and hittability before tapping. No test removed or skipped.
+- Preview ZIP artifact 17319723659 downloaded; its inner SHA256 verified, universal x86_64/arm64, SDK 26.2, tree matches the tested candidate. This is diagnostic preview evidence, not release approval. A new complete CI run and matching new artifact are required for qualification. No production upload or merge authorized.

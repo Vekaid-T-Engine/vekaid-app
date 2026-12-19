@@ -23,6 +23,7 @@ struct NativeAccountCenterView: View {
             Section {
                 if let account = session.account {
                     accountSummary(account)
+                    syncStatus
                     Button(text(.signOut)) { session.signOut() }
                         .disabled(session.phase == .working)
                         .accessibilityIdentifier("native-account-sign-out")
@@ -40,6 +41,7 @@ struct NativeAccountCenterView: View {
                         Text(text(.guestDetail)).font(.subheadline).foregroundStyle(.secondary)
                     }
                     .padding(.vertical, 4)
+                    syncStatus
                     // Account creation stays reachable after onboarding (commercial P0).
                     Button {
                         signInRequest = .createAccount
@@ -84,11 +86,6 @@ struct NativeAccountCenterView: View {
                 }
                 Text(text(.exportDetail)).font(.footnote).foregroundStyle(.secondary)
             }
-            Section(text(.syncTitle)) {
-                Label(text(.syncOff), systemImage: "icloud.slash")
-                    .font(.subheadline)
-                    .accessibilityIdentifier("native-account-sync")
-            }
         }
         .navigationTitle(text(.accountTitle))
         .task {
@@ -108,6 +105,19 @@ struct NativeAccountCenterView: View {
         } message: {
             Text(text(.deleteDetail))
         }
+    }
+
+    /// Keep the real sync state next to the identity on the first screen, not below
+    /// the potentially off-screen export section. This is still local-only storage.
+    private var syncStatus: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(text(.syncTitle)).font(.caption.weight(.semibold))
+            Label(text(.syncOff), systemImage: "icloud.slash")
+                .font(.subheadline)
+        }
+        .foregroundStyle(VEKAIDTheme.muted)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("native-account-sync")
     }
 
     /// The export file of the active space, prepared when the screen opens (small, local data).
