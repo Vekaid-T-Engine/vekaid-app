@@ -911,3 +911,129 @@ enum VEKAIDNavigationAppearance {
     }
 }
 #endif
+
+
+// MARK: - Product surfaces (19 Dec: purpose-specific compositions, not a reskinned List)
+struct NativeProductCanvas<Content: View>: View {
+    private let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                content
+            }
+            .padding(.horizontal, VEKAIDTheme.pageInset)
+            .padding(.vertical, 16)
+            .frame(maxWidth: 700, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .background { VEKAIDAtmosphere() }
+        .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+struct NativeProductGroup<Content: View>: View {
+    let title: String
+    private let content: Content
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct NativeProductGrid<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var type
+    private let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    var body: some View {
+        LazyVGrid(columns: type.isAccessibilitySize
+                  ? [GridItem(.flexible(), spacing: 10)]
+                  : [GridItem(.adaptive(minimum: 146), spacing: 10)],
+                  alignment: .leading, spacing: 10) {
+            content
+        }
+    }
+}
+
+/// Full tile is the target, with no overlapping gestures or fake values.
+struct NativeProductTile: View {
+    let title: String
+    let icon: String
+    var detail: String? = nil
+    var prominent = false
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+    @Environment(\.vekaidIncreasedContrast) private var highContrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: icon).font(.title2.weight(.medium))
+                    .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.accentSecondary)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.forward").font(.caption.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
+            if let detail {
+                Text(detail).font(.subheadline)
+                    .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(88, enlarged: enlarged), alignment: .leading)
+        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .background(prominent ? VEKAIDTheme.selectedSurface : VEKAIDTheme.surfaceRaised,
+                    in: RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            if highContrast || systemContrast == .increased {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.metallicHighlight)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// Compact navigation tool for Work and Academy. The row label remains independently readable.
+struct NativeProductRoute: View {
+    let title: String
+    let icon: String
+    var detail: String? = nil
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: icon).font(.title3)
+                .foregroundStyle(VEKAIDTheme.accentSecondary)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                if let detail { Text(detail).font(.subheadline).foregroundStyle(VEKAIDTheme.muted) }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+                .foregroundStyle(VEKAIDTheme.muted)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(VEKAIDTheme.ink)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
+        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .contentShape(Rectangle())
+    }
+}
