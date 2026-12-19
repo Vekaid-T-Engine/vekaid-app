@@ -229,12 +229,11 @@ struct NativeStudioView: View {
         ]
     }
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+        NativeProductCanvas {
                 // The navigation bar already shows the large "Studio" title; this line describes
                 // the screen instead of competing with it as a second large title.
                 Text(tr(.studioSection))
-                    .font(.title3.weight(.medium))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(VEKAIDTheme.muted)
                 // Internal app: the original cards, on the owner's project catalogue (perimeter C).
                 if NativeInternalSpace.isAvailable {
@@ -269,8 +268,18 @@ struct NativeStudioView: View {
                     let columns = type.isAccessibilitySize
                         ? [GridItem(.flexible(), spacing: 12)]
                         : [GridItem(.adaptive(minimum: 146), spacing: 12)]
+                    if let featured = NativeStudioKind.allCases.first {
+                        NavigationLink {
+                            NativeClientStudioView(kind: featured, language: language, store: store)
+                        } label: {
+                            NativeProductTile(title: featured.name(language), icon: featured.icon,
+                                              detail: featured.detail(language) + " · " +
+                                                featured.missions(in: store.missions).count.formatted(.number.locale(language.locale)),
+                                              prominent: true)
+                        }.buttonStyle(.plain).accessibilityIdentifier("native-studio-kind-\(featured.rawValue)")
+                    }
                     LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                        ForEach(NativeStudioKind.allCases) { kind in
+                        ForEach(Array(NativeStudioKind.allCases.dropFirst())) { kind in
                             NavigationLink {
                                 NativeClientStudioView(kind: kind, language: language, store: store)
                             } label: {
@@ -324,10 +333,6 @@ struct NativeStudioView: View {
                     }
                 }
                 .buttonStyle(.plain)
-            }
-            .padding(VEKAIDTheme.pageInset)
-            .frame(maxWidth: 620)
-            .frame(maxWidth: .infinity)
         }
         .background { VEKAIDAtmosphere() }
         .navigationTitle("Studio")

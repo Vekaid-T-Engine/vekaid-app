@@ -21,25 +21,30 @@ struct NativeMissionHero<Status: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            brand
-            if decorate && !type.isAccessibilitySize {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: 12) {
-                        VEKAIDHeadline(text: title)
-                        Spacer(minLength: 0)
-                        orbit.frame(width: 92, height: 92)
-                    }
-                    VEKAIDHeadline(text: title)
-                }
-            } else {
-                VEKAIDHeadline(text: title)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { brand; searchButton }
+                VStack(alignment: .leading, spacing: 8) { brand; searchButton }
             }
-            searchButton
-            status()
-                .font(.subheadline)
-                .foregroundStyle(VEKAIDTheme.muted)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 10) {
+                    VEKAIDHeadline(text: title)
+                        .accessibilityIdentifier("native-product-home")
+                    Spacer(minLength: 0)
+                    if decorate && !type.isAccessibilitySize {
+                        orbit.frame(width: 80, height: 80)
+                            .accessibilityHidden(true)
+                    }
+                }
+                status()
+                    .font(.subheadline)
+                    .foregroundStyle(VEKAIDTheme.muted)
+            }
+            .padding(.top, 8)
         }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(VEKAIDTheme.ink)
+        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 22))
         .background(alignment: .top) {
             if decorate {
                 VEKAIDDotField(intensity: 0.35)
@@ -77,10 +82,7 @@ struct NativeMissionHero<Status: View>: View {
         Button(action: onSearch) {
             HStack(spacing: 11) {
                 Image(systemName: "magnifyingglass").accessibilityHidden(true)
-                Text(searchLabel).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
-                    .accessibilityHidden(true)
+                Text(searchLabel).font(.subheadline).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 15)
             .padding(.vertical, 11)
@@ -95,6 +97,7 @@ struct NativeMissionHero<Status: View>: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+        .accessibilityLabel(Text(searchLabel))
         .accessibilityIdentifier("native-hero-search")
         .keyboardShortcut("k", modifiers: .command)
     }

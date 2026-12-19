@@ -116,40 +116,39 @@ struct AcademyView: View {
     }
 
     private func library(_ index: AcademyIndex, _ language: AcademyLanguage) -> some View {
-        VEKAIDSignatureList(editorial: true) {
+        NativeProductCanvas {
             // The active filter comes first: a learner sent here by a suggestion sees at once that
             // the list is filtered and how to see everything (it used to sit below the settings).
             if focusCybersecurity {
-                Section {
+                NativeProductGroup(NativeOnboarding.title(.cybersecurity, locale: language.locale)) {
                     Button(language.text("Toutes les ressources")) { focusCybersecurity = false }
+                        .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
-                } header: {
-                    Label(NativeOnboarding.title(.cybersecurity, locale: language.locale), systemImage: "shield.lefthalf.filled")
                 }
             }
             reviewSection(language)
-            Section {
+            NativeProductGrid {
                 NavigationLink(value: AcademyRoute.certifications) {
-                    Label(language.text("Parcours certifications"), systemImage: "checkmark.seal")
-                }
+                    NativeProductTile(title: language.text("Parcours certifications"), icon: "checkmark.seal")
+                }.buttonStyle(.plain)
                 NavigationLink {
                     AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
                         detail(lesson, language)
                     }
                 } label: {
-                    Label(language.text("Parcours métiers"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                }.accessibilityIdentifier("academy-career-library")
+                    NativeProductTile(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
+                }.buttonStyle(.plain).accessibilityIdentifier("academy-career-library")
                 let shell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
                 NavigationLink {
                     NativeSkillEvidenceView(language: shell)
                 } label: {
-                    Label(NativeSkillEvidenceView.title(shell), systemImage: "list.bullet.clipboard")
-                }
+                    NativeProductRoute(title: NativeSkillEvidenceView.title(shell), icon: "list.bullet.clipboard")
+                }.buttonStyle(.plain)
             }
             // Refinement lot 2c: paths above, settings here (progress backup first, then language),
             // study cards below. The backup keeps its place: reachable without scrolling the cards
             // (NativeAcademyMigrationJourneyTests failed once on SDK 26 with the language above it).
-            Section {
+            VStack(alignment: .leading, spacing: 14) {
                 DisclosureGroup(backup(.title)) {
                     Button { importing = true } label: {
                         Label(migration(.importProgress), systemImage: "square.and.arrow.down")
@@ -177,14 +176,17 @@ struct AcademyView: View {
                     }
                 } label: {
                     Label(language.text("Langue"), systemImage: "globe")
-                }
+                }.pickerStyle(.menu)
             }
-            Section {
+            .padding(14)
+            .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+            NativeProductGroup(language.text(focusCybersecurity ? "Sécurité" : "Fiche pédagogique")) {
                 let results = language.results(query)
                 let hits = focusCybersecurity ? results.filter { NativeOnboarding.isCybersecurityLesson($0.id) } : results
                 if hits.isEmpty {
                     Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
                 }
+                LazyVStack(spacing: 10) {
                 ForEach(hits) { lesson in
                     NavigationLink {
                         detail(lesson, language)
@@ -199,12 +201,13 @@ struct AcademyView: View {
                                   systemImage: studied ? "checkmark.circle.fill" : "circle.dashed")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
-                        .padding(.vertical, 6)
-                    }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 }
-            } header: {
-                Label(language.text(focusCybersecurity ? "Sécurité" : "Fiche pédagogique"),
-                      systemImage: focusCybersecurity ? "shield" : "books.vertical")
+                }
             }
 
         }
@@ -215,36 +218,21 @@ struct AcademyView: View {
     private func reviewSection(_ language: AcademyLanguage) -> some View {
         let due = progress.due(in: language.lessons)
         let studied = language.lessons.filter { progress.reviews[$0.id] != nil }.count
-        return Section {
+        return NativeProductGroup(language.text("Session quotidienne")) {
             AcademyReviewCard(due: due.count, studied: studied, total: language.lessons.count, language: language)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
             if let next = due.first ?? language.lessons.first {
                 NavigationLink {
                     detail(next, language)
                 } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Label(language.text("Commencer une révision"), systemImage: "clock.arrow.circlepath")
-                            .font(.headline)
-                        Text(next.title)
-                            .font(.subheadline)
-                            .foregroundStyle(VEKAIDTheme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.vertical, 5)
-                }
+                    NativeProductTile(title: language.text("Commencer une révision"),
+                                      icon: "clock.arrow.circlepath", detail: next.title, prominent: true)
+                }.buttonStyle(.plain)
             }
             if persistenceFailed {
                 Button(language.text("Enregistrement impossible. Réessaie."), action: load)
             }
-        } header: {
-            VEKAIDIntroHeader(intro: VEKAIDScreenIntro(kicker: "VEKAID / Academy",
-                                                       summary: NativeOnboarding.title(.skills, locale: shell.identifier))) {
-                VEKAIDSectionLabel(language.text("Session quotidienne"))
-            }
-        } footer: {
             Text(language.text("Cours, exercices et révisions hors connexion"))
+                .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
         }
     }
 
