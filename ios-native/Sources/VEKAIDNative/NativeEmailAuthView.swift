@@ -74,7 +74,7 @@ struct NativeEmailAuthView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                .buttonStyle(VEKAIDActionStyle(emphasis: session.pendingVerification == nil ? .primary : .quiet))
                 .disabled(!configured || working || email.isEmpty || password.isEmpty)
                 .accessibilityIdentifier("native-email-submit")
                 if mode == .signIn {
@@ -82,6 +82,7 @@ struct NativeEmailAuthView: View {
                         Task { resetSent = await session.sendPasswordReset(email) }
                     }
                     .disabled(!configured || working)
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
                     .accessibilityIdentifier("native-email-forgot")
                 }
             }
@@ -93,6 +94,7 @@ struct NativeEmailAuthView: View {
                         Task { await session.resendVerification() }
                     }
                     .disabled(working)
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
                     .accessibilityIdentifier("native-email-resend")
                     Button(text(.verifyCheck)) {
                         Task { if await session.confirmVerification(attachGuestData: attachGuestData) { done() } }

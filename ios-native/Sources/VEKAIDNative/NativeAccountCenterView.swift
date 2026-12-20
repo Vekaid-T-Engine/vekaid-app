@@ -161,6 +161,15 @@ struct NativePaywallView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+
+    // A plan may be temporarily unavailable from StoreKit. Never point purchase at an
+    // invisible card: fall back to the first returned real offer, without inventing one.
+    private var effectiveSelection: String? {
+        store.product(selected)?.id ?? store.products.first?.id
+    }
 
     private func text(_ key: NativeCommerceCopy.Key) -> String {
         NativeCommerceCopy.text(key, language.identifier)
@@ -224,7 +233,7 @@ struct NativePaywallView: View {
                 Spacer(minLength: 8)
                 if !store.isPremium {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .foregroundStyle(VEKAIDTheme.muted)
                         .accessibilityLabel(text(.freePlanStatus))
                 }
             }
@@ -256,13 +265,16 @@ struct NativePaywallView: View {
 
     /// A stretchy highlight slides to the chosen plan (reference video: "stretchy highlight").
     private func planCard(_ product: Product) -> some View {
-        let isSelected = selected == product.id
+        let isSelected = effectiveSelection == product.id
         let yearly = product.id == NativeSubscriptionCatalog.yearly
         return Button {
             withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.72)) { selected = product.id }
         } label: {
-            HStack(alignment: .center, spacing: 14) {
-                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
+            layout {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(isSelected ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.muted)
                     .accessibilityHidden(true)
@@ -270,30 +282,31 @@ struct NativePaywallView: View {
                     Text(yearly ? text(.yearly) : text(.monthly)).font(.headline)
                     // Its own line, never squeezed beside the title (it wrapped on iOS 26).
                     if yearly, let percent = store.yearlySavingsPercent {
+                        // Savings remain factual and visible, not a second competing badge
+                        // when the customer has selected the other plan.
                         Text(NativeCommerceCopy.savings(percent, language.identifier))
-                            .font(.caption.weight(.bold))
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                            .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(Capsule().fill(VEKAIDTheme.selectedFill))
-                            .foregroundStyle(VEKAIDTheme.ink)
+                            .font(.caption.weight(isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? VEKAIDTheme.ink : VEKAIDTheme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     Text(product.displayName).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                 }
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 2) {
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+                VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                     Text(product.displayPrice).font(.title3.weight(.semibold).monospacedDigit())
                     Text(yearly ? text(.perYear) : text(.perMonth)).font(.caption).foregroundStyle(VEKAIDTheme.muted)
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
             .background {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous).fill(VEKAIDTheme.Elevation.primary.color)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(isSelected ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface)
                     if isSelected {
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(VEKAIDTheme.liquidSilver, lineWidth: 2)
+                            .strokeBorder(appContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.accentSecondary, lineWidth: 2)
                             .matchedGeometryEffect(id: "plan-highlight", in: highlight)
                     } else {
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
@@ -310,7 +323,7 @@ struct NativePaywallView: View {
     }
 
     private var actions: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 14) {
             if store.isPremium {
                 Label(text(.premiumActiveStatus), systemImage: "checkmark.seal.fill")
                     .font(.headline)
@@ -321,7 +334,7 @@ struct NativePaywallView: View {
                     .accessibilityIdentifier("native-paywall-manage")
             } else {
                 Button {
-                    guard let product = store.product(selected) else { return }
+                    guard let id = effectiveSelection, let product = store.product(id) else { return }
                     Task { await store.purchase(product) }
                 } label: {
                     HStack(spacing: 8) {
@@ -331,12 +344,12 @@ struct NativePaywallView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
-                .disabled(store.state != .loaded || store.busy || store.product(selected) == nil)
+                .disabled(store.state != .loaded || store.busy || effectiveSelection == nil)
                 .accessibilityIdentifier("native-paywall-subscribe")
             }
             Button(text(.restore)) { Task { await store.restore() } }
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .frame(maxWidth: .infinity, minHeight: 48)
                 .disabled(store.busy)
                 .accessibilityIdentifier("native-paywall-restore")
             if let notice = store.notice {

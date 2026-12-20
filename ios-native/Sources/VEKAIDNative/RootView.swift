@@ -16,6 +16,7 @@ public struct RootView: View {
     @AppStorage(NativeTouchTargets.preferenceKey) private var largerTouchTargets = false
     @AppStorage(NativeTextScale.preferenceKey) private var textScale: NativeTextScale = .system
     @Environment(\.dynamicTypeSize) private var systemTextSize
+    @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.defaultMinListRowHeight) private var inheritedListRowHeight
     @State private var missions: [Mission] = []
     @State private var title = ""
@@ -309,11 +310,11 @@ public struct RootView: View {
                                   }
                                   missionStatus()
                               })
+            nextMissionPanel
             NativeProductGrid {
                 homeMissionsAction
                 homeWorkspaceAction
             }
-            nextMissionPanel
             briefingEntry
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
@@ -338,7 +339,7 @@ public struct RootView: View {
         Button {
             selection = .work
         } label: {
-            NativeProductTile(title: language.text(.missions), icon: "briefcase", prominent: true)
+            NativeProductTile(title: language.text(.missions), icon: "briefcase")
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("native-home-open-missions")
@@ -356,7 +357,7 @@ public struct RootView: View {
         VStack(alignment: .leading, spacing: 14) {
                 Text(language.text(.nextAction))
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(VEKAIDTheme.accentSecondary)
+                    .foregroundStyle(VEKAIDTheme.metallicHighlight)
                     .accessibilityAddTraits(.isHeader)
                 switch NativeMissionNext.resolve(missions, loaded: loaded, failed: failed) {
                 case .loading:
@@ -473,9 +474,12 @@ public struct RootView: View {
         }
     }
 
+    private var canCreateMission: Bool { loaded && !failed && missions.count < NativeMissionChanges.maxCount }
+    private var quickMissionReady: Bool { canCreateMission && NativeMissionChanges.title(title) != nil }
+
     private var work: some View {
         NativeProductCanvas {
-            NativeProductGroup(language.text(.newMission)) {
+            VStack(alignment: .leading, spacing: 12) {
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
                                         language: language, creating: true) { draft in
@@ -487,10 +491,11 @@ public struct RootView: View {
                         return true
                     }
                 } label: {
-                    NativeProductRoute(title: language.text(.newMission), icon: "square.and.pencil")
+                    Label(language.text(.newMission), systemImage: "square.and.pencil")
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .disabled(!loaded || failed || missions.count >= NativeMissionChanges.maxCount)
-                .buttonStyle(.plain)
+                .disabled(!canCreateMission)
+                .buttonStyle(VEKAIDActionStyle(emphasis: quickMissionReady ? .quiet : .primary))
                 .accessibilityIdentifier("native-work-create-structured")
                 VStack(alignment: .leading, spacing: 5) {
                     if !title.isEmpty {
@@ -507,17 +512,20 @@ public struct RootView: View {
                         .padding(12)
                         .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
                 }
-                Button(language.text(.addMission)) {
+                Button {
                     guard let value = NativeMissionChanges.title(title),
                           missions.count < NativeMissionChanges.maxCount else { return }
                     if save(missions + [Mission(title: value)]) {
                         title = ""
                         workTitleFocused = false
                     }
-                }.disabled(!loaded || failed || NativeMissionChanges.title(title) == nil
-                           || missions.count >= NativeMissionChanges.maxCount)
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
-                    .accessibilityIdentifier("native-mission-new-save")
+                } label: {
+                    Label(language.text(.addMission), systemImage: "plus")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .disabled(!quickMissionReady)
+                .buttonStyle(VEKAIDActionStyle(emphasis: quickMissionReady ? .primary : .quiet))
+                .accessibilityIdentifier("native-mission-new-save")
                 if missions.count >= NativeMissionChanges.maxCount {
                     Text(language.text(.missionLimit))
                         .foregroundStyle(.secondary)
@@ -660,7 +668,7 @@ public struct RootView: View {
                     HStack(alignment: .center, spacing: 15) {
                         Image(systemName: "person.crop.circle.fill")
                             .font(.largeTitle.weight(.light))
-                            .foregroundStyle(VEKAIDTheme.accentSecondary)
+                            .foregroundStyle(VEKAIDTheme.onPaper)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 5) {
                             Text(NativeCommerceCopy.text(.accountTitle, language.identifier))
@@ -669,19 +677,24 @@ public struct RootView: View {
                                 Text(NativeCommerceCopy.text(.signedInWith, language.identifier) + " " +
                                      account.links.map { NativeSignInView.providerName($0.provider, language) }.joined(separator: ", "))
                                     .font(.subheadline)
-                                    .foregroundStyle(VEKAIDTheme.muted)
+                                    .foregroundStyle(VEKAIDTheme.onPaper)
                             } else {
                                 Text(NativeCommerceCopy.text(.guestMode, language.identifier))
                                     .font(.subheadline)
-                                    .foregroundStyle(VEKAIDTheme.muted)
+                                    .foregroundStyle(VEKAIDTheme.onPaper)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Image(systemName: "arrow.forward")
+                            .font(.body.weight(.semibold))
+                            .accessibilityHidden(true)
                     }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .foregroundStyle(VEKAIDTheme.ink)
-                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(18)
+                    .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+                    .foregroundStyle(VEKAIDTheme.onPaper)
+                    .background(appIncreasedContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction,
+                                in: RoundedRectangle(cornerRadius: 16))
                     .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("native-account-center")

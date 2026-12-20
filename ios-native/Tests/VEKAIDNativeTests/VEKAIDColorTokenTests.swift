@@ -32,6 +32,15 @@ final class VEKAIDColorTokenTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.softWhite), 7, "primary button")
     }
 
+    /// Video 01: the tinted primary CTA has both readable text and separation from its surroundings.
+    func testIsolatedTitaniumActionHasReadableTextAndSeparation() {
+        XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.titanium), 4.5)
+        for surface in VEKAIDTheme.Elevation.allCases {
+            XCTAssertGreaterThanOrEqual(P.titanium.contrast(with: surface.rgb), 3)
+        }
+        XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.softWhite), 7)
+    }
+
     /// Dark-mode elevation (owner lesson, 13 December 2026): the four owner-validated values, and
     /// each level lighter than the one below (monotonic luminance). No minimum step between levels
     /// is asserted: no standard defines one (WCAG 1.4.11 concerns component boundaries), so the

@@ -981,26 +981,34 @@ struct NativeProductTile: View {
     @Environment(\.colorSchemeContrast) private var systemContrast
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: icon).font(.title2.weight(.medium))
-                    .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.accentSecondary)
-                    .accessibilityHidden(true)
-                Spacer(minLength: 0)
-                Image(systemName: "arrow.forward").font(.caption.weight(.semibold))
-                    .accessibilityHidden(true)
-            }
-            Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
-            if let detail {
-                Text(detail).font(.subheadline)
-                    .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+        HStack(alignment: .center, spacing: prominent ? 14 : 9) {
+            Image(systemName: icon)
+                .font(prominent ? .title2.weight(.medium) : .body.weight(.medium))
+                .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title)
+                    .font(prominent ? .title3.weight(.semibold) : .subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail).font(.subheadline)
+                        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            Spacer(minLength: 0)
+            Image(systemName: prominent ? "arrow.forward" : "chevron.forward")
+                .font(prominent ? .body.weight(.semibold) : .caption.weight(.semibold))
+                .accessibilityHidden(true)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(88, enlarged: enlarged), alignment: .leading)
+        .padding(.horizontal, prominent ? 18 : 12)
+        .padding(.vertical, prominent ? 18 : 12)
+        .frame(maxWidth: .infinity,
+               minHeight: NativeTouchTargets.minimum(prominent ? 88 : 64, enlarged: enlarged),
+               alignment: .leading)
         .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
-        .background(prominent ? VEKAIDTheme.selectedSurface : VEKAIDTheme.surfaceRaised,
+        .background(prominent ? (highContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction)
+                               : VEKAIDTheme.surface,
                     in: RoundedRectangle(cornerRadius: 16))
         .overlay {
             if highContrast || systemContrast == .increased {

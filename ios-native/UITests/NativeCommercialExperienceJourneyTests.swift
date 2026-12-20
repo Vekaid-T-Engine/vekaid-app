@@ -11,6 +11,14 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         let welcome = app.staticTexts["native-onboarding-welcome"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 12))
         XCTAssertTrue(app.descendants(matching: .any)["native-onboarding-values"].firstMatch.exists)
+        let choose = app.buttons["native-onboarding-choose"]
+        let exploreChoice = app.buttons["native-onboarding-explore"]
+        app.reveal(choose, attempts: 4)
+        XCTAssertTrue(choose.isHittable)
+        app.reveal(exploreChoice, attempts: 4)
+        XCTAssertTrue(exploreChoice.isHittable, "The guest alternative must stay easy to find.")
+        XCTAssertGreaterThanOrEqual(choose.frame.height, exploreChoice.frame.height)
+        XCTAssertGreaterThanOrEqual(exploreChoice.frame.height, 44)
         capture(app, "40-Accueil-Premium")
 
         // Creating an account and signing in are the first choices of the welcome.
@@ -83,8 +91,21 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         } else {
             XCTAssertEqual(settled.identifier, "native-paywall-test-environment")
             XCTAssertTrue(app.buttons["native-paywall-subscribe"].isEnabled)
-            XCTAssertTrue(app.descendants(matching: .any)["native-paywall-plan-monthly"].firstMatch.exists)
-            XCTAssertTrue(app.descendants(matching: .any)["native-paywall-plan-yearly"].firstMatch.exists)
+            let monthly = app.descendants(matching: .any)["native-paywall-plan-monthly"].firstMatch
+            let yearly = app.descendants(matching: .any)["native-paywall-plan-yearly"].firstMatch
+            XCTAssertTrue(monthly.exists)
+            XCTAssertTrue(yearly.exists)
+            // One chosen plan at a time, with an explicit accessibility selection state.
+            XCTAssertNotEqual(monthly.isSelected, yearly.isSelected)
+            app.reveal(monthly, attempts: 4)
+            monthly.tap()
+            XCTAssertTrue(monthly.isSelected)
+            XCTAssertFalse(yearly.isSelected)
+            app.reveal(yearly, attempts: 4)
+            yearly.tap()
+            XCTAssertTrue(yearly.isSelected)
+            XCTAssertFalse(monthly.isSelected)
+            // No purchase in the UI journey.
         }
         let restore = app.buttons["native-paywall-restore"]
         app.reveal(restore, attempts: 4)

@@ -27,17 +27,11 @@ struct NativeIntelligenceHub: View {
 
     var body: some View {
         NativeProductCanvas {
-            #if DEBUG
-            Text(verbatim: "DEBUG · PREVIEW 02")
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(VEKAIDTheme.muted)
-                .accessibilityIdentifier("native-preview-update-proof")
-            #endif
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 9) {
                         Text(language.text(.dailyBriefing))
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(VEKAIDTheme.accentSecondary)
+                            .foregroundStyle(VEKAIDTheme.metallicHighlight)
                             .accessibilityAddTraits(.isHeader)
                         if let reading = previewReading, let first = reading.edition.items.first {
                             let item = first.localized(language.identifier)

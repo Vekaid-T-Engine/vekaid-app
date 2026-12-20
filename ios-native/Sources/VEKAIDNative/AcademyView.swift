@@ -229,6 +229,7 @@ struct AcademyView: View {
                     NativeProductTile(title: language.text("Commencer une révision"),
                                       icon: "clock.arrow.circlepath", detail: next.title, prominent: true)
                 }.buttonStyle(.plain)
+                    .accessibilityIdentifier("academy-primary-review")
             }
             if persistenceFailed {
                 Button(language.text("Enregistrement impossible. Réessaie."), action: load)
