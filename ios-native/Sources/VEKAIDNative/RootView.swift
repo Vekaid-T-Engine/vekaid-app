@@ -64,7 +64,6 @@ public struct RootView: View {
     }
 
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
-    private var openMissions: Int { missions.filter { !$0.completed }.count }
 
     public var body: some View {
         Group {
@@ -297,31 +296,26 @@ public struct RootView: View {
         NativeProductCanvas {
             NativeMissionHero(title: language.text(.missionControl),
                               searchLabel: NativeCommandCopy(language).title,
+                              profileLabel: language.text(.you),
                               onSearch: {
                                   pendingCommand = nil
                                   commandSearch = true
-                              }, status: {
-                                  if loaded && !failed {
-                                      Text(NativeOnboarding.text(.description, locale: language.identifier))
-                                          .font(.subheadline)
-                                          .foregroundStyle(VEKAIDTheme.muted)
-                                          .fixedSize(horizontal: false, vertical: true)
-                                          .accessibilityIdentifier("native-home-value")
-                                  }
-                                  missionStatus()
-                              })
+                              },
+                              onProfile: { selection = .you }) {
+                NativeTodaySummaryView(language: language,
+                                       missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
+                    missionSearch = ""
+                    missionFilter = filter
+                    selection = .work
+                }
+            }
             nextMissionPanel
             NativeProductGrid {
                 homeMissionsAction
                 homeWorkspaceAction
             }
             briefingEntry
-            NativeTodaySummaryView(language: language,
-                                   missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
-                missionSearch = ""
-                missionFilter = filter
-                selection = .work
-            }
+            NativeTodayEvidenceRow(language: language)
             NativeForYouPanel(language: language, open: openSuggestion)
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
                                    active: selection == .home) {
@@ -331,12 +325,15 @@ public struct RootView: View {
             quickAccess
             NativeVekCompanion()
         }
-        .navigationTitle(language.text(.today))
+        .navigationTitle("VEKAID")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
     }
 
     private var homeMissionsAction: some View {
         Button {
+            missionSearch = ""
+            missionFilter = .all
             selection = .work
         } label: {
             NativeProductTile(title: language.text(.missions), icon: "briefcase")
@@ -386,9 +383,7 @@ public struct RootView: View {
                     }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                 }
         }
-        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private var briefingEntry: some View {
@@ -452,17 +447,6 @@ public struct RootView: View {
         }
         .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: largerTouchTargets))
         .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private func missionStatus() -> some View {
-        if failed {
-            Text(language.text(.storageUnavailable))
-        } else if loaded {
-            Text(language.activeMissionCount(openMissions))
-        } else {
-            ProgressView().accessibilityLabel(Text(language.text(.loadingMissions)))
-        }
     }
 
     private func destination(_ label: String, icon: String, tab: SectionID) -> some View {

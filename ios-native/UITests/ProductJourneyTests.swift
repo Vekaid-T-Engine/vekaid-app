@@ -535,6 +535,60 @@ final class ProductJourneyTests: XCTestCase {
         capture(app, "REFONTE-LTR-before-relaunch")
     }
 
+    /// Video 02: the header and real local counts lead to the corresponding existing routes.
+    @MainActor
+    func testBrandFirstDashboardRoutesAndMissionFilters() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-vekaid.native.academy.locale.v1", "en",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        waitFor(app.descendants(matching: .any)["native-home-brand"].firstMatch)
+        waitFor(app.staticTexts["native-product-home"])
+        let active = app.buttons["native-today-active"]
+        let completed = app.buttons["native-today-completed"]
+        waitFor(active)
+        waitFor(completed)
+        XCTAssertTrue(active.isHittable)
+        XCTAssertTrue(completed.isHittable)
+        XCTAssertNotNil(active.value as? String)
+        XCTAssertNotNil(completed.value as? String)
+        capture(app, "VIDEO02-01-Branded-dashboard")
+
+        active.tap()
+        let activeFilter = app.buttons["native-mission-filter-active"]
+        app.reveal(activeFilter, attempts: 4)
+        waitFor(activeFilter)
+        XCTAssertTrue(activeFilter.isSelected)
+        openTab("Home", in: app)
+        waitFor(completed)
+        completed.tap()
+        let completedFilter = app.buttons["native-mission-filter-done"]
+        app.reveal(completedFilter, attempts: 4)
+        waitFor(completedFilter)
+        XCTAssertTrue(completedFilter.isSelected)
+        openTab("Home", in: app)
+        let all = app.buttons["native-home-open-missions"]
+        app.reveal(all, attempts: 2)
+        waitFor(all)
+        all.tap()
+        let allFilter = app.buttons["native-mission-filter-all"]
+        app.reveal(allFilter, attempts: 4)
+        waitFor(allFilter)
+        XCTAssertTrue(allFilter.isSelected)
+
+        openTab("Home", in: app)
+        let profile = app.buttons["native-hero-profile"]
+        app.reveal(profile, attempts: 4)
+        waitFor(profile)
+        profile.tap()
+        waitFor(app.staticTexts["Local profile"])
+    }
+
     /// Capture the distinct native compositions, with real navigation and non-overlapping hit targets.
     @MainActor
     func testProductRebuildScreensAndDockGeometry() {
