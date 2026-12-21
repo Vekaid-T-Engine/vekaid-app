@@ -117,6 +117,8 @@ enum VEKAIDTheme {
     static let selectedSurface = Palette.selectedSurface.color       // a selected element drawn as a light surface
     static let selectedFill = Palette.titaniumDeep.color             // a selected segment behind light text
     static let pressed = Palette.titaniumDeep.color                  // pressed outline
+    // Video 01: reserve a single solid titanium surface for the screen's actionable CTA.
+    static let primaryAction = Palette.titanium.color
     static let focus = Palette.titaniumInteractive.color             // focus ring and strongest interactive cue
     static let metallicHighlight = Palette.silver.color              // metallic reflection
     static let glassTint = Palette.titanium.color.opacity(0.10)      // tint of Liquid Glass surfaces
@@ -215,7 +217,7 @@ struct VEKAIDPanel<Content: View>: View {
 }
 
 struct VEKAIDActionStyle: ButtonStyle {
-    enum Emphasis: Equatable { case primary, secondary }
+    enum Emphasis: Equatable { case primary, secondary, quiet }
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -227,25 +229,30 @@ struct VEKAIDActionStyle: ButtonStyle {
     let emphasis: Emphasis
 
     func makeBody(configuration: Configuration) -> some View {
-        let primary = emphasis == .primary
+        let primary = emphasis == .primary && isEnabled
+        let quiet = emphasis == .quiet
+        let primaryFill = highContrast ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
             .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-            .frame(minWidth: 48, minHeight: 48)
+            .padding(.horizontal, quiet ? 8 : 16)
+            .padding(.vertical, primary ? 14 : 9)
+            .frame(minWidth: 48, minHeight: primary ? 56 : 48)
             .frame(minWidth: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil,
                    minHeight: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil)
-            .background(shape.fill(primary ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised))
+            .background(shape.fill(primary ? primaryFill : (quiet ? Color.clear : VEKAIDTheme.surfaceRaised)))
             .overlay {
                 // Pressed: the outline takes the titanium accent; the colour follows the gesture, never replaces it.
-                shape.strokeBorder(configuration.isPressed && isEnabled
-                                   ? AnyShapeStyle(VEKAIDTheme.accent)
-                                   : AnyShapeStyle(Color.white.opacity(highContrast ? 0.72 : 0.22)),
-                                   lineWidth: configuration.isPressed ? 1.5 : 1)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                if !quiet || configuration.isPressed || highContrast {
+                    shape.strokeBorder(configuration.isPressed && isEnabled
+                                       ? AnyShapeStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.accent)
+                                       : AnyShapeStyle(primary ? VEKAIDTheme.onPaper.opacity(highContrast ? 0.8 : 0.16)
+                                                              : Color.white.opacity(highContrast ? 0.72 : 0.16)),
+                                       lineWidth: configuration.isPressed ? 1.5 : 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             }
             .contentShape(shape)
             .opacity(isEnabled ? (configuration.isPressed ? 0.86 : 1) : 0.68)

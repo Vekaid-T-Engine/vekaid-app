@@ -31,7 +31,18 @@ final class NativeAccountSpaceJourneyTests: XCTestCase {
 
     private func addMission(_ app: XCUIApplication, _ title: String) {
         let missions = app.buttons["native-home-open-missions"]
-        app.reveal(missions, attempts: 4)
+        // Selecting a profile leaves the viewport lower than the primary
+        // actions. Scroll toward the top, rather than farther down when an
+        // off-screen element is absent from the accessibility snapshot.
+        let canvas = app.scrollViews.firstMatch
+        for _ in 0..<6 {
+            if missions.exists && missions.isHittable { break }
+            let start = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28))
+            let end = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78))
+            start.press(forDuration: 0.05, thenDragTo: end)
+        }
+        XCTAssertTrue(missions.waitForExistence(timeout: 8))
+        XCTAssertTrue(missions.isHittable, "The primary missions action must be reachable after choosing a profile")
         missions.tap()
         let field = app.textFields["Titre"]
         XCTAssertTrue(field.waitForExistence(timeout: 8))

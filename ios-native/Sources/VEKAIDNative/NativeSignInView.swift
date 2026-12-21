@@ -22,9 +22,31 @@ struct NativeSignInView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @State private var appeared = false
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
 
     private func text(_ key: NativeCommerceCopy.Key) -> String {
         NativeCommerceCopy.text(key, language.identifier)
+    }
+
+    // Respect official provider controls. Only one available provider receives the strong
+    // treatment; if none can authenticate, the real working guest path is the primary CTA.
+    private var primaryProvider: NativeAccounts.Provider? {
+        if session.isAvailable(.apple) { return .apple }
+        if session.isAvailable(.google) { return .google }
+        if session.isAvailable(.email) { return .email }
+        if session.isAvailable(.github) { return .github }
+        return nil
+    }
+
+    private var guestButton: some View {
+        Button {
+            done(false)
+        } label: {
+            Text(text(.guestContinue)).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(VEKAIDActionStyle(emphasis: primaryProvider == nil ? .primary : .quiet))
+        .accessibilityIdentifier("native-signin-guest")
     }
 
     var body: some View {
@@ -32,16 +54,18 @@ struct NativeSignInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
+                    if primaryProvider == nil {
+                        guestButton.padding(.bottom, 8)
+                    }
                     providers
                     Toggle(text(.attachData), isOn: $attachGuestData)
                         .font(.subheadline)
                         .tint(VEKAIDTheme.accent)
                         .accessibilityIdentifier("native-signin-attach")
-                    divider
-                    Button(text(.guestContinue)) { done(false) }
-                        .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("native-signin-guest")
+                    if primaryProvider != nil {
+                        divider
+                        guestButton
+                    }
                     if session.phase == .failed {
                         Label(text(.signInFailed), systemImage: "exclamationmark.circle")
                             .font(.footnote)
@@ -97,8 +121,9 @@ struct NativeSignInView: View {
             // Available routes first; inactive providers stay visible with their real reason.
             if session.isAvailable(.apple) { appleButton }
             if session.isAvailable(.google) { googleButton }
+            if primaryProvider == .email { emailButton }
             if session.isAvailable(.github) { githubButton }
-            emailButton
+            if primaryProvider != .email { emailButton }
             if !session.isAvailable(.apple) {
                 appleButton
                 inactive(text(.appleInactive), id: "native-signin-apple-inactive")
@@ -122,7 +147,10 @@ struct NativeSignInView: View {
                 GitHubAuthView(language: language) { identity in
                     if session.completeGitHub(identity, attachGuestData: attachGuestData) { done(true) }
                 }
-            } label: { providerLabel(text(.githubContinue), icon: "chevron.left.forwardslash.chevron.right") }
+            } label: {
+                providerLabel(text(.githubContinue), icon: "chevron.left.forwardslash.chevron.right",
+                              primary: primaryProvider == .github)
+            }
             .accessibilityIdentifier("native-signin-github")
         } else {
             providerLabel(text(.githubContinue), icon: "chevron.left.forwardslash.chevron.right")
@@ -138,19 +166,25 @@ struct NativeSignInView: View {
         NavigationLink {
             NativeEmailAuthView(language: language, session: session, mode: mode,
                                 attachGuestData: attachGuestData) { done(true) }
-        } label: { providerLabel(text(.emailContinue), icon: "envelope") }
+        } label: { providerLabel(text(.emailContinue), icon: "envelope", primary: primaryProvider == .email) }
         .accessibilityIdentifier("native-signin-email")
     }
 
-    private func providerLabel(_ title: String, icon: String) -> some View {
+    private func providerLabel(_ title: String, icon: String, primary: Bool = false) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon).accessibilityHidden(true)
-            Text(title).font(.body.weight(.semibold))
+            Text(title).font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
+            if primary { Image(systemName: "arrow.forward").accessibilityHidden(true) }
         }
-        .frame(maxWidth: .infinity, minHeight: 52)
-        .foregroundStyle(VEKAIDTheme.ink)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VEKAIDTheme.Elevation.primary.color))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14)))
+        .padding(.horizontal, 12)
+        .padding(.vertical, primary ? 12 : 8)
+        .frame(maxWidth: .infinity, minHeight: primary ? 56 : 48)
+        .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction)
+                          : VEKAIDTheme.Elevation.primary.color))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(primary ? VEKAIDTheme.onPaper.opacity(0.16) : Color.white.opacity(0.22)))
     }
 
     static func providerName(_ provider: NativeAccounts.Provider, _ language: NativeShellLocale) -> String {
@@ -175,22 +209,30 @@ struct NativeSignInView: View {
         .frame(height: 52)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.42)
+        .opacity(enabled ? 1 : 0.26)
         .accessibilityIdentifier("native-signin-apple")
     }
 
     private var googleButton: some View {
         let enabled = session.isAvailable(.google) && session.phase != .working
+        let primary = primaryProvider == .google
         return Button {
             Task { if await session.signInWithGoogle(attachGuestData: attachGuestData) { done(true) } }
         } label: {
             HStack(spacing: 10) {
-                if session.phase == .working { ProgressView().tint(VEKAIDTheme.onPaper) }
-                Text(text(.googleContinue)).font(.body.weight(.semibold))
+                if session.phase == .working {
+                    ProgressView().tint(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+                }
+                Text(text(.googleContinue)).font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
             }
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .foregroundStyle(VEKAIDTheme.onPaper)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(VEKAIDTheme.paper))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: primary ? 56 : 48)
+            .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(primary ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(primary ? VEKAIDTheme.onPaper.opacity(0.16) : Color.white.opacity(0.22)))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)

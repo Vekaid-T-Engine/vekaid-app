@@ -11,6 +11,14 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         let welcome = app.staticTexts["native-onboarding-welcome"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 12))
         XCTAssertTrue(app.descendants(matching: .any)["native-onboarding-values"].firstMatch.exists)
+        let choose = app.buttons["native-onboarding-choose"]
+        let exploreChoice = app.buttons["native-onboarding-explore"]
+        app.reveal(choose, attempts: 4)
+        XCTAssertTrue(choose.isHittable)
+        app.reveal(exploreChoice, attempts: 4)
+        XCTAssertTrue(exploreChoice.isHittable, "The guest alternative must stay easy to find.")
+        XCTAssertGreaterThanOrEqual(choose.frame.height, exploreChoice.frame.height)
+        XCTAssertGreaterThanOrEqual(exploreChoice.frame.height, 44)
         capture(app, "40-Accueil-Premium")
 
         // Creating an account and signing in are the first choices of the welcome.
@@ -55,7 +63,9 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         XCTAssertTrue(centre.waitForExistence(timeout: 12))
         centre.tap()
         XCTAssertTrue(app.descendants(matching: .any)["native-account-guest"].firstMatch.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.descendants(matching: .any)["native-account-sync"].firstMatch.exists)
+        let sync = app.descendants(matching: .any)["native-account-sync"].firstMatch
+        XCTAssertTrue(sync.waitForExistence(timeout: 8))
+        XCTAssertTrue(sync.isHittable, "The actual sync state belongs on the visible account identity screen")
         XCTAssertFalse(app.buttons["native-account-delete"].exists, "Nothing to delete without an account")
         XCTAssertTrue(app.buttons["native-account-create"].exists, "Account creation stays reachable from Profile")
         capture(app, "42-Compte-Invite")
@@ -81,8 +91,21 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         } else {
             XCTAssertEqual(settled.identifier, "native-paywall-test-environment")
             XCTAssertTrue(app.buttons["native-paywall-subscribe"].isEnabled)
-            XCTAssertTrue(app.descendants(matching: .any)["native-paywall-plan-monthly"].firstMatch.exists)
-            XCTAssertTrue(app.descendants(matching: .any)["native-paywall-plan-yearly"].firstMatch.exists)
+            let monthly = app.descendants(matching: .any)["native-paywall-plan-monthly"].firstMatch
+            let yearly = app.descendants(matching: .any)["native-paywall-plan-yearly"].firstMatch
+            XCTAssertTrue(monthly.exists)
+            XCTAssertTrue(yearly.exists)
+            // One chosen plan at a time, with an explicit accessibility selection state.
+            XCTAssertNotEqual(monthly.isSelected, yearly.isSelected)
+            app.reveal(monthly, attempts: 4)
+            monthly.tap()
+            XCTAssertTrue(monthly.isSelected)
+            XCTAssertFalse(yearly.isSelected)
+            app.reveal(yearly, attempts: 4)
+            yearly.tap()
+            XCTAssertTrue(yearly.isSelected)
+            XCTAssertFalse(monthly.isSelected)
+            // No purchase in the UI journey.
         }
         let restore = app.buttons["native-paywall-restore"]
         app.reveal(restore, attempts: 4)
@@ -91,7 +114,9 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let privacy = app.descendants(matching: .any)["native-account-privacy"].firstMatch
+        app.reveal(privacy, attempts: 4)
         XCTAssertTrue(privacy.waitForExistence(timeout: 8))
+        XCTAssertTrue(privacy.isHittable)
         privacy.tap()
         XCTAssertTrue(app.descendants(matching: .any)["native-privacy-policy-pending"].firstMatch.waitForExistence(timeout: 8))
         capture(app, "44-Confidentialite")

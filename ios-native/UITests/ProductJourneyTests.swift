@@ -166,9 +166,9 @@ final class ProductJourneyTests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 12), .completed)
         }
 
-        // SwiftUI materializes only visible rows. Previous journeys may have
-        // persisted missions above this append; scroll the list, not the tab bar.
-        let list = app.collectionViews.firstMatch
+        // Work now owns a native scroll canvas rather than a UIKit-backed List.
+        // Keep the genuine mission hit-test and dock clearance checks on that viewport.
+        let list = app.scrollViews.firstMatch
         waitFor(list)
         let mission = list.staticTexts[title]
         let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.48, dy: 0.78))
@@ -533,6 +533,104 @@ final class ProductJourneyTests: XCTestCase {
         XCTAssertLessThan(home.frame.midX, profile.frame.midX)
         waitFor(app.staticTexts["Local profile"])
         capture(app, "REFONTE-LTR-before-relaunch")
+    }
+
+    /// Video 02: the header and real local counts lead to the corresponding existing routes.
+    @MainActor
+    func testBrandFirstDashboardRoutesAndMissionFilters() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-vekaid.native.academy.locale.v1", "en",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        waitFor(app.descendants(matching: .any)["native-home-brand"].firstMatch)
+        waitFor(app.staticTexts["native-product-home"])
+        let active = app.buttons["native-today-active"]
+        let completed = app.buttons["native-today-completed"]
+        waitFor(active)
+        waitFor(completed)
+        XCTAssertTrue(active.isHittable)
+        XCTAssertTrue(completed.isHittable)
+        XCTAssertNotNil(active.value as? String)
+        XCTAssertNotNil(completed.value as? String)
+        capture(app, "VIDEO02-01-Branded-dashboard")
+
+        active.tap()
+        let activeFilter = app.buttons["native-mission-filter-active"]
+        app.reveal(activeFilter, attempts: 4)
+        waitFor(activeFilter)
+        XCTAssertTrue(activeFilter.isSelected)
+        openTab("Home", in: app)
+        waitFor(completed)
+        completed.tap()
+        let completedFilter = app.buttons["native-mission-filter-done"]
+        app.reveal(completedFilter, attempts: 4)
+        waitFor(completedFilter)
+        XCTAssertTrue(completedFilter.isSelected)
+        openTab("Home", in: app)
+        let all = app.buttons["native-home-open-missions"]
+        app.reveal(all, attempts: 2)
+        waitFor(all)
+        all.tap()
+        let allFilter = app.buttons["native-mission-filter-all"]
+        app.reveal(allFilter, attempts: 4)
+        waitFor(allFilter)
+        XCTAssertTrue(allFilter.isSelected)
+
+        openTab("Home", in: app)
+        let profile = app.buttons["native-hero-profile"]
+        app.reveal(profile, attempts: 4)
+        waitFor(profile)
+        profile.tap()
+        waitFor(app.staticTexts["Local profile"])
+    }
+
+    /// Capture the distinct native compositions, with real navigation and non-overlapping hit targets.
+    @MainActor
+    func testProductRebuildScreensAndDockGeometry() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let home = app.staticTexts["native-product-home"]
+        waitFor(home)
+        let dock = app.dockButton("Accueil")
+        waitFor(dock)
+        let action = app.buttons["native-home-open-missions"]
+        waitFor(action)
+        XCTAssertTrue(action.isHittable)
+        XCTAssertLessThanOrEqual(action.frame.maxY, dock.frame.minY)
+        capture(app, "REBUILD-01-Home")
+        action.tap()
+        let create = app.descendants(matching: .any)["native-work-create-structured"].firstMatch
+        waitFor(create)
+        XCTAssertTrue(create.isHittable)
+        XCTAssertLessThanOrEqual(create.frame.maxY, dock.frame.minY)
+        capture(app, "REBUILD-02-Work")
+        openTab("Académie", in: app)
+        let session = app.staticTexts["Session quotidienne"]
+        waitFor(session)
+        capture(app, "REBUILD-03-Academy")
+        openTab("Veille", in: app)
+        let live = app.descendants(matching: .any)["intelligence-route-live"].firstMatch
+        app.reveal(live, attempts: 4)
+        waitFor(live)
+        XCTAssertTrue(app.isClearOfDock(live))
+        capture(app, "REBUILD-04-Intel")
+        openTab("Profil", in: app)
+        let account = app.descendants(matching: .any)["native-account-center"].firstMatch
+        waitFor(account)
+        XCTAssertTrue(account.isHittable)
+        capture(app, "REBUILD-05-Profile")
     }
 
     @MainActor

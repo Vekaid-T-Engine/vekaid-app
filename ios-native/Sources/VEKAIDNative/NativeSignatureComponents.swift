@@ -161,10 +161,15 @@ struct VEKAIDSignatureOrbit: View {
                     .stroke(highContrast ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
                             style: StrokeStyle(lineWidth: max(2, side * 0.16 * 18 / 160), lineCap: .round, lineJoin: .round))
                     .frame(width: side * 0.16, height: side * 0.16)
-                orbitWord("SKILLS").offset(y: -side * 0.5 + 8)
-                orbitWord("LAB").offset(y: side * 0.5 - 8)
-                orbitWord("FLOW").offset(x: -side * 0.5 + 18)
-                orbitWord("CODE").offset(x: side * 0.5 - 18)
+                // The original mark stays intact. The four labels need room:
+                // in the 80pt product hero they collide with the V, so keep
+                // only the genuine orbit and mark there.
+                if side >= 140 {
+                    orbitWord("SKILLS").offset(y: -side * 0.5 + 8)
+                    orbitWord("LAB").offset(y: side * 0.5 - 8)
+                    orbitWord("FLOW").offset(x: -side * 0.5 + 18)
+                    orbitWord("CODE").offset(x: side * 0.5 - 18)
+                }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
         }
@@ -911,3 +916,138 @@ enum VEKAIDNavigationAppearance {
     }
 }
 #endif
+
+
+// MARK: - Product surfaces (19 Dec: purpose-specific compositions, not a reskinned List)
+struct NativeProductCanvas<Content: View>: View {
+    private let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                content
+            }
+            .padding(.horizontal, VEKAIDTheme.pageInset)
+            .padding(.vertical, 16)
+            .frame(maxWidth: 700, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .background { VEKAIDAtmosphere() }
+        .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+struct NativeProductGroup<Content: View>: View {
+    let title: String
+    private let content: Content
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct NativeProductGrid<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var type
+    private let content: Content
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    var body: some View {
+        // These are short, primary navigation groups, not a long collection.
+        // Eager layout keeps off-screen actions in the accessibility tree after
+        // scrolling to the learner profile; large text receives a full-width row.
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        layout { content }
+    }
+}
+
+/// Full tile is the target, with no overlapping gestures or fake values.
+struct NativeProductTile: View {
+    let title: String
+    let icon: String
+    var detail: String? = nil
+    var prominent = false
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+    @Environment(\.vekaidIncreasedContrast) private var highContrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+
+    var body: some View {
+        HStack(alignment: .center, spacing: prominent ? 14 : 9) {
+            Image(systemName: icon)
+                .font(prominent ? .title2.weight(.medium) : .body.weight(.medium))
+                .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title)
+                    .font(prominent ? .title3.weight(.semibold) : .subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail).font(.subheadline)
+                        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: prominent ? "arrow.forward" : "chevron.forward")
+                .font(prominent ? .body.weight(.semibold) : .caption.weight(.semibold))
+                .accessibilityHidden(true)
+        }
+        .padding(.horizontal, prominent ? 18 : 12)
+        .padding(.vertical, prominent ? 18 : 12)
+        .frame(maxWidth: .infinity,
+               minHeight: NativeTouchTargets.minimum(prominent ? 88 : 64, enlarged: enlarged),
+               alignment: .leading)
+        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .background(prominent ? (highContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction)
+                               : VEKAIDTheme.surface,
+                    in: RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            if highContrast || systemContrast == .increased {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.metallicHighlight)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// Compact navigation tool for Work and Academy. The row label remains independently readable.
+struct NativeProductRoute: View {
+    let title: String
+    let icon: String
+    var detail: String? = nil
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: icon).font(.title3)
+                .foregroundStyle(VEKAIDTheme.accentSecondary)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                if let detail { Text(detail).font(.subheadline).foregroundStyle(VEKAIDTheme.muted) }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+                .foregroundStyle(VEKAIDTheme.muted)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(VEKAIDTheme.ink)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
+        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .contentShape(Rectangle())
+    }
+}

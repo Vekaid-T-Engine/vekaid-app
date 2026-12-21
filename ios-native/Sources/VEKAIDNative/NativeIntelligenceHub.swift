@@ -26,13 +26,12 @@ struct NativeIntelligenceHub: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
-                VEKAIDPanel {
+        NativeProductCanvas {
+                VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 9) {
                         Text(language.text(.dailyBriefing))
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(VEKAIDTheme.accentSecondary)
+                            .foregroundStyle(VEKAIDTheme.metallicHighlight)
                             .accessibilityAddTraits(.isHeader)
                         if let reading = previewReading, let first = reading.edition.items.first {
                             let item = first.localized(language.identifier)
@@ -59,18 +58,26 @@ struct NativeIntelligenceHub: View {
                                 .font(.subheadline)
                                 .foregroundStyle(VEKAIDTheme.muted)
                         }
-                        row(.briefing, title: language.text(.readBriefing), icon: "newspaper")
+                        NavigationLink(value: NativeIntelligenceRoute.briefing) {
+                            NativeProductTile(title: language.text(.readBriefing), icon: "newspaper", prominent: true)
+                        }.buttonStyle(.plain).accessibilityIdentifier("intelligence-route-briefing")
                     }
+                }
+                .padding(16)
+                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 20))
+                NativeProductGrid {
+                    NavigationLink(value: NativeIntelligenceRoute.live) {
+                        NativeProductTile(title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
+                    }.buttonStyle(.plain).accessibilityIdentifier("intelligence-route-live")
+                    NavigationLink(value: NativeIntelligenceRoute.code) {
+                        NativeProductTile(title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
+                    }.buttonStyle(.plain).accessibilityIdentifier("intelligence-route-code")
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(systems)
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     VStack(spacing: 0) {
-                            row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
-                            Divider()
-                            row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
-                            Divider()
                             row(.workshop, title: NativeLegacyWorkshopView.title(language), icon: "archivebox")
                             if NativeInternalSpace.isOn(internalSpace) {
                                 // Perimeters B and C: VEKAID team tools and the owner's own projects.
@@ -90,10 +97,6 @@ struct NativeIntelligenceHub: View {
                             }
                     }
                 }
-            }
-            .padding(VEKAIDTheme.pageInset)
-            .frame(maxWidth: 620, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .center)
         }
         // Preview only the validated bundled or cached edition. The full view owns refresh.
         .task {

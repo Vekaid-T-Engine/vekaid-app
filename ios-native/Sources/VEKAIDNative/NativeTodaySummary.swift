@@ -5,6 +5,23 @@ enum NativeTodaySummary {
 
     struct Missions: Equatable {
         let active, completed: Value
+
+        /// No graph for loading/unavailable stores. Counts describe the current local snapshot,
+        /// not a fabricated timeline or data from other spaces.
+        var breakdown: Breakdown? {
+            guard case .count(let active) = active,
+                  case .count(let completed) = completed,
+                  active >= 0, completed >= 0 else { return nil }
+            let (total, overflow) = active.addingReportingOverflow(completed)
+            guard !overflow else { return nil }
+            return Breakdown(active: active, completed: completed, total: total)
+        }
+    }
+
+    struct Breakdown: Equatable {
+        let active, completed, total: Int
+        var activeFraction: Double { total == 0 ? 0 : Double(active) / Double(total) }
+        var completedFraction: Double { total == 0 ? 0 : Double(completed) / Double(total) }
     }
 
     /// Missing, unreadable and truly empty stores must not look the same.

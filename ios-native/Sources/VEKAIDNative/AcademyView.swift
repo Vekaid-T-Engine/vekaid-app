@@ -116,40 +116,46 @@ struct AcademyView: View {
     }
 
     private func library(_ index: AcademyIndex, _ language: AcademyLanguage) -> some View {
-        VEKAIDSignatureList(editorial: true) {
+        NativeProductCanvas {
             // The active filter comes first: a learner sent here by a suggestion sees at once that
             // the list is filtered and how to see everything (it used to sit below the settings).
             if focusCybersecurity {
-                Section {
+                NativeProductGroup(NativeOnboarding.title(.cybersecurity, locale: language.locale)) {
                     Button(language.text("Toutes les ressources")) { focusCybersecurity = false }
+                        .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
-                } header: {
-                    Label(NativeOnboarding.title(.cybersecurity, locale: language.locale), systemImage: "shield.lefthalf.filled")
                 }
             }
             reviewSection(language)
-            Section {
+            NativeProductGrid {
                 NavigationLink(value: AcademyRoute.certifications) {
-                    Label(language.text("Parcours certifications"), systemImage: "checkmark.seal")
-                }
+                    NativeProductTile(title: language.text("Parcours certifications"), icon: "checkmark.seal")
+                }.buttonStyle(.plain)
                 NavigationLink {
                     AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
                         detail(lesson, language)
                     }
                 } label: {
-                    Label(language.text("Parcours métiers"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-                }.accessibilityIdentifier("academy-career-library")
-                let shell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
-                NavigationLink {
-                    NativeSkillEvidenceView(language: shell)
-                } label: {
-                    Label(NativeSkillEvidenceView.title(shell), systemImage: "list.bullet.clipboard")
-                }
+                    NativeProductTile(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
+                }.buttonStyle(.plain).accessibilityIdentifier("academy-career-library")
             }
+            NavigationLink {
+                AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
+            } label: {
+                NativeProductRoute(title: "Programme · 12 semaines", icon: "calendar.badge.checkmark")
+            }.buttonStyle(.plain).accessibilityIdentifier("academy-roadmap")
+            // A navigation row here spans the entire canvas, not an orphaned
+            // third tile with a narrow, hyphenated label.
+            let evidenceShell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
+            NavigationLink {
+                NativeSkillEvidenceView(language: evidenceShell)
+            } label: {
+                NativeProductRoute(title: NativeSkillEvidenceView.title(evidenceShell), icon: "list.bullet.clipboard")
+            }.buttonStyle(.plain).accessibilityIdentifier("academy-evidence-library")
             // Refinement lot 2c: paths above, settings here (progress backup first, then language),
             // study cards below. The backup keeps its place: reachable without scrolling the cards
             // (NativeAcademyMigrationJourneyTests failed once on SDK 26 with the language above it).
-            Section {
+            VStack(alignment: .leading, spacing: 14) {
                 DisclosureGroup(backup(.title)) {
                     Button { importing = true } label: {
                         Label(migration(.importProgress), systemImage: "square.and.arrow.down")
@@ -177,14 +183,17 @@ struct AcademyView: View {
                     }
                 } label: {
                     Label(language.text("Langue"), systemImage: "globe")
-                }
+                }.pickerStyle(.menu)
             }
-            Section {
+            .padding(14)
+            .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+            NativeProductGroup(language.text(focusCybersecurity ? "Sécurité" : "Fiche pédagogique")) {
                 let results = language.results(query)
                 let hits = focusCybersecurity ? results.filter { NativeOnboarding.isCybersecurityLesson($0.id) } : results
                 if hits.isEmpty {
                     Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
                 }
+                LazyVStack(spacing: 10) {
                 ForEach(hits) { lesson in
                     NavigationLink {
                         detail(lesson, language)
@@ -199,12 +208,13 @@ struct AcademyView: View {
                                   systemImage: studied ? "checkmark.circle.fill" : "circle.dashed")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
-                        .padding(.vertical, 6)
-                    }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 }
-            } header: {
-                Label(language.text(focusCybersecurity ? "Sécurité" : "Fiche pédagogique"),
-                      systemImage: focusCybersecurity ? "shield" : "books.vertical")
+                }
             }
 
         }
@@ -215,36 +225,22 @@ struct AcademyView: View {
     private func reviewSection(_ language: AcademyLanguage) -> some View {
         let due = progress.due(in: language.lessons)
         let studied = language.lessons.filter { progress.reviews[$0.id] != nil }.count
-        return Section {
+        return NativeProductGroup(language.text("Session quotidienne")) {
             AcademyReviewCard(due: due.count, studied: studied, total: language.lessons.count, language: language)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
             if let next = due.first ?? language.lessons.first {
                 NavigationLink {
                     detail(next, language)
                 } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Label(language.text("Commencer une révision"), systemImage: "clock.arrow.circlepath")
-                            .font(.headline)
-                        Text(next.title)
-                            .font(.subheadline)
-                            .foregroundStyle(VEKAIDTheme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.vertical, 5)
-                }
+                    NativeProductTile(title: language.text("Commencer une révision"),
+                                      icon: "clock.arrow.circlepath", detail: next.title, prominent: true)
+                }.buttonStyle(.plain)
+                    .accessibilityIdentifier("academy-primary-review")
             }
             if persistenceFailed {
                 Button(language.text("Enregistrement impossible. Réessaie."), action: load)
             }
-        } header: {
-            VEKAIDIntroHeader(intro: VEKAIDScreenIntro(kicker: "VEKAID / Academy",
-                                                       summary: NativeOnboarding.title(.skills, locale: shell.identifier))) {
-                VEKAIDSectionLabel(language.text("Session quotidienne"))
-            }
-        } footer: {
             Text(language.text("Cours, exercices et révisions hors connexion"))
+                .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
         }
     }
 
@@ -747,6 +743,96 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
             var next = progress
             next.certifications[id] = value
             saveFailed = !save(next)
+        }
+    }
+}
+
+private struct AcademyRoadmapView: View {
+    @Binding var progress: AcademyProgress
+    let disabled: Bool
+    let save: (AcademyProgress) -> Bool
+    @State private var failed = false
+    @State private var expanded: Int?
+    @State private var remaining = false
+
+    var body: some View {
+        List {
+            Section {
+                meter("Formations et ressources", AcademyRoadmap.courses)
+                meter("Pratique et bilans", AcademyRoadmap.practice)
+                Toggle("Masquer les éléments terminés", isOn: $remaining)
+            } footer: {
+                Text("Objectif 0 € · Choisir les modules gratuits. Cocher indique un travail terminé, sans délivrer de certification. Certains exercices nécessitent un équipement Apple.")
+            }
+            if disabled || failed {
+                Text("Sauvegarde indisponible. Les liens restent accessibles.").foregroundStyle(.secondary)
+            }
+            ForEach(AcademyRoadmap.weeks) { week in
+                Section {
+                    DisclosureGroup(isExpanded: Binding(
+                        get: { expanded == week.id },
+                        set: { expanded = $0 ? week.id : nil }
+                    )) {
+                        rows("Formations", week.courses)
+                        rows("Pratique et bilan", week.practice)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("S\(week.id) · \(week.dates)").font(.caption).foregroundStyle(.secondary)
+                            Text(week.title).font(.headline)
+                            meter("Cours", week.courses)
+                            meter("Pratique", week.practice)
+                        }.padding(.vertical, 6)
+                    }.accessibilityIdentifier("academy-week-\(week.id)")
+                }
+            }
+        }
+        .navigationTitle("12 semaines")
+        .onAppear {
+            if expanded == nil {
+                expanded = AcademyRoadmap.weeks.first { week in
+                    (week.courses + week.practice).contains { progress.certifications[$0.id] != .done }
+                }?.id
+            }
+        }
+    }
+
+    private func meter(_ name: String, _ items: [AcademyRoadmap.Item]) -> some View {
+        let n = AcademyRoadmap.count(items, in: progress)
+        return ProgressView(value: Double(n), total: Double(items.count)) {
+            Text("\(name) · \(n)/\(items.count)").font(.subheadline.monospacedDigit())
+        }
+    }
+
+    @ViewBuilder private func rows(_ name: String, _ items: [AcademyRoadmap.Item]) -> some View {
+        let visible = items.filter { !remaining || progress.certifications[$0.id] != .done }
+        if !visible.isEmpty {
+            Text(name).font(.caption.bold()).foregroundStyle(.secondary)
+            ForEach(visible) { item in
+                HStack(spacing: 8) {
+                    let done = progress.certifications[item.id] == .done
+                    Button {
+                        var next = progress
+                        next.certifications[item.id] = done ? .todo : .done
+                        failed = !save(next)
+                    } label: {
+                        Image(systemName: done ? "checkmark.square.fill" : "square")
+                            .font(.title2).frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(disabled || failed)
+                    .accessibilityLabel(Text(item.title))
+                    .accessibilityValue(Text(done ? "Terminé" : "À faire"))
+                    .accessibilityIdentifier("academy-check-\(item.id)")
+                    if let url = item.url {
+                        Link(destination: url) {
+                            Text(item.title + " ↗").multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }.buttonStyle(.borderless).accessibilityIdentifier("academy-open-\(item.id)")
+                    } else {
+                        Text(item.title).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
         }
     }
 }

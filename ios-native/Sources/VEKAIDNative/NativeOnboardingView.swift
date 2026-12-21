@@ -105,28 +105,28 @@ struct NativeOnboardingView: View {
                 .opacity(revealed ? 1 : 0)
                 .offset(y: revealed || reduceMotion ? 0 : 22)
             // Demonstrate value before requiring an identity. Account and guest routes remain available.
-            VStack(spacing: 10) {
+            VStack(spacing: 4) {
                 Button { showGoals(true) } label: {
                     Label(copy(.choose), systemImage: "arrow.forward")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                 .accessibilityIdentifier("native-onboarding-choose")
+                .padding(.bottom, 12)
                 Button { finish(nil) } label: {
                     Text(copy(.explore)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
                 .accessibilityIdentifier("native-onboarding-explore")
                 Divider().padding(.vertical, 4)
                 Button { signInRequest = .createAccount } label: {
                     Text(commerce(.createAccount)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
                 .accessibilityIdentifier("native-onboarding-create")
                 Button(commerce(.signInAction)) { signInRequest = .signIn }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VEKAIDTheme.accentSecondary)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                    .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("native-onboarding-sign-in")
             }
             .controlSize(.large)
@@ -223,12 +223,10 @@ struct NativeOnboardingView: View {
                 Label(copy(.back), systemImage: "chevron.backward")
                     .frame(minHeight: 44)
             }
+            .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
             .accessibilityIdentifier("native-onboarding-back")
             heading(.question, id: "native-onboarding-goal-question")
             Text(copy(.optional)).foregroundStyle(VEKAIDTheme.muted)
-            Button(copy(.skip)) { finish(nil) }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
-                .accessibilityIdentifier("native-onboarding-skip")
             VEKAIDPanel {
                 VStack(spacing: 0) {
                     ForEach(NativeInternalSpace.onboardingGoals(internalSpace: internalSpace), id: \.self) { goal in
@@ -251,6 +249,9 @@ struct NativeOnboardingView: View {
                     }
                 }
             }
+            Button(copy(.skip)) { finish(nil) }
+                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .accessibilityIdentifier("native-onboarding-skip")
         }
     }
 
