@@ -38,7 +38,7 @@ final class NativeRefinementEvidenceTests: XCTestCase {
     @MainActor
     func testHomeBelowTheFirstScreen() {
         let app = launch()
-        XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12))
         dragOnce(app)
         capture(app, "25-Accueil-Milieu")
         dragOnce(app)
@@ -75,7 +75,7 @@ final class NativeRefinementEvidenceTests: XCTestCase {
     @MainActor
     func testHomeInArabic() {
         let app = launch(language: "ar", locale: "ar_SA")
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12))
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capture(app, "28-Accueil-Arabe")
     }
@@ -83,7 +83,7 @@ final class NativeRefinementEvidenceTests: XCTestCase {
     @MainActor
     func testHomeWithAccessibilityText() {
         let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
-        XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12))
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capture(app, "29-Accueil-Texte-Accessible")
     }

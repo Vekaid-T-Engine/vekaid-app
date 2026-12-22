@@ -30,7 +30,7 @@ final class NativeQualityEvidenceTests: XCTestCase {
     func testHomeInEverySupportedLanguage() {
         for (code, locale) in Self.languages {
             let app = launch(code, locale)
-            XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 12), code)
+            XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12), code)
             RunLoop.current.run(until: Date().addingTimeInterval(0.8))
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "32-Accueil-" + code
@@ -44,7 +44,7 @@ final class NativeQualityEvidenceTests: XCTestCase {
     func testAccessibilityAuditOfTheMainSections() throws {
         guard #available(iOS 17.0, *) else { throw XCTSkip("Automated accessibility audit needs iOS 17") }
         let app = launch("fr", "fr_FR")
-        XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12))
         var report: [String] = []
         for (section, dock) in [("Accueil", nil), ("Travail", "Travail"), ("Académie", "Académie"),
                                 ("Veille", "Veille"), ("Profil", "Profil")] as [(String, String?)] {

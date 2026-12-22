@@ -12,7 +12,7 @@ final class NativeVekCompanionEvidenceTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12))
         let quick = app.staticTexts["Accès rapide"].firstMatch
         app.reveal(quick, attempts: 4)
         XCTAssertTrue(quick.isHittable)

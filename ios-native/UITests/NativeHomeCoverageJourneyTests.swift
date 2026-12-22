@@ -12,7 +12,7 @@ final class NativeHomeCoverageJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        XCTAssertTrue(app.navigationBars["Aujourd’hui"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12))
         let button = app.buttons["native-home-open-checks"]
         // Refinement lot 1 moved source coverage below the next action, the profile and the day:
         // more short drags to reach it. The assertions below are unchanged.
