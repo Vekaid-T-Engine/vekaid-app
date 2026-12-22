@@ -23,18 +23,40 @@ struct NativeWorkspaceView: View {
     @State private var message: String?
     @State private var query = ""
 
+    private var visibleGroups: [NativeWorkspace.Group] {
+        notesOnly ? [.notes] : NativeWorkspace.Group.allCases
+    }
+
     var body: some View {
         VEKAIDSignatureList {
+            if !ready {
+                Section {
+                    if let message {
+                        Text(message).foregroundStyle(.secondary).accessibilityAddTraits(.updatesFrequently)
+                        Button(NativeReleaseQualityCopy.text(.retry, language.identifier)) { loadWorkspace() }
+                            .accessibilityIdentifier("native-workspace-retry")
+                    } else {
+                        ProgressView(NativeCommerceCopy.text(.loading, language.identifier))
+                            .accessibilityIdentifier("native-workspace-loading")
+                    }
+                }
+            }
             if notesOnly {
                 Section {
                     Label(tr(.local), systemImage: "internaldrive")
                         .foregroundStyle(.secondary)
-                    if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
-                    if !ready && message == nil { ProgressView() }
+                    if ready, let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
                 }
             }
             if ready {
-                ForEach(notesOnly ? [NativeWorkspace.Group.notes] : NativeWorkspace.Group.allCases) { group in
+                if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                   visibleGroups.allSatisfy({ filtered(snapshot[$0]).isEmpty }) {
+                    Section {
+                        Button(NativeReleaseQualityCopy.text(.clearFilters, language.identifier)) { query = "" }
+                            .accessibilityIdentifier("native-workspace-clear-search")
+                    }
+                }
+                ForEach(visibleGroups) { group in
                     Section {
                         NavigationLink {
                             edit(group, nil)
@@ -77,23 +99,13 @@ struct NativeWorkspaceView: View {
                         Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
                     }
                     .disabled(!ready)
-                    if let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
+                    if ready, let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
                 }
             }
         }
         .navigationTitle(notesOnly ? "Second Brain" : "Workspace")
         .searchable(text: $query, prompt: Text(tr(.search)))
-        .task {
-            guard store == nil else { return }
-            do {
-                let storage = try NativeWorkspaceStore.defaultStore()
-                snapshot = try storage.load()
-                store = storage
-                ready = true
-            } catch {
-                message = tr(.storageError)
-            }
-        }
+        .task { loadWorkspace() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
                 guard ready, let store else { return }
@@ -134,6 +146,19 @@ struct NativeWorkspaceView: View {
             Button(tr(.cancel), role: .cancel) { pending = nil }
         } message: { preview in
             Text(NativeWorkspaceCopy.counts(.counts, language.identifier, [preview.added, preview.unchanged, preview.conflicts]))
+        }
+    }
+
+    private func loadWorkspace() {
+        guard !ready, store == nil else { return }
+        message = nil
+        do {
+            let storage = try NativeWorkspaceStore.defaultStore()
+            snapshot = try storage.load()
+            store = storage
+            ready = true
+        } catch {
+            message = tr(.storageError)
         }
     }
 
