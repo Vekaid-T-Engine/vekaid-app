@@ -16,7 +16,7 @@ final class NativeSubscriptionStoreKitTests: XCTestCase {
         session.clearTransactions()
         defer { session.clearTransactions() }
 
-        let store = NativeSubscriptionStore()
+        let store = NativeSubscriptionStore(testingStoreKit: true)
         await store.load()
         XCTAssertEqual(store.state, .loaded)
         XCTAssertEqual(store.products.map(\.id), NativeSubscriptionCatalog.identifiers)
