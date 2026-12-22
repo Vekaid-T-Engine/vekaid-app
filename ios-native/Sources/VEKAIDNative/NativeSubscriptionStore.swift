@@ -8,7 +8,9 @@ import StoreKit
 /// - Xcode runs and hosted tests use `StoreKit/VEKAIDStoreKitTest.storekit`, a local
 ///   configuration with test values only: no real transaction, nothing charged.
 /// - Sandbox and production need the products created in App Store Connect, which needs the
-///   paid Apple Developer Program. Until then StoreKit returns no product and the paywall says so.
+///   paid Apple Developer Program. The free-first release never offers paid purchases.
+/// - Only verified Xcode StoreKit environments in DEBUG, or explicit hosted simulator tests,
+///   may exercise purchase. Sandbox and production are disabled for the free launch.
 enum NativeSubscriptionCatalog {
     static let monthly = "com.vekaid.app.premium.monthly"
     static let yearly = "com.vekaid.app.premium.yearly"
@@ -36,7 +38,7 @@ final class NativeSubscriptionStore: ObservableObject {
     enum LoadState: Equatable { case idle, loading, loaded, unavailable, failed }
     enum Notice: Equatable { case purchased, restored, nothingToRestore, pending, failed }
     /// Where StoreKit says the app runs. Nil when StoreKit could not tell (for example a
-    /// simulator preview without App Store account): the app then treats it as not production.
+    /// simulator preview without App Store account): unknown is never trusted for a real purchase.
     enum Environment: String, Equatable { case xcode = "Xcode", sandbox = "Sandbox", production = "Production" }
 
     @Published private(set) var products: [Product] = []
@@ -47,8 +49,10 @@ final class NativeSubscriptionStore: ObservableObject {
     @Published private(set) var busy = false
 
     private var updates: Task<Void, Never>?
+    private let testingStoreKit: Bool
 
-    init() {
+    init(testingStoreKit: Bool = false) {
+        self.testingStoreKit = testingStoreKit
         updates = Task { [weak self] in
             for await result in Transaction.updates {
                 if case .verified(let transaction) = result { await transaction.finish() }
@@ -60,7 +64,18 @@ final class NativeSubscriptionStore: ObservableObject {
     deinit { updates?.cancel() }
 
     var isPremium: Bool { activeProductID != nil }
-    var isTestEnvironment: Bool { environment != .production }
+    var isTestEnvironment: Bool { environment == .xcode }
+    var mayOfferPurchases: Bool { Self.purchasesAllowed(in: environment, testingStoreKit: testingStoreKit) }
+
+    static func purchasesAllowed(in environment: Environment?, testingStoreKit: Bool = false) -> Bool {
+        #if DEBUG && targetEnvironment(simulator)
+        // A simulator-only fixture may exercise the local StoreKit configuration. Explicitly
+        // known sandbox/production environments never bypass the release gate.
+        if environment == .xcode { return true }
+        if environment == nil && testingStoreKit { return true }
+        #endif
+        return false
+    }
 
     func product(_ id: String) -> Product? { products.first { $0.id == id } }
 
@@ -74,6 +89,15 @@ final class NativeSubscriptionStore: ObservableObject {
         state = .loading
         // Without an App Store connection (CI simulator, Appetize) the request can stay pending
         // for ever (run 49055348919): after the timeout the paywall says the offers are unavailable.
+        #if DEBUG && targetEnvironment(simulator)
+        environment = await Self.detectEnvironment(timeout: 3)
+        #endif
+        guard mayOfferPurchases else {
+            products = []
+            state = .unavailable
+            await refreshEntitlements()
+            return
+        }
         switch await Self.fetchProducts(timeout: Self.loadTimeout) {
         case .some(.success(let found)):
             products = NativeSubscriptionCatalog.ordered(found) { $0.id }
@@ -86,7 +110,6 @@ final class NativeSubscriptionStore: ObservableObject {
             state = .unavailable
         }
         await refreshEntitlements()
-        Task { await self.loadEnvironment() }
     }
 
     static let loadTimeout: TimeInterval = 10
@@ -101,7 +124,7 @@ final class NativeSubscriptionStore: ObservableObject {
     }
 
     func purchase(_ product: Product) async {
-        guard !busy else { return }
+        guard mayOfferPurchases, products.contains(where: { $0.id == product.id }), !busy else { return }
         busy = true
         defer { busy = false }
         do {
@@ -150,9 +173,12 @@ final class NativeSubscriptionStore: ObservableObject {
         activeProductID = active
     }
 
-    private func loadEnvironment() async {
-        guard let result = try? await AppTransaction.shared, case .verified(let app) = result else { return }
-        environment = Environment(rawValue: app.environment.rawValue)
+    private static func detectEnvironment(timeout: TimeInterval) async -> Environment? {
+        let answer = await NativeFirstAnswer.race(timeout: timeout) { () -> Environment? in
+            guard let result = try? await AppTransaction.shared, case .verified(let app) = result else { return nil }
+            return Environment(rawValue: app.environment.rawValue)
+        }
+        return answer ?? nil
     }
 }
 
