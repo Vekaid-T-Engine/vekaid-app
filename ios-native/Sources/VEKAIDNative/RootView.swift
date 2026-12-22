@@ -302,14 +302,16 @@ public struct RootView: View {
                                   commandSearch = true
                               },
                               onProfile: { selection = .you }) {
-                NativeTodaySummaryView(language: language,
-                                       missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
-                    missionSearch = ""
-                    missionFilter = filter
-                    selection = .work
-                }
+                nextMissionPanel
             }
-            nextMissionPanel
+            NativeTitaniumArtwork()
+                .frame(maxHeight: 82)
+            NativeTodaySummaryView(language: language,
+                                   missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
+                missionSearch = ""
+                missionFilter = filter
+                selection = .work
+            }
             NativeProductGrid {
                 homeMissionsAction
                 homeWorkspaceAction
@@ -323,7 +325,6 @@ public struct RootView: View {
                 selection = .intelligence
             }
             quickAccess
-            NativeVekCompanion()
         }
         .navigationTitle("VEKAID")
         .navigationBarTitleDisplayMode(.inline)
@@ -336,17 +337,17 @@ public struct RootView: View {
             missionFilter = .all
             selection = .work
         } label: {
-            NativeProductTile(title: language.text(.missions), icon: "briefcase")
+            NativeEditorialTile(title: language.text(.missions), icon: "briefcase")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-missions")
     }
 
     private var homeWorkspaceAction: some View {
         NavigationLink(value: NativeCommand.workspace) {
-            NativeProductTile(title: language.text(.openWorkspace), icon: "tray.full")
+            NativeEditorialTile(title: language.text(.openWorkspace), icon: "tray.full")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-workspace")
     }
 

@@ -12,7 +12,6 @@ struct NativeOnboardingView: View {
     @State private var signInRequest: NativeSignInView.Mode?
     @State private var page = 0
     @State private var revealed = false
-    @State private var heroStart = Date()
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var pagerHeight = 132.0
 
@@ -56,7 +55,6 @@ struct NativeOnboardingView: View {
             }
         }
         .onAppear {
-            heroStart = .now
             withAnimation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.86).delay(0.08)) {
                 revealed = true
             }
@@ -78,7 +76,7 @@ struct NativeOnboardingView: View {
         .accessibilityHidden(true)
     }
 
-    /// The premium welcome: the historical V in its liquid-silver orbit, one promise, three
+    /// The premium welcome: the VEKAID companion and original titanium art, one promise, three
     /// swipeable values, then the choice. Motion is a single settle; Reduce Motion shows the
     /// final pose at once.
     private var welcome: some View {
@@ -135,25 +133,13 @@ struct NativeOnboardingView: View {
     }
 
     private var hero: some View {
-        VStack(spacing: 14) {
-            // The historical orbit and silver V, one sweep every 14 s as on Home; a still frame
-            // with Reduce Motion. Decorative, never a status.
-            Group {
-                if reduceMotion {
-                    VEKAIDSignatureOrbit()
-                } else {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30)) { now in
-                        VEKAIDSignatureOrbit(phase: VEKAIDOrbitMotion.phase(at: now.date.timeIntervalSince(heroStart) + 2.5))
-                    }
-                }
-            }
-            .frame(width: 158, height: 158)
-            Text("VEKAID")
-                .font(.title3.monospaced().weight(.semibold))
-                .tracking(9)
-                .foregroundStyle(VEKAIDMark.silver)
-                .accessibilityHidden(true)
+        ZStack {
+            NativeTitaniumArtwork()
+                .frame(maxHeight: 150)
+            NativeVekCompanion(standalone: true)
+                .frame(width: 164, height: 155)
         }
+        .frame(maxWidth: .infinity, minHeight: 164)
         .accessibilityHidden(true)
     }
 
@@ -185,13 +171,23 @@ struct NativeOnboardingView: View {
                 .accessibilityIdentifier("native-onboarding-values")
                 HStack(spacing: 8) {
                     ForEach(pages.indices, id: \.self) { index in
-                        Capsule()
-                            .fill(index == page ? VEKAIDTheme.accent : Color.white.opacity(0.28))
-                            .frame(width: index == page ? 22 : 7, height: 7)
+                        Button {
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
+                                page = index
+                            }
+                        } label: {
+                            Capsule()
+                                .fill(index == page ? VEKAIDTheme.accent : VEKAIDTheme.metallicHighlight)
+                                .frame(width: index == page ? 22 : 7, height: 7)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(commerce(pages[index].title)))
+                        .accessibilityAddTraits(index == page ? .isSelected : [])
                     }
                 }
                 .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75), value: page)
-                .accessibilityHidden(true)
             }
         }
     }
