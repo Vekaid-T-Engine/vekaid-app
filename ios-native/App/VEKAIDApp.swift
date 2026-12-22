@@ -22,7 +22,10 @@ struct VEKAIDApp: App {
         WindowGroup {
             RootView().id(activeSpace)
                 // A revoked Sign in with Apple closes the account on this device (no stale session).
-                .task { await NativeAccountMaintenance.revalidate() }
+                .task {
+                    await NativeReleaseDiagnostics.shared.start()
+                    await NativeAccountMaintenance.revalidate()
+                }
         }
     }
 }

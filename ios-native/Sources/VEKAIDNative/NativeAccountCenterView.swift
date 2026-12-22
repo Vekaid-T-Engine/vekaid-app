@@ -62,7 +62,7 @@ struct NativeAccountCenterView: View {
                     LabeledContent {
                         Text(store.isPremium ? text(.premiumActiveStatus) : text(.freePlanStatus))
                     } label: {
-                        Label("VEKAID Premium", systemImage: "sparkles")
+                        Label("VEKAID", systemImage: "checkmark.shield")
                     }
                 }
                 .accessibilityIdentifier("native-account-premium")
@@ -179,7 +179,7 @@ struct NativePaywallView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
-                if store.isTestEnvironment && store.state == .loaded {
+                if store.mayOfferPurchases && store.state == .loaded {
                     Label(text(.testEnvironment), systemImage: "testtube.2")
                         .font(.footnote.weight(.semibold))
                         .padding(.horizontal, 12).padding(.vertical, 8)
@@ -190,9 +190,11 @@ struct NativePaywallView: View {
                 freePlan
                 plans
                 actions
-                Text(text(.renewalTerms))
-                    .font(.caption)
-                    .foregroundStyle(VEKAIDTheme.muted)
+                if store.mayOfferPurchases || store.isPremium {
+                    Text(text(.renewalTerms))
+                        .font(.caption)
+                        .foregroundStyle(VEKAIDTheme.muted)
+                }
             }
             .padding(VEKAIDTheme.pageInset)
             .frame(maxWidth: 620)
@@ -212,14 +214,16 @@ struct NativePaywallView: View {
                     .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 36 * 18 / 160, lineCap: .round, lineJoin: .round))
                     .frame(width: 36, height: 36)
                     .accessibilityHidden(true)
-                Text("VEKAID Premium")
+                Text(store.mayOfferPurchases || store.isPremium ? "VEKAID Premium" : "VEKAID")
                     .font(.largeTitle.bold())
                     .foregroundStyle(VEKAIDMark.silver)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("native-paywall-title")
             }
             Text(text(.paywallSubtitle)).font(.title3).foregroundStyle(VEKAIDTheme.ink)
-            Text(text(.premiumScope)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+            if store.mayOfferPurchases {
+                Text(text(.premiumScope)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+            }
         }
     }
 
@@ -250,15 +254,29 @@ struct NativePaywallView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("native-paywall-loading")
         case .unavailable, .failed:
-            VEKAIDPanel(.quiet) {
-                Label(text(.offersUnavailable), systemImage: "bag.badge.questionmark")
-                    .font(.subheadline)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("native-paywall-unavailable")
+            unavailablePlans
         case .loaded:
-            VStack(spacing: 12) {
-                ForEach(store.products, id: \.id) { product in planCard(product) }
+            if store.mayOfferPurchases {
+                VStack(spacing: 12) {
+                    ForEach(store.products, id: \.id) { product in planCard(product) }
+                }
+            } else {
+                unavailablePlans
+            }
+        }
+    }
+
+    private var unavailablePlans: some View {
+        VEKAIDPanel(.quiet) {
+            VStack(alignment: .leading, spacing: 10) {
+                Label(store.mayOfferPurchases ? text(.offersUnavailable) : NativeReleaseQualityCopy.text(.freeLaunch, language.identifier),
+                      systemImage: "checkmark.shield")
+                    .font(.subheadline)
+                    .accessibilityIdentifier("native-paywall-unavailable")
+                if store.mayOfferPurchases {
+                    Button(NativeReleaseQualityCopy.text(.retry, language.identifier)) { Task { await store.load() } }
+                        .accessibilityIdentifier("native-paywall-retry")
+                }
             }
         }
     }
@@ -332,7 +350,7 @@ struct NativePaywallView: View {
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("native-paywall-manage")
-            } else {
+            } else if store.mayOfferPurchases {
                 Button {
                     guard let id = effectiveSelection, let product = store.product(id) else { return }
                     Task { await store.purchase(product) }
@@ -344,7 +362,7 @@ struct NativePaywallView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
-                .disabled(store.state != .loaded || store.busy || effectiveSelection == nil)
+                .disabled(!store.mayOfferPurchases || store.state != .loaded || store.busy || effectiveSelection == nil)
                 .accessibilityIdentifier("native-paywall-subscribe")
             }
             Button(text(.restore)) { Task { await store.restore() } }
@@ -398,6 +416,7 @@ struct NativePrivacyView: View {
                 Label(text(.privacyTracking), systemImage: "eye.slash")
                 Label(text(.privacyNetwork), systemImage: "network")
                 Label(text(.privacyControl), systemImage: "square.and.arrow.up")
+                Label(NativeReleaseQualityCopy.text(.localDiagnostic, language.identifier), systemImage: "waveform.path.ecg")
             }
         }
         .navigationTitle(text(.privacyTitle))
@@ -406,6 +425,7 @@ struct NativePrivacyView: View {
 
 struct NativeSupportView: View {
     let language: NativeShellLocale
+    @ObservedObject private var diagnostics = NativeReleaseDiagnostics.shared
 
     private func text(_ key: NativeCommerceCopy.Key) -> String {
         NativeCommerceCopy.text(key, language.identifier)
@@ -424,6 +444,18 @@ struct NativeSupportView: View {
                     Text(text(.supportPending)).foregroundStyle(.secondary)
                         .accessibilityIdentifier("native-support-pending")
                 }
+            }
+            Section(NativeReleaseQualityCopy.text(.diagnostics, language.identifier)) {
+                if let summary = diagnostics.summary {
+                    LabeledContent(NativeReleaseQualityCopy.text(.crashesReceived, language.identifier),
+                                   value: summary.crashReportCount.formatted(.number.locale(language.locale)))
+                    Text(summary.receivedAt, style: .date)
+                } else {
+                    Text(NativeReleaseQualityCopy.text(.noDiagnostic, language.identifier))
+                }
+                Text(NativeReleaseQualityCopy.text(.localDiagnostic, language.identifier))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("native-support-diagnostics")
             }
             if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
                let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {

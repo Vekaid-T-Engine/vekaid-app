@@ -563,6 +563,10 @@ public struct RootView: View {
                 NativeMissionFilterControl(language: language, selection: $missionFilter)
 
                 let results = missionFilter.apply(missions, query: missionSearch)
+                if !loaded && !failed {
+                    ProgressView(language.text(.loadingMissions))
+                        .accessibilityIdentifier("native-work-loading")
+                }
                 if loaded && !failed && results.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Label(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches),
@@ -572,6 +576,13 @@ public struct RootView: View {
                         if missions.isEmpty {
                             Text(language.text(.startLocalMission))
                                 .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                        } else {
+                            Button(NativeReleaseQualityCopy.text(.clearFilters, language.identifier)) {
+                                missionFilter = .all
+                                missionSearch = ""
+                            }
+                            .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                            .accessibilityIdentifier("native-work-reset-search")
                         }
                     }
                     .padding(.vertical, 8)
