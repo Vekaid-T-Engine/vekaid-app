@@ -87,7 +87,8 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         XCTAssertEqual(outcomes.count, 1, "The two outcomes are mutually exclusive")
         XCTAssertFalse(app.descendants(matching: .any)["native-paywall-loading"].firstMatch.exists)
         if settled.identifier == "native-paywall-unavailable" {
-            XCTAssertFalse(app.buttons["native-paywall-subscribe"].isEnabled)
+            let subscribe = app.buttons["native-paywall-subscribe"]
+            XCTAssertTrue(!subscribe.exists || !subscribe.isEnabled, "No purchase in the free release")
         } else {
             XCTAssertEqual(settled.identifier, "native-paywall-test-environment")
             XCTAssertTrue(app.buttons["native-paywall-subscribe"].isEnabled)
@@ -129,6 +130,9 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         XCTAssertTrue(support.waitForExistence(timeout: 8))
         support.tap()
         XCTAssertTrue(app.descendants(matching: .any)["native-support-pending"].firstMatch.waitForExistence(timeout: 8))
+        let diagnostics = app.descendants(matching: .any)["native-support-diagnostics"].firstMatch
+        app.reveal(diagnostics, attempts: 4)
+        XCTAssertTrue(diagnostics.waitForExistence(timeout: 8))
     }
 
     @MainActor
