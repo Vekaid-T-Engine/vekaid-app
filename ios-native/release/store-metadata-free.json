@@ -1,0 +1,24 @@
+{
+  "status": "draft-not-submitted",
+  "release": "Free-first; no subscriptions offered in distributed builds",
+  "app_name": "VEKAID",
+  "localizations": {
+    "fr-FR": {
+      "subtitle": "Apprendre, agir, progresser",
+      "keywords": "informatique,cybersécurité,certification,formation,missions,notes,veille,IT,apprentissage",
+      "promotional_text": "Vos missions, vos parcours IT, votre veille et vos notes dans un espace personnel. Commencez gratuitement, même sans compte.",
+      "description": "VEKAID réunit vos missions, vos notes et votre progression IT. Organisez votre travail, explorez les parcours Academy et les certifications, consultez le briefing et retrouvez vos données sur votre appareil.\n\n• Missions et notes personnelles.\n• Academy et parcours d’apprentissage IT.\n• Briefing public avec sources et mise à jour réseau.\n• Utilisation sans compte et accès aux contenus locaux hors ligne.\n• Export des données et réglages d’accessibilité.\n\nVEKAID est gratuit dans cette version. Certains services de connexion et la mise à jour du briefing nécessitent une connexion Internet."
+    },
+    "en-US": {
+      "subtitle": "Learn, act and progress",
+      "keywords": "IT,cybersecurity,certification,learning,training,missions,notes,briefing,offline,skills",
+      "promotional_text": "Your missions, IT learning paths, briefing and personal notes in one place. Start for free, even without an account.",
+      "description": "VEKAID brings together your missions, notes and IT learning progress. Organize your work, explore Academy learning paths and certifications, read the briefing and keep your data on your device.\n\n• Personal missions and notes.\n• Academy and IT learning paths.\n• Public briefing with sources and network updates.\n• Guest access and offline access to local content.\n• Data export and accessibility settings.\n\nVEKAID is free in this release. Some sign-in services and briefing updates require an internet connection."
+    }
+  },
+  "public_urls": {
+    "privacy": "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/privacy/index.html",
+    "support": "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/support/index.html",
+    "account_deletion": "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/delete/index.html"
+  }
+}

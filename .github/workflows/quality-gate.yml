@@ -18,6 +18,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify native Academy content and evidence tooling
+        if: ${{ hashFiles('ios-native/tests/test_academy_resources.py') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=$(python3 -c 'import json; print(json.load(open("ios-native/Sources/VEKAIDNative/AcademyResources/Academy-index.json"))["sourceCommit"])')
+          [[ "$SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          if ! git cat-file -e "$SOURCE^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$SOURCE"
+          fi
+          python3 -m unittest discover -s ios-native/tests -v
+
       - name: Verify required PWA files
         shell: bash
         run: |

@@ -1,0 +1,2542 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-02T03:14:13.703Z",
+  "items": [
+    {
+      "title": "TYPO3 CMS : vulnérabilité activement exploitée",
+      "category": "Cybersécurité",
+      "source": "CISA KEV",
+      "date": "2026-11-30",
+      "summary": "La CISA a ajouté le 2026-11-30 la vulnérabilité CVE-2026-125160 (TYPO3 CMS) à son catalogue des vulnérabilités dont l’exploitation est confirmée. Date limite de correction fixée par la directive : 2026-12-14.",
+      "url": "https://news.typo3.com/security/advisory/typo3-core-sa-2026-029",
+      "ids": [
+        "CVE-2026-125160"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "TYPO3 CMS est concerné par une vulnérabilité que la CISA considère comme activement exploitée. Description officielle (en anglais) : TYPO3 CMS contains a generation of error message containing sensitive information vulnerability that could allow an unauthenticated remote attacker to disclose upload storage paths and determine the public URL of attacker-uploaded files, potentially enabling cross-site scripting under affected configurations."
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "CVE (Common Vulnerabilities and Exposures) : identifiant public unique attribué à une vulnérabilité, par exemple CVE-2026-12345. KEV (Known Exploited Vulnerabilities) : catalogue de l’agence américaine CISA qui liste les vulnérabilités dont l’exploitation réelle est confirmée."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "L’exploitation n’est pas théorique : elle est confirmée par la CISA. Toute organisation qui utilise TYPO3 CMS, en particulier si le service est exposé sur Internet, doit traiter ce point en priorité. Aucune utilisation par des rançongiciels n’est connue à ce jour selon la CISA."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Une équipe d’exploitation recense les instances de TYPO3 CMS, vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif ou les mesures d’atténuation de l’éditeur."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Appliquer les mesures publiées par l’éditeur (lien source) avant le 2026-12-14, ou retirer le service d’Internet si aucun correctif n’existe. Vérifier ensuite les journaux pour détecter une exploitation antérieure. BOD (Binding Operational Directive) : directive obligatoire de la CISA pour les agences fédérales américaines, souvent reprise comme référence par les entreprises."
+        },
+        {
+          "heading": "À retenir",
+          "body": "CVE-2026-125160 : exploitation confirmée, correction prioritaire pour TYPO3 CMS."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "TYPO3 CMS: actively exploited vulnerability",
+          "summary": "CISA added on 2026-11-30 the vulnerability CVE-2026-125160 (TYPO3 CMS) to its confirmed vulnerability catalogue. Deadline for correction set by the Directive: 2026-12-14.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "TYPO3 CMS is affected by a vulnerability that CISA considers to be actively exploited. Official description: TYPO3 CMS contains a generation of error message containing sensitive information vulnerability that could allow an unauthenticated remote attacker to disclose upload storage path and determine the public URL of attacker-uploaded files, potentially enabling cross-site scripting under affected configurations."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "CVE (Common Vulnerabilities and Exposures): a unique public identifier assigned to a vulnerability, e.g. CVE-2026-12345. KEV (Kown Operated Vulnerabilities): A catalogue of the US agency CISA which lists the vulnerabilities whose actual exploitation is confirmed."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "The exploitation is not theoretical: it is confirmed by CISA. Any organization that uses TYPO3 CMS, especially if the service is on the Internet, should address this as a priority. No ransomware use is known to date according to CISA."
+            },
+            {
+              "heading": "Professional example",
+              "body": "An operating team identifies the instances of TYPO3 CMS, checks which are accessible from the Internet, and then applies the patch or mitigation measures of the publisher."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Apply the measures published by the publisher (source link) before 2026-12-14, or withdraw the Internet service if no patch exists. Then check the logs to detect a previous operation. BOD (Binding Operational Directive): CISA mandatory directive for U.S. federal agencies, often taken as a reference by companies."
+            },
+            {
+              "heading": "To be retained",
+              "body": "CVE-2026-125160: operation confirmed, priority correction for TYPO3 CMS."
+            }
+          ]
+        },
+        "de": {
+          "title": "TYPO3 CMS: aktiv genutzte Vulnerabilität",
+          "summary": "CISA hat 2026-11-30 die Schwachstelle CVE-2026-125160 (TYPO3 CMS) in seinen bestätigten Schwachstellenkatalog aufgenommen. Frist für die Berichtigung der Richtlinie: 2026-12-14.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "TYPO3 CMS ist von einer Schwachstelle betroffen, die CISA als aktiv ausgenutzt ansieht. Offizielle Beschreibung: TYPO3 CMS enthält eine Generation von Fehlermeldungen, die eine Sicherheitslücke für sensible Informationen enthalten, die es einem nicht authentifizierten Remote-Angreifer ermöglichen könnte, den Upload-Speicherpfad offenzulegen und die öffentliche URL von vom Angreifer hochgeladenen Dateien zu bestimmen, was möglicherweise eine standortübergreifende Skriptierung unter den betroffenen Konfigurationen ermöglicht."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "CVE (Common Vulnerabilities and Exposures): eine eindeutige öffentliche Kennung, die einer Sicherheitsanfälligkeit zugeordnet ist, z. B. CVE-2026-12345. KEV (Known Operated Vulnerabilities): Ein Katalog der US-Agentur CISA, der die Schwachstellen auflistet, deren tatsächliche Nutzung bestätigt wird."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Die Nutzung ist nicht theoretisch: Sie wird von CISA bestätigt. Jede Organisation, die TYPO3 CMS verwendet, insbesondere wenn der Dienst im Internet ist, sollte dies als Priorität behandeln. Bisher ist laut CISA keine Ransomware-Nutzung bekannt."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein Betriebsteam identifiziert die Instanzen des TYPO3 CMS, prüft, welche über das Internet zugänglich sind, und wendet dann den Patch oder die Minderungsmaßnahmen des Publishers an."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Wenden Sie die vom Herausgeber (Quelllink) vor 2026-12-14 veröffentlichten Maßnahmen an oder ziehen Sie den Internetdienst zurück, wenn kein Patch vorhanden ist. Überprüfen Sie dann die Protokolle, um eine vorherige Operation zu erkennen. BOD (Binding Operational Directive): CISA obligatorische Richtlinie für US-Bundesbehörden, oft als Referenz von Unternehmen genommen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "CVE-2026-125160: Operation bestätigt, Prioritätskorrektur für TYPO3 CMS."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "TYPO3 养护移栖物种公约:积极利用脆弱性",
+          "summary": "CISA于2026-11-30将CVE-2026-125160(TYPO3 CMS)加入到已确认的脆弱性目录中. 指令规定的更正截止日期:2026-12-14.",
+          "category": "网络安全",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "TYPO3 CMS受到CISA认为受到积极利用的脆弱性的影响. 官方描述:TYPO3 CMS包含有敏感信息脆弱性的一代错误信息,可以让未经认证的远程攻击者披露上传存储路径并确定攻击者上载文件的公用URL,有可能在受影响的配置下允许跨站点脚本."
+            },
+            {
+              "heading": "技术术语",
+              "body": "CVE (Common Vulnerabilitys and Expositions):一种独特的公共标识符,指定用于一种脆弱性,例如CVE-2026-12345. KEV (Kown Operated Vulnerabilitys):美国CISA机构目录,其中列出了实际开采得到证实的弱点."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "开采不是理论上的:它得到国际空间局的确认。 任何使用TYPO3 CMS的组织,特别是如果服务在互联网上,都应该优先处理. 据CISA称,迄今为止尚未知道赎金软件的使用。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个操作小组确定TYPO3 CMS的例子,从互联网上可以访问检查,然后应用出版商的补丁或缓解措施。"
+            },
+            {
+              "heading": "预防和行动",
+              "body": "在2026-12-14之前应用出版商所公布的措施(出处链接),如果没有补丁,则撤销互联网服务. 然后检查日志以检测先前的操作. BOD (Binding Operations Direction):CISA对美国联邦机构的强制性指令,常被公司作为参考."
+            },
+            {
+              "heading": "待保留",
+              "body": "CVE-2026-125160:运营确认,TYPO3 CMS优先更正."
+            }
+          ]
+        },
+        "es": {
+          "title": "TYPO3 CMS: vulnerabilidad explotada activamente",
+          "summary": "CISA agregó el 2026-11-30 la vulnerabilidad CVE-2026-125160 (TYPO3 CMS) a su catálogo de vulnerabilidades confirmadas. Plazo de corrección de directiva: 2026-12-14.",
+          "category": "Ciberseguridad",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "TYPO3 CMS se ve afectada por una vulnerabilidad que el CISA considera ser explotado activamente. Descripción oficial: TYPO3 CMS contiene una generación de mensaje de error que contiene vulnerabilidad de información sensible que podría permitir que un atacante remoto no secuestrado divulgue la ruta de almacenamiento de carga y determine la URL pública de archivos descargados por atacantes, potencialmente permitiendo scripting cross-site bajo configuraciones afectadas."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "CVE (Vulnerabilidades comunes y exposiciones): un identificador público único asignado a una vulnerabilidad, por ejemplo CVE-2026-12345. KEV (Vulnerabilidades Operadas Conocidas): Un catálogo de la agencia estadounidense CISA que enumera las vulnerabilidades cuya explotación real es confirmada."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La explotación no es teórica: es confirmada por el CISA. Cualquier organización que utilice TYPO3 CMS, en particular si el servicio está en Internet, debe abordar esto como una prioridad. No se conoce ningún uso de ransomware hasta la fecha según CISA."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un equipo operativo identifica las instancias de TYPO3 CMS, cheques que son accesibles desde Internet, y luego aplica las medidas de parche o mitigación del editor."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Aplicar las medidas publicadas por el editor (lazo de fuente) antes del 2026-12-14, o retirar el servicio de Internet si no existe un parche. Luego revise los registros para detectar una operación anterior. BOD (Directiva Operativa de Inversión): Directiva obligatoria de CISA para las agencias federales estadounidenses, a menudo tomada como referencia por las empresas."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "CVE-2026-125160: operación confirmada, corrección prioritaria para TYPO3 CMS."
+            }
+          ]
+        },
+        "it": {
+          "title": "TYPO3 CMS: vulnerabilità attivamente sfruttata",
+          "summary": "CISA ha aggiunto il 2026-11-30 la vulnerabilità CVE-2026-125160 (TYPO3 CMS) al suo catalogo di vulnerabilità confermate. Termine di correzione della direttiva: 2026-12-14.",
+          "category": "Sicurezza informatica",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "TYPO3 CMS è influenzata da una vulnerabilità che CISA considera essere attivamente sfruttato. Descrizione ufficiale: TYPO3 CMS contiene una generazione di messaggi di errore contenenti vulnerabilità di informazioni sensibili che potrebbero consentire ad un aggressore remoto non autorizzato di rivelare il percorso di archiviazione di upload e determinare l'URL pubblico dei file caricati da un utente, potenzialmente abilitando lo script cross-site sotto le configurazioni interessate."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "CVE (Common Vulnerabilities and Exposures): un identificatore pubblico unico assegnato ad una vulnerabilità, ad esempio CVE-2026-12345. KEV (Known Operated Vulnerabilities): un catalogo dell'agenzia statunitense CISA che elenca le vulnerabilità di cui lo sfruttamento effettivo è confermato."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Lo sfruttamento non è teorico: è confermato da CISA. Qualsiasi organizzazione che utilizzi TYPO3 CMS, in particolare se il servizio è su Internet, dovrebbe affrontarlo come una priorità. Nessun uso ransomware è noto fino ad oggi secondo CISA."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un team operativo identifica le istanze di TYPO3 CMS, controlli accessibili da Internet, e quindi applica le misure di patch o mitigazione dell'editore."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Applicare le misure pubblicate dall'editore (collegamento sorgente) prima del 2026-12-14, o ritirare il servizio Internet se non esiste alcuna patch. Quindi controllare i registri per rilevare un'operazione precedente. BOD (Binding Operational Directive): la direttiva obbligatoria della CISA per le agenzie federali degli Stati Uniti, spesso presa come riferimento dalle aziende."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "CVE-2026-125160: operazione confermata, correzione prioritaria per TYPO3 CMS."
+            }
+          ]
+        },
+        "pt": {
+          "title": "TYPO3 CMS: vulnerabilidade explorada ativamente",
+          "summary": "CISA adicionou em 2026-11-30 a vulnerabilidade CVE-2026-15160 (TYPO3 CMS) ao seu catálogo de vulnerabilidades confirmadas. Prazo de correção da diretiva: 2026-12-14.",
+          "category": "Cibersegurança",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "A TYPO3 CMS é afetada por uma vulnerabilidade que a CISA considera ser explorada ativamente. Descrição oficial: TYPO3 CMS contém uma geração de mensagem de erro contendo vulnerabilidade de informação sensível que pode permitir que um atacante remoto não autenticado divulgue o caminho de armazenamento de upload e determine a URL pública de arquivos carregados por atacantes, potencialmente permitindo scripts cross-site sob configurações afetadas."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "CVE (vulnerabilidades e exposições comuns): um identificador público único atribuído a uma vulnerabilidade, por exemplo, CVE-2026-12345. KEV (Vulnerabilidades Operadas Conhecidas): Um catálogo da agência dos EUA CISA que lista as vulnerabilidades cuja exploração real é confirmada."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A exploração não é teórica: é confirmada pela CISA. Qualquer organização que utilize o TYPO3 CMS, particularmente se o serviço estiver na Internet, deve tratar disso como uma prioridade. Nenhum uso de ransomware é conhecido até à data de acordo com CISA."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Uma equipe operacional identifica as instâncias de TYPO3 CMS, verifica que são acessíveis a partir da Internet, e então aplica o patch ou medidas de mitigação do editor."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Aplicar as medidas publicadas pelo editor (link fonte) antes de 2026-12-14, ou retirar o serviço de Internet se não existir nenhum patch. Em seguida, verifique os registros para detectar uma operação anterior. BOD (Diretiva Operacional de Conexão): A diretiva obrigatória da CISA para agências federais dos EUA, muitas vezes tomada como referência pelas empresas."
+            },
+            {
+              "heading": "A manter",
+              "body": "CVE-2026-15160: operação confirmada, correção prioritária para TYPO3 CMS."
+            }
+          ]
+        },
+        "ja": {
+          "title": "TYPO3 CMS: 積極的に脆弱性を悪用",
+          "summary": "CISAは、確認された脆弱性のカタログに2026-11-30に脆弱性CVE-2026-125160(TYPO3 CMS)を追加しました。 直接補正期限:2026-12-14.",
+          "category": "サイバーセキュリティ",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "TYPO3 CMSは、CISAが積極的に悪用されることを検討する脆弱性の影響を受けています。 公式の説明:TYPO3 CMSには、未認証のリモート攻撃者がアップロードストレージパスを開示し、攻撃者のアップロードされたファイルの公開URLを決定することを可能にする、機密情報脆弱性を含むエラーメッセージの生成が含まれています。"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "CVE(Common Vulnerabilities and Exposures): 脆弱性に割り当てられたユニークなパブリック識別子 CVE-2026-12345. KEV(Known Operated Vulnerabilities):実際の搾取が確認された脆弱性をリストする米国代理店CISAのカタログ。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "悪用は理論的ではありません:CISAによって確認されます。 特にサービスがインターネット上にある場合は、TYPO3 CMSを使用する組織は、優先的にこれを対処する必要があります。 ransomwareの使用はCISAに従って日付に知られていません。"
+            },
+            {
+              "heading": "専門例",
+              "body": "運用チームは、TYPO3 CMSのインスタンスを識別し、インターネットからアクセス可能なチェックを行い、パブリッシャーのパッチまたは緩和策を適用します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "2026-12-14以前のパブリッシャー(ソースリンク)が公表した措置を適用するか、パッチが存在しない場合はインターネットサービスを撤回してください。 前の操作を検知するログを確認します。 BOD(Binding Operational Directive):CISAの米国連邦機関の必須命令は、多くの場合、企業が参照として取られた。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "CVE-2026-125160:TYPO3 CMSの動作確認、優先補正。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "TYPO3 CMS : 적극적으로 취약점",
+          "summary": "CISA는 2026-11-30에 추가되었습니다. 취약점 CVE-2026-125160 (TYPO3 CMS)의 확인 취약점 카탈로그. 지시에 의해 설정된 개정: 2026-12-14.",
+          "category": "사이버 보안",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "TYPO3 CMS는 CISA가 적극적으로 악용되는 취약점에 의해 영향을받습니다. 공식 설명: TYPO3 CMS에는 저장 경로를 공개하고 공격자의 공개 URL을 결정하기 위해 unauthenticated remote attacker를 허용 할 수있는 민감한 정보 취약점이 포함 된 오류 메시지의 발생을 포함하고 잠재적으로 영향을받는 구성에서 교차 사이트 스크립트를 가능하게합니다."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "CVE (Common Vulnerabilities and Exposures) : 취약점에 할당 된 고유의 공공 식별자, 예를 들어 CVE-2026-12345. KEV (Kown Operating Vulnerabilities) : 실제 악용이 확인 된 취약점을 나열하는 미국 기관 CISA의 카탈로그."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "악용은 이론이 아닙니다: CISA에 의해 확인됩니다. TYPO3 CMS를 사용하는 모든 조직은 특히 인터넷에 있으면 우선 순위로 이 주소해야합니다. ransomware 사용은 CISA에 따라 날짜로 알려져 있습니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "운영팀은 TYPO3 CMS의 인스턴스를 식별하고 인터넷에서 접근할 수 있는 체크를 확인하고, 게시자의 패치 또는 완화 조치를 적용합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "게시자 (출처 링크)에 의해 게시 된 조치를 적용 2026-12-14, 또는 패치가 존재하지 않는 경우 인터넷 서비스를 인출. 그런 다음 이전 작업을 감지 할 로그를 확인합니다. BOD (Binding Operational Directive) : 미국 연방 대행사에 대한 CISA 필수 지침, 종종 회사에 의해 참조로 촬영."
+            },
+            {
+              "heading": "계속하기",
+              "body": "CVE-2026-125160: 가동은, TYPO3 CMS를 위한 우선 개정을 확인했습니다."
+            }
+          ]
+        },
+        "ar": {
+          "title": "TYPO3 CMS: actively exploited vulnerability",
+          "summary": "وأضافت رابطة الدول المستقلة في عام 2026-11-30 حالة الضعف CVE-2026-125160 (TYPO3 CMS) إلى فهرسها لأوجه الضعف المؤكدة. Directive correction deadline: 2026-12-14.",
+          "category": "أمن الفضاء الإلكتروني",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "TYPO3 CMS is affected by a vulnerability that CISA considers to be actively exploited. Official description: TYPO3 CMS contains a generation of error message containing sensitive information vulnerability that could allow an unauthenticated remote attacker to disclose upload storage path and determine the public URL of attacker-uploaded files, potentially enabling cross-site scripting under affected formations."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "CVE (Common Vulnerabilities and Exposures): a unique public identifier assigned to a vulnerability, e.g. CVE-2026-12345. KEV (Known Operated Vulnerabilities): A catalogue of the US agency CISA which lists the vulnerabilities whose actual exploitation is confirmed."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "The exploitation is not theoretical: it is confirmed by CISA. وينبغي لأي منظمة تستخدم TYPO3 CMS، ولا سيما إذا كانت الخدمة على شبكة الإنترنت، أن تعالج هذا الأمر على سبيل الأولوية. No ransomware use is known to date according to CISA."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "ويحدد فريق التشغيل حالات نظام إدارة المواد الكيميائية من النوع TYPO3، وعمليات التفتيش التي يمكن الوصول إليها من شبكة الإنترنت، ثم يطبق تدابير الناشرة أو التخفيف من آثارها."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Apply the measures published by the publisher (source link) before 2026-12-14, or withdraw the Internet service if no patch exists. ثم تحقق من السجلات لكشف عملية سابقة. التوجيه الإجباري لوكالة (رابطة الدول المستقلة) للوكالات الفيدرالية للولايات المتحدة، غالباً ما تأخذه الشركات كمرجع"
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "CVE-2026-125160: تأكدت العملية، وأعطيت الأولوية للتصويب الخاص برقم TYPO3 CMS."
+            }
+          ]
+        },
+        "ru": {
+          "title": "TYPO3 CMS: активная уязвимость",
+          "summary": "CISA добавила на 2026-11-30 уязвимость CVE-2026-125160 (TYPO3 CMS) в свой подтвержденный каталог уязвимостей. Сроки исправления, установленные Директивой: 2026-12-14.",
+          "category": "Кибербезопасность",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "На TYPO3 CMS влияет уязвимость, которую CISA считает активно эксплуатируемой. Официальное описание: TYPO3 CMS содержит генерацию сообщения об ошибке, содержащего уязвимость конфиденциальной информации, которая может позволить неаутентифицированному удаленному злоумышленнику раскрыть путь хранения загрузки и определить публичный URL-адрес файлов, загруженных злоумышленником, что потенциально позволяет выполнять межсайтовые скрипты в затронутых конфигурациях."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "CVE (Common Vulnerabilities and Exposures): уникальный публичный идентификатор, присвоенный уязвимости, например CVE-2026-12345. KEV (Kown Operated Vulnerabilities) - каталог американского агентства CISA, в котором перечислены уязвимости, фактическая эксплуатация которых подтверждена."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Эксплуатация не является теоретической: ее подтверждает CISA. Любая организация, использующая CMS TYPO3, особенно если сервис находится в сети Интернет, должна рассматривать это в качестве приоритета. На сегодняшний день не известно использование вымогателей в соответствии с CISA."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Операционная группа идентифицирует экземпляры TYPO3 CMS, проверяет, доступные из Интернета, а затем применяет исправление или меры по смягчению последствий издателя."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Применять меры, опубликованные издателем (ссылка на источник) до 2026-12-14, или отозвать интернет-сервис, если нет патча. Затем проверьте журналы, чтобы обнаружить предыдущую операцию. Обязательная директива CISA для федеральных агентств США, часто принимаемая в качестве ссылки компаниями."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "CVE-2026-125160: подтверждена работа, коррекция приоритета для CMS TYPO3."
+            }
+          ]
+        },
+        "hi": {
+          "title": "TYPO3 CMS: सक्रिय रूप से शोषण किया गया vulnerability",
+          "summary": "सीआईएसए ने 2026-11-30 को पुष्टि की गई भेद्यता के अपने कैटलॉग में भेद्यता CVE-2026-125160 (TYPO3 CMS) को जोड़ा। निर्देशक सुधार की समय सीमा: 2026-12-14।",
+          "category": "साइबर सुरक्षा",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "TYPO3 CMS एक vulnerability से प्रभावित है कि CISA सक्रिय रूप से शोषण किया जा करने के लिए विचार करता है। आधिकारिक विवरण: TYPO3 CMS में त्रुटि संदेश की एक पीढ़ी होती है जिसमें संवेदनशील सूचना vulnerability होती है जो अपलोड स्टोरेज पथ का खुलासा करने और हमलावर-अपलोडेड फ़ाइलों के सार्वजनिक URL को निर्धारित करने के लिए एक अनधिकृत रिमोट हमलावर की अनुमति दे सकती है, संभावित रूप से प्रभावित विन्यासों के तहत क्रॉस-साइट स्क्रिप्टिंग को सक्षम करती है।"
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "CVE (Common Vulnerability and Exposures): एक अद्वितीय सार्वजनिक पहचानकर्ता जिसे एक vulnerability सौंपा गया है, उदाहरण के लिए CVE-2026-12345। Known संचालित Vulnerability."
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "शोषण सैद्धांतिक नहीं है: इसकी पुष्टि सीआईएसए द्वारा की जाती है। किसी भी संगठन जो TYPO3 CMS का उपयोग करता है, खासकर अगर सेवा इंटरनेट पर है, तो उसे प्राथमिकता के रूप में संबोधित करना चाहिए। CISA के अनुसार कोई ransomware उपयोग तारीख के लिए जाना जाता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक ऑपरेटिंग टीम TYPO3 CMS के उदाहरणों की पहचान करती है, चेक जो इंटरनेट से सुलभ हैं, और फिर प्रकाशक के पैच या शमन उपायों को लागू करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "2026-12-14 से पहले प्रकाशक (सोर्स लिंक) द्वारा प्रकाशित उपायों को लागू करें, या यदि कोई पैच मौजूद नहीं है तो इंटरनेट सेवा वापस ले लें। फिर पिछले ऑपरेशन का पता लगाने के लिए लॉग की जांच करें। BOD (Binding Operation Directive): अमेरिकी संघीय एजेंसियों के लिए CISA का अनिवार्य निर्देश अक्सर कंपनियों द्वारा एक संदर्भ के रूप में लिया जाता है।"
+            },
+            {
+              "heading": "बनाए रखा जाना",
+              "body": "CVE-2026-125160: ऑपरेशन की पुष्टि हुई, TYPO3 CMS के लिए प्राथमिकता सुधार।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "TYPO3 CMS: aktif olarak kırılganlık",
+          "summary": "CISA 2026-11-30'da kırılganlık CVE-2026-125160 (TYPO3 CMS) doğrulanmış açıkların kataloguna ekledi. Yönerge düzeltme süresi: 2026-12-14.",
+          "category": "Siber güvenlik",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "TYPO3 CMS, CISA'nın aktif olarak sömürüleceğini düşündüğü bir kırılgan tarafından etkilenir. Resmi açıklama: TYPO3 CMS, etkilenen yapılandırmalara izin veren hassas bilgi kırılganlığı içeren bir nesil hata mesajı içeriyor."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "CVE (Common Vulner yükümlülükleri ve Exposures): kırılganlık, e.g. CVE-2026-12345'e verilen eşsiz bir kamu tanımlayıcısı. KEV (Bilgi Vulner yükümlülükleri): Gerçek sömürünün doğrulanmış olan kırılganları listeleyen ABD ajansı CISA'nın bir kataloğu."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "sömürü teorik değildir: CISA tarafından onaylanmıştır. TYPO3 CMS kullanan herhangi bir organizasyon, özellikle de hizmet internette ise bunu öncelikli olarak ele almalıdır. Hiçbir yazılım kullanımı CISA'ya göre güncel olarak bilinmemektedir."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir işletim ekibi, TYPO3 CMS vakalarını, internetten erişilebilir olan kontrolleri tanımlar ve sonra yayıncının yama veya mitigation önlemleri uygular."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "2026-12-14'den önce yayımcı (kaynak bağlantı) tarafından yayınlanan önlemleri uygulayın veya hiçbir yama yoksa İnternet hizmetini geri yükleyin. Sonra önceki bir operasyonu tespit etmek için logları kontrol edin. BOD (Operasyonel Yönergesi): CISA'nın ABD federal ajansları için zorunlu yönergesi, genellikle şirketler tarafından referans olarak alınır."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "CVE-2026-125160: Operasyon onaylandı, TYPO3 CMS için öncelik düzeltmesi."
+            }
+          ]
+        },
+        "vi": {
+          "title": "TYPO3 CMS: tích cực khai thác tổn thương",
+          "summary": "CISA được thêm vào năm 2026-11-30 CVE-26-125160 (TYPO3 CMS) vào danh mục các điểm yếu đã được xác nhận. Hạn sửa trực tiếp: 2026-12-14.",
+          "category": "An ninh mạng",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "TYPO3 CMS bị ảnh hưởng bởi một tổn thương mà CISA cho rằng được khai thác tích cực. Mô tả chính thức: TYPO3 CNS chứa một thế hệ thông điệp lỗi chứa thông tin nhạy cảm dễ bị tổn thương mà có thể cho phép một kẻ tấn công từ xa tiết lộ đường dẫn lưu trữ và xác định địa chỉ URL công cộng của tập tin bị tấn công, có khả năng cho phép lập trình văn lệnh xuyên qua bị ảnh hưởng."
+            },
+            {
+              "heading": "Name",
+              "body": "CVE (Sự thiếu hụt và phơi nắng): một bộ nhận diện công cộng độc đáo được chỉ định cho sự dễ bị tổn thương, ví dụ. CVE-26-12345. KEV (Những điểm yếu được biết đến): Một danh mục của cơ quan CIA Hoa Kỳ liệt kê các điểm khai thác thật sự được xác nhận."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Việc khai thác không phải là lý thuyết: nó được CIA xác nhận. Bất kỳ tổ chức nào sử dụng TYPO3 CMS, đặc biệt là khi dịch vụ có trên Internet, nên gọi đây là ưu tiên hàng đầu. Theo CISA, không dùng tiền chuộc."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một nhóm hoạt động cho biết trường hợp của TYPO3 CNMS, kiểm tra những gì có thể truy cập từ Internet, và áp dụng các biện pháp vá hoặc giảm nhẹ của người công bố."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Áp dụng các biện pháp được xuất bản bởi nhà xuất bản (liên kết nguồn) trước 2026-12-14, hoặc rút lại dịch vụ Internet nếu không có mạng. Sau đó kiểm tra các bản ghi để phát hiện một thao tác trước đó. Bobby (Binding Operaal Directive): Chỉ thị bắt buộc của CIA dành cho các cơ quan liên bang Hoa Kỳ, thường được các công ty tham khảo."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "CVE-26-125160: thao tác xác nhận, điều chỉnh ưu tiên cho TYPO3 CNMS."
+            }
+          ]
+        },
+        "nl": {
+          "title": "TYPO3 CMS: actief benut kwetsbaarheid",
+          "summary": "CISA toegevoegd op 2026-11-30 de kwetsbaarheid CVE-2026-125160 (TYPO3 CMS) aan de bevestigde kwetsbaarheid catalogus. In de richtlijn vastgestelde termijn voor de correctie: 2026-12-14.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "TYPO3 CMS wordt beïnvloed door een kwetsbaarheid die CISA beschouwt als actief worden geëxploiteerd. Officiële beschrijving: TYPO3 CMS bevat een generatie van foutmeldingen met gevoelige informatie kwetsbaarheid die een niet-geauthenticeerde remote aanvaller in staat zou kunnen stellen om upload opslagpad te onthullen en de openbare URL van aanvaller-uploaded bestanden te bepalen, mogelijk cross-site scripting onder getroffen configuraties mogelijk maken."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "CVE (Gemeenschappelijke kwetsbaarheden en blootstellingen): een unieke openbare identificatiecode die is toegekend aan een kwetsbaarheid, bijvoorbeeld CVE-2026-12345. KEV (Kown Operated Vulnerabilities): Een catalogus van het Amerikaanse agentschap CISA waarin de kwetsbaarheden worden vermeld waarvan de feitelijke exploitatie wordt bevestigd."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "De exploitatie is niet theoretisch: het wordt bevestigd door CISA. Elke organisatie die gebruik maakt van TYPO3 CMS, vooral als de dienst is op het internet, moet dit als een prioriteit. Geen ransomware gebruik is bekend om datum volgens CISA."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een operationeel team identificeert de gevallen van TYPO3 CMS, controles die toegankelijk zijn vanaf het internet, en past vervolgens de patch of mitigatiemaatregelen van de uitgever toe."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "De door de uitgever gepubliceerde maatregelen toepassen (bronlink) vóór 2026-12-14, of de internetdienst intrekken indien er geen patch bestaat. Controleer dan de logs om een eerdere operatie te detecteren. BOD (Bindende operationele richtlijn): CISA verplichte richtlijn voor Amerikaanse federale agentschappen, vaak genomen als een verwijzing door bedrijven."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "CVE-2026-125160: operatie bevestigd, prioritaire correctie voor TYPO3 CMS."
+            }
+          ]
+        },
+        "id": {
+          "title": "TYPO3 CMS: aktif dieksploitasi kerentanan",
+          "summary": "CISA ditambahkan pada 2026- 11- 30 kelemahan CVE - 2026- 125160 (TYPO3 CMS) ke katalog kerentanan dikonfirmasi. Deadline koreksi Direktif: 2026- 12- 14.",
+          "category": "Keamanan cyber",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "TYPO3 CMS terpengaruh oleh kerentanan bahwa CISA menganggap akan dieksploitasi secara aktif. Deskripsi resmi: TYPO3 CMS berisi pesan galat generasi yang berisi kerentanan informasi sensitif yang dapat memungkinkan penyerang jarak jauh yang tidak dikonfirmasi untuk mengungkapkan unggah path penyimpanan dan menentukan URL publik dari penyerbu-terunggah berkas, yang berpotensi memungkinkan penyeberangan-situs skrip di bawah konfigurasi yang terpengaruh."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "CVE (Vulnerbility dan Eksposur Umum): identifikasi publik yang unik ditugaskan untuk kerentanan, misalnya CVE-2026- 12345. KEV (Vulnerability yang dikenal): Sebuah katalog dari agensi AS CISA yang daftar kerentanan yang mana eksploitasi sebenarnya telah dikonfirmasi."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Eksplotasi tidak teoritis: itu dikonfirmasi oleh CISA. Setiap organisasi yang menggunakan TYPO3 CMS, terutama jika layanan di Internet, harus mengatasi ini sebagai prioritas. Tidak ada penggunaan ransomware yang diketahui tanggal menurut CISA."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Sebuah tim operasi mengidentifikasi contoh TYPO3 CMS, cek yang dapat diakses dari Internet, dan kemudian menerapkan patch atau mitigasi langkah-langkah penerbit."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Terapkan langkah-langkah yang diterbitkan oleh penerbit (nara sumber) sebelum 2026- 12- 14, atau tarik layanan Internet jika tidak ada patch yang ada. Kemudian periksa log untuk mendeteksi operasi sebelumnya. BOD (Pengaitan Direktif Operasional): Perintah wajib CISA untuk agensi federal AS, seringkali diambil sebagai referensi oleh perusahaan."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "CVE-2026-1125160: operasi dikonfirmasi, prioritas koreksi untuk TIPO3 CMS."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "Rejetto HTTP File Server (HFS) : vulnérabilité activement exploitée",
+      "category": "Cybersécurité",
+      "source": "CISA KEV",
+      "date": "2026-11-30",
+      "summary": "La CISA a ajouté le 2026-11-30 la vulnérabilité CVE-2026-61500 (Rejetto HTTP File Server (HFS)) à son catalogue des vulnérabilités dont l’exploitation est confirmée. Date limite de correction fixée par la directive : 2026-12-03.",
+      "url": "https://github.com/rejetto/hfs/releases/tag/v3.2.1",
+      "ids": [
+        "CVE-2026-61500"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "Rejetto HTTP File Server (HFS) est concerné par une vulnérabilité que la CISA considère comme activement exploitée. Description officielle (en anglais) : Rejetto HTTP File Server (HFS) contains a use of cryptographically weak pseudo-random number generator vulnerability that allows an unauthenticated remote attacker to recover the session-cookie signing key from predictable values in login responses, forge an administrator session cookie, and execute arbitrary code via the server_code configuration feature."
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "CVE (Common Vulnerabilities and Exposures) : identifiant public unique attribué à une vulnérabilité, par exemple CVE-2026-12345. KEV (Known Exploited Vulnerabilities) : catalogue de l’agence américaine CISA qui liste les vulnérabilités dont l’exploitation réelle est confirmée."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "L’exploitation n’est pas théorique : elle est confirmée par la CISA. Toute organisation qui utilise Rejetto HTTP File Server (HFS), en particulier si le service est exposé sur Internet, doit traiter ce point en priorité. Aucune utilisation par des rançongiciels n’est connue à ce jour selon la CISA."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Une équipe d’exploitation recense les instances de HTTP File Server (HFS), vérifie lesquelles sont accessibles depuis Internet, puis applique le correctif ou les mesures d’atténuation de l’éditeur."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Appliquer les mesures publiées par l’éditeur (lien source) avant le 2026-12-03, ou retirer le service d’Internet si aucun correctif n’existe. Vérifier ensuite les journaux pour détecter une exploitation antérieure. BOD (Binding Operational Directive) : directive obligatoire de la CISA pour les agences fédérales américaines, souvent reprise comme référence par les entreprises."
+        },
+        {
+          "heading": "À retenir",
+          "body": "CVE-2026-61500 : exploitation confirmée, correction prioritaire pour Rejetto HTTP File Server (HFS)."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "Rejectto HTTP File Server (HFS): actively exploited vulnerability",
+          "summary": "CISA added on 2026-11-30 the CVE-2026-61500 (Rejetto HTTP File Server (HFS)) vulnerability to its confirmed vulnerability catalogue. Deadline for correction set by the Directive: 2026-12-03.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Rejectto HTTP File Server (HFS) is affected by a vulnerability that CISA considers to be actively exploited. Official description: Rejectto HTTP File Server (HFS) contains a use of cryptographically weak pseudo-random number generator vulnerability that allows an unauthenticated remote attacker to recover the session-cookie signing key from predictable values in login responses, forge an administrator session cookie, and execute arbitrary code via the server code configuration feature."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "CVE (Common Vulnerabilities and Exposures): a unique public identifier assigned to a vulnerability, e.g. CVE-2026-12345. KEV (Kown Operated Vulnerabilities): A catalogue of the US agency CISA which lists the vulnerabilities whose actual exploitation is confirmed."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "The exploitation is not theoretical: it is confirmed by CISA. Any organization that uses Rejectto HTTP File Server (HFS), especially if the service is displayed on the Internet, should address this as a priority. No ransomware use is known to date according to CISA."
+            },
+            {
+              "heading": "Professional example",
+              "body": "An operating team identifies instances of HTTP File Server (HFS), checks which are accessible from the Internet, and then applies the patch or mitigation measures of the editor."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Apply the measures published by the publisher (source link) before 2026-12-03, or withdraw the Internet service if no patch exists. Then check the logs to detect a previous operation. BOD (Binding Operational Directive): CISA mandatory directive for U.S. federal agencies, often taken as a reference by companies."
+            },
+            {
+              "heading": "To be retained",
+              "body": "CVE-2026-61500: operation confirmed, priority correction for Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "de": {
+          "title": "Rejectto HTTP File Server (HFS): aktiv ausgenutzte Schwachstelle",
+          "summary": "CISA hat am 2026-11-30 die Sicherheitsanfälligkeit CVE-2026-61500 (Rejetto HTTP File Server (HFS)) in seinen bestätigten Schwachstellenkatalog aufgenommen. Frist für die Berichtigung der Richtlinie: 2026-12-03.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "Rejectto HTTP File Server (HFS) ist von einer Schwachstelle betroffen, die CISA als aktiv ausgenutzt ansieht. Offizielle Beschreibung: Rejectto HTTP File Server (HFS) enthält eine Verwendung einer kryptografisch schwachen Pseudo-Zufallszahlengenerator-Schwachstelle, die es einem nicht authentifizierten Remote-Angreifer ermöglicht, den Session-Cookie-Signierungsschlüssel aus vorhersagbaren Werten in Anmeldeantworten wiederherzustellen, ein Administrator-Sitzungscookie zu fälschen und willkürlichen Code über die Servercode-Konfigurationsfunktion auszuführen."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "CVE (Common Vulnerabilities and Exposures): eine eindeutige öffentliche Kennung, die einer Sicherheitsanfälligkeit zugeordnet ist, z. B. CVE-2026-12345. KEV (Known Operated Vulnerabilities): Ein Katalog der US-Agentur CISA, der die Schwachstellen auflistet, deren tatsächliche Nutzung bestätigt wird."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Die Nutzung ist nicht theoretisch: Sie wird von CISA bestätigt. Jede Organisation, die Rejectto HTTP File Server (HFS) verwendet, insbesondere wenn der Dienst im Internet ausgesetzt ist, sollte dies als Priorität behandeln. Bisher ist laut CISA keine Ransomware-Nutzung bekannt."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein Betriebsteam identifiziert Instanzen von HTTP File Server (HFS), prüft, welche über das Internet zugänglich sind, und wendet dann den Patch oder die Minderungsmaßnahmen des Editors an."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Wenden Sie die vom Herausgeber veröffentlichten Maßnahmen (Quelllink) vor 2026-12-03 an oder ziehen Sie den Internetdienst zurück, wenn kein Patch vorhanden ist. Überprüfen Sie dann die Protokolle, um eine vorherige Operation zu erkennen. BOD (Binding Operational Directive): CISA obligatorische Richtlinie für US-Bundesbehörden, oft als Referenz von Unternehmen genommen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "CVE-2026-61500: Operation bestätigt, Prioritätskorrektur für Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "拒绝使用 HTTP 文件服务器( HFS ): 积极开发的弱点",
+          "summary": "CISA在2026-11-30上增加了CVE-2026-61500(Rejetto HTTP File Server (HFS))对其被确认的脆弱性目录的脆弱性. 指令规定的更正截止日期:2026-12-03.",
+          "category": "网络安全",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "拒绝HTTP文件服务器(HFS)受到CISA认为被积极利用的脆弱性的影响. 官方描述: Dutto HTTP File Server(HFS)包含一种使用加密弱伪随机数生成器脆弱性的功能,可以让一个未经认证的远程攻击者从登录响应中的可预见值中恢复会话-cookie签名密钥,伪造管理员会话 cookie,并通过服务器代码配置特性执行任意代码."
+            },
+            {
+              "heading": "技术术语",
+              "body": "CVE (Common Vulnerabilitys and Expositions):一种独特的公共标识符,指定用于一种脆弱性,例如CVE-2026-12345. KEV (Kown Operated Vulnerabilitys):美国CISA机构目录,其中列出了实际开采得到证实的弱点."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "开采不是理论上的:它得到国际空间局的确认。 任何使用 Dreatto HTTP 文件服务器(HFS)的组织,特别是如果服务在互联网上显示,都应该优先处理. 据CISA称,迄今为止尚未知道赎金软件的使用。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个操作团队识别了HTTP文件服务器(HFS)的例子,这些检查可以从互联网上访问,然后应用编辑器的补丁或缓解措施."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "2026-12-03前应用出版商所公布的措施(出处链接),如果没有补丁,则撤销互联网服务. 然后检查日志以检测先前的操作. BOD (Binding Operations Direction):CISA对美国联邦机构的强制性指令,常被公司作为参考."
+            },
+            {
+              "heading": "待保留",
+              "body": "CVE-2026-61500:操作确认,优先更正为\"拒绝\"HTTP文件服务器(HFS)."
+            }
+          ]
+        },
+        "es": {
+          "title": "Rejectto HTTP File Server (HFS): vulnerabilidad activada",
+          "summary": "CISA agregó en 2026-11-30 la vulnerabilidad CVE-2026-61500 (Rejetto HTTP File Server (HFS)) a su catálogo de vulnerabilidad confirmado. Plazo de corrección de directiva: 2026-12-03.",
+          "category": "Ciberseguridad",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "Rejectto HTTP File Server (HFS) se ve afectada por una vulnerabilidad que CISA considera ser explotada activamente. Descripción oficial: Rejectto HTTP File Server (HFS) contiene un uso de la vulnerabilidad del generador de números pseudo-aleatorios criptográficamente débil que permite a un atacante remoto no identificado recuperar la clave de firma de sesión-cookie de valores predecibles en las respuestas de inicio de sesión, forjar una cookie de sesión de administrador y ejecutar código arbitrario a través de la función de configuración del código servidor."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "CVE (Vulnerabilidades comunes y exposiciones): un identificador público único asignado a una vulnerabilidad, por ejemplo CVE-2026-12345. KEV (Vulnerabilidades Operadas Conocidas): Un catálogo de la agencia estadounidense CISA que enumera las vulnerabilidades cuya explotación real es confirmada."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La explotación no es teórica: es confirmada por el CISA. Cualquier organización que use Rejectto HTTP File Server (HFS), especialmente si el servicio está expuesto en Internet, debe abordar esto como una prioridad. No se conoce ningún uso de ransomware hasta la fecha según CISA."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un equipo operativo identifica casos de HTTP File Server (HFS), comprueba cuáles son accesibles desde Internet, y luego aplica las medidas de parche o mitigación del editor."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Aplicar las medidas publicadas por el editor (lazo de fuente) antes de 2026-12-03, o retirar el servicio de Internet si no existe parche. Luego revise los registros para detectar una operación anterior. BOD (Directiva Operativa de Inversión): Directiva obligatoria de CISA para las agencias federales estadounidenses, a menudo tomada como referencia por las empresas."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "CVE-2026-61500: operación confirmada, corrección prioritaria para Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "it": {
+          "title": "Rejectto HTTP File Server (HFS): vulnerabilità attivamente sfruttate",
+          "summary": "CISA ha aggiunto il 2026-11-30 il CVE-2026-61500 (Rejetto HTTP File Server (HFS)) vulnerabilità al suo catalogo di vulnerabilità confermato. Termine di correzione della direttiva: 2026-12-03.",
+          "category": "Sicurezza informatica",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "Rejectto HTTP File Server (HFS) è influenzato da una vulnerabilità che CISA considera essere attivamente sfruttato. Descrizione ufficiale: Rejectto HTTP File Server (HFS) contiene un uso di vulnerabilità del generatore di numeri pseudo-random crittograficamente deboli che consente ad un aggressore remoto non autenticato di recuperare il tasto di firma dei cookie di sessione dai valori prevedibili nelle risposte di login, forgiare un cookie di sessione di amministratore ed eseguire codice arbitrario tramite la funzione di configurazione del codice server."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "CVE (Common Vulnerabilities and Exposures): un identificatore pubblico unico assegnato ad una vulnerabilità, ad esempio CVE-2026-12345. KEV (Known Operated Vulnerabilities): un catalogo dell'agenzia statunitense CISA che elenca le vulnerabilità di cui lo sfruttamento effettivo è confermato."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Lo sfruttamento non è teorico: è confermato da CISA. Qualsiasi organizzazione che utilizzi Rejectto HTTP File Server (HFS), soprattutto se il servizio è esposto su Internet, dovrebbe affrontarlo come una priorità. Nessun uso ransomware è noto fino ad oggi secondo CISA."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un team operativo identifica le istanze di HTTP File Server (HFS), controlla quali sono accessibili da Internet e quindi applica le misure di patch o mitigazione dell'editor."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Applicare le misure pubblicate dall'editore (collegamento sorgente) prima del 2026-12-03, o ritirare il servizio Internet se non esiste alcuna patch. Quindi controllare i registri per rilevare un'operazione precedente. BOD (Binding Operational Directive): la direttiva obbligatoria della CISA per le agenzie federali degli Stati Uniti, spesso presa come riferimento dalle aziende."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "CVE-2026-61500: operazione confermata, correzione prioritaria per Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "pt": {
+          "title": "Rejeitar o Servidor de Ficheiros HTTP (HFS): vulnerabilidade explorada ativamente",
+          "summary": "CISA adicionou em 2026-11-30 a vulnerabilidade CVE-2026-61500 (Rejetto HTTP File Server (HFS)) ao seu catálogo de vulnerabilidade confirmado. Prazo de correção da diretiva: 2026-12-03.",
+          "category": "Cibersegurança",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "Rejeitar HTTP File Server (HFS) é afetado por uma vulnerabilidade que CISA considera ser explorada ativamente. Descrição oficial: Rejeito HTTP File Server (HFS) contém um uso de vulnerabilidade gerador de números pseudo-random criptograficamente fraco que permite a um atacante remoto não autenticado recuperar a chave de assinatura de sessão-cookie de valores previsíveis em respostas de login, forjar um cookie de sessão de administrador e executar código arbitrário através do recurso de configuração de código do servidor."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "CVE (vulnerabilidades e exposições comuns): um identificador público único atribuído a uma vulnerabilidade, por exemplo, CVE-2026-12345. KEV (Vulnerabilidades Operadas Conhecidas): Um catálogo da agência dos EUA CISA que lista as vulnerabilidades cuja exploração real é confirmada."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A exploração não é teórica: é confirmada pela CISA. Qualquer organização que use o Rejeto HTTP File Server (HFS), especialmente se o serviço for exposto na Internet, deve abordar isso como uma prioridade. Nenhum uso de ransomware é conhecido até à data de acordo com CISA."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Uma equipe operacional identifica instâncias do HTTP File Server (HFS), verifica quais são acessíveis a partir da Internet, e então aplica o patch ou medidas de mitigação do editor."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Aplicar as medidas publicadas pela editora (ligação de origem) antes de 2026-12-03, ou retirar o serviço de Internet se não existir nenhum patch. Em seguida, verifique os registros para detectar uma operação anterior. BOD (Diretiva Operacional de Conexão): A diretiva obrigatória da CISA para agências federais dos EUA, muitas vezes tomada como referência pelas empresas."
+            },
+            {
+              "heading": "A manter",
+              "body": "CVE-2026-61500: operação confirmada, correção de prioridade para Rejeto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "ja": {
+          "title": "HTTPファイルサーバー(HFS):積極的に脆弱性を悪用",
+          "summary": "CISAは2026-11-30に、CVE-2026-61500(Rejetto HTTP File Server(HFS))の脆弱性を検証した脆弱性カタログに追加しました。 直接補正期限:2026-12-03。",
+          "category": "サイバーセキュリティ",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "Rejectto HTTP ファイルサーバ (HFS) は、CISA が積極的に利用する脆弱性の影響を受けています。 公式の説明: Rejectto HTTP File Server (HFS) には、暗号化された弱い擬似ランダムな数ジェネレータの脆弱性が含まれているため、不正なリモート攻撃者が、ログイン応答の予測可能な値からセッションクッキー署名キーを回復させ、管理者セッションクッキーを強制し、サーバーコード構成機能を介して任意のコードを実行できます。"
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "CVE(Common Vulnerabilities and Exposures): 脆弱性に割り当てられたユニークなパブリック識別子 CVE-2026-12345. KEV(Known Operated Vulnerabilities):実際の搾取が確認された脆弱性をリストする米国代理店CISAのカタログ。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "悪用は理論的ではありません:CISAによって確認されます。 特にインターネット上でサービスが公開されている場合は、Rejectto HTTP File Server (HFS) を使用する組織は、優先的にこれを対処する必要があります。 ransomwareの使用はCISAに従って日付に知られていません。"
+            },
+            {
+              "heading": "専門例",
+              "body": "運用チームは、HTTPファイルサーバー(HFS)のインスタンスを識別し、インターネットからアクセス可能なものを確認し、エディタのパッチまたは緩和措置を適用します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "2026-12-03 前のパブリッシャー(ソースリンク)が公表した措置を適用するか、パッチが存在しない場合はインターネットサービスを撤回してください。 前の操作を検知するログを確認します。 BOD(Binding Operational Directive):CISAの米国連邦機関の必須命令は、多くの場合、企業が参照として取られた。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "CVE-2026-61500:Rejectto HTTPファイルサーバー(HFS)の動作確認、優先補正。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "Rejectto HTTP 파일 서버 (HFS) : 적극적으로 취약점",
+          "summary": "CISA는 2026-11-30에 CVE-2026-61500 (Rejetto HTTP File Server (HFS)) 취약점에 추가되었습니다. 지시에 의해 설정된 개정: 2026-12-03.",
+          "category": "사이버 보안",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "Rejectto HTTP File Server (HFS)는 CISA가 적극적으로 악용되도록 고려하는 취약점에 의해 영향을받습니다. 공식 설명: Rejectto HTTP File Server (HFS)는 암호화 된 약한 가짜 랜덤 번호 생성기 취약점의 사용을 포함하여 무해한 원격 공격자가 로그인 응답의 예측 가능한 값에서 세션 코오키 서명 키를 복구하고 관리자 세션 쿠키를 강제하고 서버 코드 구성 기능을 통해 중재 코드를 실행합니다."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "CVE (Common Vulnerabilities and Exposures) : 취약점에 할당 된 고유의 공공 식별자, 예를 들어 CVE-2026-12345. KEV (Kown Operating Vulnerabilities) : 실제 악용이 확인 된 취약점을 나열하는 미국 기관 CISA의 카탈로그."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "악용은 이론이 아닙니다: CISA에 의해 확인됩니다. Rejectto HTTP File Server (HFS)를 사용하는 모든 조직은 인터넷에 표시되는 경우이 우선 순위로 간주해야합니다. ransomware 사용은 CISA에 따라 날짜로 알려져 있습니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "운영 팀은 HTTP 파일 서버 (HFS)의 인스턴스를 식별하고 인터넷에서 액세스 할 수있는 검사를 확인하고 편집기의 패치 또는 완화 조치를 적용합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "게시자 (출처 링크)에 의해 게시 된 조치를 적용 2026-12-03, 또는 패치가 존재하지 않는 경우 인터넷 서비스를 인출. 그런 다음 이전 작업을 감지 할 로그를 확인합니다. BOD (Binding Operational Directive) : 미국 연방 대행사에 대한 CISA 필수 지침, 종종 회사에 의해 참조로 촬영."
+            },
+            {
+              "heading": "계속하기",
+              "body": "CVE-2026-61500 : Rejectto HTTP 파일 서버 (HFS)의 우선 보정을 확인했습니다."
+            }
+          ]
+        },
+        "ar": {
+          "title": "Rejectto HTTP File Server (HFS): actively exploited vulnerability",
+          "summary": "وأضافت رابطة الدول المستقلة في الفترة 2026-11-30 قائمة الضعف التي أكدت وجودها (Rejetto HTTP File Server (HFS). التوجيه: 2026-12-03",
+          "category": "أمن الفضاء الإلكتروني",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "وتتأثر شركة Rejectto HTTP File Server (HFS) بضعف ترى الرابطة أنه يستغل استغلالاً فعالاً. الوصف الرسمي: يحتوي نظام \" Rejectto HTTP File Server \" (HFS) على استخدام ضعف عدد المولدات المولدة عن طريق البروتوغرافية، مما يتيح لمهاجم عن بعد أن يستعيد مفتاح التوقيع على الدورة - كوكي من القيم التي يمكن التنبؤ بها في استجابات قطع الأشجار، وتشكيل كعكة للدورة الإدارية، وتنفيذ مدونة تعسفية عن طريق سمة رموز الخواديم."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "CVE (Common Vulnerabilities and Exposures): a unique public identifier assigned to a vulnerability, e.g. CVE-2026-12345. KEV (Known Operated Vulnerabilities): A catalogue of the US agency CISA which lists the vulnerabilities whose actual exploitation is confirmed."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "The exploitation is not theoretical: it is confirmed by CISA. Any organization that uses Rejectto HTTP File Server (HFS), especially if the service is exposed on the Internet, should address this as a priority. No ransomware use is known to date according to CISA."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "ويحدّد فريق عامل حالات خادم مرفأ هومر (HTTP File) (HFS)، ويتحقق من تلك الحالات التي يمكن الحصول عليها من شبكة الإنترنت، ثم يطبق تدابير الترقيع أو التخفيف التي يتخذها رئيس التحرير."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Apply the measures published by the publisher (source link) before 2026-12-03, or withdraw the Internet service if no patch exists. ثم تحقق من السجلات لكشف عملية سابقة. التوجيه الإجباري لوكالة (رابطة الدول المستقلة) للوكالات الفيدرالية للولايات المتحدة، غالباً ما تأخذه الشركات كمرجع"
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "CVE-2026-61500: تأكدت العملية، وأعطيت الأولوية للتصويب بالنسبة لساحل شبكة \" Rejectto HTTP \" (HFS)."
+            }
+          ]
+        },
+        "ru": {
+          "title": "Rejectto HTTP File Server (HFS): уязвимость",
+          "summary": "CISA добавила на 2026-11-30 уязвимость CVE-2026-61500 (Rejetto HTTP File Server (HFS)) к своему подтвержденному каталогу уязвимостей. Сроки исправления, установленные Директивой: 2026-12-03.",
+          "category": "Кибербезопасность",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "Rejectto HTTP File Server (HFS) подвержен уязвимости, которую CISA считает активно используемой. Официальное описание: Rejectto HTTP File Server (HFS) содержит использование криптографически слабой уязвимости генератора псевдослучайных чисел, которая позволяет неаутентифицированному удаленному злоумышленнику восстановить ключ подписи файла cookie сеанса из предсказуемых значений в ответах входа в систему, подделать файл cookie сеанса администратора и выполнить произвольный код через функцию конфигурации кода сервера."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "CVE (Common Vulnerabilities and Exposures): уникальный публичный идентификатор, присвоенный уязвимости, например CVE-2026-12345. KEV (Kown Operated Vulnerabilities) - каталог американского агентства CISA, в котором перечислены уязвимости, фактическая эксплуатация которых подтверждена."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Эксплуатация не является теоретической: ее подтверждает CISA. Любая организация, использующая Rejectto HTTP File Server (HFS), особенно если сервис отображается в Интернете, должна рассматривать это в качестве приоритета. На сегодняшний день не известно использование вымогателей в соответствии с CISA."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Операционная группа идентифицирует экземпляры HTTP File Server (HFS), проверяет, доступные из Интернета, а затем применяет исправление или меры по смягчению редактора."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Применять меры, опубликованные издателем (ссылка на источник) до 2026-12-03, или отозвать интернет-сервис, если нет патча. Затем проверьте журналы, чтобы обнаружить предыдущую операцию. Обязательная директива CISA для федеральных агентств США, часто принимаемая в качестве ссылки компаниями."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "CVE-2026-61500: подтверждена работа, исправление приоритета для Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "hi": {
+          "title": "Rejectto File Server (HFS): सक्रिय रूप से उपयोग किए जाने वाले vulnerability",
+          "summary": "CISA ने 2026-11-30 को CVE-2026-61500 (Rejetto HTTP File Server (HFS)) को अपनी पुष्टि की गई vulnerability catalogue के लिए vulnerability. निर्देशक सुधार की समय सीमा: 2026-12-03।",
+          "category": "साइबर सुरक्षा",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "Rejectto File Server (HFS) एक vulnerability से प्रभावित है कि CISA सक्रिय रूप से शोषण करने पर विचार करता है। आधिकारिक विवरण: Rejectto HTTP फ़ाइल सर्वर (HFS) में क्रिप्टोग्राफिक रूप से कमजोर छद्म-random संख्या जनरेटर vulnerability का उपयोग होता है जो सत्र-cookie को लॉग इन प्रतिक्रियाओं में पूर्वानुमान मूल्यों से कुंजी पर हस्ताक्षर करने की अनुमति देता है, एक प्रशासक सत्र कुकी फोर्ज करता है, और सर्वर कोड कॉन्फ़िगरेशन सुविधा के माध्यम से मनमाने ढंग से कोड को निष्पादित करता है।"
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "CVE (Common Vulnerability and Exposures): एक अद्वितीय सार्वजनिक पहचानकर्ता जिसे एक vulnerability सौंपा गया है, उदाहरण के लिए CVE-2026-12345। Known संचालित Vulnerability."
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "शोषण सैद्धांतिक नहीं है: इसकी पुष्टि सीआईएसए द्वारा की जाती है। किसी भी संगठन जो Rejectto HTTP फ़ाइल सर्वर (HFS) का उपयोग करता है, विशेष रूप से अगर सेवा इंटरनेट पर उजागर होती है, तो इसे प्राथमिकता के रूप में संबोधित करना चाहिए। CISA के अनुसार कोई ransomware उपयोग तारीख के लिए जाना जाता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक ऑपरेटिंग टीम HTTP फ़ाइल सर्वर (HFS) के उदाहरणों की पहचान करती है, जांच करती है कि कौन से लोग इंटरनेट से सुलभ हैं और फिर संपादक के पैच या शमन उपायों को लागू करते हैं।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "2026-12-03 से पहले प्रकाशक (सोर्स लिंक) द्वारा प्रकाशित उपायों को लागू करें, या यदि कोई पैच मौजूद नहीं है तो इंटरनेट सेवा वापस ले लें। फिर पिछले ऑपरेशन का पता लगाने के लिए लॉग की जांच करें। BOD (Binding Operation Directive): अमेरिकी संघीय एजेंसियों के लिए CISA का अनिवार्य निर्देश अक्सर कंपनियों द्वारा एक संदर्भ के रूप में लिया जाता है।"
+            },
+            {
+              "heading": "बनाए रखा जाना",
+              "body": "CVE-2026-61500: ऑपरेशन की पुष्टि हुई, Rejectto HTTP फ़ाइल सर्वर (HFS) के लिए प्राथमिकता सुधार।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "Rejectto HTTP File Server (HFS): aktif olarak kırılgan kırılganlığı istismar etti",
+          "summary": "CISA, 2026-11-30'da CVE-2026-61500 (Rejetto HTTP File Server (HFS) doğru kırılgan kataloguna kırılganlığı ekledi. Yönerge düzeltme süresi: 2026-12-03.",
+          "category": "Siber güvenlik",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Rejectto HTTP File Server (HFS) CISA'nın aktif olarak sömürüleceğini düşündüğü bir kırılgan tarafından etkilenir. Resmi açıklama: Rejectto HTTP File Server (HFS), sunucu kodu yapılandırma özelliği aracılığıyla kriptografik olarak zayıf bir pnömatik numara jeneratör kırılganlığı kullanımı içerir."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "CVE (Common Vulner yükümlülükleri ve Exposures): kırılganlık, e.g. CVE-2026-12345'e verilen eşsiz bir kamu tanımlayıcısı. KEV (Bilgi Vulner yükümlülükleri): Gerçek sömürünün doğrulanmış olan kırılganları listeleyen ABD ajansı CISA'nın bir kataloğu."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "sömürü teorik değildir: CISA tarafından onaylanmıştır. Rejectto HTTP File Server (HFS) kullanan herhangi bir organizasyon, özellikle internete maruz kalırsa, bunu öncelikli olarak ele almalıdır. Hiçbir yazılım kullanımı CISA'ya göre güncel olarak bilinmemektedir."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir işletim ekibi, HTTP File Server (HFS) örneklerini tanımlar ve hangilerinin İnternetten erişilebilir olduğunu kontrol eder ve sonra editörün yama veya mitigation önlemleri uygular."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "2026-12-03'den önce yayımcı (kaynak bağlantı) tarafından yayınlanan önlemleri uygulayın veya hiçbir yama yoksa İnternet hizmetini geri yükleyin. Sonra önceki bir operasyonu tespit etmek için logları kontrol edin. BOD (Operasyonel Yönergesi): CISA'nın ABD federal ajansları için zorunlu yönergesi, genellikle şirketler tarafından referans olarak alınır."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "CVE-2026-61500: Operasyon Onaylandı, Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "vi": {
+          "title": "Từ chối trình phục vụ tập tin HTTP (HFS): bị khai thác tích cực",
+          "summary": "CISA thêm vào mục mục lục 2026-11-30 CVE-26-61500 (Rejtto HTTP File Server (HFS) dễ tổn thương được xác nhận. Hạn sửa trực tiếp: 2026-12-03.",
+          "category": "An ninh mạng",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "Từ chối trình phục vụ tập tin HTTP (HFS) bị ảnh hưởng bởi một sự dễ bị CIA xem là bị khai thác tích cực. Mô tả chính thức: Từ chối trình phục vụ tập tin HTTP (HFS) chứa một việc sử dụng khả năng tạo ra số giả lập yếu ẩn dạng giả lập yếu mà cho phép một máy phát điện từ xa không xác thực để phục hồi khóa ký kết phiên chạy từ các giá trị có thể đoán trước trong trả lời đăng nhập, giả lập một cookie phiên chạy quản trị, và thực hiện mã độc tùy ý qua tính năng cấu hình máy phục vụ."
+            },
+            {
+              "heading": "Name",
+              "body": "CVE (Sự thiếu hụt và phơi nắng): một bộ nhận diện công cộng độc đáo được chỉ định cho sự dễ bị tổn thương, ví dụ. CVE-26-12345. KEV (Những điểm yếu được biết đến): Một danh mục của cơ quan CIA Hoa Kỳ liệt kê các điểm khai thác thật sự được xác nhận."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Việc khai thác không phải là lý thuyết: nó được CIA xác nhận. Bất kỳ tổ chức nào dùng máy phục vụ tập tin HTTP từ chối (HFS), nhất là khi dịch vụ bị phơi bày trên Internet, nên gọi nó là ưu tiên. Theo CISA, không dùng tiền chuộc."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một nhóm hoạt động xác định các trường hợp của máy phục vụ tập tin HTTP (HFS), kiểm tra xem máy nào có thể truy cập được từ Internet, rồi áp dụng các biện pháp vá hoặc giảm tốc của trình soạn thảo."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Áp dụng các biện pháp được xuất bản bởi nhà xuất bản (liên kết nguồn) trước 2026-12-03, hoặc rút lại dịch vụ Internet nếu không có mạng. Sau đó kiểm tra các bản ghi để phát hiện một thao tác trước đó. Bobby (Binding Operaal Directive): Chỉ thị bắt buộc của CIA dành cho các cơ quan liên bang Hoa Kỳ, thường được các công ty tham khảo."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "CVE-26-61500: thao tác đã xác nhận, sửa chữa ưu tiên cho máy phục vụ tập tin HTTP (HFS)."
+            }
+          ]
+        },
+        "nl": {
+          "title": "Weigeren naar HTTP File Server (HFS): actief benut kwetsbaarheid",
+          "summary": "CISA toegevoegd op 2026-11-30 de CVE-2026-61500 (Rejetto HTTP File Server (HFS)) kwetsbaarheid voor de bevestigde kwetsbaarheid catalogus. In de richtlijn vastgestelde termijn voor correctie: 2026-12-03.",
+          "category": "Cybersecurity",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "Afwijzing naar HTTP File Server (HFS) wordt beïnvloed door een kwetsbaarheid die CISA beschouwt als actief worden geëxploiteerd. Officiële beschrijving: Rejectto HTTP File Server (HFS) bevat een gebruik van cryptografische zwakke pseudo-willekeurige nummergenerator kwetsbaarheid die het mogelijk maakt een niet-geauthenticeerde remote aanvaller om de sessie-cookie ondertekening sleutel te herstellen van voorspelbare waarden in login antwoorden, een beheerder sessie cookie te smeden, en uitvoeren willekeurige code via de server code configuratie functie."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "CVE (Gemeenschappelijke kwetsbaarheden en blootstellingen): een unieke openbare identificatiecode die is toegekend aan een kwetsbaarheid, bijvoorbeeld CVE-2026-12345. KEV (Kown Operated Vulnerabilities): Een catalogus van het Amerikaanse agentschap CISA waarin de kwetsbaarheden worden vermeld waarvan de feitelijke exploitatie wordt bevestigd."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "De exploitatie is niet theoretisch: het wordt bevestigd door CISA. Elke organisatie die gebruik maakt van Rejectto HTTP File Server (HFS), vooral als de dienst wordt weergegeven op het internet, moet dit als een prioriteit. Geen ransomware gebruik is bekend om datum volgens CISA."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een operationeel team identificeert gevallen van HTTP File Server (HFS), controles die toegankelijk zijn vanaf het internet, en past dan de patch of mitigatie maatregelen van de editor."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Pas de door de uitgever gepubliceerde maatregelen toe (bronlink) vóór 2026-12-03, of trek de internetdienst in als er geen patch bestaat. Controleer dan de logs om een eerdere operatie te detecteren. BOD (Bindende operationele richtlijn): CISA verplichte richtlijn voor Amerikaanse federale agentschappen, vaak genomen als een verwijzing door bedrijven."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "CVE-2026-61500: operatie bevestigd, prioritaire correctie voor Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        },
+        "id": {
+          "title": "Ditolak Server Berkas HTTP (HFS): aktif dieksploitasi kerentanan",
+          "summary": "CISA ditambahkan pada 2026-11- 30 CVE-2026-61500 (Server Berkas Rejetto HTTP (HFS))))) kerapuhan terhadap katalog kerentanan yang dikonfirmasi. Deadline koreksi Direktif: 2026-12-03.",
+          "category": "Keamanan cyber",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "Ditolak terhadap Server Berkas HTTP (HFS) terpengaruh oleh kerentanan yang CIA pertimbangkan untuk dieksploitasi secara aktif. Deskripsi resmi: Ditolak terhadap Server Berkas HTTP (HFS) berisi penggunaan dari pseudo- nomor acak samar-samar kerapuhan nomor yang memungkinkan sebuah remote yang tidak dikonfirmasi untuk memulihkan kunci sesi-cookie yang sedang berlangsung dari nilai yang dapat diprediksi dalam respon login, membuat sebuah sesi cookie, dan jalankan kode acak melalui fitur konfigurasi kode server."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "CVE (Vulnerbility dan Eksposur Umum): identifikasi publik yang unik ditugaskan untuk kerentanan, misalnya CVE-2026- 12345. KEV (Vulnerability yang dikenal): Sebuah katalog dari agensi AS CISA yang daftar kerentanan yang mana eksploitasi sebenarnya telah dikonfirmasi."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Eksplotasi tidak teoritis: itu dikonfirmasi oleh CISA. Setiap organisasi yang menggunakan Rejectto HTTP File Server (HFS), terutama jika layanan yang terkena di Internet, harus mengatasi ini sebagai prioritas. Tidak ada penggunaan ransomware yang diketahui tanggal menurut CISA."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Sebuah tim operasi mengidentifikasi instance dari HTTP File Server (HFS), cek yang mana yang dapat diakses dari Internet, dan kemudian menerapkan ukuran patch atau mitigasi dari penyunting."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Terapkan langkah-langkah yang diterbitkan oleh penerbit (nara sumber) sebelum 2026-12-03, atau tarik layanan Internet jika tidak ada patch yang ada. Kemudian periksa log untuk mendeteksi operasi sebelumnya. BOD (Pengaitan Direktif Operasional): Perintah wajib CISA untuk agensi federal AS, seringkali diambil sebagai referensi oleh perusahaan."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "CVE-2026-61500: operasi dikonfirmasi, prioritas koreksi untuk Rejectto HTTP File Server (HFS)."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "websocket-driver (RubyGems) : vulnérabilité critique",
+      "category": "Informatique",
+      "source": "GitHub Advisory Database",
+      "date": "2026-12-01",
+      "summary": "GitHub a publié le 2026-12-01 l’avis GHSA-pf93-24xc-xgxc, CVE-2026-140016, de niveau critique, pour le paquet websocket-driver (RubyGems). Versions concernées : < 0.9.0. Version corrigée : 0.9.0.",
+      "url": "https://github.com/advisories/GHSA-pf93-24xc-xgxc",
+      "ids": [
+        "GHSA-pf93-24xc-xgxc",
+        "CVE-2026-140016"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "websocket-driver est un paquet de l’écosystème RubyGems, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : websocket-driver: Message corruption and denial of service triggered by crafted client message — ### Summary An unauthenticated remote client can trigger message corruption and denial of service by starting a draft75 or draft76 WebSocket connection and sending a brief sequence of bytes. The byte sequence is parsed incorrectly and can lead to duplicate messages or server crash. ### Details The `websocket-driver` library supports earlier versions of the WebSocket protocol from before the RFC was standardised, particularly the `draft75` and…"
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "GHSA (GitHub Security Advisory) : avis de sécurité relu par GitHub pour un paquet logiciel (npm, PyPI, Maven, etc.). CVSS : score de sévérité de 0 à 10 qui estime l’impact technique d’une vulnérabilité."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. Le niveau critique indiqué par l’avis justifie une vérification rapide des projets qui utilisent websocket-driver."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Mettre à jour websocket-driver vers la version 0.9.0 ou ultérieure. Surveiller les dépendances avec des alertes automatiques."
+        },
+        {
+          "heading": "À retenir",
+          "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016 : mettre à jour websocket-driver dans les projets RubyGems concernés."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "websocket-driver (RubyGems): critical vulnerability",
+          "summary": "GitHub published the critical level 2026-12-01 opinion GHSA-pf93-24xc-xgxc, CVE-2026-140016 for the websocket-driver package (RubyGems). Versions concerned: < 0.9.0. Corrected version: 0.9.0.",
+          "category": "Information technology",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "websocket-driver is a package of the RubyGems ecosystem, used as a dependency by other software. Official summary: websocket-driver: Message corruption and denial of service triggered by crafted client message — ### Summary An unauthenticated remote client can trigger message corruption and denial of service by starting a draft75 or draft76 WebSocket connection and closing a brief sequence of bytes. The byte sequence is parsed incorrectly and can lead to duplicate messages or server crash. ### Details The `websocket-driver` library supports earlier versions of the WebSocket protocol from before the RFC was standardized, specifically the `draft75` and..."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: severity score of 0 to 10 which estimates the technical impact of a vulnerability."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "A vulnerable dependency affects all applications that integrate, often without their teams knowing it. The critical level indicated by the opinion justifies a quick check of projects using websocket-driver."
+            },
+            {
+              "heading": "Professional example",
+              "body": "A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Update websocket-driver to version 0.9.0 or later. Monitor dependencies with automatic alerts."
+            },
+            {
+              "heading": "To be retained",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016: update websocket-driver in the RubyGems projects concerned."
+            }
+          ]
+        },
+        "de": {
+          "title": "Websocket-Treiber (RubyGems): Kritische Schwachstelle",
+          "summary": "GitHub veröffentlichte die Critical Level 2026-12-01 Opinion GHSA-pf93-24xc-xgxc, CVE-2026-140016 für das Websocket-Driver-Paket (RubyGems). Betroffene Versionen: < 0.9.0 Korrigierte Version: 0.9.0.",
+          "category": "Informationstechnologie",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "websocket-driver ist ein Paket des RubyGems-Ökosystems, das als Abhängigkeit von anderer Software verwendet wird. Offizielle Zusammenfassung: Websocket-Treiber: Nachrichtenkorruption und Serviceverweigerung, ausgelöst durch eine zusammengestellte Kundennachricht - ### Zusammenfassung Ein nicht authentifizierter Remote-Client kann Nachrichtenkorruption und Denial-of-Service auslösen, indem er eine Draft75- oder Draft76-WebSocket-Verbindung startet und eine kurze Folge von Bytes schließt. Die Byte-Sequenz wird falsch analysiert und kann zu doppelten Nachrichten oder Serverabstürzen führen. ### Details Die `websocket-driver`-Bibliothek unterstützt frühere Versionen des WebSocket-Protokolls, bevor der RFC standardisiert wurde, insbesondere die `draft75` und..."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "GHSA (GitHub Security Advisory): GitHub liest erneut Sicherheitshinweise für ein Softwarepaket (npm, PyPI, Maven usw.). CVSS: Schweregrad von 0-10, der die technischen Auswirkungen der Verwundbarkeit schätzt."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Anfällige Abhängigkeit betrifft alle Anwendungen, die integrieren, oft ohne dass ihre Teams es wissen. Das in der Stellungnahme angegebene kritische Niveau rechtfertigt eine schnelle Überprüfung von Projekten mit websocket-Driver."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein DevSecOps-Team erkennt Abhängigkeiten mit seinem Analysetool (SCA), aktualisiert die Version und startet die Tests neu."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Aktualisieren Sie den websocket-Treiber auf Version 0.9.0 oder höher. Überwachen Sie Abhängigkeiten mit automatischen Warnungen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016: Aktualisierung des Websocket-Treibers in den betreffenden RubyGems-Projekten."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "(RubyGems):关键脆弱性",
+          "summary": "GitHub发布了关键等级为2026-12-01的GHSA-pf93-24xc-xgxc,CVE-2026-140016的Websocket-driver包(RubyGems). 相关版本: < 0.9.0. . 更正后版本: 0.9.0.",
+          "category": "信息技术",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "websocket-driver是RubyGems生态系统的一包,被其他软件用作依赖. 官方摘要:websocket-driver:由精心制作的客户端信息所引发的信息腐败和拒绝服务——QQ摘要 一个未经认证的远程客户端可以通过启动草稿75或草稿76WebSocket连接并关闭简短的字节序列来触发消息腐败和拒绝服务. 字节序列不正确解析,可能导致信件重复或服务器崩溃. 详细情况 `websocket-driver ' 图书馆支持在RFC标准化之前早期版本的WebSocket协议,具体来说是`草案75'和."
+            },
+            {
+              "heading": "技术术语",
+              "body": "GHSA(GitHub安全咨询):GitHub重读软件包(npm,PyPI,Maven等)的安全通知. CVSS:重度分数为0至10,估计脆弱性的技术影响。"
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "脆弱的依赖影响所有整合的应用程序,往往在团队不知情的情况下。 意见显示的临界水平表明,有必要利用网锁司机对项目进行快速检查。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个DevSecOps团队以其分析工具(SCA)来检测依赖性,更新版本并重启测试."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "将websocket-driver更新到0.9.0版本或更后版本. 有自动警报的监视器依赖性 。"
+            },
+            {
+              "heading": "待保留",
+              "body": "GHSA-pf93-24xc-xgxc,CVE-2026-140016:更新相关RubyGems项目中的websocket-driver."
+            }
+          ]
+        },
+        "es": {
+          "title": "websocket-driver (RubyGems): vulnerabilidad crítica",
+          "summary": "GitHub publicó el nivel crítico 2026-12-01 opinión GHSA-pf93-24xc-xgxc, CVE-2026-140016 para el paquete websocket-driver (RubyGems). Versión corregida: 0,90.0.",
+          "category": "Tecnología de la información",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "websocket-driver es un paquete del ecosistema RubyGems, utilizado como dependencia por otro software. Resumen oficial: websocket-driver: corrupción del mensaje y negación del servicio provocado por el mensaje elaborado por el cliente — ## Un cliente remoto no autenticado puede desencadenar la corrupción del mensaje y la negación del servicio iniciando un borrador75 o borrador76 de conexión WebSocket y cerrando una breve secuencia de bytes. La secuencia de byte se analiza incorrectamente y puede llevar a duplicar mensajes o fallo del servidor. ### Details La biblioteca `websocket-driver` admite versiones anteriores del protocolo WebSocket de antes de la RFC se estandarizó, específicamente el `draft75 ' y..."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "GHSA (GitHub Security Advisory): GitHub relee avisos de seguridad para un paquete de software (npm, PyPI, Maven, etc.). CVSS: puntuación de gravedad de 0-10 que estima el impacto técnico de la vulnerabilidad."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La dependencia vulnerable afecta a todas las aplicaciones que se integran, a menudo sin que sus equipos lo conozcan. El nivel crítico indicado por la opinión justifica una rápida verificación de proyectos utilizando websocket-driver."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un equipo de DevSecOps detecta dependencia con su herramienta de análisis (SCA), actualiza la versión y reinicia las pruebas."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar websocket-driver a la versión 0.9.0 o posterior. Supervisar las dependencias con alertas automáticas."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016: actualización websocket-driver en los proyectos de RubyGems interesados."
+            }
+          ]
+        },
+        "it": {
+          "title": "websocket-driver (RubyGems): vulnerabilità critica",
+          "summary": "GitHub ha pubblicato il livello critico 2026-12-01 parere GHSA-pf93-24xc-xgxc, CVE-2026-140016 per il pacchetto websocket-driver (RubyGems). Versioni interessate: < 0.9.0. Versione corretta: 0.9.0.",
+          "category": "Tecnologia dell'informazione",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "websocket-driver è un pacchetto dell'ecosistema RubyGems, utilizzato come dipendenza da altri software. Riepilogo ufficiale: websocket-driver: Corruzione del messaggio e negazione del servizio attivato dal messaggio cliente creato — ## Riepilogo Un client remoto non autorizzato può innescare la corruzione del messaggio e la negazione del servizio avviando una connessione WebSocket di Draft75 o Draft76 e chiudendo una breve sequenza di byte. La sequenza di byte è analizzata in modo errato e può portare a messaggi duplicati o crash del server. ### Dettagli La libreria `websocket-driver` supporta le versioni precedenti del protocollo WebSocket prima che la RFC fosse standardizzata, in particolare il `draft75` e..."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "GHSA (GitHub Security Advisory): GitHub rilegge le notifiche di sicurezza per un pacchetto software (npm, PyPI, Maven, ecc.). CVSS: punteggio di gravità di 0-10 che stima l'impatto tecnico della vulnerabilità."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Vulnerable dipendenza colpisce tutte le applicazioni che si integrano, spesso senza che i loro team lo sappiano. Il livello critico indicato dal parere giustifica una rapida verifica dei progetti utilizzando websocket-driver."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un team DevSecOps rileva la dipendenza con il suo strumento di analisi (SCA), aggiorna la versione e riavvia i test."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiorna websocket-driver alla versione 0.9.0 o successiva. Monitorare le dipendenze con avvisi automatici."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016: aggiornamento websocket-driver nei progetti RubyGems interessati."
+            }
+          ]
+        },
+        "pt": {
+          "title": "websocket-driver (RubyGems): vulnerabilidade crítica",
+          "summary": "GitHub publicou o nível crítico 2026-12-01 opinião GHSA-pf93-24xc-xgxc, CVE-2026-140016 para o pacote websocket-driver (RubyGems). Versões em causa: < 0.9.0. Versão corrigida: 0.9.0.",
+          "category": "Tecnologias da informação",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "websocket-driver é um pacote do ecossistema RubyGems, usado como dependência por outros softwares. Resumo oficial: websocket-driver: Corrupção de mensagem e negação de serviço desencadeada pela mensagem criada do cliente — ### Resumo Um cliente remoto não autenticado pode desencadear corrupção de mensagens e negação de serviço iniciando uma conexão WebSocket de rascunho75 ou rascunho76 e fechando uma breve sequência de bytes. A sequência do byte é analisada incorretamente e pode levar a mensagens duplicadas ou falha do servidor. Detalhes A biblioteca `websocket-driver` suporta versões anteriores do protocolo WebSocket de antes da RFC ser padronizada, especificamente o `draft75' e..."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "GHSA (GitHub Security Advisory): GitHub reler avisos de segurança para um pacote de software (npm, PyPI, Maven, etc.). CVSS: pontuação de gravidade de 0-10 que estima o impacto técnico da vulnerabilidade."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A dependência vulnerável afeta todas as aplicações que se integram, muitas vezes sem que suas equipes saibam disso. O nível crítico indicado pelo parecer justifica uma rápida verificação dos projetos utilizando websocket-driver."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Uma equipe DevSecOps detecta dependência com sua ferramenta de análise (SCA), atualiza a versão e reinicia os testes."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualizar websocket-driver para a versão 0.9.0 ou posterior. Monitorar dependências com alertas automáticos."
+            },
+            {
+              "heading": "A manter",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016: actualização do driver websocket nos projectos RubyGems em causa."
+            }
+          ]
+        },
+        "ja": {
+          "title": "websocket-driver(RubyGems): 重要な脆弱性",
+          "summary": "GitHubは、Websocket-driverパッケージ(RubyGems)のCVE-2026-140016の重要なレベル2026-12-01の意見GHSA-pf93-24xc-xgxc、CVE-2026-140016を発表しました。 関連するバージョン: < 0.9.0. 修正バージョン: 0.9.0.",
+          "category": "情報技術",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "websocket-driver は、他のソフトウェアに依存する RubyGems エコシステムのパッケージです。 公式要約: websocket-driver: 作成されたクライアント メッセージによってトリガーされたサービスのメッセージの破損と拒否 — ## 概要 非認証リモートクライアントは、ドラフト75またはドラフト76 WebSocket接続を開始し、バイトの簡単なシーケンスを閉じて、サービスのメッセージの破損と拒否をトリガーすることができます。 バイトのシーケンスは正しく解析され、重複したメッセージやサーバーのクラッシュにつながることができます。 #### 詳細情報 `websocket-driver` ライブラリは、RFC が標準化される前に、WebSocket プロトコルの以前のバージョンをサポートし、特に `draft75` と ..."
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "GHSA(GitHub Security Advisory): GitHubは、ソフトウェアパッケージ(npm、PyPI、Mavenなど)のセキュリティ通知を再読み込みます。 CVSS:脆弱性の技術的影響を推定する0-10の重度のスコア。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "脆弱な依存性は、多くの場合、そのチームが知っていることなく、統合するすべてのアプリケーションに影響を与えます。 意見によって示される重要なレベルは、Websocket-driverを使用してプロジェクトの迅速な検証を正当化します。"
+            },
+            {
+              "heading": "専門例",
+              "body": "DevSecOps チームは分析ツール (SCA) の依存性を検知し、バージョンを更新し、テストを再起動します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "バージョン 0.9.0 以降に websocket-driver を更新します。 自動アラートで依存関係を監視します。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "GHSA-pf93-24xc-xgxc、CVE-2026-140016:RubyGemsプロジェクトでWebsocket-driverを更新します。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "websocket-driver (RubyGems): 중요한 취약점",
+          "summary": "GitHub는 websocket-driver 패키지 (RubyGems)에 대한 CVE-2026-140016의 중요한 수준 2026-12-01 의견 GHSA-pf93-24xc-xgxc, CVE-2026-140016을 발표했습니다. 관련 버전 : < 0.9.0. 수정 된 버전 : 0.9.0.",
+          "category": "정보 기술",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "websocket-driver는 RubyGems 생태계의 패키지로 다른 소프트웨어의 의존성으로 사용됩니다. 공식 요약: websocket-driver: Message corruption and denial of service 트리거된 클라이언트 메시지 — ### Summary unauthenticated Remote 클라이언트는 메시지 손상을 유발할 수 있으며 서비스의 파괴는 초안75 또는 초안76 WebSocket 연결을 시작하고 바이트의 간략한 시퀀스를 닫습니다. byte 순서는 잘못 파싱되며 중복 메시지 또는 서버 충돌로 이어질 수 있습니다. ### 세부사항 `websocket-driver` 라이브러리는 RFC가 표준화되기 전에 WebSocket 프로토콜의 이전 버전을 지원하며 특히 `draft75`와..."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "GHSA (GitHub Security Advisory) : 소프트웨어 패키지 (npm, PyPI, Maven 등)에 대한 GitHub 리레드 보안 공지. CVSS: 취약점의 기술적인 영향을 추정하는 0에서 10의 엄격 점수."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "취약점은 모든 애플리케이션에 영향을 미칩니다. 의견에 의해 표시된 중요한 수준은 websocket-driver를 사용하여 프로젝트의 빠른 체크를 확실히 합니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "DevSecOps 팀은 분석 도구 (SCA)와 의존성을 감지하고 버전 업데이트를 업데이트하고 테스트를 다시 시작합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "업데이트 websocket-driver 에 버전 0.9.0 이상. 자동 경고를 가진 상태 감시."
+            },
+            {
+              "heading": "계속하기",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016 : RubyGems 프로젝트의 웹소켓 드라이버를 업데이트하십시오."
+            }
+          ]
+        },
+        "ar": {
+          "title": "محرك على شبكة الإنترنت (RubyGems): ضعف حرج",
+          "summary": "ونشرت \" جيت هوب \" الرأي الحاسم رقم 2026-12-01 GHSA-pf93-24xc-xgxc, CVE-2026-140016 لحزمة المحركات على الشبكة (RubyGems). Versions concerned: point 0.9.0. Corrected version: 0.9.0.",
+          "category": "تكنولوجيا المعلومات",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "محرك الجيب هو حزمة من النظام الإيكولوجي لـ(روبيجيمز) تستخدم كتبعية من برامجيات أخرى. موجز رسمي: محرك على شبكة الإنترنت: فساد الرسائل والحرمان من الخدمة ناجم عن رسالة زبون مصاغة - ## موجز ويمكن للزبون عن بُعد الذي لا يُستشف منه أن يُحدث فساداً في الرسائل وأن يُحرم من الخدمة عن طريق البدء في وضع مسودة ٥٧١ أو مشروع ٦٧١ اتصال على شبكة ويب سوكيت وإغلاق تسلسل مقتضب من المفاتيح. التسلسل الجانبي مجزأ بشكل غير صحيح ويمكن أن يؤدي إلى تكرار الرسائل أو تحطم الخادم التفاصيل The `websocket-driver ' library supports earlier versions of the WebSocket protocol from before the RFC was standardized, specifically the `draft75 ' and..."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: درجة الشدة 0-10 التي تقدر الأثر التقني للضعف."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "ويؤثر التبعية المستضعفة على جميع التطبيقات التي تتكامل في كثير من الأحيان دون معرفة فرقها بذلك. ويبرر المستوى الحرج الذي أشار إليه الرأي التحقق السريع من المشاريع التي تستخدم محركا شبكيا."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Update websocket-driver to version 0.9.0 or later. رصد المعالين بالتنبيهات التلقائية"
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "GHSA-pf93-24xc-xc, CVE-2026-140016: Update websocket-driver in the RubyGems projects concerned."
+            }
+          ]
+        },
+        "ru": {
+          "title": "Websocket-драйвер (RubyGems): критическая уязвимость",
+          "summary": "GitHub опубликовал критический уровень 2026-12-01 мнения GHSA-pf93-24xc-xgxc, CVE-2026-140016 для пакета websocket-driver (RubyGems). Соответствующие версии: < 0.9.0 Исправленная версия: 0.9.0.",
+          "category": "Информационные технологии",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "Websocket-driver - это пакет экосистемы RubyGems, используемый в качестве зависимости от другого программного обеспечения. Оригинальное название: Websocket-driver: Message corruption and denial of service triggered by crafted client message Неаутентифицированный удаленный клиент может вызвать коррупцию сообщений и отказ в обслуживании, начав соединение Draft75 или Draft76 WebSocket и закрыв короткую последовательность байтов. Последовательность байтов неправильно разбирается и может привести к дублированию сообщений или сбою сервера. ### Подробности Библиотека Websocket-driver поддерживает более ранние версии протокола WebSocket до того, как RFC был стандартизирован, в частности, проект 75."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "GHSA (GitHub Security Advisory): GitHub перечитывает уведомления о безопасности для пакета программного обеспечения (npm, PyPI, Maven и т. Д.). CVSS: оценка степени тяжести от 0 до 10, которая оценивает техническое воздействие уязвимости."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Уязвимая зависимость влияет на все приложения, которые интегрируются, часто без ведома команды. Критический уровень, обозначенный мнением, оправдывает быструю проверку проектов с помощью websocket-драйвера."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Команда DevSecOps обнаруживает зависимость с помощью инструмента анализа (SCA), обновляет версию и перезапускает тесты."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновление websocket-драйвера до версии 0.9.0 или более поздней. Мониторинг зависимостей с автоматическими оповещениями."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016: обновление websocket-драйвера в проектах RubyGems."
+            }
+          ]
+        },
+        "hi": {
+          "title": "Websocket-driver (RubyGems): महत्वपूर्ण भेद्यता",
+          "summary": "गिटहब ने वेबसोकेट ड्राइव पैकेज (RubyGems) के लिए महत्वपूर्ण स्तर 2026-12-01 राय जीएचएसए-पीएफ93-24xc-xgxc, CVE-2026-140016 प्रकाशित किया। संबंधित संस्करण: <0.9.0. Corrected version: 0.9.0.",
+          "category": "सूचना प्रौद्योगिकी",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "Websocket-driver RubyGems पारिस्थितिकी तंत्र का एक पैकेज है, जिसका उपयोग अन्य सॉफ्टवेयर द्वारा निर्भरता के रूप में किया जाता है। आधिकारिक सारांश: Websocket-driver: संदेश भ्रष्टाचार और सेवा का इनकार तैयार क्लाइंट संदेश द्वारा ट्रिगर — ## Summary एक unauthenticated दूरस्थ ग्राहक संदेश भ्रष्टाचार को ट्रिगर कर सकता है और एक ड्राफ्ट 75 या ड्राफ्ट 76 वेबसॉकेट कनेक्शन शुरू करके सेवा का इनकार कर सकता है और बाइट्स का संक्षिप्त अनुक्रम बंद कर सकता है। बाइट अनुक्रम को गलत तरीके से पार किया जाता है और डुप्लिकेट संदेश या सर्वर दुर्घटना का कारण बन सकता है। ### Details `websocket-driver` पुस्तकालय RFC को मानकीकृत करने से पहले WebSocket प्रोटोकॉल के पहले संस्करणों का समर्थन करता है, विशेष रूप से `draft75` और..."
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "जीएचएसए (GitHub सुरक्षा सलाहकार): GitHub एक सॉफ्टवेयर पैकेज (npm, Pypi, Maven, आदि) के लिए सुरक्षा नोटिस को फिर से पढ़ें। CVSS: 0-10 की गंभीरता स्कोर जो कमजोरी के तकनीकी प्रभाव का अनुमान लगाता है।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "Vulnerable निर्भरता उन सभी अनुप्रयोगों को प्रभावित करती है जो अक्सर अपनी टीमों को यह जानने के बिना एकीकृत होते हैं। राय द्वारा संकेतित महत्वपूर्ण स्तर वेबसोकेट ड्राइवर का उपयोग करके परियोजनाओं के त्वरित सत्यापन को सही ठहराता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक DevSecOps टीम अपने विश्लेषण उपकरण (SCA) के साथ निर्भरता का पता लगाती है, संस्करण को अपडेट करती है और परीक्षण को पुनरारंभ करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "संस्करण 0.9.0 या बाद में Websocket-driver अद्यतन करें। स्वचालित अलर्ट के साथ निगरानी निर्भरता।"
+            },
+            {
+              "heading": "बनाए रखा जाना",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016: संबंधित RubyGems परियोजनाओं में अद्यतन वेबसोकेट चालक।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "Websocket-vid (RubyGems): kritik kırılganlık",
+          "summary": "GitHub, kritik seviye 2026-12-01 fikrini GHSA-pf93-24xc-xgxc, CVE-2026-5396 websocket-driver paketi için yayınladı (RubyGems). İlgili sürümler: < 0.9.0. Doğrulanmış sürüm: 0.9.0.",
+          "category": "Bilgi teknolojisi",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Websocket-vida, diğer yazılımlar tarafından bağımlılık olarak kullanılan RubyGems ekosisteminin bir paketidir. Resmi özet: websocket-vida: Müşteri mesajı tarafından tetiklenen servisin yolsuzluk ve reddedilmesi – # # # # Özet Boş olmayan bir uzaktan müşteri, bir draft75 veya draft76 WebSocket bağlantısı başlatarak mesajın yolsuzluk ve reddedilmesini tetikleyebilir ve kısa bir takma linkini kapatabilir. Byte serisi yanlış parsedilir ve tekrarlanan mesajlar veya sunucu kazalarına yol açabilir. # ## Details \"websocket-driver' kütüphanesi, RFC'den önce WebSocket protokolünün önceki sürümlerini standartlaştırıyor, özellikle de \"draft75\" ve ..."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "GHSA (GitHub Security Advisory): GitHub bir yazılım paketi için güvenlik uyarılarını geri döndürür (npm, PyPI, Maven, vs.). CVSS: kırılganlık teknik etkisini tahmin eden 0-10'un ciddiyet puanı."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Vulnerable bağımlılık, çoğu zaman takımlarını bilmeden bütün uygulamaları etkiler. Düşünce tarafından gösterilen kritik seviye, websocket-vida kullanarak hızlı bir proje doğrulamasını sağlar."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "A DevSecOps ekibi analiz aracı (SCA) ile bağımlılığı tespit eder, sürümü günceller ve testleri yeniden başlatır."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "Güncelleme websocket-vida 0.9.0 veya daha sonra sürüm için. Monitor otomatik uyarılarla bağımlılıklara bağlı."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-ETTE6: RubyGems projelerinde websocket-viviviviç güncelleme."
+            }
+          ]
+        },
+        "vi": {
+          "title": "Mạng co dãn- dòng chảy (RbyGems): điểm dễ bị tổn thương",
+          "summary": "GitHub đã công bố mức độ quan trọng 2026-12-01 ý kiến GHSA-pf93-24xc-xgxc, CVE-26-40016 cho gói websopet-dums (RbyGems). Phiên bản liên quan: < 9.0. Phiên bản đã sửa: 0.9.0.",
+          "category": "Công nghệ thông tin",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "websock-diver là một gói của hệ sinh thái RubyGems, được sử dụng như một phụ thuộc của các phần mềm khác. Tóm tắt chính thức: websock-dive: Thông điệp tham nhũng và phủ nhận dịch vụ được khởi động bởi thông điệp khách hàng thủ công ## Tóm tắt lại là# Một khách hàng từ xa chưa xác nhận có thể kích hoạt sự tham nhũng và phủ nhận dịch vụ bằng cách bắt đầu một sự kết nối với dự thảo 75 hay 76 WebSet và kết thúc một chuỗi ngắn của byte. Chuỗi byte được phân tích không đúng và có thể dẫn tới việc sao chép các thông điệp hay lỗi máy chủ. Chi tiết Thư viện « websoet- daver » hỗ trợ các phiên bản trước của giao thức WebSoet từ trước khi RFC được chuẩn hóa, đặc biệt là « deft75 » và..."
+            },
+            {
+              "heading": "Name",
+              "body": "GHSA (GitHub Security Advisory): GitHub đọc thông báo an ninh cho một gói phần mềm (npm, PyPI, Miven, etc.). Điểm quan trọng 0-10 ước tính ảnh hưởng kỹ thuật của sự dễ bị tổn thương."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Quan hệ phụ thuộc dễ tổn hại ảnh hưởng đến tất cả các ứng dụng tích hợp, thường mà không cần đội của họ biết. Cấp độ quan trọng được chỉ ra bởi ý kiến biện minh cho sự xác minh nhanh chóng của các dự án sử dụng websopet-diver."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một nhóm DevSecops phát hiện phụ thuộc vào công cụ phân tích của nó, cập nhật phiên bản và khởi động lại các bài kiểm tra."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Cập nhật dịch vụ mạng tới phiên bản 0.9. 0 hoặc sau. Theo dõi phụ thuộc với báo động tự động."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-26-40016: cập nhật websoet-dstream trong các dự án RubyGems liên quan."
+            }
+          ]
+        },
+        "nl": {
+          "title": "websocketdriver (RubyGems): kritieke kwetsbaarheid",
+          "summary": "GitHub publiceerde het kritische niveau 2026-12-01 advies GHSA-pf93-24xc-xgxc, CVE-2026-140016 voor het websocket-driver pakket (RubyGems). Betrokken versies: < 0.9.0. Gecorrigeerde versie: 0.9.0.",
+          "category": "Informatietechnologie",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "websocket-driver is een pakket van het RubyGems ecosysteem, gebruikt als afhankelijkheid door andere software. Officiële samenvatting: websocket-driver: Bericht corruptie en ontkenning van de dienst veroorzaakt door vervaardigd klantbericht Een niet-geauthenticeerde client op afstand kan bericht corruptie en ontkenning van service veroorzaken door het starten van een concept75 of concept76 WebSocket verbinding en het sluiten van een korte reeks bytes. De bytereeks wordt verkeerd ontleed en kan leiden tot dubbele berichten of servercrash. Details De bibliotheek van de WebSocket-driver ondersteunt eerdere versies van het WebSocket protocol van voordat de RFC werd gestandaardiseerd, met name de..."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "GHSA (GitHub Security Advisory): GitHub herlezen beveiligingsberichten voor een softwarepakket (npm, PyPI, Maven, enz.). CVSS: ernstscore van 0 tot 10 waarbij de technische impact van een kwetsbaarheid wordt geschat."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Een kwetsbare afhankelijkheid beïnvloedt alle toepassingen die integreren, vaak zonder dat hun teams het weten. Het kritische niveau van het advies rechtvaardigt een snelle controle van projecten met behulp van websocket-driver."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een DevSecOps team detecteert afhankelijkheid met zijn analyse tool (SCA), update de versie en herstart de tests."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Update websocket-driver naar versie 0.9.0 of later. Controleer afhankelijkheden met automatische waarschuwingen."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "GHSA-pf93-24xc-xgxc, CVE-2026-140016: update websocket-driver in de betrokken RubyGems projecten."
+            }
+          ]
+        },
+        "id": {
+          "title": "websocket- driver (RubyGems): kerentanan kritis",
+          "summary": "GitHub menerbitkan tingkat kritis 2026-12-01 opini GHSA-pf93-24xc-xxxc, CVE-2026-140016 untuk paket web socket- driver (RubyGems). Versi yang bersangkutan: < 0.9.0. Diperbaiki versi: 0.9.0.",
+          "category": "Teknologi informasi",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "driver websocket- adalah paket dari ekosistem RubyGems, digunakan sebagai ketergantungan oleh perangkat lunak lain. Ringkasan resmi: driver websocket-driver: Pesan korupsi dan penolakan layanan dipicu oleh pesan klien buatan - # # Ringkasan Klien jarak jauh yang tidak terotentikasi dapat memicu korupsi pesan dan penyangkalan layanan dengan memulai koneksi draft75 atau draft76 WebSocket dan menutup urutan singkat byte. Urutan byte diparsed tidak benar dan dapat menyebabkan duplikasi pesan atau server crash. # # # Rincian Perpustakaan 'websocket-driver' mendukung versi sebelumnya dari protokol WebSocket dari sebelum RFC distandardisasi, khususnya 'draft75' dan..."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "GHSA (Penasehat Keamanan GitHub): Pemberitahuan keamanan ulang GitHub untuk paket perangkat lunak (npm, PyPI, Maven, dsb.). CVSS: tingkat keparahan dari 0-10 yang memperkirakan dampak teknis dari kerentanan."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Ketergantungan yang rentan mempengaruhi semua aplikasi yang terintegrasi, seringkali tanpa tim mereka mengetahuinya. Tingkat kritis yang ditunjukkan oleh opini membenarkan verifikasi cepat proyek menggunakan driver web socket-."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Tim DevSecOps mendeteksi ketergantungan dengan alat analisisnya (SCA), perbarui versi dan memulai ulang tesnya."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Mutakhirkan penggerak websocket- ke versi 0.9.0 atau nanti. Monitor ketergantungan dengan peringatan otomatis."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "GHSA- pf93-24xc-xgxc, CVE-2026-140016: update driver web socket- dalam proyek RubyGems yang bersangkutan."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "websocket-driver (npm) : vulnérabilité critique",
+      "category": "DevSecOps",
+      "source": "GitHub Advisory Database",
+      "date": "2026-12-01",
+      "summary": "GitHub a publié le 2026-12-01 l’avis GHSA-v36f-rjg3-3v46, CVE-2026-140004, de niveau critique, pour le paquet websocket-driver (npm). Versions concernées : < 0.8.0. Version corrigée : 0.8.0.",
+      "url": "https://github.com/advisories/GHSA-v36f-rjg3-3v46",
+      "ids": [
+        "GHSA-v36f-rjg3-3v46",
+        "CVE-2026-140004"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "websocket-driver est un paquet de l’écosystème npm, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : websocket-driver: Message corruption and denial of service triggered by crafted client message — ### Summary An unauthenticated remote client can trigger message corruption and denial of service by starting a draft75 or draft76 WebSocket connection and sending a brief sequence of bytes. The byte sequence is parsed incorrectly and can lead to duplicate messages or server crash. ### Details The `websocket-driver` library supports earlier versions of the WebSocket protocol from before the RFC was standardised, particularly the `draft75` and…"
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "GHSA (GitHub Security Advisory) : avis de sécurité relu par GitHub pour un paquet logiciel (npm, PyPI, Maven, etc.). CVSS : score de sévérité de 0 à 10 qui estime l’impact technique d’une vulnérabilité."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. Le niveau critique indiqué par l’avis justifie une vérification rapide des projets qui utilisent websocket-driver."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Mettre à jour websocket-driver vers la version 0.8.0 ou ultérieure. Surveiller les dépendances avec des alertes automatiques."
+        },
+        {
+          "heading": "À retenir",
+          "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004 : mettre à jour websocket-driver dans les projets npm concernés."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "websocket-driver (npm): critical vulnerability",
+          "summary": "GitHub published the 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, critical level, for the websocket-driver package (npm). Versions concerned: < 0.8.0. Corrected version: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "websocket-driver is a package of npm ecosystem, used as dependency by other software. Official summary: websocket-driver: Message corruption and denial of service triggered by crafted client message — ### Summary An unauthenticated remote client can trigger message corruption and denial of service by starting a draft75 or draft76 WebSocket connection and closing a brief sequence of bytes. The byte sequence is parsed incorrectly and can lead to duplicate messages or server crash. ### Details The `websocket-driver` library supports earlier versions of the WebSocket protocol from before the RFC was standardized, specifically the `draft75` and..."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: severity score of 0 to 10 which estimates the technical impact of a vulnerability."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "A vulnerable dependency affects all applications that integrate, often without their teams knowing it. The critical level indicated by the opinion justifies a quick check of projects using websocket-driver."
+            },
+            {
+              "heading": "Professional example",
+              "body": "A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Update websocket-driver to version 0.8.0 or later. Monitor dependencies with automatic alerts."
+            },
+            {
+              "heading": "To be retained",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: update websocket-driver in the npm projects concerned."
+            }
+          ]
+        },
+        "de": {
+          "title": "Websocket-Treiber (npm): Kritische Verwundbarkeit",
+          "summary": "GitHub veröffentlichte das 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, kritisches Level, für das Websocket-Driver-Paket (npm). Betroffene Versionen: < 0,8.0 Korrigierte Version: 0,8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "websocket-driver ist ein Paket des npm-Ökosystems, das als Abhängigkeit von anderer Software verwendet wird. Offizielle Zusammenfassung: Websocket-Treiber: Nachrichtenkorruption und Serviceverweigerung, ausgelöst durch eine zusammengestellte Kundennachricht - ### Zusammenfassung Ein nicht authentifizierter Remote-Client kann Nachrichtenkorruption und Denial-of-Service auslösen, indem er eine Draft75- oder Draft76-WebSocket-Verbindung startet und eine kurze Folge von Bytes schließt. Die Byte-Sequenz wird falsch analysiert und kann zu doppelten Nachrichten oder Serverabstürzen führen. ### Details Die `websocket-driver`-Bibliothek unterstützt frühere Versionen des WebSocket-Protokolls, bevor der RFC standardisiert wurde, insbesondere die `draft75` und..."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "GHSA (GitHub Security Advisory): GitHub liest erneut Sicherheitshinweise für ein Softwarepaket (npm, PyPI, Maven usw.). CVSS: Schweregrad von 0-10, der die technischen Auswirkungen der Verwundbarkeit schätzt."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Anfällige Abhängigkeit betrifft alle Anwendungen, die integrieren, oft ohne dass ihre Teams es wissen. Das in der Stellungnahme angegebene kritische Niveau rechtfertigt eine schnelle Überprüfung von Projekten mit websocket-Driver."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Ein DevSecOps-Team erkennt Abhängigkeiten mit seinem Analysetool (SCA), aktualisiert die Version und startet die Tests neu."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Aktualisieren Sie den websocket-Treiber auf Version 0.8.0 oder höher. Überwachen Sie Abhängigkeiten mit automatischen Warnungen."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: Update websocket-driver in den betreffenden npm-Projekten."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "(npm):关键脆弱性",
+          "summary": "GitHub发布了2026-12-01 GHSA-v36f-rjg3-3v46,CVE-2026-140004等临界级,为websocket-driver包 (npm). 相关版本: < 0.8.0. . 更正后版本: 0.8.0.",
+          "category": "函数",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "websocket-driver是一包npm生态系统,被其他软件用作依赖. 官方摘要:websocket-driver:由精心制作的客户端信息所引发的信息腐败和拒绝服务——QQ摘要 一个未经认证的远程客户端可以通过启动草稿75或草稿76WebSocket连接并关闭简短的字节序列来触发消息腐败和拒绝服务. 字节序列不正确解析,可能导致信件重复或服务器崩溃. 详细情况 `websocket-driver ' 图书馆支持在RFC标准化之前早期版本的WebSocket协议,具体来说是`草案75'和."
+            },
+            {
+              "heading": "技术术语",
+              "body": "GHSA(GitHub安全咨询):GitHub重读软件包(npm,PyPI,Maven等)的安全通知. CVSS:重度分数为0至10,估计脆弱性的技术影响。"
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "脆弱的依赖影响所有整合的应用程序,往往在团队不知情的情况下。 意见显示的临界水平表明,有必要利用网锁司机对项目进行快速检查。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "一个DevSecOps团队以其分析工具(SCA)来检测依赖性,更新版本并重启测试."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "将websocket-driver更新到0.8.0版本或稍后版本. 有自动警报的监视器依赖性 。"
+            },
+            {
+              "heading": "待保留",
+              "body": "GHSA-v36f-rjg3-3v46,CVE-2026-140004:更新 npm 项目中的websocket-driver."
+            }
+          ]
+        },
+        "es": {
+          "title": "websocket-driver (npm): vulnerabilidad crítica",
+          "summary": "GitHub publicó el 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, nivel crítico, para el paquete websocket-driver (npm). Versión corregida: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "websocket-driver es un paquete del ecosistema npm, utilizado como dependencia por otro software. Resumen oficial: websocket-driver: corrupción del mensaje y negación del servicio provocado por el mensaje elaborado por el cliente — ## Un cliente remoto no autenticado puede desencadenar la corrupción del mensaje y la negación del servicio iniciando un borrador75 o borrador76 de conexión WebSocket y cerrando una breve secuencia de bytes. La secuencia de byte se analiza incorrectamente y puede llevar a duplicar mensajes o fallo del servidor. ### Details La biblioteca `websocket-driver` admite versiones anteriores del protocolo WebSocket de antes de la RFC se estandarizó, específicamente el `draft75 ' y..."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "GHSA (GitHub Security Advisory): GitHub relee avisos de seguridad para un paquete de software (npm, PyPI, Maven, etc.). CVSS: puntuación de gravedad de 0-10 que estima el impacto técnico de la vulnerabilidad."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La dependencia vulnerable afecta a todas las aplicaciones que se integran, a menudo sin que sus equipos lo conozcan. El nivel crítico indicado por la opinión justifica una rápida verificación de proyectos utilizando websocket-driver."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Un equipo de DevSecOps detecta dependencia con su herramienta de análisis (SCA), actualiza la versión y reinicia las pruebas."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar websocket-driver a la versión 0.8.0 o posterior. Supervisar las dependencias con alertas automáticas."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: actualización websocket-driver en los proyectos npm interesados."
+            }
+          ]
+        },
+        "it": {
+          "title": "websocket-driver (npm): vulnerabilità critica",
+          "summary": "GitHub ha pubblicato il 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, livello critico, per il pacchetto websocket-driver (npm). Versioni interessate: < 0.8.0. Versione corretta: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "websocket-driver è un pacchetto dell'ecosistema npm, utilizzato come dipendenza da altri software. Riepilogo ufficiale: websocket-driver: Corruzione del messaggio e negazione del servizio attivato dal messaggio cliente creato — ## Riepilogo Un client remoto non autorizzato può innescare la corruzione del messaggio e la negazione del servizio avviando una connessione WebSocket di Draft75 o Draft76 e chiudendo una breve sequenza di byte. La sequenza di byte è analizzata in modo errato e può portare a messaggi duplicati o crash del server. ### Dettagli La libreria `websocket-driver` supporta le versioni precedenti del protocollo WebSocket prima che la RFC fosse standardizzata, in particolare il `draft75` e..."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "GHSA (GitHub Security Advisory): GitHub rilegge le notifiche di sicurezza per un pacchetto software (npm, PyPI, Maven, ecc.). CVSS: punteggio di gravità di 0-10 che stima l'impatto tecnico della vulnerabilità."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Vulnerable dipendenza colpisce tutte le applicazioni che si integrano, spesso senza che i loro team lo sappiano. Il livello critico indicato dal parere giustifica una rapida verifica dei progetti utilizzando websocket-driver."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Un team DevSecOps rileva la dipendenza con il suo strumento di analisi (SCA), aggiorna la versione e riavvia i test."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiorna websocket-driver alla versione 0.8.0 o successiva. Monitorare le dipendenze con avvisi automatici."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: aggiornamento websocket-driver nei progetti npm interessati."
+            }
+          ]
+        },
+        "pt": {
+          "title": "websocket-driver (npm): vulnerabilidade crítica",
+          "summary": "GitHub publicou o 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, nível crítico, para o pacote websocket-driver (npm). Versões em questão: < 0.8.0. Versão corrigida: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "websocket-driver é um pacote do ecossistema npm, utilizado como dependência por outros softwares. Resumo oficial: websocket-driver: Corrupção de mensagem e negação de serviço desencadeada pela mensagem criada do cliente — ### Resumo Um cliente remoto não autenticado pode desencadear corrupção de mensagens e negação de serviço iniciando uma conexão WebSocket de rascunho75 ou rascunho76 e fechando uma breve sequência de bytes. A sequência do byte é analisada incorretamente e pode levar a mensagens duplicadas ou falha do servidor. Detalhes A biblioteca `websocket-driver` suporta versões anteriores do protocolo WebSocket de antes da RFC ser padronizada, especificamente o `draft75' e..."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "GHSA (GitHub Security Advisory): GitHub reler avisos de segurança para um pacote de software (npm, PyPI, Maven, etc.). CVSS: pontuação de gravidade de 0-10 que estima o impacto técnico da vulnerabilidade."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A dependência vulnerável afeta todas as aplicações que se integram, muitas vezes sem que suas equipes saibam disso. O nível crítico indicado pelo parecer justifica uma rápida verificação dos projetos utilizando websocket-driver."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Uma equipe DevSecOps detecta dependência com sua ferramenta de análise (SCA), atualiza a versão e reinicia os testes."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualizar websocket-driver para a versão 0.8.0 ou posterior. Monitorar dependências com alertas automáticos."
+            },
+            {
+              "heading": "A manter",
+              "body": "GHSA-v36f-rjg3-3-v46, CVE-2026-140004: actualização do controlador de rede nos projectos npm em causa."
+            }
+          ]
+        },
+        "ja": {
+          "title": "websocket-driver(npm): 重要な脆弱性",
+          "summary": "GitHubは2026-12-01 GHSA-v36f-rjg3-3v46、CVE-2026-140004、Websocket-driverパッケージ(npm)の重要なレベルを発表しました。 関連するバージョン: < 0.8.0. 修正バージョン: 0.8.0.",
+          "category": "DevSecオプス",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "websocket-driverは、他のソフトウェアによる依存として使用されるnpmエコシステムのパッケージです。 公式要約: websocket-driver: 作成されたクライアント メッセージによってトリガーされたサービスのメッセージの破損と拒否 — ## 概要 非認証リモートクライアントは、ドラフト75またはドラフト76 WebSocket接続を開始し、バイトの簡単なシーケンスを閉じて、サービスのメッセージの破損と拒否をトリガーすることができます。 バイトのシーケンスは正しく解析され、重複したメッセージやサーバーのクラッシュにつながることができます。 #### 詳細情報 `websocket-driver` ライブラリは、RFC が標準化される前に、WebSocket プロトコルの以前のバージョンをサポートし、特に `draft75` と ..."
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "GHSA(GitHub Security Advisory): GitHubは、ソフトウェアパッケージ(npm、PyPI、Mavenなど)のセキュリティ通知を再読み込みます。 CVSS:脆弱性の技術的影響を推定する0-10の重度のスコア。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "脆弱な依存性は、多くの場合、そのチームが知っていることなく、統合するすべてのアプリケーションに影響を与えます。 意見によって示される重要なレベルは、Websocket-driverを使用してプロジェクトの迅速な検証を正当化します。"
+            },
+            {
+              "heading": "専門例",
+              "body": "DevSecOps チームは分析ツール (SCA) の依存性を検知し、バージョンを更新し、テストを再起動します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "バージョン 0.8.0 以降に websocket-driver を更新します。 自動アラートで依存関係を監視します。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "GHSA-v36f-rjg3-3v46、CVE-2026-140004:npmプロジェクトでWebsocket-driverを更新します。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "websocket-driver (npm): 중요한 취약점",
+          "summary": "GitHub는 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, websocket-driver 패키지 (npm)에 대한 중요한 레벨을 발표했습니다. 관련 버전 : < 0.8.0. 수정 된 버전 : 0.8.0.",
+          "category": "다운로드",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "websocket-driver는 다른 소프트웨어에 의해 의존성으로 사용되는 npm 생태계 패키지입니다. 공식 요약: websocket-driver: Message corruption and denial of service 트리거된 클라이언트 메시지 — ### Summary unauthenticated Remote 클라이언트는 메시지 손상을 유발할 수 있으며 서비스의 파괴는 초안75 또는 초안76 WebSocket 연결을 시작하고 바이트의 간략한 시퀀스를 닫습니다. byte 순서는 잘못 파싱되며 중복 메시지 또는 서버 충돌로 이어질 수 있습니다. ### 세부사항 `websocket-driver` 라이브러리는 RFC가 표준화되기 전에 WebSocket 프로토콜의 이전 버전을 지원하며 특히 `draft75`와..."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "GHSA (GitHub Security Advisory) : 소프트웨어 패키지 (npm, PyPI, Maven 등)에 대한 GitHub 리레드 보안 공지. CVSS: 취약점의 기술적인 영향을 추정하는 0에서 10의 엄격 점수."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "취약점은 모든 애플리케이션에 영향을 미칩니다. 의견에 의해 표시된 중요한 수준은 websocket-driver를 사용하여 프로젝트의 빠른 체크를 확실히 합니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "DevSecOps 팀은 분석 도구 (SCA)와 의존성을 감지하고 버전 업데이트를 업데이트하고 테스트를 다시 시작합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "웹소켓 드라이브를 0.8.0 이상 버전으로 업데이트하십시오. 자동 경고를 가진 상태 감시."
+            },
+            {
+              "heading": "계속하기",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: npm 프로젝트의 websocket-driver 업데이트. 관심"
+            }
+          ]
+        },
+        "ar": {
+          "title": "محرك على شبكة الإنترنت: ضعف حرج",
+          "summary": "ونشرت \" جيت هوب \" الـ 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, critical level, for the websocket-driver package (npm). Versions concerned: point 0.8.0. Corrected version: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "ومحرك الشبكة هو حزمة من النظم الإيكولوجية التي تستخدمها برامجيات أخرى كتبعية لها. موجز رسمي: محرك على شبكة الإنترنت: فساد الرسائل والحرمان من الخدمة ناجم عن رسالة زبون مصاغة - ## موجز ويمكن للزبون عن بُعد الذي لا يُستشف منه أن يُحدث فساداً في الرسائل وأن يُحرم من الخدمة عن طريق البدء في وضع مسودة ٥٧١ أو مشروع ٦٧١ اتصال على شبكة ويب سوكيت وإغلاق تسلسل مقتضب من المفاتيح. التسلسل الجانبي مجزأ بشكل غير صحيح ويمكن أن يؤدي إلى تكرار الرسائل أو تحطم الخادم التفاصيل The `websocket-driver ' library supports earlier versions of the WebSocket protocol from before the RFC was standardized, specifically the `draft75 ' and..."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: درجة الشدة 0-10 التي تقدر الأثر التقني للضعف."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "ويؤثر التبعية المستضعفة على جميع التطبيقات التي تتكامل في كثير من الأحيان دون معرفة فرقها بذلك. ويبرر المستوى الحرج الذي أشار إليه الرأي التحقق السريع من المشاريع التي تستخدم محركا شبكيا."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "تحديث محرك الويب للنسخة 0.8 أو فيما بعد. رصد المعالين بالتنبيهات التلقائية"
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: Update websocket-driver in the npm projects concerned."
+            }
+          ]
+        },
+        "ru": {
+          "title": "Websocket-драйвер (npm): критическая уязвимость",
+          "summary": "GitHub опубликовал 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, критический уровень, для пакета websocket-driver (npm). Соответствующие версии: < 0.8.0 Исправленная версия: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "Websocket-driver - это пакет экосистемы npm, используемый в качестве зависимого программного обеспечения. Оригинальное название: Websocket-driver: Message corruption and denial of service triggered by crafted client message Неаутентифицированный удаленный клиент может вызвать коррупцию сообщений и отказ в обслуживании, начав соединение Draft75 или Draft76 WebSocket и закрыв короткую последовательность байтов. Последовательность байтов неправильно разбирается и может привести к дублированию сообщений или сбою сервера. ### Подробности Библиотека Websocket-driver поддерживает более ранние версии протокола WebSocket до того, как RFC был стандартизирован, в частности, проект 75."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "GHSA (GitHub Security Advisory): GitHub перечитывает уведомления о безопасности для пакета программного обеспечения (npm, PyPI, Maven и т. Д.). CVSS: оценка степени тяжести от 0 до 10, которая оценивает техническое воздействие уязвимости."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Уязвимая зависимость влияет на все приложения, которые интегрируются, часто без ведома команды. Критический уровень, обозначенный мнением, оправдывает быструю проверку проектов с помощью websocket-драйвера."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Команда DevSecOps обнаруживает зависимость с помощью инструмента анализа (SCA), обновляет версию и перезапускает тесты."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновление websocket-драйвера до версии 0.8.0 или более поздней. Мониторинг зависимостей с автоматическими оповещениями."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: обновление websocket-драйвера в соответствующих проектах npm."
+            }
+          ]
+        },
+        "hi": {
+          "title": "Websocket-driver (npm): महत्वपूर्ण भेद्यता",
+          "summary": "गिटहब ने 2026-12-01 जीएचएसए-v36f-rjg3-3v46, CVE-2026-140004, क्रिटिकल लेवल, वेबसोकेट ड्राइव पैकेज (npm) के लिए प्रकाशित किया। संबंधित संस्करण: <0.8.0. सही संस्करण: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "वेबसोकेट-ड्राइवर एनपीएम पारिस्थितिकी तंत्र का एक पैकेज है, जिसका उपयोग अन्य सॉफ्टवेयर द्वारा निर्भरता के रूप में किया जाता है। आधिकारिक सारांश: Websocket-driver: संदेश भ्रष्टाचार और सेवा का इनकार तैयार क्लाइंट संदेश द्वारा ट्रिगर — ## Summary एक unauthenticated दूरस्थ ग्राहक संदेश भ्रष्टाचार को ट्रिगर कर सकता है और एक ड्राफ्ट 75 या ड्राफ्ट 76 वेबसॉकेट कनेक्शन शुरू करके सेवा का इनकार कर सकता है और बाइट्स का संक्षिप्त अनुक्रम बंद कर सकता है। बाइट अनुक्रम को गलत तरीके से पार किया जाता है और डुप्लिकेट संदेश या सर्वर दुर्घटना का कारण बन सकता है। ### Details `websocket-driver` पुस्तकालय RFC को मानकीकृत करने से पहले WebSocket प्रोटोकॉल के पहले संस्करणों का समर्थन करता है, विशेष रूप से `draft75` और..."
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "जीएचएसए (GitHub सुरक्षा सलाहकार): GitHub एक सॉफ्टवेयर पैकेज (npm, Pypi, Maven, आदि) के लिए सुरक्षा नोटिस को फिर से पढ़ें। CVSS: 0-10 की गंभीरता स्कोर जो कमजोरी के तकनीकी प्रभाव का अनुमान लगाता है।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "Vulnerable निर्भरता उन सभी अनुप्रयोगों को प्रभावित करती है जो अक्सर अपनी टीमों को यह जानने के बिना एकीकृत होते हैं। राय द्वारा संकेतित महत्वपूर्ण स्तर वेबसोकेट ड्राइवर का उपयोग करके परियोजनाओं के त्वरित सत्यापन को सही ठहराता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "एक DevSecOps टीम अपने विश्लेषण उपकरण (SCA) के साथ निर्भरता का पता लगाती है, संस्करण को अपडेट करती है और परीक्षण को पुनरारंभ करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "संस्करण 0.8.0 या बाद में Websocket-driver अद्यतन करें। स्वचालित अलर्ट के साथ निगरानी निर्भरता।"
+            },
+            {
+              "heading": "बनाए रखा जाना",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: संबंधित npm परियोजनाओं में वेबसॉकेट-ड्राइवर अद्यतन करें।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "Websocket-vid (npm): kritik kırılganlık",
+          "summary": "GitHub 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, eleştirel seviye, websocket-vida paketi için (npm). İlgili sürümler: < 0.8.0. Doğrulanmış sürüm: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Websocket-vida, diğer yazılımlara bağımlılık olarak kullanılan npm ekosisteminin bir paketidir. Resmi özet: websocket-vida: Müşteri mesajı tarafından tetiklenen servisin yolsuzluk ve reddedilmesi – # # # # Özet Boş olmayan bir uzaktan müşteri, bir draft75 veya draft76 WebSocket bağlantısı başlatarak mesajın yolsuzluk ve reddedilmesini tetikleyebilir ve kısa bir takma linkini kapatabilir. Byte serisi yanlış parsedilir ve tekrarlanan mesajlar veya sunucu kazalarına yol açabilir. # ## Details \"websocket-driver' kütüphanesi, RFC'den önce WebSocket protokolünün önceki sürümlerini standartlaştırıyor, özellikle de \"draft75\" ve ..."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "GHSA (GitHub Security Advisory): GitHub bir yazılım paketi için güvenlik uyarılarını geri döndürür (npm, PyPI, Maven, vs.). CVSS: kırılganlık teknik etkisini tahmin eden 0-10'un ciddiyet puanı."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Vulnerable bağımlılık, çoğu zaman takımlarını bilmeden bütün uygulamaları etkiler. Düşünce tarafından gösterilen kritik seviye, websocket-vida kullanarak hızlı bir proje doğrulamasını sağlar."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "A DevSecOps ekibi analiz aracı (SCA) ile bağımlılığı tespit eder, sürümü günceller ve testleri yeniden başlatır."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "Güncelleme websocket-vida 0.8.0 veya daha sonra sürüme. Monitor otomatik uyarılarla bağımlılıklara bağlı."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: İlgili npm projelerinde websocket-viviviviyi güncellemek."
+            }
+          ]
+        },
+        "vi": {
+          "title": "Mạng ổ cắm- dòng chảy (npm): điểm dễ bị tổn thương",
+          "summary": "GitHub xuất bản năm 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-26-40004, cấp quan trọng, cho gói websopet-diver (npm). Phiên bản liên quan: < 8.0. Phiên bản đã sửa: 0.8.0.",
+          "category": "DevScOps",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "websock-diver là một gói của hệ sinh thái npm, được sử dụng như phụ thuộc của các phần mềm khác. Tóm tắt chính thức: websock-dive: Thông điệp tham nhũng và phủ nhận dịch vụ được khởi động bởi thông điệp khách hàng thủ công ## Tóm tắt lại là# Một khách hàng từ xa chưa xác nhận có thể kích hoạt sự tham nhũng và phủ nhận dịch vụ bằng cách bắt đầu một sự kết nối với dự thảo 75 hay 76 WebSet và kết thúc một chuỗi ngắn của byte. Chuỗi byte được phân tích không đúng và có thể dẫn tới việc sao chép các thông điệp hay lỗi máy chủ. Chi tiết Thư viện « websoet- daver » hỗ trợ các phiên bản trước của giao thức WebSoet từ trước khi RFC được chuẩn hóa, đặc biệt là « deft75 » và..."
+            },
+            {
+              "heading": "Name",
+              "body": "GHSA (GitHub Security Advisory): GitHub đọc thông báo an ninh cho một gói phần mềm (npm, PyPI, Miven, etc.). Điểm quan trọng 0-10 ước tính ảnh hưởng kỹ thuật của sự dễ bị tổn thương."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Quan hệ phụ thuộc dễ tổn hại ảnh hưởng đến tất cả các ứng dụng tích hợp, thường mà không cần đội của họ biết. Cấp độ quan trọng được chỉ ra bởi ý kiến biện minh cho sự xác minh nhanh chóng của các dự án sử dụng websopet-diver."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Một nhóm DevSecops phát hiện phụ thuộc vào công cụ phân tích của nó, cập nhật phiên bản và khởi động lại các bài kiểm tra."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Cập nhật dịch vụ mạng tới phiên bản 0. 8. 0 hoặc sau. Theo dõi phụ thuộc với báo động tự động."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-26-40004: cập nhật websoet-d access trong các dự án npm liên quan."
+            }
+          ]
+        },
+        "nl": {
+          "title": "websocketdriver (npm): kritieke kwetsbaarheid",
+          "summary": "GitHub publiceerde de 2026-12-01 GHSA-v36f-rjg3-3v46, CVE-2026-140004, kritisch niveau, voor het websocket-driver pakket (npm). Betrokken versies: < 0.8.0. Gecorrigeerde versie: 0.8.0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "websocket-driver is een pakket van npm ecosysteem, gebruikt als afhankelijkheid door andere software. Officiële samenvatting: websocket-driver: Bericht corruptie en ontkenning van de dienst veroorzaakt door vervaardigd klantbericht Een niet-geauthenticeerde client op afstand kan bericht corruptie en ontkenning van service veroorzaken door het starten van een concept75 of concept76 WebSocket verbinding en het sluiten van een korte reeks bytes. De bytereeks wordt verkeerd ontleed en kan leiden tot dubbele berichten of servercrash. Details De bibliotheek van de WebSocket-driver ondersteunt eerdere versies van het WebSocket protocol van voordat de RFC werd gestandaardiseerd, met name de..."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "GHSA (GitHub Security Advisory): GitHub herlezen beveiligingsberichten voor een softwarepakket (npm, PyPI, Maven, enz.). CVSS: ernstscore van 0 tot 10 waarbij de technische impact van een kwetsbaarheid wordt geschat."
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Een kwetsbare afhankelijkheid beïnvloedt alle toepassingen die integreren, vaak zonder dat hun teams het weten. Het kritische niveau van het advies rechtvaardigt een snelle controle van projecten met behulp van websocket-driver."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Een DevSecOps team detecteert afhankelijkheid met zijn analyse tool (SCA), update de versie en herstart de tests."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Update websocket-driver naar versie 0.8.0 of later. Controleer afhankelijkheden met automatische waarschuwingen."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "GHSA-v36f-rjg3-3v46, CVE-2026-140004: update websocket-driver in de betrokken npm-projecten."
+            }
+          ]
+        },
+        "id": {
+          "title": "websocket- driver (npm): kerentanan kritis",
+          "summary": "GitHub menerbitkan 2026- 12- 01 GHSA- v36f-rjg3v46, CVE-2026-140004, tingkat kritis, untuk paket penggerak web (npm). Versi yang bersangkutan: < 0.8.0. Diperbaiki versi: 0.8,0.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "driver websocket- adalah paket dari ekosistem npm, digunakan sebagai ketergantungan oleh perangkat lunak lain. Ringkasan resmi: driver websocket-driver: Pesan korupsi dan penolakan layanan dipicu oleh pesan klien buatan - # # Ringkasan Klien jarak jauh yang tidak terotentikasi dapat memicu korupsi pesan dan penyangkalan layanan dengan memulai koneksi draft75 atau draft76 WebSocket dan menutup urutan singkat byte. Urutan byte diparsed tidak benar dan dapat menyebabkan duplikasi pesan atau server crash. # # # Rincian Perpustakaan 'websocket-driver' mendukung versi sebelumnya dari protokol WebSocket dari sebelum RFC distandardisasi, khususnya 'draft75' dan..."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "GHSA (Penasehat Keamanan GitHub): Pemberitahuan keamanan ulang GitHub untuk paket perangkat lunak (npm, PyPI, Maven, dsb.). CVSS: tingkat keparahan dari 0-10 yang memperkirakan dampak teknis dari kerentanan."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Ketergantungan yang rentan mempengaruhi semua aplikasi yang terintegrasi, seringkali tanpa tim mereka mengetahuinya. Tingkat kritis yang ditunjukkan oleh opini membenarkan verifikasi cepat proyek menggunakan driver web socket-."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Tim DevSecOps mendeteksi ketergantungan dengan alat analisisnya (SCA), perbarui versi dan memulai ulang tesnya."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Mutakhirkan driver websocket- ke versi 0.8.0 atau nanti. Monitor ketergantungan dengan peringatan otomatis."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "GHSA- v36f -rjg3-3v46, CVE -2026-140004: perbarui driver web socket- di proyek npm yang bersangkutan."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "cross-spawn (npm) : Injection de commande du système d’exploitation",
+      "category": "DevSecOps",
+      "source": "GitHub Advisory Database",
+      "date": "2026-12-01",
+      "summary": "GitHub a publié le 2026-12-01 l’avis GHSA-ghv9-86vm-4v8m, CVE-2026-137199, de niveau critique, pour le paquet cross-spawn (npm). Plusieurs branches sont concernées (versions → correctif) : >= 7.0.0, < 7.1.0 → 7.1.0 ; < 6.0.7 → 6.0.7.",
+      "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+      "ids": [
+        "GHSA-ghv9-86vm-4v8m",
+        "CVE-2026-137199"
+      ],
+      "sections": [
+        {
+          "heading": "Contexte et fonctionnement",
+          "body": "cross-spawn est un paquet de l’écosystème npm, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : cross-spawn: Command injection on Windows when spawning batch files — ### Impact On Windows, `cross-spawn` runs commands that aren't executables (`.exe` or `.com`), such as batch files (`.bat` or `.cmd`), through `cmd.exe`, and escapes the command and its arguments for it. A batch file that forwards its arguments, e.g. with `%*`, makes `cmd.exe` parse them a second time. `cross-spawn` only accounted for that second parse when the batch file was an npm cmd-shim located in `node_modules/.bin`. For any other batch…"
+        },
+        {
+          "heading": "Termes techniques expliqués",
+          "body": "GHSA (GitHub Security Advisory) : avis de sécurité relu par GitHub pour un paquet logiciel (npm, PyPI, Maven, etc.). CVSS : score de sévérité de 0 à 10 qui estime l’impact technique d’une vulnérabilité. CWE-78 — Injection de commande du système d’exploitation : Une entrée non filtrée est transmise à l’interpréteur de commandes du système."
+        },
+        {
+          "heading": "Impact mondial et en entreprise",
+          "body": "Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. Le niveau critique indiqué par l’avis justifie une vérification rapide des projets qui utilisent cross-spawn."
+        },
+        {
+          "heading": "Exemple professionnel",
+          "body": "Exemple du type de faiblesse (CWE-78) : Une interface d’administration d’un routeur exécute un ping avec un paramètre fourni par l’utilisateur. Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests."
+        },
+        {
+          "heading": "Prévention et actions",
+          "body": "Mettre à jour cross-spawn vers la version corrigée de sa branche : >= 7.0.0, < 7.1.0 → 7.1.0 ; < 6.0.7 → 6.0.7. Utiliser des API sans shell, des listes d’autorisation et le moindre privilège pour le processus."
+        },
+        {
+          "heading": "À retenir",
+          "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199 : mettre à jour cross-spawn dans les projets npm concernés."
+        }
+      ],
+      "translations": {
+        "en": {
+          "title": "crossspawn (npm): Operating system control injection",
+          "summary": "GitHub published the 2026-12-01 GHSA-ghv9-86vm-4v8m, CVE-2026-137199, critical level, for the cross-spawn package (npm). Several branches are involved (versions → corrective): >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "crossspawn is a package of the npm ecosystem, used as a dependency by other software. Official summary: cross-spawn: Command injection on Windows when spawning batch files — ### Impact On Windows, `cross-spawn` runs commands that aren't executeable (`.exe` or `.com`), such as batch files (`.bat` or `.cmd`), through `cmd.exe`, and escapes the command and its arguments for it. A batch file that forwards its arguments, e.g. with `%*`, makes `cmd.exe` parse them a second time. `cross-spawn` only accounted for that second parse when the batch file was an npm cmd-shim located in `node modules/.bin`. For any other batch..."
+            },
+            {
+              "heading": "Technical terms explained",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: severity score of 0 to 10 which estimates the technical impact of a vulnerability. CWE-78 — Operating system control injection: An unfiltered input is transmitted to the system's command interpreter."
+            },
+            {
+              "heading": "Global and corporate impact",
+              "body": "A vulnerable dependency affects all applications that integrate, often without their teams knowing it. The critical level indicated in the notice warrants rapid verification of cross-spawn projects."
+            },
+            {
+              "heading": "Professional example",
+              "body": "Example of the type of weakness (CWE-78): A router administration interface executes a ping with a user-provided parameter. A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "Prevention and action",
+              "body": "Update cross-spawn to the corrected version of its branch: >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7. Use shellless APIs, authorization lists and any privilege for the process."
+            },
+            {
+              "heading": "To be retained",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: update cross-spawn in the npm projects concerned."
+            }
+          ]
+        },
+        "de": {
+          "title": "crossspawn (npm): Betriebssystem-Steuereinspritzung",
+          "summary": "GitHub veröffentlichte das 2026-12-01 GHSA-ghv9-86vm-4v8m, kritisches Niveau CVE-2026-137199, für das Cross-Spawn-Paket (npm). Es sind mehrere Zweige beteiligt (Versionen → korrigierend): >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Kontext und Funktionsweise",
+              "body": "Cross-Spawn ist ein Paket des npm-Ökosystems, das als Abhängigkeit von anderer Software verwendet wird. Offizielle Zusammenfassung: cross-spawn: Command injection on Windows when spawning batch files — ### Impact On Windows, `cross-spawn` führt Befehle aus, die nicht ausführbar sind (`.exe` oder `.com`), wie Batch-Dateien (`.bat` oder `.cmd`), durch `cmd.exe`, und entgeht dem Befehl und seinen Argumenten dafür. Eine Batchdatei, die ihre Argumente weiterleitet, z.B. mit `%*`, lässt `cmd.exe` sie ein zweites Mal analysieren. 'cross-spawn' machte diesen zweiten Parse nur dann aus, wenn die Batch-Datei ein npm cmd-shim in 'node modules/.bin' war. Für jede andere Charge..."
+            },
+            {
+              "heading": "Technische Begriffe erklärt",
+              "body": "GHSA (GitHub Security Advisory): GitHub liest erneut Sicherheitshinweise für ein Softwarepaket (npm, PyPI, Maven usw.). CVSS: Schweregrad von 0-10, der die technischen Auswirkungen der Verwundbarkeit schätzt. CWE-78 — Betriebssystemsteuerung: Eine ungefilterte Eingabe wird an den Befehlsinterpreter des Systems übertragen."
+            },
+            {
+              "heading": "Globale und Corporate Impact",
+              "body": "Anfällige Abhängigkeit betrifft alle Anwendungen, die integrieren, oft ohne dass ihre Teams es wissen. Der in der Bekanntmachung angegebene kritische Wert rechtfertigt eine schnelle Überprüfung von Cross-Spawn-Projekten."
+            },
+            {
+              "heading": "Professionelle Beispiele",
+              "body": "Beispiel für die Art der Schwachstelle (CWE-78): Eine Router-Verwaltungsschnittstelle führt einen Ping mit einem vom Benutzer bereitgestellten Parameter aus. Ein DevSecOps-Team erkennt Abhängigkeiten mit seinem Analysetool (SCA), aktualisiert die Version und startet die Tests neu."
+            },
+            {
+              "heading": "Prävention und Maßnahmen",
+              "body": "Aktualisieren Sie Cross-Spawn auf die korrigierte Version seines Branchs: >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7. Verwenden Sie Shellless APIs, Autorisierungslisten und alle Privilegien für den Prozess."
+            },
+            {
+              "heading": "Einbehalten",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: Aktualisierung des Cross-Spawns in den betreffenden npm-Projekten."
+            }
+          ]
+        },
+        "zh-Hans": {
+          "title": "交叉喷发( npm):操作系统控制注射",
+          "summary": "GitHub发布了2026-12-01 GHSA-ghv9-86vm-4v8m,CVE-2026-137199,临界关卡,为跨发包(npm). 涉及几个分支(版本-纠正): >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "函数",
+          "sections": [
+            {
+              "heading": "背景和运作",
+              "body": "crossspawn是npm生态系统的一个包,被其他软件用作依赖. 官方摘要:交叉喷发:在生成批发文件时在Windows上进行指令注入——QQ Effect on Windows,\"交叉喷发\"运行不可执行的命令(\".exe\"或\".com\"),如批发文件(\".bat\"或\".cmd\"),通过\"cmd.exe\",并逃避命令及其为此提出的论点. 一批提交论点的文件,例如与QQ的论据,使`cmd.exe ' 第二次加以解释。 \" 交叉喷出 \" 仅在批量文件为npm cmd-shim位于 \" 节点模块/.bin \" 时才算出第二次分析。 对于其他的批..."
+            },
+            {
+              "heading": "技术术语",
+              "body": "GHSA(GitHub安全咨询):GitHub重读软件包(npm,PyPI,Maven等)的安全通知. CVSS:重度分数为0至10,估计脆弱性的技术影响。 CWE-78 — 操作系统控制注射:未过滤的输入被传输到系统的指令解释器."
+            },
+            {
+              "heading": "全球和公司影响",
+              "body": "脆弱的依赖影响所有整合的应用程序,往往在团队不知情的情况下。 通知中所述的临界水平要求迅速核查交叉项目。"
+            },
+            {
+              "heading": "专业实例",
+              "body": "弱点类型的示例(CWE-78):路由器管理接口执行有用户提供的参数的ping. 一个DevSecOps团队以其分析工具(SCA)来检测依赖性,更新版本并重启测试."
+            },
+            {
+              "heading": "预防和行动",
+              "body": "更新其分支的校正版本:\\\\ 7.0.0, < 7.1.0\\ 7.1.0; < 6.0.7\\ 6.0.7. 使用无外壳的 API,授权列表和任何特权进行此进程."
+            },
+            {
+              "heading": "待保留",
+              "body": "GHSA-ghv9-86vm-4v8m,CVE-2026-137199:更新npm相关项目中的交叉发芽."
+            }
+          ]
+        },
+        "es": {
+          "title": "crossspawn (npm): Inyección de control del sistema operativo",
+          "summary": "GitHub publicó el 2026-12-01 GHSA-ghv9-86vm-4v8m, nivel crítico CVE-2026-137199, para el paquete cross-spawn (npm). Varias ramas están involucradas (versiones → corrective): √= 7.0.0, י 7.1.0 → 7.1.0; י 6.0.7 → 6.0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contexto y operación",
+              "body": "cross-spawn es un paquete del ecosistema npm, utilizado como dependencia por otro software. Resumen oficial: cross-spawn: Comando inyectable en Windows cuando se deshacen los archivos de lotes — ## Impact En Windows, `cross-spawn` ejecuta comandos que no son ejecutables (`.exe` o `.com`), como los archivos de lotes (`.bat` o `.cmd`), a través de `cmd.exe`, y escapa al comando y sus argumentos para él. Un archivo de lotes que reenvia sus argumentos, por ejemplo con `%*`, hace `cmd.exe` parse them a second time. `cross-spawn` sólo representó para ese segundo parse cuando el archivo de lote era un npm cmd-shim situado en ` módulos de nodo/.bin`. Para cualquier otro lote..."
+            },
+            {
+              "heading": "Condiciones técnicas explicadas",
+              "body": "GHSA (GitHub Security Advisory): GitHub relee avisos de seguridad para un paquete de software (npm, PyPI, Maven, etc.). CVSS: puntuación de gravedad de 0-10 que estima el impacto técnico de la vulnerabilidad. CWE-78 — Inyección de control del sistema operativo: Se transmite una entrada sin filtrar al intérprete de comandos del sistema."
+            },
+            {
+              "heading": "Impacto mundial y empresarial",
+              "body": "La dependencia vulnerable afecta a todas las aplicaciones que se integran, a menudo sin que sus equipos lo conozcan. El nivel crítico indicado por el aviso justifica la rápida verificación de los proyectos de apoyo cruzado."
+            },
+            {
+              "heading": "Ejemplo profesional",
+              "body": "Ejemplo del tipo de debilidad (CWE-78): Una interfaz de administración de router ejecuta un ping con un parámetro proporcionado por el usuario. Un equipo de DevSecOps detecta dependencia con su herramienta de análisis (SCA), actualiza la versión y reinicia las pruebas."
+            },
+            {
+              "heading": "Prevención y acción",
+              "body": "Actualizar el cross-spawn a la versión corregida de su rama: не= 7.0.0, י 7.1.0 → 7.1.0; י 6.0.7 → 6.0.7. Utilice APIs sin conchas, listas de autorización y cualquier privilegio para el proceso."
+            },
+            {
+              "heading": "Que se mantenga",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: actualización cruzada en los proyectos npm interesados."
+            }
+          ]
+        },
+        "it": {
+          "title": "crossspawn (npm): Iniezione di controllo del sistema operativo",
+          "summary": "GitHub ha pubblicato il 2026-12-01 GHSA-ghv9-86vm-4v8m, livello critico CVE-2026-137199, per il pacchetto cross-spawn (npm). Diversi rami sono coinvolti (versioni → correttivo): >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contesto e funzionamento",
+              "body": "cross-spawn è un pacchetto dell'ecosistema npm, utilizzato come dipendenza da altri software. Riepilogo ufficiale: cross-spawn: Iniezione di comando su Windows quando vengono generati file batch — ## Impact On Windows, `cross-spawn` esegue comandi che non sono eseguibili (`.exe` o `.com`), come file batch (`.bat` o `.cmd`), attraverso `cmd.exe`, e sfugge al comando e ai suoi argomenti per esso. Un file batch che inoltra i suoi argomenti, ad esempio con `%*`, fa `cmd.exe` parse loro una seconda volta. `cross-spawn` solo rappresentato per quella seconda parsa quando il file batch era un npm cmd-shim situato in `node moduli/.bin`. Per qualsiasi altro lotto..."
+            },
+            {
+              "heading": "Termini tecnici spiegati",
+              "body": "GHSA (GitHub Security Advisory): GitHub rilegge le notifiche di sicurezza per un pacchetto software (npm, PyPI, Maven, ecc.). CVSS: punteggio di gravità di 0-10 che stima l'impatto tecnico della vulnerabilità. CWE-78 — Iniezione di controllo del sistema operativo: un ingresso non filtrato viene trasmesso all'interprete di comando del sistema."
+            },
+            {
+              "heading": "Impatto globale e societario",
+              "body": "Vulnerable dipendenza colpisce tutte le applicazioni che si integrano, spesso senza che i loro team lo sappiano. Il livello critico indicato dalla comunicazione garantisce una rapida verifica dei progetti cross-spawn."
+            },
+            {
+              "heading": "Esempio professionale",
+              "body": "Esempio del tipo di debolezza (CWE-78): un'interfaccia di amministrazione del router esegue un ping con un parametro fornito dall'utente. Un team DevSecOps rileva la dipendenza con il suo strumento di analisi (SCA), aggiorna la versione e riavvia i test."
+            },
+            {
+              "heading": "Prevenzione e azione",
+              "body": "Aggiornamento cross-spawn alla versione corretta del suo ramo: >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7 → 6.0.7. Utilizzare API senza shell, elenchi di autorizzazioni e qualsiasi privilegio per il processo."
+            },
+            {
+              "heading": "Da conservare",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: aggiornamento cross-spawn nei progetti npm interessati."
+            }
+          ]
+        },
+        "pt": {
+          "title": "Crossspawn (npm): Injeção de controle do sistema operacional",
+          "summary": "GitHub publicou o 2026-12-01 GHSA-ghv9-86vm-4v8m, nível crítico CVE-2026-137199, para o pacote cruzado (npm). Vários ramos estão envolvidos (versões → corretivas): >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Contexto e operação",
+              "body": "cross-spawn é um pacote do ecossistema npm, utilizado como dependência por outros softwares. Resumo oficial: cross-spawn: injeção de comando no Windows ao gerar arquivos em lote - ### Impacto No Windows, `cross-spawn` executa comandos que não são executáveis (`.exe` ou `.com`), como arquivos em lote (`.bat` ou `.cmd`), através de `cmd.exe`, e escapa do comando e seus argumentos para ele. Um arquivo em lote que encaminha seus argumentos, por exemplo, com `%*`, faz `cmd.exe` analisá-los pela segunda vez. `cross-spawn` só foi responsável por essa segunda análise quando o arquivo em lote era um npm cmd-shim localizado em `node modules/.bin`. Para qualquer outro lote..."
+            },
+            {
+              "heading": "Termos técnicos explicados",
+              "body": "GHSA (GitHub Security Advisory): GitHub reler avisos de segurança para um pacote de software (npm, PyPI, Maven, etc.). CVSS: pontuação de gravidade de 0-10 que estima o impacto técnico da vulnerabilidade. CWE-78 — Injeção de controle do sistema operacional: Uma entrada não filtrada é transmitida ao intérprete de comando do sistema."
+            },
+            {
+              "heading": "Impacto global e empresarial",
+              "body": "A dependência vulnerável afeta todas as aplicações que se integram, muitas vezes sem que suas equipes saibam disso. O nível crítico indicado pelo aviso garante uma rápida verificação dos projectos de cross-spawn."
+            },
+            {
+              "heading": "Exemplo profissional",
+              "body": "Exemplo do tipo de fraqueza (CWE-78): Uma interface de administração de roteador executa um ping com um parâmetro fornecido pelo usuário. Uma equipe DevSecOps detecta dependência com sua ferramenta de análise (SCA), atualiza a versão e reinicia os testes."
+            },
+            {
+              "heading": "Prevenção e acção",
+              "body": "Atualizar o ângulo transversal para a versão corrigida do seu ramo: >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7. Use APIs sem casca, listas de autorização e qualquer privilégio para o processo."
+            },
+            {
+              "heading": "A manter",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: actualização dos projectos em causa."
+            }
+          ]
+        },
+        "ja": {
+          "title": "クロスプーン(npm): オペレーティング システム制御注入",
+          "summary": "GitHubは2026-12-01 GHSA-ghv9-86vm-4v8m、クリティカル・レベルCVE-2026-137199を、クロス・スポーン・パッケージ(npm)用に公開しました。 いくつかの枝が関与しています (バージョン → 是正): >= 7.0.0、< 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "DevSecオプス",
+          "sections": [
+            {
+              "heading": "コンテキストと操作",
+              "body": "クロススプーンは、他のソフトウェアによる依存として使用されるnpmエコシステムのパッケージです。 公式の要約: コマンドインジェクション: バッチファイルをスポーンするときに Windows 上で — ## Impact On Windows, `cross-spawn` は実行可能でないコマンドを実行します (`.exe` または `.com`), バッチファイル (`.bat` または `.cmd`), `cmd.exe` を通じて、コマンドとその引数をエスケープします。 引数を転送するバッチファイル(例: `%*` で、`cmd.exe` は秒単位で解析します。 `cross-spawn` は、バッチファイルが `node module/.bin` にある npm cmd-shim だったときのみ、その 2 番目のパースに占める。 他のバッチのために..."
+            },
+            {
+              "heading": "技術的な用語解説",
+              "body": "GHSA(GitHub Security Advisory): GitHubは、ソフトウェアパッケージ(npm、PyPI、Mavenなど)のセキュリティ通知を再読み込みます。 CVSS:脆弱性の技術的影響を推定する0-10の重度のスコア。 CWE-78 — オペレーティングシステムの制御インジェクション: フィルタリングされていない入力は、システムのコマンドインタプリタに送信されます。"
+            },
+            {
+              "heading": "グローバル・企業インパクト",
+              "body": "脆弱な依存性は、多くの場合、そのチームが知っていることなく、統合するすべてのアプリケーションに影響を与えます。 通知によって示される重要なレベルは、横断したプロジェクトの迅速な検証を保証します。"
+            },
+            {
+              "heading": "専門例",
+              "body": "弱点(CWE-78)のタイプの例: ルータ管理インターフェイスは、ユーザ認証パラメータでpingを実行します。 DevSecOps チームは分析ツール (SCA) の依存性を検知し、バージョンを更新し、テストを再起動します。"
+            },
+            {
+              "heading": "予防と行動",
+              "body": "ブランチの正しいバージョンにクロススプーンを更新: >= 7.0.0、< 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7。 シェルレス API、認証リスト、プロセスの任意の特権を使用します。"
+            },
+            {
+              "heading": "保持されるため",
+              "body": "GHSA-ghv9-86vm-4v8m、CVE-2026-137199:npmプロジェクトでクロススポーンを更新する。"
+            }
+          ]
+        },
+        "ko": {
+          "title": "crossspawn (npm): 운영 체계 통제 주입",
+          "summary": "GitHub는 2026-12-01 GHSA-ghv9-86vm-4v8m, CVE-2026-137199, Cross-spawn 패키지 (npm)에 대한 중요한 레벨을 발표했습니다. 몇몇 분지는 관여됩니다 (버전 → 정확): >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "다운로드",
+          "sections": [
+            {
+              "heading": "Context 및 작동",
+              "body": "crossspawn는 다른 소프트웨어에 의해 의존성으로 사용되는 npm 생태계의 패키지입니다. 공식 요약: Cross-spawn: Windows에서 명령 주입은 일괄 처리 파일 - #### Impact On Windows, `cross-spawn` run command that aren't executeable (`.exe` 또는 `.com`)와 같은 일괄 파일 (`.bat` 또는 `.cmd`), `cmd.exe`를 통해 명령과 그 인수를 탈출합니다. 인수를 전달하는 일괄 파일, 예를 들어, `%*`로, `cmd.exe`를 두 번째로 나눕니다. `cross-spawn`는 일괄 파일이 `node module/.bin`에 있는 npm cmd-shim인 경우, 두 번째 파에 대해 계정이 됩니다. 다른 어떤 일괄 처리에 대 한..."
+            },
+            {
+              "heading": "기술 용어 설명",
+              "body": "GHSA (GitHub Security Advisory) : 소프트웨어 패키지 (npm, PyPI, Maven 등)에 대한 GitHub 리레드 보안 공지. CVSS: 취약점의 기술적인 영향을 추정하는 0에서 10의 엄격 점수. CWE-78 - 운영 체제 제어 주입 : unfiltered 입력은 시스템의 명령 해석기에 전송됩니다."
+            },
+            {
+              "heading": "글로벌 및 기업 영향",
+              "body": "취약점은 모든 애플리케이션에 영향을 미칩니다. 공지에 명시된 중요한 수준은 Cross-spawn 프로젝트의 신속한 검증을 보장합니다."
+            },
+            {
+              "heading": "전문 예",
+              "body": "약점의 유형의 예 (CWE-78) : 라우터 관리 인터페이스는 사용자 정의 매개 변수로 핑을 실행합니다. DevSecOps 팀은 분석 도구 (SCA)와 의존성을 감지하고 버전 업데이트를 업데이트하고 테스트를 다시 시작합니다."
+            },
+            {
+              "heading": "예방 및 활동",
+              "body": "분기의 올바른 버전으로 교차 스팸을 업데이트하십시오. >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7. Shellless APIs, 인증 목록 및 프로세스에 대한 모든 권한을 사용하십시오."
+            },
+            {
+              "heading": "계속하기",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199 : npm 프로젝트에서 크로스 - 스파드를 업데이트하십시오."
+            }
+          ]
+        },
+        "ar": {
+          "title": "حقنة مراقبة نظام التشغيل",
+          "summary": "ونشرت \" جيت هوب \" الـ 2026-12-01 GHSA-ghv9-86vm-4v8m، المستوى الحرج CVE-2026-137199، للحزمة الشاملة (npm). وهناك عدة فروع لها (تحويلات . تصحيحية): >= ٧,٠، و ٧,١ →، و ٧,١,٠؛ و ٦,٠,٧ ..",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "السياق والتشغيل",
+              "body": "(ب) العبر هو مجموعة من النظم الإيكولوجية التي تستخدمها برامجيات أخرى كتبعية. موجز رسمي: حقن للقيادة على ويندوز عندما يبصق ملفات الدفعات - # التأثير على النوافذ، ' يديرون أوامر غير قابلة للتنفيذ ' أو ' كوم``، مثل ملفات الدفعات ( ' 6` أو ' (cmd.exe) من خلال ' cmd.exe ' ، ويهربون من القيادة والحجججججج. A batch file that forwards its arguments, e.g. with `%* ' , makes `cmd.exe ' parse them a second time. ' عبر الرهن` لم يُسجَّل إلاّ في تلك القطعة الثانية عندما كان ملف الدفعة مقطعاً من طراز Cmd-shim يقع في ' نواة/.bin`. لأي دفعة أخرى..."
+            },
+            {
+              "heading": "الشروط التقنية",
+              "body": "GHSA (GitHub Security Advisory): GitHub reread security notices for a software package (npm, PyPI, Maven, etc.). CVSS: درجة الشدة 0-10 التي تقدر الأثر التقني للضعف. مُدخل غير مُسدّل يُرسل إلى مترجم قيادة النظام."
+            },
+            {
+              "heading": "التأثير العالمي والأثر المؤسسي",
+              "body": "ويؤثر التبعية المستضعفة على جميع التطبيقات التي تتكامل في كثير من الأحيان دون معرفة فرقها بذلك. ويستلزم المستوى الحرج الذي يشير إليه الإشعار التحقق السريع من المشاريع المتقاطعة."
+            },
+            {
+              "heading": "مثال مهني",
+              "body": "مثال على نوع الضعف (CWE-78): يُجري واجهة بينية بينية بينية بينية لإدارة الدراجات مع البارامترات المقدمة من المستعملين. A DevSecOps team detects dependency with its analysis tool (SCA), updates the version and restarts the tests."
+            },
+            {
+              "heading": "الوقاية والعمل",
+              "body": "Update cross-spawn to the corrected version of its branch: .= 7.0.0, 第7.1.0 ; ; 6.7 . 6.0.7. Use shellless APIs, authorization lists and any privilege for the process."
+            },
+            {
+              "heading": "يُحتفظ بها",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: Update cross-spawn in the npm projects concerned."
+            }
+          ]
+        },
+        "ru": {
+          "title": "Crossspawn (npm): впрыск управления операционной системой",
+          "summary": "GitHub опубликовал 2026-12-01 GHSA-ghv9-86vm-4v8m, CVE-2026-137199, критический уровень, для кросс-спаунов (npm). Задействовано несколько ветвей (варианты → корректирующие): >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Контекст и операция",
+              "body": "Crossspawn - это пакет экосистемы npm, используемый в качестве зависимости от другого программного обеспечения. Официальное резюме: cross-spawn: командная инъекция в Windows при нерестилище пакетных файлов — ### Impact On Windows, «cross-spawn» запускает команды, которые не исполняются ( «.exe» или «.com»), такие как пакетные файлы ( «.bat» или «.cmd»), через «cmd.exe», и избегает команды и ее аргументов для него. Файл пакета, который пересылает свои аргументы, например, с «%*», заставляет «cmd.exe» анализировать их во второй раз. \"cross-spawn\" учитывается только в том случае, когда пакетный файл представляет собой npm cmd-shim, расположенный в \"узловых модулях/.bin\". Для любой другой партии..."
+            },
+            {
+              "heading": "Технические условия объяснены",
+              "body": "GHSA (GitHub Security Advisory): GitHub перечитывает уведомления о безопасности для пакета программного обеспечения (npm, PyPI, Maven и т. Д.). CVSS: оценка степени тяжести от 0 до 10, которая оценивает техническое воздействие уязвимости. CWE-78 - Впрыск управления операционной системой: нефильтрованный вход передается в командный интерпретатор системы."
+            },
+            {
+              "heading": "Глобальное и корпоративное воздействие",
+              "body": "Уязвимая зависимость влияет на все приложения, которые интегрируются, часто без ведома команды. Критический уровень, указанный в уведомлении, требует быстрой проверки проектов перекрестного распространения."
+            },
+            {
+              "heading": "Профессиональный пример",
+              "body": "Пример типа слабости (CWE-78): интерфейс администрирования маршрутизатора выполняет пинг с предоставленным пользователем параметром. Команда DevSecOps обнаруживает зависимость с помощью инструмента анализа (SCA), обновляет версию и перезапускает тесты."
+            },
+            {
+              "heading": "Предупреждение и действия",
+              "body": "Обновление кросс-спауна до исправленной версии его ветви: >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7. Используйте безоболочные API, списки авторизации и любые привилегии для процесса."
+            },
+            {
+              "heading": "Чтобы сохранить",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: обновление кросс-спана в соответствующих проектах npm."
+            }
+          ]
+        },
+        "hi": {
+          "title": "crossspawn (npm): ऑपरेटिंग सिस्टम नियंत्रण इंजेक्शन",
+          "summary": "गिटहब ने 2026-12-01 जीएचएसए-ghv9-86vm-4v8m, क्रिटिकल लेवल CVE-2026-137199 को क्रॉस-स्पन पैकेज (npm) के लिए प्रकाशित किया। कई शाखाएं शामिल हैं (versions → corrective):> = 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7।",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "संदर्भ और संचालन",
+              "body": "क्रॉस-स्पैन एनपीएम पारिस्थितिकी तंत्र का एक पैकेज है, जो अन्य सॉफ्टवेयर द्वारा निर्भरता के रूप में उपयोग किया जाता है। आधिकारिक सारांश: क्रॉस-स्पैन: बैच फ़ाइलों को स्पॉन करते समय Windows पर कमांड इंजेक्शन - ## इंपैक्ट ऑन विंडोज, `क्रॉस-स्पैन` उन कमांडों को चलाता है जो निष्पादन योग्य नहीं हैं (`.exe` या `.com`), जैसे कि बैच फाइलें (`.bat` या `.cmd`), `cmd.exe` के माध्यम से, और इसके लिए कमांड और इसके तर्कों से बच जाती हैं। एक बैच फ़ाइल जो अपने तर्कों को आगे बढ़ाता है, उदाहरण के लिए `%*` के साथ, `cmd.exe` बनाता है। `cross-spawn` केवल उस दूसरे पार्स के लिए जिम्मेदार था जब बैच फ़ाइल `node मॉड्यूल/.bin` में स्थित एक npm cmd-shim था। किसी अन्य बैच के लिए..."
+            },
+            {
+              "heading": "तकनीकी शर्तें समझाया",
+              "body": "जीएचएसए (GitHub सुरक्षा सलाहकार): GitHub एक सॉफ्टवेयर पैकेज (npm, Pypi, Maven, आदि) के लिए सुरक्षा नोटिस को फिर से पढ़ें। CVSS: 0-10 की गंभीरता स्कोर जो कमजोरी के तकनीकी प्रभाव का अनुमान लगाता है। CWE-78 - ऑपरेटिंग सिस्टम कंट्रोल इंजेक्शन: एक अनफ़िल्टर्ड इनपुट सिस्टम के कमांड दुभाषिया को प्रेषित किया जाता है।"
+            },
+            {
+              "heading": "वैश्विक और कॉर्पोरेट प्रभाव",
+              "body": "Vulnerable निर्भरता उन सभी अनुप्रयोगों को प्रभावित करती है जो अक्सर अपनी टीमों को यह जानने के बिना एकीकृत होते हैं। महत्वपूर्ण स्तर को नोटिस द्वारा संकेत दिया गया है कि क्रॉस-स्पैन परियोजनाओं का तेजी से सत्यापन होता है।"
+            },
+            {
+              "heading": "व्यावसायिक उदाहरण",
+              "body": "कमजोरी (CWE-78) के प्रकार के उदाहरण: एक रूटर प्रशासन इंटरफ़ेस उपयोगकर्ता द्वारा प्रदान किए गए पैरामीटर के साथ एक पिंग चलाता है। एक DevSecOps टीम अपने विश्लेषण उपकरण (SCA) के साथ निर्भरता का पता लगाती है, संस्करण को अपडेट करती है और परीक्षण को पुनरारंभ करती है।"
+            },
+            {
+              "heading": "रोकथाम और कार्रवाई",
+              "body": "अपनी शाखा के सही संस्करण में क्रॉस-स्पैन को अपडेट करें:> = 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7. शेललेस एपीआई, प्राधिकरण सूचियों और प्रक्रिया के लिए किसी भी विशेषाधिकार का उपयोग करें।"
+            },
+            {
+              "heading": "बनाए रखा जाना",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: संबंधित npm परियोजनाओं में क्रॉस-स्पन अद्यतन करें।"
+            }
+          ]
+        },
+        "tr": {
+          "title": "crossspawn (npm): İşletim sistemi kontrol enjeksiyonu",
+          "summary": "GitHub 2026-12-01 GHSA-ghv9-86vm-4v8m, eleştirel seviye CVE-2026-137199, haçlı paketi için (npm). Çeşitli şubeler (verss → doğrulayıcı): >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context and operation",
+              "body": "Cross-spawn, diğer yazılımlara bağımlılık olarak kullanılan npm ekosisteminin bir paketidir. Resmi özet: çapraz-spawn: Parlamental dosyaları – # # # # # Windows üzerinde etkisi, \"In-spawn'ın çalıştırılabilir komutları ('.exe' veya \".com') gibi, \"s.bat\" veya \".cmd\" gibi, “s.exe'nin komutunu ve bunun için argümanlarını kaçış. Tartışmalarını ileriye götüren bir toplu dosya, e.g. ile \"%*\", \"cmd.exe' parse them a second time. \"In-spawn'in sadece o ikinci parse için, toplu dosya \"node modüller /\" içinde bir npm cmd-shim olduğunu hesapladı. Başka bir parti için..."
+            },
+            {
+              "heading": "Teknik terimler açıklandı",
+              "body": "GHSA (GitHub Security Advisory): GitHub bir yazılım paketi için güvenlik uyarılarını geri döndürür (npm, PyPI, Maven, vs.). CVSS: kırılganlık teknik etkisini tahmin eden 0-10'un ciddiyet puanı. CWE-78 - İşletim sistemi kontrol enjeksiyonu: Sistem komut tercümanına silinmeyen bir giriş gönderilir."
+            },
+            {
+              "heading": "Global ve şirket etkisi",
+              "body": "Vulnerable bağımlılık, çoğu zaman takımlarını bilmeden bütün uygulamaları etkiler. Fark tarafından belirtilen kritik seviye, haçlı projelerin hızlı doğrulamasını garanti eder."
+            },
+            {
+              "heading": "Profesyonel örnek örneği",
+              "body": "Bir zayıflık türü örneği (CWE-78: Bir yönlendirici yönetimi arayüzü, bir kullanıcı tarafından üretilen bir parametre ile çalışır. A DevSecOps ekibi analiz aracı (SCA) ile bağımlılığı tespit eder, sürümü günceller ve testleri yeniden başlatır."
+            },
+            {
+              "heading": "Önleme ve eylem",
+              "body": "Güncelleme kolunın düzeltilmiş versiyonuna eklenmiştir: >= 7.0.0, < 7.1.0 → 7.1.0; < 6.0.7 → 6.0.7. Süreç için kabuksuz API'ler, izin listeleri ve herhangi bir ayrıcalık kullanın."
+            },
+            {
+              "heading": "muhafaza edilmek için",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199199: npm projelerindeki çapraz-spawn."
+            }
+          ]
+        },
+        "vi": {
+          "title": "In chéo (npm):",
+          "summary": "GitHub đã xuất bản chiếc xe 2026-12-01 GHSA-ghv9-86vm-4v8m, cấp độ quan trọng CVE-26-137199, cho gói cắt chéo (npm). Một số chi nhánh có liên quan ( chuyển tiếp sang điều chỉnh): > = 7.0.0, < 7.1,0; 6.0,7, 6.7.",
+          "category": "DevScOps",
+          "sections": [
+            {
+              "heading": "Văn cảnh và thao tác",
+              "body": "In chéo là một gói của hệ sinh thái npm, được sử dụng như phụ thuộc của các phần mềm khác. Tóm tắt chính thức: tiêm qua các cửa sổ khi tạo ra các tập tin hàng loạt —## Ảnh hưởng lên các cửa sổ,`cross-spawn' chạy lệnh không thể thực hiện được [.exe` hoặc '.com], chẳng hạn như các tập tin hàng loạt (.bat' hoặc 'cmd', thông qua`cmd.e, và thoát khỏi lệnh và các đối số. Một tập tin hàng loạt chuyển tiếp các đối số, ví dụ. với « % * », làm cho « rmd.ex » phân tích chúng lần thứ hai. '%scross-spwn' chỉ tính được cách phân tích thứ hai khi tập tin hàng loạt là một npm cmd-sish nằm trong môđun « node /.bin`. Cho bất kỳ mẻ nào khác..."
+            },
+            {
+              "heading": "Name",
+              "body": "GHSA (GitHub Security Advisory): GitHub đọc thông báo an ninh cho một gói phần mềm (npm, PyPI, Miven, etc.). Điểm quan trọng 0-10 ước tính ảnh hưởng kỹ thuật của sự dễ bị tổn thương. CEE-78 - tiêm điều khiển hệ thống: một đầu vào chưa lọc được truyền cho bộ giải thích lệnh hệ thống."
+            },
+            {
+              "heading": "Ảnh hưởng toàn cầu và tập đoàn",
+              "body": "Quan hệ phụ thuộc dễ tổn hại ảnh hưởng đến tất cả các ứng dụng tích hợp, thường mà không cần đội của họ biết. Mức độ quan trọng được chỉ ra bởi lệnh kiểm tra nhanh các dự án xuyên biên giới."
+            },
+            {
+              "heading": "Ví dụ chuyên nghiệp",
+              "body": "Ví dụ về loại yếu điểm (CWE-78): Một giao diện quản lý rtrir chạy một tín hiệu với một tham số người dùng được cung cấp. Một nhóm DevSecops phát hiện phụ thuộc vào công cụ phân tích của nó, cập nhật phiên bản và khởi động lại các bài kiểm tra."
+            },
+            {
+              "heading": "Phòng ngừa và hành động",
+              "body": "Cập nhật chéo chiều ngang tới phiên bản được chỉnh sửa của nhánh: > = 7.0.0, < 7.1,0; 6.0.7; 6.0. Sử dụng các hệ vỏ ATI, danh sách cho phép và bất kỳ đặc quyền nào cho quá trình này."
+            },
+            {
+              "heading": "Được giữ lại",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-26-137199: cập nhật chéo trong các dự án npm liên quan."
+            }
+          ]
+        },
+        "nl": {
+          "title": "crosspawn (npm): Injectering besturingssysteem",
+          "summary": "GitHub publiceerde de 2026-12-01 GHSA-ghv9-86vm-4v8m, CVE-2026-137199, kritisch niveau, voor het cross-spawn pakket (npm). Het gaat om verschillende branches (versies → correctief): > 7,0, < 7,0 → 7,1; < 6,0 → 6,0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Context en werking",
+              "body": "crosspawn is een pakket van het npm ecosysteem, gebruikt als afhankelijkheid door andere software. Officiële samenvatting: cross-spawn: Command injectie op Windows bij het paaien van batchbestanden  Een batch-bestand dat zijn argumenten doorstuurt, bijvoorbeeld met  Cross-spawn heeft alleen rekening gehouden met die tweede parse wanneer het batch bestand was een npm cmd-shim gelegen in  Voor elke andere partij..."
+            },
+            {
+              "heading": "Technische termen",
+              "body": "GHSA (GitHub Security Advisory): GitHub herlezen beveiligingsberichten voor een softwarepakket (npm, PyPI, Maven, enz.). CVSS: ernstscore van 0 tot 10 waarbij de technische impact van een kwetsbaarheid wordt geschat. CWE-78"
+            },
+            {
+              "heading": "Wereldwijd en bedrijfseffect",
+              "body": "Een kwetsbare afhankelijkheid beïnvloedt alle toepassingen die integreren, vaak zonder dat hun teams het weten. Het in de mededeling vermelde kritieke niveau rechtvaardigt een snelle verificatie van projecten met kruisbestuiving."
+            },
+            {
+              "heading": "Beroepsvoorbeeld",
+              "body": "Voorbeeld van het type zwakte (CWE-78): Een routerbeheerinterface voert een ping uit met een door de gebruiker verstrekte parameter. Een DevSecOps team detecteert afhankelijkheid met zijn analyse tool (SCA), update de versie en herstart de tests."
+            },
+            {
+              "heading": "Preventie en actie",
+              "body": "Voor de toepassing van deze onderverdeling wordt verstaan onder: Gebruik shellless API's, autorisatielijsten en enig privilege voor het proces."
+            },
+            {
+              "heading": "Te behouden",
+              "body": "GHSA-ghv9-86vm-4v8m, CVE-2026-137199: update cross-pawn in de betrokken npm-projecten."
+            }
+          ]
+        },
+        "id": {
+          "title": "mixspawn (npm): Sistem operasi kontrol injeksi",
+          "summary": "GitHub menerbitkan 2026-12-01 GHSA-ghv9- 86vm-4v8m, tingkat kritis CVE-2026-137199, untuk paket cross- spawn (npm). Beberapa cabang terlibat (versi acutif): > = 7.0.0, < 7.1.0 7.1.0; < 6.0.7 5.6,0.7.",
+          "category": "DevSecOps",
+          "sections": [
+            {
+              "heading": "Konteks dan operasi",
+              "body": "pass- spawn adalah paket dari ekosistem npm, digunakan sebagai ketergantungan oleh perangkat lunak lain. Ringkasan resmi: cross- spawn: injeksi perintah pada Windows ketika spawning batch files - # # # Impract On Windows, 'cross- spawn' menjalankan perintah yang tidak dapat dieksekusi ('.exe' atau '.com'), seperti batch files ('.bat' atau '.cmd'), melalui 'cm.exe', dan menghindari perintah dan argumennya. Sebuah berkas batch yang meneruskan argumennya, misalnya dengan '% *', membuat 'cm.exe' menguraikan mereka untuk kedua kalinya. 'cross- spawn' hanya dicatat untuk parse kedua ketika berkas batch adalah npm cmd-shim terletak dalam 'node modul / .bin'. Untuk batch lain..."
+            },
+            {
+              "heading": "Istilah teknis dijelaskan",
+              "body": "GHSA (Penasehat Keamanan GitHub): Pemberitahuan keamanan ulang GitHub untuk paket perangkat lunak (npm, PyPI, Maven, dsb.). CVSS: tingkat keparahan dari 0-10 yang memperkirakan dampak teknis dari kerentanan. CWE-78 - Sistem operasi kontrol injeksi: Sebuah masukan tidak disaring ditransmisikan ke sistem perintah penerjemah."
+            },
+            {
+              "heading": "Dampak global dan perusahaan",
+              "body": "Ketergantungan yang rentan mempengaruhi semua aplikasi yang terintegrasi, seringkali tanpa tim mereka mengetahuinya. Tingkat kritis ditunjukkan oleh pemberitahuan menjamin cepat verifikasi proyek lintas-spawn."
+            },
+            {
+              "heading": "Contoh profesional",
+              "body": "Contoh dari tipe kelemahan (CWE-78): sebuah antarmuka administrasi router menjalankan ping dengan parameter yang tersedia. Tim DevSecOps mendeteksi ketergantungan dengan alat analisisnya (SCA), perbarui versi dan memulai ulang tesnya."
+            },
+            {
+              "heading": "Pencegahan dan tindakan",
+              "body": "Update cross-spawn ke versi yang dikoreksi dari cabangnya: > = 7.0.0, < 7.1.0 7.1.0; < 6.0.7 .6.0.7. Gunakan APIs tanpa shellless, daftar otorisasi dan hak istimewa apapun untuk proses tersebut."
+            },
+            {
+              "heading": "Untuk dipertahankan",
+              "body": "GHSA- ghv9- 86vm-4v8m, CVE-2026-137199: update cross- spawn dalam proyek npm yang bersangkutan."
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "engine": {
+    "mode": "on-demand",
+    "sources": [
+      "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "https://github.com/advisories"
+    ],
+    "newItems": 5,
+    "carriedItems": 0,
+    "windowHours": 96,
+    "researchedAt": "2026-12-02T03:14:12.490Z",
+    "kevFrom": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "dropped": 16
+  }
+}

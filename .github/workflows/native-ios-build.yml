@@ -5,31 +5,198 @@ on:
       - 'ios-native/**'
       - '.github/workflows/native-ios-build.yml'
   workflow_dispatch:
+    inputs:
+      only_testing:
+        description: "Targeted run: comma-separated test identifiers (VEKAIDUITests/Class/test or VEKAIDInternalUITests/Class/test). Empty: full suites."
+        required: false
+        default: ""
+      sdk26_only:
+        description: "Run only the SDK 26 job (for example when the Xcode 16 suite already passed on the same commit)."
+        required: false
+        default: "false"
+env:
+  ONLY_TESTING: ${{ github.event.inputs.only_testing }}
+  # A hung UI test fails after 15 minutes with a diagnostic instead of exhausting the job (run
+  # 48119569175 stopped answering after a tap at 20:04 and the job ran out at 20:33). No test is skipped.
+  TEST_TIMEOUTS: -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200
 permissions:
   contents: read
 jobs:
   build:
+    if: github.event.repository.private == false && github.event.inputs.sdk26_only != 'true'
+    # Standard public Apple Silicon runners. Intel snapshots intermittently stalled for
+    # minutes across unrelated UI tests in 50109195582 and 50110650588.
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 210
     defaults:
       run:
         working-directory: ios-native
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect Xcode
-        run: xcodebuild -version && xcrun simctl list devices available
+      - name: Exercise recorder and packaging safeguards without credentials
+        run: |
+          python3 -m unittest discover -s Tests -p test_native_delivery.py
+          python3 Tests/test-configure-ipa-github-auth.py
+          python3 -m unittest discover -s tests -p test_simulator_evidence.py
+      - name: Select Xcode 16 and boot the iOS 18 simulator
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode_16.4.app
+          xcodebuild -version
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-18-" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$DEVICE" -b
       - name: Compile SwiftUI package for iOS Simulator
+        # The commercial core alone, without the internal resources target.
         run: xcodebuild -scheme VEKAIDNative -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
       - name: Test on available iPhone simulator
+        id: package_tests
         run: |
-          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
-          xcodebuild -scheme VEKAIDNative -destination "platform=iOS Simulator,id=$DEVICE" CODE_SIGNING_ALLOWED=NO test
+          # Two products (core + internal resources): Xcode puts the package tests in the
+          # generated VEKAIDNative-Package scheme. The step above still builds the core alone.
+          xcodebuild -list
+          xcodebuild -scheme VEKAIDNative-Package -destination "platform=iOS Simulator,id=$DEVICE" -resultBundlePath PackageTests.xcresult CODE_SIGNING_ALLOWED=NO test
+      - name: Preserve failed package test result
+        if: ${{ failure() && steps.package_tests.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iOS-PackageTests-failed
+          path: ios-native/PackageTests.xcresult/
+          if-no-files-found: warn
+          retention-days: 90
       - name: Generate Xcode application project
         run: |
-          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew list xcodegen >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           xcodegen generate
       - name: Build native application
-        run: xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination 'generic/platform=iOS Simulator' -derivedDataPath app-build CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination 'generic/platform=iOS Simulator' -derivedDataPath app-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
+      - name: Prove the commercial app carries no owner-space data
+        run: |
+          set -euo pipefail
+          APP="$PWD/app-build/Build/Products/Debug-iphonesimulator/VEKAID.app"
+          test -d "$APP"
+          found=$(find "$APP" \( -name 'ecosystem-web-baseline.json' -o -name 'work-board-web.json' -o -name 'playbook-public.json' -o -name '*VEKAIDInternalResources*' \) -print)
+          if [ -n "$found" ]; then echo "Internal resources found in the commercial app:"; echo "$found"; exit 1; fi
+          echo "PASS: no internal resource in VEKAID.app"
+      - name: Build internal application
+        run: |
+          set -euo pipefail
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAIDInternal -destination 'generic/platform=iOS Simulator' -derivedDataPath app-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
+          APP="$PWD/app-build/Build/Products/Debug-iphonesimulator/VEKAIDInternal.app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" = com.vekaid.app.internal
+          # Control for the exclusion check above: the same search finds the data in the internal app.
+          for f in ecosystem-web-baseline.json work-board-web.json playbook-public.json; do
+            test -n "$(find "$APP" -name "$f" -print)" || { echo "Missing $f in the internal app"; exit 1; }
+          done
+      - name: Record Simulator app launch smoke logs
+        run: |
+          set -euo pipefail
+          APP="$PWD/app-build/Build/Products/Debug-iphonesimulator/VEKAID.app"
+          ACTUAL_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          test "$ACTUAL_ID" = com.vekaid.app
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP"
+          mkdir -p simulator-evidence
+          # These are isolated simulator launch overrides, not production defaults.
+          xcrun simctl launch "$DEVICE" "$ACTUAL_ID" \
+            -AppleLanguages '(fr)' -AppleLocale fr_FR -vekaid.native.academy.locale.v1 fr \
+            -vekaid.native.onboarding.v1.completed NO -vekaid.native.reduceMotion.v1 YES \
+            | tee simulator-evidence/launch.txt
+          grep -Eq '^com\.vekaid\.app: [0-9]+$' simulator-evidence/launch.txt
+          xcrun simctl terminate "$DEVICE" "$ACTUAL_ID"
+          xcrun simctl launch "$DEVICE" "$ACTUAL_ID" \
+            -AppleLanguages '(fr)' -AppleLocale fr_FR -vekaid.native.academy.locale.v1 fr \
+            -vekaid.native.onboarding.v1.completed YES -vekaid.native.reduceMotion.v1 YES \
+            | tee -a simulator-evidence/launch.txt
+          test "$(grep -Ec '^com\.vekaid\.app: [0-9]+$' simulator-evidence/launch.txt)" = 2
+          git rev-parse HEAD > simulator-evidence/source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iOS-Simulator-launch-log
+          path: ios-native/simulator-evidence/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Exercise the installed iOS app
+        run: |
+          set -euo pipefail
+          # Targeted run (workflow input): keep only the identifiers of this bundle; skip if none.
+          FILTER=(); if [ -n "$ONLY_TESTING" ]; then IFS=',' read -ra IDS <<< "$ONLY_TESTING"; for id in "${IDS[@]}"; do id=$(echo "$id" | xargs); case "$id" in VEKAIDUITests/*) FILTER+=("-only-testing:$id");; esac; done; if [ ${#FILTER[@]} -eq 0 ]; then echo "Targeted run: nothing for VEKAIDUITests"; exit 0; fi; fi
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $TEST_TIMEOUTS ${FILTER[@]+"${FILTER[@]}"} test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VEKAID-iOS-ProductJourney
+          path: ios-native/ProductJourney.xcresult/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Exercise the internal iOS app
+        id: internal_journey
+        run: |
+          set -euo pipefail
+          # Targeted run (workflow input): keep only the identifiers of this bundle; skip if none.
+          FILTER=(); if [ -n "$ONLY_TESTING" ]; then IFS=',' read -ra IDS <<< "$ONLY_TESTING"; for id in "${IDS[@]}"; do id=$(echo "$id" | xargs); case "$id" in VEKAIDInternalUITests/*) FILTER+=("-only-testing:$id");; esac; done; if [ ${#FILTER[@]} -eq 0 ]; then echo "Targeted run: nothing for VEKAIDInternalUITests"; exit 0; fi; fi
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAIDInternal -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath InternalJourney.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $TEST_TIMEOUTS ${FILTER[@]+"${FILTER[@]}"} test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VEKAID-iOS-InternalJourney
+          path: ios-native/InternalJourney.xcresult/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Export allowlisted Simulator screenshots
+        id: journey-screens
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d ProductJourney.xcresult || exit 0
+          python3 -m unittest discover -s tests -p test_simulator_evidence.py
+          export_dir=$(mktemp -d)
+          trap 'rm -rf -- "$export_dir"' EXIT
+          if ! xcrun xcresulttool export attachments --path ProductJourney.xcresult --output-path "$export_dir"; then
+            echo "::warning::Could not extract screenshots from the test result; the raw XCResult is retained above."
+            exit 0
+          fi
+          if ! python3 export-simulator-evidence.py "$export_dir" journey-screens "$(git rev-parse HEAD)"; then
+            echo "::warning::No verified allowlisted screenshots could be extracted; do not infer visual acceptance."
+            exit 0
+          fi
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.journey-screens.outputs.published == 'true'
+        with:
+          name: VEKAID-iOS-Journey-screens
+          path: ios-native/journey-screens
+          if-no-files-found: error
+          retention-days: 90
+      - name: Record actual Simulator launch motion
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          python3 Tests/record_launch.py "$DEVICE"
+          # Read real movie metadata, not just file size or exit status.
+          xcrun swift - <<'SWIFT'
+          import AVFoundation
+          for name in ["cold-motion-enabled", "cold-reduce-motion"] {
+              let asset = AVURLAsset(url: URL(fileURLWithPath: "simulator-evidence/\(name).mp4"))
+              let seconds = asset.duration.seconds
+              guard seconds.isFinite, seconds >= 4, !asset.tracks(withMediaType: .video).isEmpty,
+                    asset.isPlayable else { fatalError("Unusable simulator recording") }
+              print(name, seconds)
+          }
+          SWIFT
+          shasum -a 256 simulator-evidence/cold-*.mp4 > simulator-evidence/motion.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iOS-Simulator-motion
+          path: |
+            ios-native/simulator-evidence/cold-*.mp4
+            ios-native/simulator-evidence/cold-*.log
+            ios-native/simulator-evidence/motion.*
+            ios-native/simulator-evidence/motion-launch.txt
+            ios-native/simulator-evidence/source-commit.txt
+          if-no-files-found: error
+          retention-days: 90
       - name: Package simulator application
         run: ditto -c -k --keepParent app-build/Build/Products/Debug-iphonesimulator/VEKAID.app VEKAID-simulator.zip
       - uses: actions/upload-artifact@v4
@@ -37,3 +204,121 @@ jobs:
           name: VEKAID-iOS-Simulator
           path: ios-native/VEKAID-simulator.zip
           if-no-files-found: error
+  # App Store requirement: built with the iOS 26 SDK or later (Apple, upcoming requirements
+  # 2026-04-28). Same sources with Xcode 26, in parallel with the job above: compile, package tests,
+  # commercial UI journeys and their screenshots (the system bars take the iOS 26 appearance with
+  # this SDK: compare before deciding), and an unsigned device build whose SDK, privacy manifest and
+  # export key are verified. It produces no IPA.
+  sdk26:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    # Budget for device checks after the full serial simulator suite (117 min before
+    # reaching the device in 50110650588). Per-test limits remain unchanged.
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: ios-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version | tee xcode-version.txt
+          grep -Eq '^Xcode 26' xcode-version.txt
+          xcodebuild -showsdks | grep -E 'iphoneos2[6-9]'
+      - name: Choose an iOS 26 simulator
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-26" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "SIM_DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$DEVICE" -b
+      - name: Generate project
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
+      - name: Build the universal public preview for Appetize
+        run: |
+          set -euo pipefail
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination 'generic/platform=iOS Simulator' \
+            -configuration Release -derivedDataPath preview-build "ARCHS=arm64 x86_64" "EXCLUDED_ARCHS=" \
+            ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build
+      - name: Package the public simulator app
+        run: |
+          set -euo pipefail
+          APP=preview-build/Build/Products/Release-iphonesimulator/VEKAID.app
+          PLIST="$APP/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = com.vekaid.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :DTPlatformName' "$PLIST")" = iphonesimulator
+          SDK=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$PLIST")
+          [[ "$SDK" =~ ^iphonesimulator26 ]]
+          xcrun vtool -show-build "$APP/VEKAID" | grep -E 'platform IOSSIMULATOR$'
+          xcrun lipo "$APP/VEKAID" -verify_arch arm64 x86_64
+          test -z "$(find "$APP" \( -name 'ecosystem-web-baseline.json' -o -name 'work-board-web.json' -o -name 'playbook-public.json' -o -name '*VEKAIDInternalResources*' \) -print)"
+          test -z "$(find "$APP" \( -name '*.mobileprovision' -o -name 'embedded.provisionprofile' \) -print)"
+          mkdir -p simulator-preview
+          ditto -c -k --keepParent "$APP" simulator-preview/VEKAID-iphonesimulator.zip
+          git rev-parse HEAD > simulator-preview/source-sha.txt
+          git rev-parse 'HEAD^{tree}' > simulator-preview/source-tree.txt
+          xcodebuild -version > simulator-preview/xcode.txt
+          printf '%s\n' "$SDK" > simulator-preview/sdk.txt
+          xcrun lipo -archs "$APP/VEKAID" > simulator-preview/architectures.txt
+          (cd simulator-preview && shasum -a 256 VEKAID-iphonesimulator.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VEKAID-iOS26-Native-Simulator
+          path: ios-native/simulator-preview/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Package tests on an iPhone simulator
+        run: |
+          set -euo pipefail
+          # Xcode discovers the generated project instead of Package.swift when both are present.
+          # Temporarily move the generated project out of the package root, restoring it even on failure.
+          project_hold=$(mktemp -d)
+          mv VEKAID.xcodeproj "$project_hold/"
+          trap 'mv "$project_hold/VEKAID.xcodeproj" .; rmdir "$project_hold"' EXIT
+          xcodebuild -list
+          xcodebuild -scheme VEKAIDNative-Package -destination "platform=iOS Simulator,id=$SIM_DEVICE" CODE_SIGNING_ALLOWED=NO test
+      - name: Build native iOS 26 simulator app and tests
+        run: |
+          set -euo pipefail
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$SIM_DEVICE" -derivedDataPath app-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build-for-testing
+      - name: Commercial UI journeys
+        run: |
+          set -euo pipefail
+          # Targeted run (workflow input): keep only the identifiers of this bundle; skip if none.
+          FILTER=(); if [ -n "$ONLY_TESTING" ]; then IFS=',' read -ra IDS <<< "$ONLY_TESTING"; for id in "${IDS[@]}"; do id=$(echo "$id" | xargs); case "$id" in VEKAIDUITests/*) FILTER+=("-only-testing:$id");; esac; done; if [ ${#FILTER[@]} -eq 0 ]; then echo "Targeted run: nothing for VEKAIDUITests"; exit 0; fi; fi
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$SIM_DEVICE" -parallel-testing-enabled NO -derivedDataPath app-build -resultBundlePath ProductJourney26.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- $TEST_TIMEOUTS ${FILTER[@]+"${FILTER[@]}"} test-without-building
+      - name: Export allowlisted screenshots
+        id: screens
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d ProductJourney26.xcresult || exit 0
+          export_dir=$(mktemp -d)
+          trap 'rm -rf -- "$export_dir"' EXIT
+          xcrun xcresulttool export attachments --path ProductJourney26.xcresult --output-path "$export_dir" || exit 0
+          python3 export-simulator-evidence.py "$export_dir" journey-screens-sdk26 "$(git rev-parse HEAD)" || exit 0
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.screens.outputs.published == 'true'
+        with:
+          name: VEKAID-iOS26-Journey-screens
+          path: ios-native/journey-screens-sdk26
+          retention-days: 90
+      - name: Unsigned device build, SDK and privacy manifest checks (no IPA)
+        run: |
+          set -euo pipefail
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 build
+          APP=device-build/Build/Products/Release-iphoneos/VEKAID.app
+          SDK=$(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$APP/Info.plist")
+          echo "DTSDKName=$SDK  DTXcode=$(/usr/libexec/PlistBuddy -c 'Print :DTXcode' "$APP/Info.plist")"
+          [[ "$SDK" =~ ^iphoneos(2[6-9]|[3-9][0-9]) ]] || { echo "::error::SDK $SDK is older than iOS 26"; exit 1; }
+          xcrun vtool -show-build "$APP/VEKAID" | grep -E 'platform IOS$|sdk'
+          test -f "$APP/PrivacyInfo.xcprivacy" || { echo "::error::PrivacyInfo.xcprivacy missing from the app bundle"; exit 1; }
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' "$APP/Info.plist")" = false
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"

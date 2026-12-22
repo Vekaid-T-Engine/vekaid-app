@@ -1,0 +1,17 @@
+html { color-scheme: dark; background: #0b0d10; color: #f3f5f7; font: 112.5%/1.62 system-ui, sans-serif }
+body { margin: auto; padding: 0 6vw; max-width: 62rem }
+nav { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; border-bottom: 1px solid #444d58; padding: 1rem 0 }
+nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; text-decoration: none }
+nav a:first-child { margin-right: auto; font-weight: 750; letter-spacing: .04em }
+a { color: #b7d2f2; text-underline-offset: .25em }
+a:hover, [aria-current] { color: white; text-decoration: underline }
+a:focus-visible { outline: 3px solid #b7d2f2; outline-offset: 4px }
+main { margin: clamp(2rem,7vw,5rem) auto; max-width: 39rem }
+img { display: block }
+h1 { font-size: clamp(2.15rem,6vw,4.2rem); line-height: 1.05; letter-spacing: -.05em; text-wrap: balance; margin: .55em 0 }
+.lead { font-size: 1.23rem; color: #f3f5f7; margin-bottom: 2rem }
+h2 { font-size: 1.3rem; line-height: 1.25; margin: 2rem 0 .5rem; border-top: 1px solid #444d58; padding-top: 1.5rem }
+p, li { color: #c5ccd5; margin: .6rem 0; overflow-wrap: anywhere }
+li::marker { color: #b7d2f2; font-weight: bold }
+footer { border-top: 1px solid #444d58; font-size: .85rem; padding: 1.4rem 0; color: #aeb7c2 }
+@media (max-width: 40rem) { nav a:first-child { flex-basis: 100% } nav { column-gap: .85rem } }

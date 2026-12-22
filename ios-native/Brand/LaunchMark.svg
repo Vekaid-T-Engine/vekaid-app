@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 160 160"><defs>
+  <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="66" y1="27" x2="95" y2="137">
+    <stop stop-color="#f8f8f8"/><stop offset=".29" stop-color="#d5d5d5"/>
+    <stop offset=".49" stop-color="#9d9d9d"/><stop offset=".65" stop-color="#e4e4e4"/>
+    <stop offset=".84" stop-color="#f3f3f3"/><stop offset="1" stop-color="#878787"/>
+  </linearGradient>
+  <linearGradient id="ripple" gradientUnits="userSpaceOnUse" x1="25" y1="64" x2="138" y2="92">
+    <stop stop-color="#fff" stop-opacity=".08"/><stop offset=".23" stop-color="#fff" stop-opacity=".92"/>
+    <stop offset=".50" stop-color="#fff" stop-opacity=".48"/><stop offset=".75" stop-color="#fff" stop-opacity=".86"/>
+    <stop offset="1" stop-color="#fff" stop-opacity=".10"/>
+  </linearGradient>
+<mask id="mark-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="160" height="160"><path d="M34 34 L80 128 L126 34" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" stroke="white"/></mask></defs><path d="M34 34 L80 128 L126 34" fill="none" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" stroke="url(#silver)"/><g mask="url(#mark-mask)">
+  <path fill="#343434" opacity=".29" d="M17 72 C39 58 47 74 64 79 C87 89 105 53 130 56 Q142 58 146 66 C115 51 98 99 68 90 C44 83 36 68 17 81Z"/>
+  <path fill="url(#ripple)" d="M16 65 C41 49 48 69 65 74 C87 81 107 45 131 49 Q144 51 149 59 C120 44 97 91 67 83 C44 76 35 59 16 73Z"/>
+  <path d="M28 34 L76 132 Q81 139 87 130 L132 36" fill="none" stroke="#fff" stroke-width="1.5" opacity=".22" stroke-linecap="round"/>
+</g></svg>
