@@ -119,7 +119,8 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         XCTAssertTrue(privacy.waitForExistence(timeout: 8))
         XCTAssertTrue(privacy.isHittable)
         privacy.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["native-privacy-policy-pending"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["native-privacy-policy-link"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.descendants(matching: .any)["native-privacy-policy-pending"].firstMatch.exists)
         capture(app, "44-Confidentialite")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let support = app.descendants(matching: .any)["native-account-support"].firstMatch
@@ -129,7 +130,8 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         app.reveal(support, attempts: 4)
         XCTAssertTrue(support.waitForExistence(timeout: 8))
         support.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["native-support-pending"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["native-support-link"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(app.descendants(matching: .any)["native-support-pending"].firstMatch.exists)
         let diagnostics = app.descendants(matching: .any)["native-support-diagnostics"].firstMatch
         app.reveal(diagnostics, attempts: 4)
         XCTAssertTrue(diagnostics.waitForExistence(timeout: 8))

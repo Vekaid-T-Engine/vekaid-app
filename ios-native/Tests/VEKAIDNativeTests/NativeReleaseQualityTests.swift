@@ -24,6 +24,17 @@ final class NativeReleaseQualityTests: XCTestCase {
             NativeCrashSummary(crashReportCount: -1, receivedAt: date))))
     }
 
+    func testPublishedLegalLinksAndExplicitOverrides() {
+        XCTAssertEqual(NativeCommerceLinks.publishedURL("VEKAIDPrivacyPolicyURL", info: [:])?.absoluteString,
+                       "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/privacy/index.html")
+        XCTAssertEqual(NativeCommerceLinks.publishedURL("VEKAIDSupportURL", info: [:])?.absoluteString,
+                       "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/support/index.html")
+        XCTAssertNil(NativeCommerceLinks.publishedURL("VEKAIDSupportURL", info: ["VEKAIDSupportURL": "http://example.org"]))
+        XCTAssertNil(NativeCommerceLinks.publishedURL("unknown", info: [:]))
+        XCTAssertEqual(NativeCommerceLinks.publishedURL("VEKAIDSupportURL", info: ["VEKAIDSupportURL": "https://example.org/help"])?.absoluteString,
+                       "https://example.org/help")
+    }
+
     @MainActor
     func testFreeReleaseNeverAllowsSandboxProductionOrUnknownPurchases() {
         let environments: [NativeSubscriptionStore.Environment?] = [nil, .sandbox, .production]

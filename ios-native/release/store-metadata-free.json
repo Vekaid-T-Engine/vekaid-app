@@ -15,5 +15,10 @@
       "promotional_text": "Your missions, IT learning paths, briefing and personal notes in one place. Start for free, even without an account.",
       "description": "VEKAID brings together your missions, notes and IT learning progress. Organize your work, explore Academy learning paths and certifications, read the briefing and keep your data on your device.\n\n• Personal missions and notes.\n• Academy and IT learning paths.\n• Public briefing with sources and network updates.\n• Guest access and offline access to local content.\n• Data export and accessibility settings.\n\nVEKAID is free in this release. Some sign-in services and briefing updates require an internet connection."
     }
+  },
+  "public_urls": {
+    "privacy": "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/privacy/index.html",
+    "support": "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/support/index.html",
+    "account_deletion": "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/delete/index.html"
   }
 }

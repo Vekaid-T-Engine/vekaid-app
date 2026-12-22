@@ -398,14 +398,15 @@ struct NativePrivacyView: View {
         NativeCommerceCopy.text(key, language.identifier)
     }
 
-    /// Set per build (Info.plist `VEKAIDPrivacyPolicyURL`) once the public page exists.
-    private var policy: URL? { NativeCommerceLinks.url("VEKAIDPrivacyPolicyURL") }
+    /// Verified published page; Info.plist can supply an explicit HTTPS override.
+    private var policy: URL? { NativeCommerceLinks.publishedURL("VEKAIDPrivacyPolicyURL") }
 
     var body: some View {
         VEKAIDSignatureList {
             Section {
                 if let policy {
                     Link(text(.privacyPolicy), destination: policy)
+                        .accessibilityIdentifier("native-privacy-policy-link")
                 } else {
                     Text(text(.privacyPolicyPending)).foregroundStyle(.secondary)
                         .accessibilityIdentifier("native-privacy-policy-pending")
@@ -431,8 +432,8 @@ struct NativeSupportView: View {
         NativeCommerceCopy.text(key, language.identifier)
     }
 
-    /// Set per build (Info.plist `VEKAIDSupportURL`) once the public channel exists.
-    private var support: URL? { NativeCommerceLinks.url("VEKAIDSupportURL") }
+    /// Verified published page; Info.plist can supply an explicit HTTPS override.
+    private var support: URL? { NativeCommerceLinks.publishedURL("VEKAIDSupportURL") }
 
     var body: some View {
         VEKAIDSignatureList {
@@ -440,6 +441,7 @@ struct NativeSupportView: View {
                 Text(text(.supportBody))
                 if let support {
                     Link(text(.supportContact), destination: support)
+                        .accessibilityIdentifier("native-support-link")
                 } else {
                     Text(text(.supportPending)).foregroundStyle(.secondary)
                         .accessibilityIdentifier("native-support-pending")
@@ -466,8 +468,19 @@ struct NativeSupportView: View {
     }
 }
 
-/// Public links are configuration, never guessed: only an https URL from Info.plist is used.
+/// Public links are verified HTTPS routes, with explicit build configuration taking precedence.
 enum NativeCommerceLinks {
+    private static let published: [String: String] = [
+        "VEKAIDPrivacyPolicyURL": "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/privacy/index.html",
+        "VEKAIDSupportURL": "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help/support/index.html"
+    ]
+
+    static func publishedURL(_ key: String, info: [String: Any] = Bundle.main.infoDictionary ?? [:]) -> URL? {
+        // Fail closed on an explicit invalid override; never silently replace it.
+        if info[key] != nil { return url(key, info: info) }
+        return url(key, info: published)
+    }
+
     static func url(_ key: String, info: [String: Any] = Bundle.main.infoDictionary ?? [:]) -> URL? {
         guard let raw = info[key] as? String, let url = URL(string: raw),
               url.scheme == "https", url.host?.isEmpty == false else { return nil }
