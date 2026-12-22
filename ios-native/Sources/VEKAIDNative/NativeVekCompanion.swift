@@ -2,6 +2,7 @@ import SwiftUI
 
 /// A native Canvas translation of VEKAID's public Vek vector, not a WebView or agent status.
 struct NativeVekCompanion: View {
+    var standalone = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -11,23 +12,35 @@ struct NativeVekCompanion: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        VEKAIDPanel(.quiet) {
-            HStack(spacing: 10) {
-                if scenePhase == .active && !systemReduceMotion && !appReduceMotion
-                    && !highContrast && !reduceTransparency {
-                    TimelineView(.animation(minimumInterval: 1.0 / 24)) { now in
-                        drawing(.sample(at: now.date.timeIntervalSinceReferenceDate, animated: true))
-                    }.frame(width: 116, height: 110)
-                } else {
-                    drawing(.resting).frame(width: 116, height: 110)
+        Group {
+            if standalone {
+                animatedDrawing
+            } else {
+                VEKAIDPanel(.quiet) {
+                    HStack(spacing: 10) {
+                        animatedDrawing.frame(width: 116, height: 110)
+                        Text(verbatim: "Vek").font(.headline.weight(.semibold))
+                    }
+                    .foregroundStyle(VEKAIDTheme.ink)
+                    .frame(maxWidth: .infinity)
                 }
-                Text(verbatim: "Vek").font(.headline.weight(.semibold))
             }
-            .foregroundStyle(VEKAIDTheme.ink)
-            .frame(maxWidth: .infinity)
         }
         .allowsHitTesting(false)
-        .accessibilityHidden(true) // Decorative; not an agent or an interactive control.
+        .accessibilityHidden(true)
+    }
+
+    private var animatedDrawing: some View {
+        Group {
+            if scenePhase == .active && !systemReduceMotion && !appReduceMotion
+                && !highContrast && !reduceTransparency {
+                TimelineView(.animation(minimumInterval: 1.0 / 24)) { now in
+                    drawing(.sample(at: now.date.timeIntervalSinceReferenceDate, animated: true))
+                }
+            } else {
+                drawing(.resting)
+            }
+        }
     }
 
     private func drawing(_ pose: NativeVekMotion) -> some View {

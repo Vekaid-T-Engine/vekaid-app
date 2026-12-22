@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The app's own silver V is the signature. One elevated, branded data surface rather than
-/// a generic greeting or decorative radar. Search and profile are quiet, real destinations.
+/// Editorial home: recognizable Vek artwork above the real next action.
 struct NativeMissionHero<Status: View>: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -33,13 +32,20 @@ struct NativeMissionHero<Status: View>: View {
                     utilities
                 }
             }
-            VStack(alignment: .leading, spacing: 12) {
-                Text(title)
-                    .font(.title2.weight(.semibold))
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .center, spacing: 8) {
+                    Text(title)
+                    .font(.largeTitle.weight(.bold))
                     .foregroundStyle(VEKAIDTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("native-product-home")
+                    Spacer(minLength: 0)
+                    if !type.isAccessibilitySize && !opaque {
+                        NativeVekCompanion(standalone: true)
+                            .frame(width: 108, height: 103)
+                    }
+                }
                 status()
             }
             .padding(18)
@@ -91,27 +97,103 @@ struct NativeMissionHero<Status: View>: View {
     }
 
     private var signatureSurface: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        return ZStack(alignment: .trailing) {
-            shape.fill(VEKAIDTheme.surfaceRaised)
-            if !opaque {
-                // A quiet silver/blue reflection from the real V; no animation, extra
-                // image, fake data, or full-screen glow. Upper trailing keeps text clear.
-                VEKAIDMark()
-                    .stroke(VEKAIDTheme.accentSecondary.opacity(0.55),
-                            style: StrokeStyle(lineWidth: 22, lineCap: .round, lineJoin: .round))
-                    .frame(width: 200, height: 200)
-                    .rotationEffect(.degrees(-11))
-                    .blur(radius: 16)
-                    .offset(x: 24, y: -45)
-                shape.fill(.ultraThinMaterial)
-                shape.fill(VEKAIDTheme.surfaceRaised.opacity(0.54))
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return shape.fill(VEKAIDTheme.surfaceRaised)
+            .overlay {
+                shape.strokeBorder(VEKAIDTheme.metallicHighlight.opacity(contrast ? 1 : 0.22),
+                                   lineWidth: contrast ? 1.5 : 1)
             }
-            shape.strokeBorder(VEKAIDTheme.metallicHighlight.opacity(contrast ? 1 : 0.26),
-                               lineWidth: contrast ? 1.5 : 1)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+/// A real, previously produced VEKAID 3D asset. Decorative, never behind text.
+struct NativeTitaniumArtwork: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @State private var settled = false
+    var body: some View {
+        if !reduceTransparency && systemContrast != .increased && !appContrast {
+            Image("TitaniumRibbon", bundle: .module)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity)
+                .blendMode(.screen)
+                .scaleEffect(settled || systemReduceMotion || appReduceMotion ? 1 : 0.95)
+                .opacity(settled || systemReduceMotion || appReduceMotion ? 1 : 0.65)
+                .onAppear {
+                    withAnimation(systemReduceMotion || appReduceMotion ? nil : .easeOut(duration: 0.6)) {
+                        settled = true
+                    }
+                }
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
         }
-        .clipShape(shape)
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+    }
+}
+
+/// A more tangible, editorial navigation tile, used only for the two main Home destinations.
+struct NativeEditorialTile: View {
+    let title: String
+    let icon: String
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                if !type.isAccessibilitySize {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 17)
+                            .fill(VEKAIDTheme.surfaceRaised)
+                        Image(systemName: icon)
+                            .font(.system(size: 32, weight: .light))
+                            .foregroundStyle(VEKAIDTheme.liquidSilver)
+                    }
+                    .frame(width: 60, height: 60)
+                    .accessibilityHidden(true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "arrow.up.forward")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                    .accessibilityHidden(true)
+            }
+            Text(title)
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(VEKAIDTheme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(114, enlarged: enlarged), alignment: .leading)
+        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 24))
+        .overlay {
+            RoundedRectangle(cornerRadius: 24)
+                .strokeBorder(VEKAIDTheme.metallicHighlight.opacity(contrast == .increased || appContrast || reduceTransparency ? 1 : 0.18))
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 24))
+    }
+}
+
+struct NativeEditorialPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(configuration.isPressed && !systemReduceMotion && !appReduceMotion ? 0.97 : 1)
+            .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.78),
+                       value: configuration.isPressed)
     }
 }

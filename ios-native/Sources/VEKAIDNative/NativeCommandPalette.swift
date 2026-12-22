@@ -8,33 +8,72 @@ struct NativeCommandPalette: View {
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var query = ""
+    @State private var scope: SearchScope = .all
     @FocusState private var focused: Bool
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
 
     var body: some View {
         let copy = NativeCommandCopy(language)
         let results = NativeCommand.results(query, language: language)
-            .filter { NativeInternalSpace.isVisible($0, internalSpace: internalSpace) }
+            .filter { scope.includes($0) && NativeInternalSpace.isVisible($0, internalSpace: internalSpace) }
         NavigationStack {
             List {
-                TextField(copy.title, text: $query)
-                    .focused($focused)
-                    .submitLabel(.go)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onSubmit { if let first = results.first { open(first) } }
-                    .accessibilityIdentifier("native-command-query")
-                    .listRowBackground(rowBackground)
+                HStack(spacing: 12) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .accessibilityHidden(true)
+                    TextField(copy.title, text: $query)
+                        .focused($focused)
+                        .submitLabel(.go)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onSubmit { if let first = results.first { open(first) } }
+                        .accessibilityIdentifier("native-command-query")
+                }
+                .frame(minHeight: 48)
+                .listRowBackground(rowBackground)
+                Menu {
+                    ForEach(SearchScope.allCases, id: \.self) { item in
+                        Button {
+                            scope = item
+                        } label: {
+                            if scope == item {
+                                Label(item.title(language), systemImage: "checkmark")
+                            } else {
+                                Text(item.title(language))
+                            }
+                        }
+                    }
+                } label: {
+                    Label(scope.title(language), systemImage: "line.3.horizontal.decrease.circle")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("native-command-scope")
+                .listRowBackground(rowBackground)
                 if results.isEmpty {
                     Text(copy.empty).foregroundStyle(.secondary)
                         .listRowBackground(rowBackground)
                 }
                 ForEach(results) { command in
                     Button { open(command) } label: {
-                        Label(command.title(language), systemImage: command.symbol)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
+                        HStack(spacing: 12) {
+                            Image(systemName: command.symbol)
+                                .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                .frame(width: 34, height: 34)
+                                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 10))
+                                .accessibilityHidden(true)
+                            Text(command.title(language))
+                                .foregroundStyle(VEKAIDTheme.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 4)
+                            Image(systemName: "arrow.up.forward")
+                                .font(.caption.weight(.semibold))
+                                .accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(NativeEditorialPressStyle())
                     .accessibilityIdentifier("native-command-" + command.rawValue)
                     .listRowBackground(rowBackground)
                 }
@@ -58,6 +97,36 @@ struct NativeCommandPalette: View {
         }
         .nativeShellLocale(language)
         .modifier(CommandPalettePresentation(opaque: reduceTransparency || systemContrast == .increased || appContrast))
+    }
+
+    private enum SearchScope: CaseIterable, Hashable {
+        case all, work, academy, intelligence, you
+
+        func includes(_ command: NativeCommand) -> Bool {
+            switch self {
+            case .all: return true
+            case .work: return [NativeCommand.missions, .workspace, .secondBrain, .projects, .agents, .studio, .playbook].contains(command)
+            case .academy: return [NativeCommand.academy, .certifications, .evidence].contains(command)
+            case .intelligence: return [NativeCommand.briefing, .live, .security, .guardian, .ecosystem, .github, .release].contains(command)
+            case .you: return [NativeCommand.profile, .today].contains(command)
+            }
+        }
+
+        func title(_ language: NativeShellLocale) -> String {
+            switch self {
+            case .all:
+                return ["fr": "Toutes les destinations", "en": "All destinations", "ar": "كل الوجهات",
+                        "de": "Alle Ziele", "es": "Todos los destinos", "hi": "सभी गंतव्य",
+                        "id": "Semua tujuan", "it": "Tutte le destinazioni", "ja": "すべての画面",
+                        "ko": "모든 화면", "nl": "Alle bestemmingen", "pt": "Todos os destinos",
+                        "ru": "Все разделы", "tr": "Tüm hedefler", "vi": "Tất cả điểm đến",
+                        "zh-Hans": "所有页面"][language.identifier] ?? "All destinations"
+            case .work: return language.text(.work)
+            case .academy: return language.text(.academy)
+            case .intelligence: return language.text(.intel)
+            case .you: return language.text(.you)
+            }
+        }
     }
 
     private var rowBackground: Color {
