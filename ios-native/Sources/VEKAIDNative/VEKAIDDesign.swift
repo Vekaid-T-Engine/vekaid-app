@@ -228,7 +228,8 @@ struct VEKAIDActionStyle: ButtonStyle {
             .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
             .padding(.horizontal, quiet ? 8 : 16)
             .padding(.vertical, primary ? 14 : 9)
-            .frame(minWidth: 48, minHeight: primary ? 56 : 48)
+            .frame(minWidth: 48, minHeight: 48)
+            .frame(minHeight: primary ? 56 : 48)
             .frame(minWidth: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil,
                    minHeight: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil)
             .background(shape.fill(primary ? primaryFill : (quiet ? Color.clear : VEKAIDTheme.surfaceRaised)))
