@@ -87,7 +87,7 @@ public struct RootView: View {
         .nativeShellLocale(language)
         .dynamicTypeSize(textScale.resolved(system: systemTextSize, larger: .xLarge, largest: .xxxLarge))
         .tint(VEKAIDTheme.tint)   // titanium for links, toggles and pickers
-        .preferredColorScheme(.dark)
+        .preferredColorScheme((onboardingCompleted || enteredAppDuringThisLaunch) && selection == .academy ? .light : .dark)
         .overlay {
             if showIdent && !reduceMotion {
                 LaunchIdent().transition(.opacity).allowsHitTesting(false)
@@ -143,6 +143,7 @@ public struct RootView: View {
                     .id(academySecurityRequests)
                     .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
             }
+                .environment(\.colorScheme, .light)
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
             NavigationStack(path: $intelligenceRoutes) {
@@ -161,7 +162,8 @@ public struct RootView: View {
             .frame(maxHeight: .infinity)
             // Physically separate the two siblings: no bottom inset or overlay on navigation content.
             VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot)
-                .background(VEKAIDTheme.backdrop.ignoresSafeArea(edges: .bottom))
+                .environment(\.colorScheme, selection == .academy ? .light : .dark)
+                .background { (selection == .academy ? VEKAIDTheme.paper : VEKAIDTheme.Palette.graphite.color).ignoresSafeArea(edges: .bottom) }
         }
         .onChange(of: selection) { _ in
             sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime
@@ -317,10 +319,11 @@ public struct RootView: View {
                 .accessibilityIdentifier("native-home-open-academy")
             }
             nextMissionPanel
-            NativeProductGrid {
-                homeMissionsAction
-                homeWorkspaceAction
-            }
+            NavigationLink(value: NativeCommand.workspace) {
+                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard")
+            }.buttonStyle(NativeEditorialPressStyle())
+                .accessibilityIdentifier("native-home-open-workspace")
+            homeMissionsAction
             briefingEntry
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
@@ -395,16 +398,16 @@ public struct RootView: View {
                     }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                 }
         }
-        .padding(16)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18))
+        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
     }
 
     private var briefingEntry: some View {
         NavigationLink {
             NativeBriefingView()
         } label: {
-            NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "EditorialServer",
+            NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "ApprovedCity",
                                    subtitle: language.text(.briefingProvenance))
         }.buttonStyle(NativeEditorialPressStyle())
     }
@@ -519,7 +522,7 @@ public struct RootView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
-                // Migration is a primary work action, not a row after the potentially unbounded missions list.
+                // Keep migration reachable before the potentially unbounded missions list.
                 if loaded && !failed {
                     NavigationLink {
                         NativeMissionImportView(missions: missions, language: language) { plan in
@@ -609,9 +612,9 @@ public struct RootView: View {
                             Text(mission.completed ? language.text(.completedStatus) : language.text(.activeStatus)).font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(14)
+                        .padding(.vertical, 8)
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(failed)
                 }
@@ -619,6 +622,16 @@ public struct RootView: View {
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
             }
 
+            NavigationLink {
+                NativeWorkspaceView(language: language)
+            } label: {
+                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard")
+            }.buttonStyle(NativeEditorialPressStyle())
+            NavigationLink {
+                NativeWorkspaceView(language: language, notesOnly: true)
+            } label: {
+                NativeProductRoute(title: "Second Brain", icon: "book")
+            }.buttonStyle(.plain)
         }
         .scrollContentBackground(.hidden)
         .background { VEKAIDAtmosphere() }
@@ -654,7 +667,7 @@ public struct RootView: View {
     }
 
     private var settings: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 // Account, Premium, privacy and support (commercial rectification P0).
                 NavigationLink {
@@ -663,7 +676,7 @@ public struct RootView: View {
                     HStack(alignment: .center, spacing: 15) {
                         Image(systemName: "person.crop.circle.fill")
                             .font(.largeTitle.weight(.light))
-                            .foregroundStyle(VEKAIDTheme.onPaper)
+                            .foregroundStyle(VEKAIDTheme.ink)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 5) {
                             Text(NativeCommerceCopy.text(.accountTitle, language.identifier))
@@ -672,11 +685,11 @@ public struct RootView: View {
                                 Text(NativeCommerceCopy.text(.signedInWith, language.identifier) + " " +
                                      account.links.map { NativeSignInView.providerName($0.provider, language) }.joined(separator: ", "))
                                     .font(.subheadline)
-                                    .foregroundStyle(VEKAIDTheme.onPaper)
+                                    .foregroundStyle(VEKAIDTheme.ink)
                             } else {
                                 Text(NativeCommerceCopy.text(.guestMode, language.identifier))
                                     .font(.subheadline)
-                                    .foregroundStyle(VEKAIDTheme.onPaper)
+                                    .foregroundStyle(VEKAIDTheme.ink)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -685,11 +698,10 @@ public struct RootView: View {
                             .font(.body.weight(.semibold))
                             .accessibilityHidden(true)
                     }
-                    .padding(18)
+                    .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
-                    .foregroundStyle(VEKAIDTheme.onPaper)
-                    .background(appIncreasedContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction,
-                                in: RoundedRectangle(cornerRadius: 16))
+                    .foregroundStyle(VEKAIDTheme.ink)
+                    .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
                     .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("native-account-center")
@@ -950,3 +962,4 @@ private struct NativePreferenceSwitch: UIViewRepresentable {
     }
 }
 #endif
+

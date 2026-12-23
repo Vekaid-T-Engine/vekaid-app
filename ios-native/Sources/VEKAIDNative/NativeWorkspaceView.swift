@@ -28,7 +28,11 @@ struct NativeWorkspaceView: View {
     }
 
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
+            Section {
+                NativeEditorialPhoto(asset: notesOnly ? "ApprovedStudent" : "ApprovedKeyboard", height: 156)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+            }
             if !ready {
                 Section {
                     if let message {
@@ -324,3 +328,4 @@ private struct WorkspaceExport: FileDocument {
         FileWrapper(regularFileWithContents: payload)
     }
 }
+

@@ -126,10 +126,13 @@ struct AcademyView: View {
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
                 }
             }
+            VEKAIDHeadline(text: language.locale == "fr" ? "Apprenez à votre rythme." : language.text("Session quotidienne"))
+            NativeEditorialPhoto(asset: "ApprovedStudent", height: 174)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             reviewSection(language)
             NavigationLink(value: AcademyRoute.certifications) {
-                NativeEditorialFeature(title: language.text("Parcours certifications"), asset: "EditorialLearning")
-            }.buttonStyle(NativeEditorialPressStyle())
+                NativeProductRoute(title: language.text("Parcours certifications"), icon: "checkmark.seal")
+            }.buttonStyle(.plain)
             NavigationLink {
                 AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
                     detail(lesson, language)
@@ -208,7 +211,7 @@ struct AcademyView: View {
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }
@@ -437,6 +440,8 @@ private struct AcademyLessonView: View {
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             VEKAIDSection(language.text("Comprendre")) {
+                NativeEditorialPhoto(asset: "ApprovedKeyboard", height: 120)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
                 Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                 Text(lesson.explanation).textSelection(.enabled)
             }
@@ -834,3 +839,4 @@ private struct AcademyRoadmapView: View {
         }
     }
 }
+

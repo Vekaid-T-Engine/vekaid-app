@@ -85,7 +85,7 @@ struct NativeSignInView: View {
             }
             // A sheet floats above the app: the top elevation, opaque, so the system's
             // Reduce Transparency setting changes nothing here.
-            .background { VEKAIDTheme.floating.ignoresSafeArea() }
+            .background { VEKAIDTheme.backdrop.ignoresSafeArea() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(text(.cancel)) { done(false) }
@@ -258,3 +258,4 @@ struct NativeSignInView: View {
         .accessibilityHidden(true)
     }
 }
+
