@@ -127,18 +127,16 @@ struct AcademyView: View {
                 }
             }
             reviewSection(language)
-            NativeProductGrid {
-                NavigationLink(value: AcademyRoute.certifications) {
-                    NativeProductTile(title: language.text("Parcours certifications"), icon: "checkmark.seal")
-                }.buttonStyle(.plain)
-                NavigationLink {
-                    AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
-                        detail(lesson, language)
-                    }
-                } label: {
-                    NativeProductTile(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
-                }.buttonStyle(.plain).accessibilityIdentifier("academy-career-library")
-            }
+            NavigationLink(value: AcademyRoute.certifications) {
+                NativeEditorialFeature(title: language.text("Parcours certifications"), asset: "EditorialLearning")
+            }.buttonStyle(NativeEditorialPressStyle())
+            NavigationLink {
+                AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
+                    detail(lesson, language)
+                }
+            } label: {
+                NativeProductRoute(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
+            }.buttonStyle(.plain).accessibilityIdentifier("academy-career-library")
             NavigationLink {
                 AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
             } label: {

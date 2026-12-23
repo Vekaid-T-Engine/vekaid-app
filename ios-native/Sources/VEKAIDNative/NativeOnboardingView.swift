@@ -76,7 +76,7 @@ struct NativeOnboardingView: View {
         .accessibilityHidden(true)
     }
 
-    /// The premium welcome: the VEKAID companion and original titanium art, one promise, three
+    /// The native welcome: documentary architecture, one promise, three
     /// swipeable values, then the choice. Motion is a single settle; Reduce Motion shows the
     /// final pose at once.
     private var welcome: some View {
@@ -133,13 +133,12 @@ struct NativeOnboardingView: View {
     }
 
     private var hero: some View {
-        ZStack {
-            NativeTitaniumArtwork()
-                .frame(maxHeight: 150)
-            NativeVekCompanion(standalone: true)
-                .frame(width: 164, height: 155)
+        VStack(alignment: .leading, spacing: 14) {
+            wordmark
+            NativeEditorialPhoto(asset: "EditorialArchitecture", height: 168)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
         }
-        .frame(maxWidth: .infinity, minHeight: 164)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityHidden(true)
     }
 
