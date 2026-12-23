@@ -184,7 +184,11 @@ struct NativeLiveView: View {
     }
     @Environment(\.scenePhase) private var phase
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
+            Section {
+                NativeEditorialPhoto(asset: "ApprovedServers", height: 138)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+            }
             VEKAIDSection(copy(.privateConnection),
                           intro: VEKAIDScreenIntro(kicker: "VEKAID / Live",
                                                    summary: NativeOnboarding.title(.computer, locale: language.identifier))) {
@@ -322,3 +326,4 @@ struct NativeLiveView: View {
         }
     }
 }
+

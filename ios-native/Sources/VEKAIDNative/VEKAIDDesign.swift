@@ -1,5 +1,8 @@
 import Foundation
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 private struct VEKAIDReduceMotionKey: EnvironmentKey {
     static let defaultValue = false
@@ -31,10 +34,10 @@ extension EnvironmentValues {
 }
 
 enum VEKAIDTheme {
-    static let pageInset: CGFloat = 18
+    static let pageInset: CGFloat = 22
     static let sectionGap: CGFloat = 24
     static let cardInset: CGFloat = 16
-    static let corner: CGFloat = 18
+    static let corner: CGFloat = 16
 
     // MARK: Graphite × Liquid Silver × Subtle Titanium Blue (owner-validated, 13 December 2026)
     // The only place in the app where colour values are written. Screens use the semantic roles
@@ -100,33 +103,46 @@ enum VEKAIDTheme {
         var color: Color { rgb.color }
     }
 
+    /// Dynamic semantic colors: only Academy opts into paper; the rest retains graphite.
+    static func editorialColor(dark: Int, light: Int) -> Color {
+        #if canImport(UIKit)
+        return Color(uiColor: UIColor { traits in
+            let rgb = RGB(traits.userInterfaceStyle == .light ? light : dark)
+            return UIColor(red: CGFloat(rgb.red) / 255, green: CGFloat(rgb.green) / 255,
+                           blue: CGFloat(rgb.blue) / 255, alpha: 1)
+        })
+        #else
+        return RGB(dark).color
+        #endif
+    }
+
     // Surfaces and text (previous roles keep their names, so every screen follows).
-    static let backdrop = Palette.graphite.color
-    static let surface = Palette.surface.color
-    static let surfaceRaised = Palette.surfaceRaised.color
-    static let floating = Elevation.floating.color
-    static let ink = Palette.softWhite.color
-    static let muted = Palette.mutedText.color     // 0.72 grey failed the contrast audit (9 Dec); this one is lighter
+    static let backdrop = editorialColor(dark: 0x0B0D10, light: 0xF3F5F7)
+    static let surface = editorialColor(dark: 0x12161B, light: 0xE8ECF0)
+    static let surfaceRaised = editorialColor(dark: 0x1A1F26, light: 0xE0E6EC)
+    static let floating = editorialColor(dark: 0x252C35, light: 0xFFFFFF)
+    static let ink = editorialColor(dark: 0xF3F5F7, light: 0x10151C)
+    static let muted = editorialColor(dark: 0xC5CCD5, light: 0x56606A)     // 0.72 grey failed the contrast audit (9 Dec); this one is lighter
     static let paper = Palette.softWhite.color
     static let onPaper = Palette.graphite.color
 
     // Semantic roles.
     static let accent = Palette.titanium.color                       // main accent: progress, tint, links
-    static let accentSecondary = Palette.titaniumBright.color        // secondary accent, small accented text
+    static let accentSecondary = editorialColor(dark: 0xB7D2F2, light: 0x405D82)        // secondary accent, small accented text
     static let selected = Palette.titaniumBright.color               // selected marks on graphite
     static let selectedSurface = Palette.selectedSurface.color       // a selected element drawn as a light surface
     static let selectedFill = Palette.titaniumDeep.color             // a selected segment behind light text
     static let pressed = Palette.titaniumDeep.color                  // pressed outline
     // Video 01: reserve a single solid titanium surface for the screen's actionable CTA.
-    static let primaryAction = Palette.titanium.color
+    static let primaryAction = Palette.titaniumBright.color
     static let focus = Palette.titaniumInteractive.color             // focus ring and strongest interactive cue
-    static let metallicHighlight = Palette.silver.color              // metallic reflection
+    static let metallicHighlight = editorialColor(dark: 0xAEB7C2, light: 0x56606A)              // metallic reflection
     static let glassTint = Palette.titanium.color.opacity(0.10)      // tint of Liquid Glass surfaces
     static let progress = Palette.titanium.color                     // progress indicators
     static let interactiveSurface = Palette.surface.color            // a tappable card's fill
-    static let accessibleAccent = Palette.titaniumBright.color       // accent for text, high-contrast safe
+    static let accessibleAccent = editorialColor(dark: 0xB7D2F2, light: 0x405D82)       // accent for text, high-contrast safe
     /// The app-wide control tint (links, toggles, pickers): titanium, 6.5:1 on graphite.
-    static let tint = Palette.titanium.color
+    static let tint = editorialColor(dark: 0x7298C9, light: 0x405D82)
 
     /// The silver V and its metallic sheen, with a titanium reflection at the far end: felt
     /// rather than seen. The V's geometry never changes.
@@ -138,37 +154,11 @@ enum VEKAIDTheme {
 }
 
 struct VEKAIDAtmosphere: View {
-    @Environment(\.colorSchemeContrast) private var systemContrast
-    @Environment(\.vekaidIncreasedContrast) private var appContrast
-    private var highContrast: Bool { systemContrast == .increased || appContrast }
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .top) {
-                VEKAIDTheme.backdrop
-                if !highContrast && !reduceTransparency {
-                    Image("Atmosphere", bundle: .module)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-                        .clipped()
-                        .opacity(0.47)
-                    LinearGradient(
-                        // Darker at the top, where the hero title and value line sit (contrast audit, 9 Dec).
-                        colors: [VEKAIDTheme.backdrop.opacity(0.60), VEKAIDTheme.backdrop.opacity(0.86), VEKAIDTheme.backdrop.opacity(0.98)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    // A titanium reflection in one corner, static and faint: felt before it is seen.
-                    RadialGradient(colors: [VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.20), .clear],
-                                   center: .topTrailing, startRadius: 0, endRadius: proxy.size.width * 0.95)
-                }
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+        VEKAIDTheme.backdrop
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
     }
 }
 
@@ -201,15 +191,15 @@ struct VEKAIDPanel<Content: View>: View {
             .background {
                 if tier == .raised {
                     // Primary level: lighter than the secondary cards around it, so it leads.
-                    shape.fill(VEKAIDTheme.Elevation.primary.color)
-                        .shadow(color: .black.opacity(solid ? 0 : 0.16), radius: 8, y: 3)
+                    shape.fill(VEKAIDTheme.surfaceRaised)
+                        .shadow(color: .clear, radius: 0)
                 } else {
-                    shape.fill((solid ? VEKAIDTheme.Elevation.primary : VEKAIDTheme.Elevation.secondary).color)
+                    shape.fill(solid ? VEKAIDTheme.surfaceRaised : Color.clear)
                 }
             }
             .overlay {
                 // Depth comes from the elevation; the hairline stays faint (strong with Increase Contrast).
-                shape.strokeBorder(Color.white.opacity(solid ? 0.54 : (tier == .raised ? 0.10 : 0.06)), lineWidth: 1)
+                shape.strokeBorder(VEKAIDTheme.ink.opacity(solid ? 0.54 : 0), lineWidth: 1)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -411,3 +401,4 @@ extension View {
         modifier(VEKAIDAnswerFeedback(correct: correct))
     }
 }
+

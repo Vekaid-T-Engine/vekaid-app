@@ -42,6 +42,10 @@ struct NativeMissionEditor: View {
     var body: some View {
         VEKAIDSignatureForm {
             VEKAIDSection(language.text(.missions)) {
+                Text(language.text(.missionTitle))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(VEKAIDTheme.muted)
+                    .accessibilityHidden(true)
                 TextField(language.text(.missionTitle), text: $title)
                     .accessibilityLabel(Text(language.text(.missionTitle)))
                     .accessibilityIdentifier("native-mission-editor-title")
@@ -128,3 +132,4 @@ struct NativeMissionEditor: View {
             .accessibilityIdentifier("native-mission-limit-" + id)
     }
 }
+

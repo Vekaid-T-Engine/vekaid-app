@@ -27,14 +27,18 @@ struct NativeIntelligenceHub: View {
 
     var body: some View {
         NativeProductCanvas {
+                VEKAIDHeadline(text: language.identifier == "fr" ? "Le monde de la tech." : language.text(.intel))
+                NavigationLink(value: NativeIntelligenceRoute.briefing) {
+                    NativeEditorialPhoto(asset: "ApprovedCity", height: 212)
+                        .clipShape(RoundedRectangle(cornerRadius: 20))
+                }.buttonStyle(NativeEditorialPressStyle())
+                .accessibilityLabel(language.text(.readBriefing))
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 9) {
                         Text(language.text(.dailyBriefing))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(VEKAIDTheme.metallicHighlight)
                             .accessibilityAddTraits(.isHeader)
-                        NativeEditorialPhoto(asset: "EditorialServer", height: 124)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
                         if let reading = previewReading, let first = reading.edition.items.first {
                             let item = first.localized(language.identifier)
                             VStack(alignment: .leading, spacing: 6) {
@@ -65,15 +69,10 @@ struct NativeIntelligenceHub: View {
                         }.buttonStyle(.plain).accessibilityIdentifier("intelligence-route-briefing")
                     }
                 }
-                .padding(16)
-                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 20))
-                NativeProductGrid {
-                    NavigationLink(value: NativeIntelligenceRoute.live) {
-                        NativeProductTile(title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
-                    }.buttonStyle(.plain).accessibilityIdentifier("intelligence-route-live")
-                    NavigationLink(value: NativeIntelligenceRoute.code) {
-                        NativeProductTile(title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
-                    }.buttonStyle(.plain).accessibilityIdentifier("intelligence-route-code")
+                VStack(spacing: 0) {
+                    row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
+                    Divider()
+                    row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(systems)
@@ -158,3 +157,4 @@ struct NativeIntelligenceHub: View {
         .accessibilityIdentifier("intelligence-route-\(route.rawValue)")
     }
 }
+

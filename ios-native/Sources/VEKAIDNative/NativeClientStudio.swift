@@ -58,8 +58,10 @@ struct NativeClientStudioView: View {
 
     var body: some View {
         let mine = kind.missions(in: store.missions)
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             Section {
+                NativeEditorialPhoto(asset: "ApprovedMetal", height: 148)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
                 VStack(alignment: .leading, spacing: 10) {
                     Image(systemName: kind.icon).font(.largeTitle.weight(.light))
                         .accessibilityHidden(true)
@@ -108,3 +110,4 @@ struct NativeClientStudioView: View {
         .navigationTitle(kind.name(language))
     }
 }
+

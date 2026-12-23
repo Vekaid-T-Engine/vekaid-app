@@ -81,10 +81,10 @@ struct NativeOnboardingView: View {
     /// final pose at once.
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 22) {
-            hero
-                .frame(maxWidth: .infinity)
+            wordmark
+            NativeEditorialPhoto(asset: "ApprovedSilver", height: 294)
+                .clipShape(RoundedRectangle(cornerRadius: 24))
                 .opacity(revealed ? 1 : 0)
-                .scaleEffect(revealed || reduceMotion ? 1 : 0.92)
             VStack(alignment: .leading, spacing: 10) {
                 Text(commerce(.welcomeTag).uppercased(with: language.locale))
                     .font(.caption.weight(.semibold))
@@ -99,9 +99,6 @@ struct NativeOnboardingView: View {
             }
             .opacity(revealed ? 1 : 0)
             .offset(y: revealed || reduceMotion ? 0 : 14)
-            values
-                .opacity(revealed ? 1 : 0)
-                .offset(y: revealed || reduceMotion ? 0 : 22)
             // Demonstrate value before requiring an identity. Account and guest routes remain available.
             VStack(spacing: 4) {
                 Button { showGoals(true) } label: {
@@ -129,6 +126,8 @@ struct NativeOnboardingView: View {
             }
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
+            values
+                .opacity(revealed ? 1 : 0)
         }
     }
 
@@ -222,7 +221,9 @@ struct NativeOnboardingView: View {
             .accessibilityIdentifier("native-onboarding-back")
             heading(.question, id: "native-onboarding-goal-question")
             Text(copy(.optional)).foregroundStyle(VEKAIDTheme.muted)
-            VEKAIDPanel {
+            NativeEditorialPhoto(asset: "ApprovedStudent", height: 134)
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+            VStack {
                 VStack(spacing: 0) {
                     ForEach(NativeInternalSpace.onboardingGoals(internalSpace: internalSpace), id: \.self) { goal in
                         if goal != .skills { Divider() }
@@ -268,3 +269,4 @@ struct NativeOnboardingView: View {
             .accessibilityIdentifier(id)
     }
 }
+

@@ -33,30 +33,40 @@ struct NativeMissionHero<Status: View>: View {
                     utilities
                 }
             }
-            HStack(alignment: .center, spacing: 14) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(context)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(VEKAIDTheme.muted)
-                    Text(title)
-                        .font(.largeTitle.weight(.bold))
-                        .foregroundStyle(VEKAIDTheme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("native-product-home")
-                    status()
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !type.isAccessibilitySize && !opaque {
-                    NativeEditorialPhoto(asset: "EditorialArchitecture", height: 174)
-                        .frame(width: 112)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+            Text(context)
+                .font(.largeTitle.weight(.bold))
+                .foregroundStyle(VEKAIDTheme.ink)
+                .accessibilityAddTraits(.isHeader)
+            if !type.isAccessibilitySize {
+                Text(Date.now, format: .dateTime.weekday(.wide).day().month())
+                    .font(.subheadline)
+                    .foregroundStyle(VEKAIDTheme.muted)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                if !opaque && !type.isAccessibilitySize { Spacer(minLength: 118) }
+                Text(title)
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(VEKAIDTheme.paper)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("native-product-home")
+                status()
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                ZStack {
+                    VEKAIDTheme.Palette.graphite.color
+                    if !opaque && !type.isAccessibilitySize {
+                        GeometryReader { proxy in
+                            Image("ApprovedSpiral", bundle: .module).resizable().scaledToFill()
+                                .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+                        }
+                        LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
+                    }
                 }
             }
-            .padding(12)
-            .padding(.leading, 5)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background { signatureSurface }
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("native-home-brand-card")
         }
@@ -131,7 +141,7 @@ struct NativeEditorialPhoto: View {
                     .scaledToFill()
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
-                    .saturation(0)
+                    .saturation(0.82)
             }
             .frame(height: height)
             .clipped()
@@ -290,3 +300,4 @@ struct NativeEditorialPressStyle: ButtonStyle {
                        value: configuration.isPressed)
     }
 }
+
