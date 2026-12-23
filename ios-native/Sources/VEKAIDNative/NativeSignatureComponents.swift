@@ -914,19 +914,52 @@ struct NativeProductCanvas<Content: View>: View {
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                content
+        GeometryReader { viewport in
+            let width = min(viewport.size.width, 700)
+            let inset = min(VEKAIDTheme.pageInset, width / 4)
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 20) {
+                    content
+                }
+                // Give every child a finite proposal BEFORE padding, even when a
+                // localized label or an image has a very large intrinsic width.
+                .frame(width: max(0, width - inset * 2), alignment: .leading)
+                .padding(.horizontal, inset)
+                .padding(.vertical, 12)
+                .frame(width: viewport.size.width, alignment: .center)
             }
-            .padding(.horizontal, VEKAIDTheme.pageInset)
-            .padding(.vertical, 16)
-            .frame(maxWidth: 700, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .frame(width: viewport.size.width, height: viewport.size.height)
+            .clipped()
+            .scrollDismissesKeyboard(.interactively)
         }
-        .clipped()
         .background { VEKAIDAtmosphere() }
-        .scrollDismissesKeyboard(.interactively)
     }
+}
+
+/// Native scroll-linked feedback; animation never changes layout or the hit target.
+private struct VEKAIDScrollReveal: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.dynamicTypeSize) private var type
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), !systemReduceMotion, !appReduceMotion,
+           systemContrast != .increased, !appContrast, !type.isAccessibilitySize {
+            content.scrollTransition(.interactive, axis: .vertical) { effect, phase in
+                effect.scaleEffect(phase.isIdentity ? 1 : 0.96)
+                    .offset(y: phase.isIdentity ? 0 : 12)
+                    .opacity(phase.isIdentity ? 1 : 0.88)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func vekaidScrollReveal() -> some View { modifier(VEKAIDScrollReveal()) }
 }
 
 struct NativeProductGroup<Content: View>: View {
@@ -1026,8 +1059,8 @@ struct NativeProductRoute: View {
                 .frame(width: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
-                if let detail { Text(detail).font(.subheadline).foregroundStyle(VEKAIDTheme.muted) }
+                Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                if let detail { Text(detail).font(.subheadline).foregroundStyle(VEKAIDTheme.muted).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.forward").font(.caption.weight(.semibold))

@@ -317,19 +317,20 @@ public struct RootView: View {
                 .buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-home-open-academy")
             }
-            nextMissionPanel
-            NavigationLink(value: NativeCommand.workspace) {
-                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard")
-            }.buttonStyle(NativeEditorialPressStyle())
-                .accessibilityIdentifier("native-home-open-workspace")
-            homeMissionsAction
-            briefingEntry
+            nextMissionPanel.vekaidScrollReveal()
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""
                 missionFilter = filter
                 selection = .work
             }
+            NavigationLink(value: NativeCommand.workspace) {
+                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard")
+            }.buttonStyle(NativeEditorialPressStyle())
+                .accessibilityIdentifier("native-home-open-workspace")
+                .vekaidScrollReveal()
+            homeMissionsAction.vekaidScrollReveal()
+            briefingEntry.vekaidScrollReveal()
             NativeTodayEvidenceRow(language: language)
             NativeForYouPanel(language: language, open: openSuggestion)
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,

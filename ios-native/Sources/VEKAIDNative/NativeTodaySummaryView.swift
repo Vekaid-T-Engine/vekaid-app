@@ -11,6 +11,10 @@ struct NativeTodaySummaryView: View {
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     @Environment(\.vekaidLargerTouchTargets) private var enlarged
     @ScaledMetric(relativeTo: .largeTitle) private var totalSize: CGFloat = 48
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @State private var entered = false
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
 
     private var contrast: Bool { systemContrast == .increased || appContrast }
 
@@ -59,6 +63,10 @@ struct NativeTodaySummaryView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.82)) { entered = true }
+        }
+        .onDisappear { entered = false }
     }
 
     private func number(_ value: Int) -> String {
@@ -92,7 +100,8 @@ struct NativeTodaySummaryView: View {
                             Capsule()
                                 .fill(contrast ? VEKAIDTheme.ink :
                                         (highlighted ? VEKAIDTheme.accent : VEKAIDTheme.metallicHighlight))
-                                .frame(width: proxy.size.width * CGFloat(fraction))
+                                .frame(width: proxy.size.width * CGFloat(reduceMotion || entered ? fraction : 0))
+                                .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.82), value: fraction)
                         }
                     }
                 }
@@ -102,7 +111,7 @@ struct NativeTodaySummaryView: View {
             .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged), alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativeEditorialPressStyle())
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(verbatim: number(count)))
         .accessibilityIdentifier(identifier)

@@ -43,7 +43,7 @@ struct NativeMissionHero<Status: View>: View {
                     .foregroundStyle(VEKAIDTheme.muted)
             }
             VStack(alignment: .leading, spacing: 10) {
-                if !opaque && !type.isAccessibilitySize { Spacer(minLength: 118) }
+                if !opaque && !type.isAccessibilitySize { Spacer(minLength: 72) }
                 Text(title)
                     .font(.largeTitle.weight(.bold))
                     .foregroundStyle(VEKAIDTheme.paper)
@@ -164,7 +164,7 @@ private struct NativeImmersiveImage: View {
                 .clipped()
         }
         .onAppear {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.65)) { settled = true }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.85)) { settled = true }
         }
         .onDisappear { settled = false }
         .accessibilityHidden(true)
@@ -176,15 +176,16 @@ private struct NativeImmersiveImage: View {
             .resizable()
             .scaledToFill()
             .saturation(0.82)
-            .scaleEffect(reduceMotion || settled ? 1 : 1.07)
-            .opacity(reduceMotion || settled ? 1 : 0.83)
+            .scaleEffect(reduceMotion || settled ? 1 : 1.18)
+            .opacity(reduceMotion || settled ? 1 : 0.65)
     }
 
     @ViewBuilder private var movingImage: some View {
         if #available(iOS 17.0, *), !reduceMotion {
             image.visualEffect { effect, geometry in
-                let travel = min(8, max(-8, geometry.frame(in: .scrollView).minY * 0.025))
-                return effect.scaleEffect(1.09).offset(y: travel)
+                let limit = min(24, geometry.size.height * 0.08)
+                let travel = min(limit, max(-limit, geometry.frame(in: .scrollView).minY * 0.13))
+                return effect.scaleEffect(1.20).offset(y: travel)
             }
         } else {
             image

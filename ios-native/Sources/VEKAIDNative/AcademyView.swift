@@ -127,9 +127,9 @@ struct AcademyView: View {
                 }
             }
             VEKAIDHeadline(text: language.locale == "fr" ? "Apprenez à votre rythme." : language.text("Session quotidienne"))
-            NativeEditorialPhoto(asset: "ApprovedStudent", height: 174)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             reviewSection(language)
+            NativeEditorialPhoto(asset: "ApprovedStudent", height: 132)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             NavigationLink(value: AcademyRoute.certifications) {
                 NativeProductRoute(title: language.text("Parcours certifications"), icon: "checkmark.seal")
             }.buttonStyle(.plain)
@@ -199,21 +199,38 @@ struct AcademyView: View {
                     NavigationLink {
                         detail(lesson, language)
                     } label: {
-                        VStack(alignment: .leading, spacing: 5) {
+                        HStack(alignment: .center, spacing: 12) {
+                            Image(systemName: progress.reviews[lesson.id] != nil ? "checkmark.circle.fill" : "book.closed")
+                                .font(.title2.weight(.medium))
+                                .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                .frame(width: 32)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 6) {
                             Text(lesson.title).font(.headline)
+                                .foregroundStyle(VEKAIDTheme.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text(lesson.topic).font(.caption.weight(.semibold))
-                                .foregroundStyle(VEKAIDTheme.accentSecondary)
+                                .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                .fixedSize(horizontal: false, vertical: true)
                             // Progress at a glance (refinement lot 4): the state also has a shape, not only words.
                             let studied = progress.reviews[lesson.id] != nil
                             Label(language.text(studied ? "Déjà étudiée" : "À découvrir"),
                                   systemImage: studied ? "checkmark.circle.fill" : "circle.dashed")
                                 .font(.caption).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.forward")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(VEKAIDTheme.muted)
+                                .accessibilityHidden(true)
                         }
-                        .padding(14)
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
                         .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(NativeEditorialPressStyle())
+                    .vekaidScrollReveal()
                 }
                 }
             }

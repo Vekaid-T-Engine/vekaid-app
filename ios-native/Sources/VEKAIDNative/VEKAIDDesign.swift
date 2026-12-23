@@ -164,17 +164,9 @@ struct VEKAIDAtmosphere: View {
             ZStack(alignment: .top) {
                 VEKAIDTheme.backdrop
                 if !highContrast && !reduceTransparency {
-                    Image("Atmosphere", bundle: .module)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-                        .clipped()
-                        .opacity(0.28)
                     LinearGradient(
-                        // Darker at the top, where the hero title and value line sit (contrast audit, 9 Dec).
-                        colors: [VEKAIDTheme.backdrop.opacity(0.60), VEKAIDTheme.backdrop.opacity(0.86), VEKAIDTheme.backdrop.opacity(0.98)],
-                        startPoint: .top,
-                        endPoint: .bottom
+                        colors: [VEKAIDTheme.Palette.graphite.color, VEKAIDTheme.backdrop],
+                        startPoint: .top, endPoint: .bottom
                     )
                     // A titanium reflection in one corner, static and faint: felt before it is seen.
                     RadialGradient(colors: [VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.12), .clear],
