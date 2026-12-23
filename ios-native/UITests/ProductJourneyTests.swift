@@ -14,7 +14,8 @@ final class ProductJourneyTests: XCTestCase {
         continueAfterFailure = false
         app.launch()
 
-        waitFor(app.staticTexts["Contrôle des missions"])
+        waitFor(app.staticTexts["native-product-home"])
+        XCTAssertEqual(app.staticTexts["native-product-home"].label, "Apprendre. Avancer.")
         let workspaceLink = app.descendants(matching: .any)["native-home-open-workspace"].firstMatch
         let missionsButton = app.buttons["native-home-open-missions"]
         waitFor(workspaceLink)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Editorial home: recognizable Vek artwork above the real next action.
+/// Editorial home: feature photography and a real learning entry point.
 struct NativeMissionHero<Status: View>: View {
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -9,6 +9,7 @@ struct NativeMissionHero<Status: View>: View {
     @Environment(\.vekaidLargerTouchTargets) private var enlarged
 
     let title: String
+    let context: String
     let searchLabel: String
     let profileLabel: String
     let onSearch: () -> Void
@@ -32,23 +33,28 @@ struct NativeMissionHero<Status: View>: View {
                     utilities
                 }
             }
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .center, spacing: 8) {
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(context)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(VEKAIDTheme.muted)
                     Text(title)
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(VEKAIDTheme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("native-product-home")
-                    Spacer(minLength: 0)
-                    if !type.isAccessibilitySize && !opaque {
-                        NativeVekCompanion(standalone: true)
-                            .frame(width: 108, height: 103)
-                    }
+                        .font(.largeTitle.weight(.bold))
+                        .foregroundStyle(VEKAIDTheme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("native-product-home")
+                    status()
                 }
-                status()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !type.isAccessibilitySize && !opaque {
+                    NativeEditorialPhoto(asset: "EditorialArchitecture", height: 174)
+                        .frame(width: 112)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
             }
-            .padding(18)
+            .padding(12)
+            .padding(.leading, 5)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { signatureSurface }
             .accessibilityElement(children: .contain)
@@ -97,7 +103,7 @@ struct NativeMissionHero<Status: View>: View {
     }
 
     private var signatureSurface: some View {
-        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         return shape.fill(VEKAIDTheme.surfaceRaised)
             .overlay {
                 shape.strokeBorder(VEKAIDTheme.metallicHighlight.opacity(contrast ? 1 : 0.22),
@@ -105,6 +111,93 @@ struct NativeMissionHero<Status: View>: View {
             }
             .accessibilityHidden(true)
             .allowsHitTesting(false)
+    }
+}
+
+/// Bundled documentary photography, with a consistent neutral grade and no remote loading.
+struct NativeEditorialPhoto: View {
+    let asset: String
+    let height: CGFloat
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        if !reduceTransparency && contrast != .increased && !appContrast && !type.isAccessibilitySize {
+            GeometryReader { proxy in
+                Image(asset, bundle: .module)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipped()
+                    .saturation(0)
+            }
+            .frame(height: height)
+            .clipped()
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+/// One photographic entry point; text always has its own opaque, readable surface.
+struct NativeEditorialFeature: View {
+    let title: String
+    let asset: String
+    var subtitle: String? = nil
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if !type.isAccessibilitySize && !reduceTransparency && contrast != .increased && !appContrast {
+                NativeEditorialPhoto(asset: asset, height: 100)
+                    .frame(width: 104)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.headline.weight(.semibold))
+                    .foregroundStyle(VEKAIDTheme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let subtitle {
+                    Text(subtitle).font(.caption)
+                        .foregroundStyle(VEKAIDTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(14)
+            Spacer(minLength: 0)
+            Image(systemName: "arrow.forward")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                .padding(.trailing, 14)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: NativeTouchTargets.minimum(56, enlarged: enlarged))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VEKAIDTheme.surfaceRaised)
+        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .contentShape(RoundedRectangle(cornerRadius: 18))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+enum NativeEditorialCopy {
+    static func headline(_ language: NativeShellLocale) -> String {
+        let copy = [
+            "fr": "Apprendre. Avancer.", "en": "Learn. Move forward.",
+            "ar": "تعلّم. تقدّم.", "de": "Lernen. Weiterkommen.",
+            "es": "Aprende. Avanza.", "hi": "सीखें। आगे बढ़ें।",
+            "id": "Belajar. Melangkah maju.", "it": "Impara. Vai avanti.",
+            "ja": "学ぶ。前へ進む。", "ko": "배우고, 나아가세요.",
+            "nl": "Leer. Ga vooruit.", "pt": "Aprende. Avança.",
+            "ru": "Учись. Двигайся вперёд.", "tr": "Öğren. İlerle.",
+            "vi": "Học hỏi. Tiến bước.", "zh-Hans": "学习。前进。"
+        ]
+        return copy[language.identifier] ?? "Learn. Move forward."
     }
 }
 

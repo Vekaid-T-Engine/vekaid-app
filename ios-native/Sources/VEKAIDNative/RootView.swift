@@ -294,7 +294,8 @@ public struct RootView: View {
 
     private var home: some View {
         NativeProductCanvas {
-            NativeMissionHero(title: language.text(.missionControl),
+            NativeMissionHero(title: NativeEditorialCopy.headline(language),
+                              context: language.text(.today),
                               searchLabel: NativeCommandCopy(language).title,
                               profileLabel: language.text(.you),
                               onSearch: {
@@ -302,21 +303,31 @@ public struct RootView: View {
                                   commandSearch = true
                               },
                               onProfile: { selection = .you }) {
-                nextMissionPanel
+                Button {
+                    selection = .academy
+                } label: {
+                    Label(language.text(.openAcademy), systemImage: "arrow.forward")
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .frame(minHeight: NativeTouchTargets.minimum(44, enlarged: largerTouchTargets), alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(NativeEditorialPressStyle())
+                .accessibilityIdentifier("native-home-open-academy")
             }
-            NativeTitaniumArtwork()
-                .frame(maxHeight: 82)
+            nextMissionPanel
+            NativeProductGrid {
+                homeMissionsAction
+                homeWorkspaceAction
+            }
+            briefingEntry
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""
                 missionFilter = filter
                 selection = .work
             }
-            NativeProductGrid {
-                homeMissionsAction
-                homeWorkspaceAction
-            }
-            briefingEntry
             NativeTodayEvidenceRow(language: language)
             NativeForYouPanel(language: language, open: openSuggestion)
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
@@ -384,30 +395,18 @@ public struct RootView: View {
                     }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                 }
         }
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18))
     }
 
     private var briefingEntry: some View {
         NavigationLink {
             NativeBriefingView()
         } label: {
-            VEKAIDPanel(.quiet) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Image(systemName: "newspaper").foregroundStyle(VEKAIDTheme.muted)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(language.text(.dailyBriefing)).font(.headline)
-                        Text(language.text(.briefingProvenance)).font(.subheadline)
-                            .foregroundStyle(VEKAIDTheme.muted)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: NativeTouchTargets.minimum(44, enlarged: largerTouchTargets))
-                .accessibilityElement(children: .combine)
-            }
-        }.buttonStyle(.plain)
+            NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "EditorialServer",
+                                   subtitle: language.text(.briefingProvenance))
+        }.buttonStyle(NativeEditorialPressStyle())
     }
 
     private var quickAccess: some View {

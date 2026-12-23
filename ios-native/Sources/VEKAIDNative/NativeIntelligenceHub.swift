@@ -33,6 +33,8 @@ struct NativeIntelligenceHub: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(VEKAIDTheme.metallicHighlight)
                             .accessibilityAddTraits(.isHeader)
+                        NativeEditorialPhoto(asset: "EditorialServer", height: 124)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
                         if let reading = previewReading, let first = reading.edition.items.first {
                             let item = first.localized(language.identifier)
                             VStack(alignment: .leading, spacing: 6) {
