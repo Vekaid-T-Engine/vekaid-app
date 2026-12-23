@@ -32,11 +32,12 @@ final class VEKAIDColorTokenTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.softWhite), 7, "primary button")
     }
 
-    /// Video 01: the tinted primary CTA has both readable text and separation from its surroundings.
-    func testIsolatedTitaniumActionHasReadableTextAndSeparation() {
-        XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.titanium), 4.5)
+    /// Immersive recovery: a graphite action surface with bright ink, bounded by titanium.
+    /// The accent remains visible against both the control and the adjacent surface.
+    func testNeutralPrimaryActionHasReadableTextAndSeparation() {
+        XCTAssertGreaterThanOrEqual(P.softWhite.contrast(with: P.floating), 7)
         for surface in VEKAIDTheme.Elevation.allCases {
-            XCTAssertGreaterThanOrEqual(P.titanium.contrast(with: surface.rgb), 3)
+            XCTAssertGreaterThanOrEqual(P.titaniumBright.contrast(with: surface.rgb), 3)
         }
         XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.softWhite), 7)
     }

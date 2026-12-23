@@ -179,12 +179,12 @@ struct NativeSignInView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, primary ? 12 : 8)
         .frame(maxWidth: .infinity, minHeight: primary ? 56 : 48)
-        .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .foregroundStyle(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .fill(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction)
                           : VEKAIDTheme.Elevation.primary.color))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(primary ? VEKAIDTheme.onPaper.opacity(0.16) : Color.white.opacity(0.22)))
+            .strokeBorder(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent).opacity(0.65) : Color.white.opacity(0.22)))
     }
 
     static func providerName(_ provider: NativeAccounts.Provider, _ language: NativeShellLocale) -> String {
@@ -221,18 +221,18 @@ struct NativeSignInView: View {
         } label: {
             HStack(spacing: 10) {
                 if session.phase == .working {
-                    ProgressView().tint(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+                    ProgressView().tint(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
                 }
                 Text(text(.googleContinue)).font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: primary ? 56 : 48)
-            .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+            .foregroundStyle(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(primary ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised))
+                .fill(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction) : VEKAIDTheme.surfaceRaised))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(primary ? VEKAIDTheme.onPaper.opacity(0.16) : Color.white.opacity(0.22)))
+                .strokeBorder(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent).opacity(0.65) : Color.white.opacity(0.22)))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)

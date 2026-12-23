@@ -133,8 +133,8 @@ enum VEKAIDTheme {
     static let selectedSurface = Palette.selectedSurface.color       // a selected element drawn as a light surface
     static let selectedFill = Palette.titaniumDeep.color             // a selected segment behind light text
     static let pressed = Palette.titaniumDeep.color                  // pressed outline
-    // Video 01: reserve a single solid titanium surface for the screen's actionable CTA.
-    static let primaryAction = Palette.titaniumBright.color
+    // Primary controls sit on graphite; titanium identifies the action, not the whole block.
+    static let primaryAction = Palette.floating.color
     static let focus = Palette.titaniumInteractive.color             // focus ring and strongest interactive cue
     static let metallicHighlight = editorialColor(dark: 0xAEB7C2, light: 0x56606A)              // metallic reflection
     static let glassTint = Palette.titanium.color.opacity(0.10)      // tint of Liquid Glass surfaces
@@ -154,11 +154,37 @@ enum VEKAIDTheme {
 }
 
 struct VEKAIDAtmosphere: View {
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    private var highContrast: Bool { systemContrast == .increased || appContrast }
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
     var body: some View {
-        VEKAIDTheme.backdrop
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                VEKAIDTheme.backdrop
+                if !highContrast && !reduceTransparency {
+                    Image("Atmosphere", bundle: .module)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+                        .clipped()
+                        .opacity(0.28)
+                    LinearGradient(
+                        // Darker at the top, where the hero title and value line sit (contrast audit, 9 Dec).
+                        colors: [VEKAIDTheme.backdrop.opacity(0.60), VEKAIDTheme.backdrop.opacity(0.86), VEKAIDTheme.backdrop.opacity(0.98)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    // A titanium reflection in one corner, static and faint: felt before it is seen.
+                    RadialGradient(colors: [VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.12), .clear],
+                                   center: .topTrailing, startRadius: 0, endRadius: proxy.size.width * 0.95)
+                }
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }
 
@@ -192,14 +218,14 @@ struct VEKAIDPanel<Content: View>: View {
                 if tier == .raised {
                     // Primary level: lighter than the secondary cards around it, so it leads.
                     shape.fill(VEKAIDTheme.surfaceRaised)
-                        .shadow(color: .clear, radius: 0)
+                        .shadow(color: .black.opacity(solid ? 0 : 0.14), radius: 8, y: 3)
                 } else {
-                    shape.fill(solid ? VEKAIDTheme.surfaceRaised : Color.clear)
+                    shape.fill(solid ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface)
                 }
             }
             .overlay {
                 // Depth comes from the elevation; the hairline stays faint (strong with Increase Contrast).
-                shape.strokeBorder(VEKAIDTheme.ink.opacity(solid ? 0.54 : 0), lineWidth: 1)
+                shape.strokeBorder(VEKAIDTheme.ink.opacity(solid ? 0.54 : (tier == .raised ? 0.12 : 0.06)), lineWidth: 1)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -222,14 +248,15 @@ struct VEKAIDActionStyle: ButtonStyle {
         let primary = emphasis == .primary && isEnabled
         let quiet = emphasis == .quiet
         let primaryFill = highContrast ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction
+        let primaryInk = highContrast ? VEKAIDTheme.onPaper : VEKAIDTheme.ink
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         configuration.label
             .font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
-            .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+            .foregroundStyle(primary ? primaryInk : VEKAIDTheme.ink)
             .padding(.horizontal, quiet ? 8 : 16)
             .padding(.vertical, primary ? 14 : 9)
             .frame(minWidth: 48, minHeight: 48)
-            .frame(minHeight: primary ? 56 : 48)
+            .frame(minHeight: primary ? 52 : 48)
             .frame(minWidth: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil,
                    minHeight: enlarged ? NativeTouchTargets.minimum(48, enlarged: true) : nil)
             .background(shape.fill(primary ? primaryFill : (quiet ? Color.clear : VEKAIDTheme.surfaceRaised)))
@@ -237,8 +264,8 @@ struct VEKAIDActionStyle: ButtonStyle {
                 // Pressed: the outline takes the titanium accent; the colour follows the gesture, never replaces it.
                 if !quiet || configuration.isPressed || highContrast {
                     shape.strokeBorder(configuration.isPressed && isEnabled
-                                       ? AnyShapeStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.accent)
-                                       : AnyShapeStyle(primary ? VEKAIDTheme.onPaper.opacity(highContrast ? 0.8 : 0.16)
+                                       ? AnyShapeStyle(primary && highContrast ? VEKAIDTheme.onPaper : VEKAIDTheme.accent)
+                                       : AnyShapeStyle(primary ? (highContrast ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent).opacity(highContrast ? 0.8 : 0.65)
                                                               : Color.white.opacity(highContrast ? 0.72 : 0.16)),
                                        lineWidth: configuration.isPressed ? 1.5 : 1)
                         .allowsHitTesting(false)

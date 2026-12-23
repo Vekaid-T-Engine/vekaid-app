@@ -87,7 +87,7 @@ public struct RootView: View {
         .nativeShellLocale(language)
         .dynamicTypeSize(textScale.resolved(system: systemTextSize, larger: .xLarge, largest: .xxxLarge))
         .tint(VEKAIDTheme.tint)   // titanium for links, toggles and pickers
-        .preferredColorScheme((onboardingCompleted || enteredAppDuringThisLaunch) && selection == .academy ? .light : .dark)
+        .preferredColorScheme(.dark)
         .overlay {
             if showIdent && !reduceMotion {
                 LaunchIdent().transition(.opacity).allowsHitTesting(false)
@@ -143,7 +143,6 @@ public struct RootView: View {
                     .id(academySecurityRequests)
                     .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
             }
-                .environment(\.colorScheme, .light)
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
             NavigationStack(path: $intelligenceRoutes) {
@@ -162,9 +161,9 @@ public struct RootView: View {
             .frame(maxHeight: .infinity)
             // Physically separate the two siblings: no bottom inset or overlay on navigation content.
             VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot)
-                .environment(\.colorScheme, selection == .academy ? .light : .dark)
-                .background { (selection == .academy ? VEKAIDTheme.paper : VEKAIDTheme.Palette.graphite.color).ignoresSafeArea(edges: .bottom) }
+
         }
+        .background { VEKAIDAtmosphere() }
         .onChange(of: selection) { _ in
             sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime
         }
@@ -398,9 +397,9 @@ public struct RootView: View {
                     }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                 }
         }
-        .padding(.vertical, 4)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
+        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private var briefingEntry: some View {
@@ -521,6 +520,8 @@ public struct RootView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .padding(16)
+            .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 10) {
                 // Keep migration reachable before the potentially unbounded missions list.
                 if loaded && !failed {
@@ -556,10 +557,10 @@ public struct RootView: View {
                 NativeProductGrid {
                     NavigationLink { NativeStudioView(language: language, store: studioStore) } label: {
                         NativeProductTile(title: "Studio", icon: "film")
-                    }.buttonStyle(.plain).accessibilityIdentifier("native-work-studio-open")
+                    }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-studio-open")
                     NavigationLink { NativeReleaseView(language: language) } label: {
                         NativeProductTile(title: "Release & Discover", icon: "checklist")
-                    }.buttonStyle(.plain).accessibilityIdentifier("native-work-release-open")
+                    }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-release-open")
                 }
             }
             NativeProductGroup(language.text(.missions)) {
@@ -612,9 +613,9 @@ public struct RootView: View {
                             Text(mission.completed ? language.text(.completedStatus) : language.text(.activeStatus)).font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        .padding(.vertical, 8)
+                        .padding(14)
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
+                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain).disabled(failed)
                 }
@@ -667,7 +668,7 @@ public struct RootView: View {
     }
 
     private var settings: some View {
-        VEKAIDSignatureList(editorial: true) {
+        VEKAIDSignatureList() {
             Section {
                 // Account, Premium, privacy and support (commercial rectification P0).
                 NavigationLink {
@@ -698,10 +699,10 @@ public struct RootView: View {
                             .font(.body.weight(.semibold))
                             .accessibilityHidden(true)
                     }
-                    .padding(.vertical, 10)
+                    .padding(14)
                     .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
                     .foregroundStyle(VEKAIDTheme.ink)
-                    .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
                     .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("native-account-center")

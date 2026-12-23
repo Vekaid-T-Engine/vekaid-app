@@ -59,10 +59,10 @@ struct NativeMissionHero<Status: View>: View {
                     VEKAIDTheme.Palette.graphite.color
                     if !opaque && !type.isAccessibilitySize {
                         GeometryReader { proxy in
-                            Image("ApprovedSpiral", bundle: .module).resizable().scaledToFill()
+                            NativeImmersiveImage(asset: "ApprovedSpiral")
                                 .frame(width: proxy.size.width, height: proxy.size.height).clipped()
                         }
-                        LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
+                        LinearGradient(colors: [.clear, .black.opacity(0.90)], startPoint: .top, endPoint: .bottom)
                     }
                 }
             }
@@ -108,7 +108,7 @@ struct NativeMissionHero<Status: View>: View {
                        minHeight: NativeTouchTargets.minimum(44, enlarged: enlarged))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativeEditorialPressStyle())
         .accessibilityLabel(Text(title))
     }
 
@@ -136,12 +136,9 @@ struct NativeEditorialPhoto: View {
     var body: some View {
         if !reduceTransparency && contrast != .increased && !appContrast && !type.isAccessibilitySize {
             GeometryReader { proxy in
-                Image(asset, bundle: .module)
-                    .resizable()
-                    .scaledToFill()
+                NativeImmersiveImage(asset: asset)
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
-                    .saturation(0.82)
             }
             .frame(height: height)
             .clipped()
@@ -151,7 +148,51 @@ struct NativeEditorialPhoto: View {
     }
 }
 
-/// One photographic entry point; text always has its own opaque, readable surface.
+/// Native photographic motion is local to the image. No timers, video or network.
+/// The scroll effect is bounded; older devices retain the finite entrance only.
+private struct NativeImmersiveImage: View {
+    let asset: String
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @State private var settled = false
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+
+    var body: some View {
+        GeometryReader { proxy in
+            movingImage
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
+        }
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.65)) { settled = true }
+        }
+        .onDisappear { settled = false }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private var image: some View {
+        Image(asset, bundle: .module)
+            .resizable()
+            .scaledToFill()
+            .saturation(0.82)
+            .scaleEffect(reduceMotion || settled ? 1 : 1.07)
+            .opacity(reduceMotion || settled ? 1 : 0.83)
+    }
+
+    @ViewBuilder private var movingImage: some View {
+        if #available(iOS 17.0, *), !reduceMotion {
+            image.visualEffect { effect, geometry in
+                let travel = min(8, max(-8, geometry.frame(in: .scrollView).minY * 0.025))
+                effect.scaleEffect(1.09).offset(y: travel)
+            }
+        } else {
+            image
+        }
+    }
+}
+
+/// A photographic route with an integrated scrim, rather than a thumbnail glued to a flat row.
 struct NativeEditorialFeature: View {
     let title: String
     let asset: String
@@ -162,35 +203,45 @@ struct NativeEditorialFeature: View {
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     @Environment(\.vekaidLargerTouchTargets) private var enlarged
 
+    private var photographic: Bool {
+        !type.isAccessibilitySize && !reduceTransparency && contrast != .increased && !appContrast
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            if !type.isAccessibilitySize && !reduceTransparency && contrast != .increased && !appContrast {
-                NativeEditorialPhoto(asset: asset, height: 100)
-                    .frame(width: 104)
-            }
+        HStack(alignment: .bottom, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(title).font(.headline.weight(.semibold))
-                    .foregroundStyle(VEKAIDTheme.ink)
+                    .foregroundStyle(photographic ? VEKAIDTheme.paper : VEKAIDTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
                     Text(subtitle).font(.caption)
-                        .foregroundStyle(VEKAIDTheme.muted)
+                        .foregroundStyle(photographic ? VEKAIDTheme.Palette.mutedText.color : VEKAIDTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(14)
             Spacer(minLength: 0)
-            Image(systemName: "arrow.forward")
+            Image(systemName: "arrow.up.forward")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(VEKAIDTheme.accessibleAccent)
-                .padding(.trailing, 14)
+                .foregroundStyle(photographic ? VEKAIDTheme.Palette.titaniumBright.color : VEKAIDTheme.accessibleAccent)
+                .frame(width: 38, height: 38)
+                .background(.black.opacity(photographic ? 0.48 : 0), in: Circle())
                 .accessibilityHidden(true)
         }
-        .frame(minHeight: NativeTouchTargets.minimum(56, enlarged: enlarged))
+        .padding(16)
+        .frame(minHeight: NativeTouchTargets.minimum(photographic ? 128 : 56, enlarged: enlarged), alignment: .bottom)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VEKAIDTheme.surfaceRaised)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .contentShape(RoundedRectangle(cornerRadius: 18))
+        .background {
+            ZStack {
+                VEKAIDTheme.surfaceRaised
+                if photographic {
+                    NativeImmersiveImage(asset: asset)
+                    LinearGradient(colors: [.black.opacity(0.13), .black.opacity(0.94)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

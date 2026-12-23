@@ -10,12 +10,12 @@ import UIKit
 // Everything here is decorative or navigational: no data, no network, no telemetry.
 
 enum VEKAIDSignature {
-    static let rowFill = Color.clear
+    static let rowFill = VEKAIDTheme.surface
     static let rowFillContrast = VEKAIDTheme.surfaceRaised
     static let hairline = VEKAIDTheme.ink.opacity(0.13)
     static let hairlineContrast = VEKAIDTheme.ink.opacity(0.5)
     static let dockHeight: CGFloat = 60
-    static let dockBottomGap: CGFloat = 0
+    static let dockBottomGap: CGFloat = 8
     /// Bottom space each tab reserves so the floating dock never covers content.
     static var dockReservedSpace: CGFloat { dockHeight + dockBottomGap + 10 }
 
@@ -356,7 +356,8 @@ struct VEKAIDSignatureList<Content: View>: View {
                 .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
         }
         Group {
-            list.listStyle(.plain)
+            if editorial { list.listStyle(.plain) }
+            else { list.listStyle(.insetGrouped) }
         }
         // Force the underlying UIKit collection to rebuild only if its writing direction changes.
         // Root state, account, draft bindings and navigation remain outside this identity.
@@ -699,6 +700,11 @@ struct VEKAIDDock<ID: Hashable>: View {
     private var glide: Animation? { reduceMotion ? nil : VEKAIDDockDragRule.glide }
 
     var body: some View {
+        let hitShape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let pressedCenter = visual.firstIndex { $0.id == pressedItem }.map { geometry.center(of: $0) }
+        let bend = !reduceMotion && (dragX != nil || pressedCenter != nil)
+        let shape = VEKAIDDockBend(center: dragX != nil ? indicatorX : (pressedCenter ?? indicatorX),
+                                   lift: bend ? 6 : 0)
         HStack(spacing: VEKAIDDockGeometry.spacing) {
             ForEach(Array(visual.enumerated()), id: \.element.id) { index, item in
                 dockButton(item, index: index)
@@ -708,7 +714,11 @@ struct VEKAIDDock<ID: Hashable>: View {
         .frame(height: VEKAIDSignature.dockHeight)
         .background {
             ZStack {
-                VEKAIDTheme.backdrop
+                if highContrast || reduceTransparency {
+                    shape.fill(VEKAIDTheme.floating)   // the dock floats: top elevation, opaque
+                } else {
+                    VEKAIDDockSurface(shape: shape)
+                }
                 GeometryReader { proxy in
                     indicator(height: proxy.size.height)
                         .onAppear { width = proxy.size.width }
@@ -716,11 +726,11 @@ struct VEKAIDDock<ID: Hashable>: View {
                 }
             }
         }
-        .overlay(alignment: .top) {
-            Rectangle().fill(VEKAIDSignature.hairline).frame(height: 1)
+        .overlay {
+            shape.stroke(Color.white.opacity(highContrast ? 0.6 : 0.20), lineWidth: 1)
                 .allowsHitTesting(false)
         }
-        .contentShape(Rectangle())
+        .contentShape(hitShape)
         .coordinateSpace(name: "vekaid.dock")
         .highPriorityGesture(dragGesture, including: .all)
         .onChange(of: touching) { isTouching in
@@ -732,16 +742,21 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
-        .padding(.horizontal, 0)
+        .shadow(color: .black.opacity(0.24), radius: 8, y: 3)
+        .padding(.horizontal, 12)
         .padding(.bottom, VEKAIDSignature.dockBottomGap)
         .accessibilityElement(children: .contain)
     }
 
     private func indicator(height: CGFloat) -> some View {
-        Capsule()
-            .fill(VEKAIDTheme.accessibleAccent)
-            .frame(width: min(34, geometry.itemWidth), height: 3)
-            .position(x: indicatorX, y: 2)
+        indicatorShape
+            // The active capsule: soft white touched by titanium (white with Increase Contrast).
+            .fill(highContrast ? AnyShapeStyle(Color.white)
+                  : AnyShapeStyle(LinearGradient(colors: [VEKAIDTheme.paper, VEKAIDTheme.selectedSurface],
+                                                 startPoint: .top, endPoint: .bottom)))
+            .shadow(color: .black.opacity(0.33), radius: 6, y: 3)    // 0 3px 12px #0005
+            .frame(width: geometry.itemWidth, height: max(0, height - 2 * indicatorVerticalInset))
+            .position(x: indicatorX, y: height / 2)
             .opacity(width > 0 ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -796,7 +811,20 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         } label: {
             dockLabel(item, selected: selected)
-                .foregroundStyle(selected ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.muted)
+                .foregroundStyle(Color(white: highContrast ? 1 : 0.95))
+                .overlay {
+                    // Invert foreground only where the silver indicator actually passes beneath it.
+                    dockLabel(item, selected: selected)
+                        .foregroundStyle(VEKAIDTheme.onPaper)
+                        .mask {
+                            indicatorShape
+                                .frame(width: geometry.itemWidth,
+                                       height: VEKAIDSignature.dockHeight - 2 * indicatorVerticalInset)
+                                .offset(x: indicatorX - geometry.center(of: index))
+                        }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
             .contentShape(Rectangle())
         }
         .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion) { pressed in
@@ -864,7 +892,7 @@ enum VEKAIDNavigationAppearance {
         // Nearly opaque once content scrolls: at 0.55 the large intro text below showed through
         // the inline title (Academy, build 26 physical review). The blur keeps the graphite depth.
         scrolled.backgroundColor = UIColor(white: 0.02, alpha: 0.92)
-        scrolled.shadowColor = UIColor(white: 1, alpha: 0.12)
+        scrolled.shadowColor = .clear
         let edge = UINavigationBarAppearance()
         edge.configureWithTransparentBackground()
         for appearance in [scrolled, edge] {
@@ -895,6 +923,7 @@ struct NativeProductCanvas<Content: View>: View {
             .frame(maxWidth: 700, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
         }
+        .clipped()
         .background { VEKAIDAtmosphere() }
         .scrollDismissesKeyboard(.interactively)
     }
@@ -925,7 +954,10 @@ struct NativeProductGrid<Content: View>: View {
         // These are short, primary navigation groups, not a long collection.
         // Eager layout keeps off-screen actions in the accessibility tree after
         // scrolling to the learner profile; large text receives a full-width row.
-        VStack(alignment: .leading, spacing: 0) { content }
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        layout { content }
     }
 }
 
@@ -943,15 +975,15 @@ struct NativeProductTile: View {
         HStack(alignment: .center, spacing: prominent ? 14 : 9) {
             Image(systemName: icon)
                 .font(prominent ? .title2.weight(.medium) : .body.weight(.medium))
-                .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                .foregroundStyle(prominent ? (highContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent) : VEKAIDTheme.muted)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
-                    .font(prominent ? .title3.weight(.semibold) : .subheadline.weight(.semibold))
+                    .font(prominent ? .body.weight(.semibold) : .subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail).font(.subheadline)
-                        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                        .foregroundStyle(prominent ? (highContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent) : VEKAIDTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -960,19 +992,19 @@ struct NativeProductTile: View {
                 .font(prominent ? .body.weight(.semibold) : .caption.weight(.semibold))
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, prominent ? 18 : 0)
-        .padding(.vertical, prominent ? 18 : 12)
+        .padding(.horizontal, prominent ? 16 : 12)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity,
-               minHeight: NativeTouchTargets.minimum(prominent ? 88 : 64, enlarged: enlarged),
+               minHeight: NativeTouchTargets.minimum(prominent ? 56 : 64, enlarged: enlarged),
                alignment: .leading)
-        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .foregroundStyle(prominent && (highContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
         .background(prominent ? (highContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction)
-                               : Color.clear,
+                               : VEKAIDTheme.surface,
                     in: RoundedRectangle(cornerRadius: 16))
         .overlay {
-            if highContrast || systemContrast == .increased {
+            if prominent || highContrast || systemContrast == .increased {
                 RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.metallicHighlight)
+                    .strokeBorder(highContrast || systemContrast == .increased ? (prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.metallicHighlight) : VEKAIDTheme.accessibleAccent.opacity(0.65))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -1003,10 +1035,10 @@ struct NativeProductRoute: View {
                 .accessibilityHidden(true)
         }
         .foregroundStyle(VEKAIDTheme.ink)
-        .padding(.horizontal, 0)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
-        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
+        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 12))
         .contentShape(Rectangle())
     }
 }

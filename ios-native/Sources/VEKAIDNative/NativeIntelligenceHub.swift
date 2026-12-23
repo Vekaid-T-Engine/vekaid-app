@@ -66,7 +66,7 @@ struct NativeIntelligenceHub: View {
                         }
                         NavigationLink(value: NativeIntelligenceRoute.briefing) {
                             NativeProductTile(title: language.text(.readBriefing), icon: "newspaper", prominent: true)
-                        }.buttonStyle(.plain).accessibilityIdentifier("intelligence-route-briefing")
+                        }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("intelligence-route-briefing")
                     }
                 }
                 VStack(spacing: 0) {
