@@ -13,6 +13,9 @@ struct NativeBriefingView: View {
     @State private var refreshing = false
     @State private var checkRevision = 0
     @State private var showSourceDetails = false
+    @Namespace private var articleMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     private var language: String { NativeBriefingEdition.locale(locale.identifier) }
 
@@ -39,6 +42,7 @@ struct NativeBriefingView: View {
                             NavigationLink {
                                 NativeBriefingDetail(article: article, content: content, linkLabel: text("Source"),
                                                      controlLanguage: language)
+                                    .vekaidZoomDestination(position, in: articleMotion)
                             } label: {
                                 VStack(alignment: .leading, spacing: 9) {
                                     HStack {
@@ -79,9 +83,9 @@ struct NativeBriefingView: View {
                                 .contentShape(Rectangle())
                                 .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
                                 .accessibilityElement(children: .combine)
+                                .vekaidZoomSource(position, in: articleMotion)
                             }
                             .buttonStyle(NativeEditorialPressStyle())
-                            .vekaidScrollReveal()
                             if position != 0 { Divider().padding(.horizontal, 12) }
                         }
                     }
@@ -142,6 +146,7 @@ struct NativeBriefingView: View {
                     }
                 }
                 .font(.subheadline)
+                .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84), value: showSourceDetails)
             }
             if reading == nil, let checkedAt {
                 Text(text("Dernière vérification"))

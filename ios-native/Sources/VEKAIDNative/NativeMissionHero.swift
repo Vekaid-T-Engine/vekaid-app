@@ -20,7 +20,7 @@ struct NativeMissionHero<Status: View>: View {
     private var contrast: Bool { systemContrast == .increased || appContrast }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 7) {
             if type.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 6) {
                     brand
@@ -42,34 +42,15 @@ struct NativeMissionHero<Status: View>: View {
                     .font(.subheadline)
                     .foregroundStyle(VEKAIDTheme.muted)
             }
-            VStack(alignment: .leading, spacing: 10) {
-                if !opaque && !type.isAccessibilitySize { Spacer(minLength: 72) }
-                Text(title)
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(VEKAIDTheme.paper)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("native-product-home")
-                status()
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack {
-                    VEKAIDTheme.Palette.graphite.color
-                    if !opaque && !type.isAccessibilitySize {
-                        GeometryReader { proxy in
-                            NativeImmersiveImage(asset: "ApprovedSpiral")
-                                .frame(width: proxy.size.width, height: proxy.size.height).clipped()
-                        }
-                        LinearGradient(colors: [.clear, .black.opacity(0.90)], startPoint: .top, endPoint: .bottom)
-                    }
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("native-home-brand-card")
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(VEKAIDTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("native-product-home")
+            status()
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("native-home-brand-card")
     }
 
     private var brand: some View {

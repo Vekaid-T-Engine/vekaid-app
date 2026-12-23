@@ -6,6 +6,7 @@ enum AcademyRoute: Hashable { case certifications }
 
 struct AcademyView: View {
     @Environment(\.locale) private var systemLocale
+    @Namespace private var academyMotion
     @State private var catalogue: AcademyIndex?
     @State private var language: AcademyLanguage?
     @AppStorage(NativeShellLocale.preferenceKey) private var chosenLocale = ""
@@ -128,31 +129,36 @@ struct AcademyView: View {
             }
             VEKAIDHeadline(text: language.locale == "fr" ? "Apprenez à votre rythme." : language.text("Session quotidienne"))
             reviewSection(language)
-            NativeEditorialPhoto(asset: "ApprovedStudent", height: 132)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            NavigationLink(value: AcademyRoute.certifications) {
-                NativeProductRoute(title: language.text("Parcours certifications"), icon: "checkmark.seal")
-            }.buttonStyle(.plain)
+            NavigationLink {
+                AcademyCertificationView(index: index, language: language, progress: $progress,
+                                         disabled: persistenceFailed, save: save) { lesson in
+                    detail(lesson, language)
+                }
+                .vekaidZoomDestination("academy-certifications", in: academyMotion)
+            } label: {
+                NativeUXRoute(title: language.text("Parcours certifications"), icon: "checkmark.seal")
+                    .vekaidZoomSource("academy-certifications", in: academyMotion)
+            }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
                 AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
                     detail(lesson, language)
                 }
             } label: {
-                NativeProductRoute(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
-            }.buttonStyle(.plain).accessibilityIdentifier("academy-career-library")
+                NativeUXRoute(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
+            }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-career-library")
             NavigationLink {
                 AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
             } label: {
-                NativeProductRoute(title: "Programme · 12 semaines", icon: "calendar.badge.checkmark")
-            }.buttonStyle(.plain).accessibilityIdentifier("academy-roadmap")
+                NativeUXRoute(title: "Programme · 12 semaines", icon: "calendar.badge.checkmark")
+            }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-roadmap")
             // A navigation row here spans the entire canvas, not an orphaned
             // third tile with a narrow, hyphenated label.
             let evidenceShell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
             NavigationLink {
                 NativeSkillEvidenceView(language: evidenceShell)
             } label: {
-                NativeProductRoute(title: NativeSkillEvidenceView.title(evidenceShell), icon: "list.bullet.clipboard")
-            }.buttonStyle(.plain).accessibilityIdentifier("academy-evidence-library")
+                NativeUXRoute(title: NativeSkillEvidenceView.title(evidenceShell), icon: "list.bullet.clipboard")
+            }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-evidence-library")
             // Refinement lot 2c: paths above, settings here (progress backup first, then language),
             // study cards below. The backup keeps its place: reachable without scrolling the cards
             // (NativeAcademyMigrationJourneyTests failed once on SDK 26 with the language above it).
@@ -198,6 +204,7 @@ struct AcademyView: View {
                 ForEach(hits) { lesson in
                     NavigationLink {
                         detail(lesson, language)
+                            .vekaidZoomDestination("lesson-" + lesson.id, in: academyMotion)
                     } label: {
                         HStack(alignment: .center, spacing: 12) {
                             Image(systemName: progress.reviews[lesson.id] != nil ? "checkmark.circle.fill" : "book.closed")
@@ -229,8 +236,8 @@ struct AcademyView: View {
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
+                        .vekaidZoomSource("lesson-" + lesson.id, in: academyMotion)
                     }.buttonStyle(NativeEditorialPressStyle())
-                    .vekaidScrollReveal()
                 }
                 }
             }
@@ -248,10 +255,12 @@ struct AcademyView: View {
             if let next = due.first ?? language.lessons.first {
                 NavigationLink {
                     detail(next, language)
+                        .vekaidZoomDestination("academy-review", in: academyMotion)
                 } label: {
-                    NativeProductTile(title: language.text("Commencer une révision"),
-                                      icon: "clock.arrow.circlepath", detail: next.title, prominent: true)
-                }.buttonStyle(.plain)
+                    NativeUXRoute(title: language.text("Commencer une révision"),
+                                  icon: "play.fill", detail: next.title, prominent: true)
+                        .vekaidZoomSource("academy-review", in: academyMotion)
+                }.buttonStyle(NativeEditorialPressStyle())
                     .accessibilityIdentifier("academy-primary-review")
             }
             if persistenceFailed {
@@ -451,26 +460,58 @@ private struct AcademyLessonView: View {
     let submit: (Bool) -> AcademyReview?
     @State private var correctFirst = Bool.random()
     @State private var review: AcademyReview?
+    @State private var selectedAnswer: Bool?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
     @State private var saveFailed = false
     @AccessibilityFocusState private var resultFocused: Bool
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             VEKAIDSection(language.text("Comprendre")) {
-                NativeEditorialPhoto(asset: "ApprovedKeyboard", height: 120)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
                 Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                 Text(lesson.explanation).textSelection(.enabled)
             }
             VEKAIDSection(language.text("Vérifier")) {
                 Text(lesson.question).font(.headline)
                 ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
-                    Button(correct ? lesson.correct : lesson.incorrect) {
+                    Button {
                         guard review == nil, !disabled, !saveFailed else { return }
-                        review = submit(correct)
-                        saveFailed = review == nil
+                        let result = submit(correct)
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8)) {
+                            selectedAnswer = result == nil ? nil : correct
+                            review = result
+                            saveFailed = result == nil
+                        }
                         resultFocused = true
+                    } label: {
+                        HStack(alignment: .center, spacing: 12) {
+                            Image(systemName: review == nil ? "circle" : (correct ? "checkmark.circle.fill" : (selectedAnswer == correct ? "xmark.circle.fill" : "circle")))
+                                .font(.title2)
+                                .foregroundStyle(review != nil && correct ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.muted)
+                                .accessibilityHidden(true)
+                            Text(correct ? lesson.correct : lesson.incorrect)
+                                .font(.body.weight(.medium))
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                        .foregroundStyle(VEKAIDTheme.ink)
+                        .background(selectedAnswer == correct ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface,
+                                    in: RoundedRectangle(cornerRadius: 15))
+                        .overlay {
+                            if review != nil && (correct || selectedAnswer == correct) {
+                                RoundedRectangle(cornerRadius: 15)
+                                    .strokeBorder(VEKAIDTheme.accessibleAccent, lineWidth: 2)
+                                    .allowsHitTesting(false)
+                            }
+                        }
                     }
+                    .buttonStyle(NativeEditorialPressStyle())
+                    .accessibilityLabel(correct ? lesson.correct : lesson.incorrect)
+                    .accessibilityAddTraits(selectedAnswer == correct ? [.isSelected] : [])
                     .disabled(review != nil || disabled || saveFailed)
                 }
                 if let review {
@@ -493,6 +534,10 @@ private struct AcademyLessonView: View {
                             }
                         }
                     }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18))
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
                     .accessibilityElement(children: .combine)
                     .accessibilityFocused($resultFocused)
                 }

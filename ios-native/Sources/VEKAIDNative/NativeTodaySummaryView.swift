@@ -29,7 +29,7 @@ struct NativeTodaySummaryView: View {
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
                     : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 9))
                 countLayout {
-                    Text(verbatim: number(breakdown.total))
+                    animatedNumber(breakdown.total)
                         .font(.system(size: totalSize, weight: .light, design: .default).monospacedDigit())
                         .foregroundStyle(VEKAIDTheme.ink)
                         .accessibilityLabel(Text(language.text(.missions)))
@@ -69,6 +69,16 @@ struct NativeTodaySummaryView: View {
         .onDisappear { entered = false }
     }
 
+    @ViewBuilder private func animatedNumber(_ value: Int) -> some View {
+        if #available(iOS 17.0, *), !reduceMotion {
+            Text(verbatim: number(value))
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: value)
+        } else {
+            Text(verbatim: number(value))
+        }
+    }
+
     private func number(_ value: Int) -> String {
         value.formatted(.number.locale(language.locale))
     }
@@ -87,7 +97,7 @@ struct NativeTodaySummaryView: View {
                         .foregroundStyle(VEKAIDTheme.muted)
                         .accessibilityHidden(true)
                 }
-                Text(verbatim: number(count))
+                animatedNumber(count)
                     .font(.title2.weight(.medium).monospacedDigit())
                     .foregroundStyle(VEKAIDTheme.ink)
                 GeometryReader { proxy in

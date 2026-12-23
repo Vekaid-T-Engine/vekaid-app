@@ -962,6 +962,92 @@ extension View {
     func vekaidScrollReveal() -> some View { modifier(VEKAIDScrollReveal()) }
 }
 
+// Reversible native navigation motion, disabled for Reduce Motion.
+private struct VEKAIDZoomSource<ID: Hashable>: ViewModifier {
+    let id: ID
+    let namespace: Namespace.ID
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @ViewBuilder func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *), !systemReduceMotion, !appReduceMotion {
+            content.matchedTransitionSource(id: id, in: namespace)
+        } else { content }
+        #else
+        content
+        #endif
+    }
+}
+private struct VEKAIDZoomDestination<ID: Hashable>: ViewModifier {
+    let id: ID
+    let namespace: Namespace.ID
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @ViewBuilder func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *), !systemReduceMotion, !appReduceMotion {
+            content.navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else { content }
+        #else
+        content
+        #endif
+    }
+}
+extension View {
+    func vekaidZoomSource<ID: Hashable>(_ id: ID, in namespace: Namespace.ID) -> some View {
+        modifier(VEKAIDZoomSource(id: id, namespace: namespace))
+    }
+    func vekaidZoomDestination<ID: Hashable>(_ id: ID, in namespace: Namespace.ID) -> some View {
+        modifier(VEKAIDZoomDestination(id: id, namespace: namespace))
+    }
+}
+
+/// A compact, full-width interactive module with no photograph required.
+struct NativeUXRoute: View {
+    let title: String
+    let icon: String
+    var detail: String? = nil
+    var prominent = false
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+
+    var body: some View {
+        let contrast = systemContrast == .increased || appContrast
+        HStack(spacing: 13) {
+            Image(systemName: icon)
+                .font(.title2.weight(.medium))
+                .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent)
+                .frame(width: 40, height: 40)
+                .background(prominent ? Color.black.opacity(0.08) : VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 13))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail).font(.subheadline)
+                        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "arrow.forward.circle.fill")
+                .font(.title2.weight(.regular))
+                .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(62, enlarged: enlarged), alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+            shape.fill(prominent ? VEKAIDTheme.paper : VEKAIDTheme.surface)
+            if contrast { shape.strokeBorder(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink, lineWidth: 1) }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+    }
+}
+
 struct NativeProductGroup<Content: View>: View {
     let title: String
     private let content: Content

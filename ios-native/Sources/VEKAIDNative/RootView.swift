@@ -19,6 +19,10 @@ public struct RootView: View {
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.defaultMinListRowHeight) private var inheritedListRowHeight
     @State private var missions: [Mission] = []
+    @Namespace private var homeMotion
+    @Namespace private var workMotion
+    @Namespace private var profileMotion
+    @State private var missionStatusSaveFailed = false
     @State private var title = ""
     @State private var structuredDraftID = UUID()
     @State private var missionFilter: NativeMissionFilter = .all
@@ -307,30 +311,21 @@ public struct RootView: View {
                 Button {
                     selection = .academy
                 } label: {
-                    Label(language.text(.openAcademy), systemImage: "arrow.forward")
-                        .font(.subheadline.weight(.semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
-                        .frame(minHeight: NativeTouchTargets.minimum(44, enlarged: largerTouchTargets), alignment: .leading)
-                        .contentShape(Rectangle())
+                    NativeUXRoute(title: language.text(.openAcademy), icon: "graduationcap")
                 }
                 .buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-home-open-academy")
             }
-            nextMissionPanel.vekaidScrollReveal()
+            homeMissionsAction
+            homeWorkspaceAction
+            nextMissionPanel
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""
                 missionFilter = filter
                 selection = .work
             }
-            NavigationLink(value: NativeCommand.workspace) {
-                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard")
-            }.buttonStyle(NativeEditorialPressStyle())
-                .accessibilityIdentifier("native-home-open-workspace")
-                .vekaidScrollReveal()
-            homeMissionsAction.vekaidScrollReveal()
-            briefingEntry.vekaidScrollReveal()
+            briefingEntry
             NativeTodayEvidenceRow(language: language)
             NativeForYouPanel(language: language, open: openSuggestion)
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
@@ -351,15 +346,19 @@ public struct RootView: View {
             missionFilter = .all
             selection = .work
         } label: {
-            NativeEditorialTile(title: language.text(.missions), icon: "briefcase")
+            NativeUXRoute(title: language.text(.missions), icon: "briefcase")
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-missions")
     }
 
     private var homeWorkspaceAction: some View {
-        NavigationLink(value: NativeCommand.workspace) {
-            NativeEditorialTile(title: language.text(.openWorkspace), icon: "tray.full")
+        NavigationLink {
+            NativeWorkspaceView(language: language)
+                .vekaidZoomDestination("home-workspace", in: homeMotion)
+        } label: {
+            NativeUXRoute(title: language.text(.openWorkspace), icon: "tray.full")
+                .vekaidZoomSource("home-workspace", in: homeMotion)
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-workspace")
@@ -392,10 +391,11 @@ public struct RootView: View {
                     Text(language.text(.whyThisMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                     NavigationLink {
                         missionEditor(mission)
+                            .vekaidZoomDestination("home-next-mission", in: homeMotion)
                     } label: {
-                        Label(language.text(.resumeMission), systemImage: "arrow.forward")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                        NativeUXRoute(title: language.text(.resumeMission), icon: "play.fill", prominent: true)
+                            .vekaidZoomSource("home-next-mission", in: homeMotion)
+                    }.buttonStyle(NativeEditorialPressStyle())
                 }
         }
         .padding(16)
@@ -406,9 +406,10 @@ public struct RootView: View {
     private var briefingEntry: some View {
         NavigationLink {
             NativeBriefingView()
+                .vekaidZoomDestination("home-briefing", in: homeMotion)
         } label: {
-            NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "ApprovedCity",
-                                   subtitle: language.text(.briefingProvenance))
+            NativeUXRoute(title: language.text(.dailyBriefing), icon: "newspaper")
+                .vekaidZoomSource("home-briefing", in: homeMotion)
         }.buttonStyle(NativeEditorialPressStyle())
     }
 
@@ -466,6 +467,11 @@ public struct RootView: View {
 
     private var work: some View {
         NativeProductCanvas {
+            NativeTodaySummaryView(language: language,
+                                   missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
+                missionSearch = ""
+                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84)) { missionFilter = filter }
+            }
             VStack(alignment: .leading, spacing: 12) {
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
@@ -477,12 +483,13 @@ public struct RootView: View {
                         structuredDraftID = UUID()
                         return true
                     }
+                    .vekaidZoomDestination("work-create", in: workMotion)
                 } label: {
-                    Label(language.text(.newMission), systemImage: "square.and.pencil")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    NativeUXRoute(title: language.text(.newMission), icon: "square.and.pencil", prominent: !quickMissionReady)
+                        .vekaidZoomSource("work-create", in: workMotion)
                 }
                 .disabled(!canCreateMission)
-                .buttonStyle(VEKAIDActionStyle(emphasis: quickMissionReady ? .quiet : .primary))
+                .buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-work-create-structured")
                 VStack(alignment: .leading, spacing: 5) {
                     if !title.isEmpty {
@@ -538,32 +545,6 @@ public struct RootView: View {
                     .accessibilityIdentifier("native-work-import-missions")
                 }
             }
-            NativeProductGroup(language.text(.quickAccess)) {
-                // The user's own repositories through the read-only GitHub App; absent from builds
-                // without its public client ID and slug, so no entry point can fail by design.
-                if let gitHubApp = GitHubApp.Configuration.bundled() {
-                    NavigationLink {
-                        GitHubAppView(language: language, config: gitHubApp) { mission in
-                            missions.count < NativeMissionChanges.maxCount && save(missions + [mission])
-                        }
-                    } label: {
-                        Label(GitHubAppCopy.text(.title, language.identifier), systemImage: "point.3.connected.trianglepath.dotted")
-                    }.accessibilityIdentifier("native-work-github-app")
-                }
-                if NativeInternalSpace.isOn(internalSpace) {   // the owner's pull requests: perimeter C
-                    NavigationLink { NativeWorkBoardView(language: language) } label: {
-                        Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
-                    }.accessibilityIdentifier("native-work-board-open")
-                }
-                NativeProductGrid {
-                    NavigationLink { NativeStudioView(language: language, store: studioStore) } label: {
-                        NativeProductTile(title: "Studio", icon: "film")
-                    }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-studio-open")
-                    NavigationLink { NativeReleaseView(language: language) } label: {
-                        NativeProductTile(title: "Release & Discover", icon: "checklist")
-                    }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-release-open")
-                }
-            }
             NativeProductGroup(language.text(.missions)) {
                 NativeMissionFilterControl(language: language, selection: $missionFilter)
 
@@ -592,42 +573,58 @@ public struct RootView: View {
                     }
                     .padding(.vertical, 8)
                 }
-                LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(results) { mission in
-                    NavigationLink {
-                        missionEditor(mission)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Label {
-                                Text(verbatim: mission.title).font(.headline)
-                            } icon: {
-                                Image(systemName: mission.completed ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(mission.completed ? VEKAIDTheme.accentSecondary : VEKAIDTheme.muted)
-                                    .accessibilityHidden(true)
-                            }
-                            if let preview = mission.workPreview {
-                                Text(verbatim: preview)
-                                    .font(.subheadline)
-                                    .foregroundStyle(VEKAIDTheme.muted)
-                                    .lineLimit(systemTextSize.isAccessibilitySize ? nil : 2)
-                            }
-                            Text(mission.completed ? language.text(.completedStatus) : language.text(.activeStatus)).font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(14)
-                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain).disabled(failed)
+                if missionStatusSaveFailed {
+                    Label(language.text(.storageProtected), systemImage: "exclamationmark.triangle")
+                        .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                 }
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    ForEach(results) { mission in
+                        missionRow(mission)
+                            .transition(.asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity), removal: .opacity))
+                    }
                 }
+                .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84), value: results.map(\.id))
                 if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
             }
 
+            NativeProductGroup(language.text(.quickAccess)) {
+                // The user's own repositories through the read-only GitHub App; absent from builds
+                // without its public client ID and slug, so no entry point can fail by design.
+                if let gitHubApp = GitHubApp.Configuration.bundled() {
+                    NavigationLink {
+                        GitHubAppView(language: language, config: gitHubApp) { mission in
+                            missions.count < NativeMissionChanges.maxCount && save(missions + [mission])
+                        }
+                    } label: {
+                        Label(GitHubAppCopy.text(.title, language.identifier), systemImage: "point.3.connected.trianglepath.dotted")
+                    }.accessibilityIdentifier("native-work-github-app")
+                }
+                if NativeInternalSpace.isOn(internalSpace) {   // the owner's pull requests: perimeter C
+                    NavigationLink { NativeWorkBoardView(language: language) } label: {
+                        Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
+                    }.accessibilityIdentifier("native-work-board-open")
+                }
+                NativeProductGrid {
+                    NavigationLink {
+                        NativeStudioView(language: language, store: studioStore)
+                            .vekaidZoomDestination("studio", in: workMotion)
+                    } label: {
+                        NativeProductTile(title: "Studio", icon: "film")
+                            .vekaidZoomSource("studio", in: workMotion)
+                    }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-studio-open")
+                    NavigationLink {
+                        NativeReleaseView(language: language)
+                            .vekaidZoomDestination("release", in: workMotion)
+                    } label: {
+                        NativeProductTile(title: "Release & Discover", icon: "checklist")
+                            .vekaidZoomSource("release", in: workMotion)
+                    }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-release-open")
+                }
+            }
             NavigationLink {
                 NativeWorkspaceView(language: language)
             } label: {
-                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard")
+                NativeUXRoute(title: language.text(.openWorkspace), icon: "tray.full")
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
                 NativeWorkspaceView(language: language, notesOnly: true)
@@ -640,6 +637,71 @@ public struct RootView: View {
 
         .searchable(text: $missionSearch, prompt: Text(language.text(.searchMission)))
         .navigationTitle(language.text(.work))
+    }
+
+    private func missionRow(_ mission: Mission) -> some View {
+        HStack(spacing: 10) {
+            Button {
+                guard let index = missions.firstIndex(where: { $0.id == mission.id }),
+                      missions[index] == mission else { return }
+                var next = missions
+                next[index].completed.toggle()
+                withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.78)) {
+                    missionStatusSaveFailed = !save(next)
+                }
+                #if canImport(UIKit)
+                if !missionStatusSaveFailed { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+                #endif
+            } label: {
+                ZStack {
+                    Circle().strokeBorder(VEKAIDTheme.accessibleAccent, lineWidth: 2)
+                    if mission.completed {
+                        Circle().fill(VEKAIDTheme.accessibleAccent)
+                            .transition(.scale.combined(with: .opacity))
+                        Image(systemName: "checkmark").font(.body.weight(.bold))
+                            .foregroundStyle(VEKAIDTheme.onPaper)
+                    }
+                }
+                .frame(width: 27, height: 27)
+                .frame(width: NativeTouchTargets.minimum(48, enlarged: largerTouchTargets),
+                       height: NativeTouchTargets.minimum(48, enlarged: largerTouchTargets))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(NativeEditorialPressStyle())
+            .disabled(failed || !loaded)
+            .accessibilityLabel(language.text(.completedStatus))
+            .accessibilityValue(mission.title)
+            .accessibilityAddTraits(mission.completed ? [.isSelected] : [])
+            .accessibilityIdentifier("native-mission-status-" + mission.id.uuidString)
+
+            NavigationLink {
+                missionEditor(mission)
+                    .vekaidZoomDestination(mission.id, in: workMotion)
+            } label: {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(verbatim: mission.title).font(.headline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let preview = mission.workPreview {
+                            Text(verbatim: preview).font(.subheadline)
+                                .foregroundStyle(VEKAIDTheme.muted)
+                                .lineLimit(systemTextSize.isAccessibilitySize ? nil : 2)
+                        }
+                        Text(mission.completed ? language.text(.completedStatus) : language.text(.activeStatus))
+                            .font(.caption).foregroundStyle(VEKAIDTheme.muted)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent).accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                .contentShape(Rectangle())
+                .vekaidZoomSource(mission.id, in: workMotion)
+            }
+            .buttonStyle(NativeEditorialPressStyle()).disabled(failed)
+        }
+        .padding(10)
+        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18))
     }
 
     private func missionEditor(_ mission: Mission) -> some View {
@@ -674,6 +736,7 @@ public struct RootView: View {
                 // Account, Premium, privacy and support (commercial rectification P0).
                 NavigationLink {
                     NativeAccountCenterView(language: language)
+                        .vekaidZoomDestination("profile-account", in: profileMotion)
                 } label: {
                     HStack(alignment: .center, spacing: 15) {
                         Image(systemName: "person.crop.circle.fill")
@@ -705,12 +768,15 @@ public struct RootView: View {
                     .foregroundStyle(VEKAIDTheme.ink)
                     .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
                     .contentShape(Rectangle())
+                    .vekaidZoomSource("profile-account", in: profileMotion)
                 }
                 .accessibilityIdentifier("native-account-center")
                 NavigationLink {
                     NativeLocalProfileView(language: language)
+                        .vekaidZoomDestination("local-profile", in: profileMotion)
                 } label: {
                     Label(NativeProfileCopy.text(.title, language.identifier), systemImage: "person.crop.circle")
+                        .vekaidZoomSource("local-profile", in: profileMotion)
                 }
                 NavigationLink {
                     GitHubAuthView(language: language)
@@ -840,7 +906,9 @@ private struct NativeMissionFilterControl: View {
         HStack(spacing: 0) {
             ForEach(filters) { filter in
                 Button {
-                    selection = filter
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84)) {
+                        selection = filter
+                    }
                 } label: {
                     Text(title(filter))
                         .font(.subheadline.weight(.semibold))
