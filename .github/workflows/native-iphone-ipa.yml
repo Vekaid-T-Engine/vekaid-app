@@ -1,11 +1,12 @@
 name: Native iPhone IPA
 on:
-  # One narrowly scoped automatic export for the owner-authorized immersive test candidate.
+  # Only export the owner-authorized immersive candidate when its export workflow or photographic motion changes.
   push:
     branches:
       - fix/native-immersive-recovery
     paths:
       - '.github/workflows/native-iphone-ipa.yml'
+      - 'ios-native/Sources/VEKAIDNative/NativeMissionHero.swift'
   workflow_dispatch:
     inputs:
       reviewed_sha:

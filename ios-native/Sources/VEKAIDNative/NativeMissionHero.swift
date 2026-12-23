@@ -184,7 +184,7 @@ private struct NativeImmersiveImage: View {
         if #available(iOS 17.0, *), !reduceMotion {
             image.visualEffect { effect, geometry in
                 let travel = min(8, max(-8, geometry.frame(in: .scrollView).minY * 0.025))
-                effect.scaleEffect(1.09).offset(y: travel)
+                return effect.scaleEffect(1.09).offset(y: travel)
             }
         } else {
             image
