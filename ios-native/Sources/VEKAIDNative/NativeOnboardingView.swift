@@ -16,7 +16,7 @@ struct NativeOnboardingView: View {
     @ScaledMetric(relativeTo: .body) private var pagerHeight = 132.0
 
     private func showGoals(_ value: Bool) {
-        withAnimation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.28)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.86)) {
             choosingGoal = value
         }
     }
@@ -33,19 +33,26 @@ struct NativeOnboardingView: View {
     }
 
     var body: some View {
+        ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
+                Color.clear.frame(height: 0).id("onboarding-top").accessibilityHidden(true)
                 if choosingGoal {
                     wordmark
-                    goalPicker.transition(.opacity)
+                    goalPicker.transition(reduceMotion ? .identity : .move(edge: .trailing).combined(with: .opacity))
                 } else {
-                    welcome.transition(.opacity)
+                    welcome.transition(reduceMotion ? .identity : .move(edge: .leading).combined(with: .opacity))
                 }
             }
             .padding(VEKAIDTheme.pageInset)
             .padding(.vertical, 16)
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .onChange(of: choosingGoal) { _ in
+            reader.scrollTo("onboarding-top", anchor: .top)
+        }
+        .clipped()
         }
         .background { VEKAIDAtmosphere() }
         .sheet(item: $signInRequest) { mode in
@@ -82,9 +89,6 @@ struct NativeOnboardingView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 22) {
             wordmark
-            NativeEditorialPhoto(asset: "ApprovedSilver", height: 294)
-                .clipShape(RoundedRectangle(cornerRadius: 24))
-                .opacity(revealed ? 1 : 0)
             VStack(alignment: .leading, spacing: 10) {
                 Text(commerce(.welcomeTag).uppercased(with: language.locale))
                     .font(.caption.weight(.semibold))
@@ -127,6 +131,9 @@ struct NativeOnboardingView: View {
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
             values
+                .opacity(revealed ? 1 : 0)
+            NativeEditorialPhoto(asset: "ApprovedSilver", height: 140)
+                .clipShape(RoundedRectangle(cornerRadius: 20))
                 .opacity(revealed ? 1 : 0)
         }
     }
@@ -221,8 +228,6 @@ struct NativeOnboardingView: View {
             .accessibilityIdentifier("native-onboarding-back")
             heading(.question, id: "native-onboarding-goal-question")
             Text(copy(.optional)).foregroundStyle(VEKAIDTheme.muted)
-            NativeEditorialPhoto(asset: "ApprovedStudent", height: 134)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
             VStack {
                 VStack(spacing: 0) {
                     ForEach(NativeInternalSpace.onboardingGoals(internalSpace: internalSpace), id: \.self) { goal in
@@ -240,7 +245,7 @@ struct NativeOnboardingView: View {
                             .padding(.vertical, 4)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(NativeEditorialPressStyle())
                         .accessibilityIdentifier("native-onboarding-goal-\(goal.rawValue)")
                     }
                 }

@@ -23,6 +23,8 @@ public struct RootView: View {
     @Namespace private var workMotion
     @Namespace private var profileMotion
     @State private var missionStatusSaveFailed = false
+    @State private var homeMissionComposer = false
+    @State private var homeMissionDraftID = UUID()
     @State private var title = ""
     @State private var structuredDraftID = UUID()
     @State private var missionFilter: NativeMissionFilter = .all
@@ -308,17 +310,20 @@ public struct RootView: View {
                                   commandSearch = true
                               },
                               onProfile: { selection = .you }) {
-                Button {
-                    selection = .academy
-                } label: {
-                    NativeUXRoute(title: language.text(.openAcademy), icon: "graduationcap")
-                }
-                .buttonStyle(NativeEditorialPressStyle())
-                .accessibilityIdentifier("native-home-open-academy")
+                EmptyView()
             }
-            homeMissionsAction
-            homeWorkspaceAction
             nextMissionPanel
+            NativeProductGrid {
+                homeMissionsAction
+                homeWorkspaceAction
+            }
+            Button {
+                selection = .academy
+            } label: {
+                NativeUXRoute(title: language.text(.openAcademy), icon: "graduationcap")
+            }
+            .buttonStyle(NativeEditorialPressStyle())
+            .accessibilityIdentifier("native-home-open-academy")
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""
@@ -338,6 +343,36 @@ public struct RootView: View {
         .navigationTitle("VEKAID")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $homeMissionComposer) {
+            NavigationStack {
+                NativeMissionEditor(mission: Mission(id: homeMissionDraftID, title: ""),
+                                    language: language, creating: true) { draft in
+                    guard let next = NativeMissionChanges.appendNew(draft, to: missions) else { return false }
+                    return save(next)
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            homeMissionComposer = false
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel(Text(NativeOnboarding.text(.back, locale: language.identifier)))
+                        .accessibilityIdentifier("native-home-composer-close")
+                    }
+                }
+            }
+            #if os(iOS)
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+            #endif
+        }
+    }
+
+    private func openHomeMissionComposer() {
+        guard canCreateMission else { return }
+        homeMissionDraftID = UUID()
+        homeMissionComposer = true
     }
 
     private var homeMissionsAction: some View {
@@ -346,7 +381,7 @@ public struct RootView: View {
             missionFilter = .all
             selection = .work
         } label: {
-            NativeUXRoute(title: language.text(.missions), icon: "briefcase")
+            NativeProductTile(title: language.text(.missions), icon: "briefcase")
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-missions")
@@ -357,7 +392,7 @@ public struct RootView: View {
             NativeWorkspaceView(language: language)
                 .vekaidZoomDestination("home-workspace", in: homeMotion)
         } label: {
-            NativeUXRoute(title: language.text(.openWorkspace), icon: "tray.full")
+            NativeProductTile(title: language.text(.openWorkspace), icon: "tray.full")
                 .vekaidZoomSource("home-workspace", in: homeMotion)
         }
         .buttonStyle(NativeEditorialPressStyle())
@@ -378,16 +413,30 @@ public struct RootView: View {
                 case .empty:
                     Text(language.text(.noActiveMission)).font(.title2.weight(.semibold))
                     Text(language.text(.startLocalMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
-                    Button {
-                        missionFilter = .all
-                        missionSearch = ""
-                        selection = .work
-                    } label: {
+                    Button(action: openHomeMissionComposer) {
                         Label(language.text(.newMission), systemImage: "plus")
                             .frame(maxWidth: .infinity, alignment: .leading)
-                    }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    }
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .disabled(!canCreateMission)
+                    .accessibilityIdentifier("native-home-new-mission")
                 case .resume(let mission):
-                    Text(verbatim: mission.title).font(.title2.weight(.semibold))
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(verbatim: mission.title).font(.title2.weight(.semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button(action: openHomeMissionComposer) {
+                            Image(systemName: "plus")
+                                .font(.title3.weight(.semibold))
+                                .frame(width: NativeTouchTargets.minimum(44, enlarged: largerTouchTargets),
+                                       height: NativeTouchTargets.minimum(44, enlarged: largerTouchTargets))
+                                .background(VEKAIDTheme.surface, in: Circle())
+                        }
+                        .buttonStyle(NativeEditorialPressStyle())
+                        .disabled(!canCreateMission)
+                        .accessibilityLabel(Text(language.text(.newMission)))
+                        .accessibilityIdentifier("native-home-new-mission")
+                    }
                     Text(language.text(.whyThisMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                     NavigationLink {
                         missionEditor(mission)

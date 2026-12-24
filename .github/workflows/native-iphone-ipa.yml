@@ -10,6 +10,8 @@ on:
       - 'ios-native/Sources/VEKAIDNative/NativeMissionHero.swift'
       - 'ios-native/Sources/VEKAIDNative/AcademyView.swift'
       - 'ios-native/Sources/VEKAIDNative/NativeWorkspaceView.swift'
+      - 'ios-native/Sources/VEKAIDNative/RootView.swift'
+      - 'ios-native/Sources/VEKAIDNative/NativeOnboardingView.swift'
   workflow_dispatch:
     inputs:
       reviewed_sha:

@@ -3,6 +3,46 @@ import XCTest
 /// Exercises the installed simulator app, not the underlying storage model.
 final class ProductJourneyTests: XCTestCase {
     @MainActor
+    func testHomeMissionComposerCancelsAndSavesWithoutLeavingHome() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "NO"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let create = app.buttons["native-home-new-mission"]
+        waitFor(create)
+        XCTAssertTrue(create.isHittable)
+        create.tap()
+        let field = app.textFields["native-mission-editor-title"]
+        waitFor(field)
+        let abandoned = "Abandon " + String(UUID().uuidString.prefix(6))
+        field.tap()
+        field.typeWhenFocused(abandoned)
+        app.buttons["native-home-composer-close"].tap()
+        waitFor(create)
+        create.tap()
+        waitFor(field)
+        XCTAssertFalse((field.value as? String ?? "").contains(abandoned))
+        let title = "Focus " + String(UUID().uuidString.prefix(6))
+        field.tap()
+        field.typeWhenFocused(title)
+        capture(app, "UX-Home-Mission-Composer")
+        app.buttons["Enregistrer"].tap()
+        waitFor(app.staticTexts["native-product-home"])
+        waitFor(create)
+        capture(app, "UX-Home-After-Save")
+        openTab("Travail", in: app)
+        let saved = app.staticTexts[title]
+        app.reveal(saved, attempts: 8)
+        waitFor(saved)
+        XCTAssertFalse(app.staticTexts[abandoned].exists)
+    }
+
+    @MainActor
     func testNativeNavigationAndMissionSurvivesRelaunch() {
         let app = XCUIApplication()
         app.launchArguments = [
