@@ -64,7 +64,7 @@ struct NativeIntelligenceHub: View {
                             NativeBriefingView()
                                 .vekaidZoomDestination("intel-briefing", in: intelMotion)
                         } label: {
-                            NativeUXRoute(title: language.text(.readBriefing), icon: "newspaper", prominent: true)
+                            NativeEditorialFeature(title: language.text(.readBriefing), asset: "ApprovedCity", icon: "newspaper", height: 124)
                                 .vekaidZoomSource("intel-briefing", in: intelMotion)
                         }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("intelligence-route-briefing")
                     }
@@ -138,7 +138,7 @@ struct NativeIntelligenceHub: View {
             }
         } label: {
             if tile {
-                NativeEditorialTile(title: title, icon: icon)
+                NativeEditorialFeature(title: title, asset: route == .live ? "ApprovedServers" : "ApprovedKeyboard", icon: icon, height: 124)
                     .vekaidZoomSource(route, in: intelMotion)
             } else {
             HStack(spacing: 12) {

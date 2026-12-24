@@ -136,21 +136,25 @@ struct AcademyView: View {
                 }
                 .vekaidZoomDestination("academy-certifications", in: academyMotion)
             } label: {
-                NativeEditorialTile(title: language.text("Parcours certifications"), icon: "checkmark.seal")
+                NativeEditorialFeature(title: language.text("Parcours certifications"), asset: "ApprovedStudent", icon: "checkmark.seal", height: 136)
                     .vekaidZoomSource("academy-certifications", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
                 AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
                     detail(lesson, language)
                 }
+                .vekaidZoomDestination("academy-careers", in: academyMotion)
             } label: {
-                NativeEditorialTile(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
+                NativeEditorialFeature(title: language.text("Parcours métiers"), asset: "ApprovedKeyboard", icon: "point.topleft.down.to.point.bottomright.curvepath", height: 136)
+                    .vekaidZoomSource("academy-careers", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-career-library")
             }
             NavigationLink {
                 AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
+                    .vekaidZoomDestination("academy-roadmap", in: academyMotion)
             } label: {
-                NativeUXRoute(title: language.locale == "fr" ? "Programme · 12 semaines" : "12-week programme", icon: "calendar.badge.checkmark", prominent: true)
+                NativeEditorialFeature(title: language.locale == "fr" ? "Programme · 12 semaines" : "12-week programme", asset: "ApprovedSpiral", icon: "calendar.badge.checkmark", height: 120)
+                    .vekaidZoomSource("academy-roadmap", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-roadmap")
             // A navigation row here spans the entire canvas, not an orphaned
             // third tile with a narrow, hyphenated label.

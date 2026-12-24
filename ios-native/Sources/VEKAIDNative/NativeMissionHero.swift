@@ -133,10 +133,11 @@ struct NativeEditorialPhoto: View {
 /// The scroll effect is bounded; older devices retain the finite entrance only.
 private struct NativeImmersiveImage: View {
     let asset: String
+    var animates = true
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @State private var settled = false
-    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+    private var reduceMotion: Bool { !animates || systemReduceMotion || appReduceMotion }
 
     var body: some View {
         GeometryReader { proxy in
@@ -179,6 +180,9 @@ struct NativeEditorialFeature: View {
     let title: String
     let asset: String
     var subtitle: String? = nil
+    var icon: String = "arrow.up.forward"
+    var height: CGFloat = 128
+    var showsArrow = true
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -190,34 +194,40 @@ struct NativeEditorialFeature: View {
     }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 12) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.headline.weight(.semibold))
-                    .foregroundStyle(photographic ? VEKAIDTheme.paper : VEKAIDTheme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let subtitle {
-                    Text(subtitle).font(.caption)
-                        .foregroundStyle(photographic ? VEKAIDTheme.Palette.mutedText.color : VEKAIDTheme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 8) {
+            if !type.isAccessibilitySize {
+                HStack {
+                    Image(systemName: icon)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(photographic ? Color.white : VEKAIDTheme.accessibleAccent)
+                    Spacer(minLength: 0)
+                    if showsArrow && icon != "arrow.up.forward" {
+                        Image(systemName: "arrow.up.forward")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(photographic ? Color.white : VEKAIDTheme.accessibleAccent)
+                    }
                 }
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "arrow.up.forward")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(photographic ? VEKAIDTheme.Palette.titaniumBright.color : VEKAIDTheme.accessibleAccent)
-                .frame(width: 38, height: 38)
-                .background(.black.opacity(photographic ? 0.48 : 0), in: Circle())
                 .accessibilityHidden(true)
+            }
+            Text(title)
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(photographic ? Color.white : VEKAIDTheme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let subtitle {
+                Text(subtitle).font(.subheadline)
+                    .foregroundStyle(photographic ? Color.white.opacity(0.94) : VEKAIDTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(16)
-        .frame(minHeight: NativeTouchTargets.minimum(photographic ? 128 : 56, enlarged: enlarged), alignment: .bottom)
+        .padding(14)
+        .frame(minHeight: NativeTouchTargets.minimum(photographic ? height : 56, enlarged: enlarged), alignment: .bottom)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
                 VEKAIDTheme.surfaceRaised
                 if photographic {
-                    NativeImmersiveImage(asset: asset)
-                    LinearGradient(colors: [.black.opacity(0.13), .black.opacity(0.94)],
+                    NativeImmersiveImage(asset: asset, animates: false)
+                    LinearGradient(colors: [.black.opacity(0.38), .black.opacity(0.92)],
                                    startPoint: .top, endPoint: .bottom)
                 }
             }
@@ -322,13 +332,14 @@ struct NativeEditorialTile: View {
 }
 
 struct NativeEditorialPressStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .scaleEffect(configuration.isPressed && !systemReduceMotion && !appReduceMotion ? 0.97 : 1)
+            .opacity(!enabled ? 0.55 : configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(enabled && configuration.isPressed && !systemReduceMotion && !appReduceMotion ? 0.97 : 1)
             .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.78),
                        value: configuration.isPressed)
     }

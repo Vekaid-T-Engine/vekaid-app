@@ -69,13 +69,17 @@ struct NativeReleaseView: View {
                                     Text(item.title).font(.headline)
                                     Text(item.detail).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                                     Button {
-                                        status(next).wrappedValue = true
+                                        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85)) {
+                                            status(next).wrappedValue = true
+                                        }
                                     } label: {
                                         NativeUXRoute(title: language.text(.completedStatus), icon: "checkmark", prominent: true)
                                     }.buttonStyle(NativeEditorialPressStyle())
                                     .accessibilityIdentifier("release-next-complete")
                                 }
                                 .padding(.top, 5)
+                                .id(next)
+                                .transition(reduceMotion ? .identity : .opacity.combined(with: .offset(y: 8)))
                             }
                         }
                     }

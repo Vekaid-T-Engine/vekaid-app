@@ -202,10 +202,9 @@ struct NativeLiveView: View {
                     Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
                 }
                 Button { showCameraScanner = true } label: {
-                    Label(copy(.scanCamera), systemImage: "qrcode.viewfinder")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    NativeEditorialFeature(title: copy(.scanCamera), asset: "ApprovedServers", icon: "qrcode.viewfinder", height: 108)
                 }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .buttonStyle(NativeEditorialPressStyle())
                     .disabled(device.busy || photo != nil)
                     .accessibilityIdentifier("native-live-camera")
                 PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)

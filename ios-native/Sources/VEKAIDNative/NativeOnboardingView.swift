@@ -13,7 +13,7 @@ struct NativeOnboardingView: View {
     @State private var page = 0
     @State private var revealed = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var pagerHeight = 175.0
+    @ScaledMetric(relativeTo: .body) private var pagerHeight = 240.0
 
     private func showGoals(_ value: Bool) {
         withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.86)) {
@@ -83,7 +83,7 @@ struct NativeOnboardingView: View {
         .accessibilityHidden(true)
     }
 
-    /// The native welcome: documentary architecture, one promise, three
+    /// The native welcome: three documentary photo-led values, one promise, three
     /// swipeable values, then the choice. Motion is a single settle; Reduce Motion shows the
     /// final pose at once.
     private var welcome: some View {
@@ -139,7 +139,6 @@ struct NativeOnboardingView: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 14) {
             wordmark
-            NativeEditorialPhoto(asset: "EditorialArchitecture", height: 168)
                 .clipShape(RoundedRectangle(cornerRadius: 18))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -164,12 +163,10 @@ struct NativeOnboardingView: View {
             VStack(spacing: 12) {
                 TabView(selection: $page) {
                     ForEach(pages.indices, id: \.self) { index in
-                        NativeUXPanel(title: commerce(pages[index].title), icon: pages[index].icon, emphasized: true) {
-                            Text(commerce(pages[index].body))
-                                .font(.subheadline)
-                                .foregroundStyle(VEKAIDTheme.muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                        NativeEditorialFeature(title: commerce(pages[index].title),
+                                               asset: ["ApprovedKeyboard", "ApprovedStudent", "ApprovedCity"][index],
+                                               subtitle: commerce(pages[index].body), icon: pages[index].icon,
+                                               height: 186, showsArrow: false)
                             .padding(.horizontal, 2)
                             .tag(index)
                     }

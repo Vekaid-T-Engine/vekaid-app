@@ -37,8 +37,9 @@ struct NativeWorkspaceView: View {
                     Text(tr(.migration))
                         .foregroundStyle(.secondary)
                     Button { importing = true } label: {
-                        Label(tr(.importBackup), systemImage: "square.and.arrow.down")
+                        NativeEditorialFeature(title: tr(.importBackup), asset: "ApprovedSilver", icon: "square.and.arrow.down", height: 108)
                     }
+                    .buttonStyle(NativeEditorialPressStyle())
                     .accessibilityIdentifier("native-workspace-import")
                     .disabled(!ready)
                     Button {

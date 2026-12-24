@@ -326,7 +326,7 @@ public struct RootView: View {
                 }
                 NativeProductGrid {
                     Button { selection = .academy } label: {
-                        NativeEditorialTile(title: language.text(.openAcademy), icon: "graduationcap")
+                        NativeEditorialFeature(title: language.text(.openAcademy), asset: "ApprovedStudent", icon: "graduationcap", height: 114)
                     }
                     .buttonStyle(NativeEditorialPressStyle())
                     .accessibilityIdentifier("native-home-open-academy")
@@ -334,7 +334,7 @@ public struct RootView: View {
                         NativeBriefingView()
                             .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
                     } label: {
-                        NativeEditorialTile(title: language.text(.dailyBriefing), icon: "newspaper")
+                        NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "ApprovedCity", icon: "newspaper", height: 114)
                             .vekaidZoomSource("home-briefing-tile", in: homeMotion)
                     }
                     .buttonStyle(NativeEditorialPressStyle())
@@ -396,7 +396,7 @@ public struct RootView: View {
             missionFilter = .all
             selection = .work
         } label: {
-            NativeEditorialTile(title: language.text(.missions), icon: "briefcase")
+            NativeEditorialFeature(title: language.text(.missions), asset: "ApprovedKeyboard", icon: "briefcase", height: 114)
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-missions")
@@ -407,7 +407,7 @@ public struct RootView: View {
             NativeWorkspaceView(language: language)
                 .vekaidZoomDestination("home-workspace", in: homeMotion)
         } label: {
-            NativeEditorialTile(title: language.text(.openWorkspace), icon: "tray.full")
+            NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedSpiral", icon: "tray.full", height: 114)
                 .vekaidZoomSource("home-workspace", in: homeMotion)
         }
         .buttonStyle(NativeEditorialPressStyle())
@@ -709,14 +709,14 @@ public struct RootView: View {
                         NativeStudioView(language: language, store: studioStore)
                             .vekaidZoomDestination("studio", in: workMotion)
                     } label: {
-                        NativeProductTile(title: "Studio", icon: "film")
+                        NativeEditorialFeature(title: "Studio", asset: "ApprovedMetal", icon: "film", height: 124)
                             .vekaidZoomSource("studio", in: workMotion)
                     }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-studio-open")
                     NavigationLink {
                         NativeReleaseView(language: language)
                             .vekaidZoomDestination("release", in: workMotion)
                     } label: {
-                        NativeProductTile(title: "Release & Discover", icon: "checklist")
+                        NativeEditorialFeature(title: "Release & Discover", asset: "ApprovedSilver", icon: "checklist", height: 124)
                             .vekaidZoomSource("release", in: workMotion)
                     }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-release-open")
                 }

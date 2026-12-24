@@ -56,6 +56,10 @@ struct NativeBriefingView: View {
                     }
                     let entries = Array(reading.edition.items.enumerated()).filter { selectedCategory == nil || $0.element.localized(language).category == selectedCategory }
                     let lead = entries.first?.offset
+                    if lead != nil {
+                        NativeEditorialPhoto(asset: "ApprovedCity", height: 148)
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(entries, id: \.offset) { position, article in
                             let content = article.localized(language)
