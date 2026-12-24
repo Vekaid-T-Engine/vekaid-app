@@ -3,15 +3,18 @@ on:
   push:
     branches: ['engineering/locale-import-v2338']
   workflow_dispatch:
+# Candidate producer only: artifact integrity or job success never authorizes release.
 permissions:
   actions: read
-  contents: write
+  contents: read
 jobs:
   import:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           run-id: 45543428391
@@ -28,11 +31,10 @@ jobs:
           node tests/refresh.cjs
           node tests/academy-spacing.cjs
           node tests/playbook.cjs
-      - name: Commit validated artifacts
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add locales
-          git diff --cached --quiet && exit 0
-          git commit -m 'Import all 15 validated Argos locale packs from run 45543428391'
-          git push origin HEAD:${{ github.ref_name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harness-imported-locales-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            locales/
+          if-no-files-found: error
+          retention-days: 7

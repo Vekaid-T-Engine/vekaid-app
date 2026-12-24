@@ -3,6 +3,7 @@ on:
   push:
     branches: ['engineering/locale-coverage-v2340']
   workflow_dispatch:
+# Candidate producer only: artifact integrity or job success never authorizes release.
 permissions:
   contents: read
 jobs:
@@ -16,6 +17,8 @@ jobs:
         locale: [en, de, zh-Hans, es, it, pt, ja, ko, ar, ru, hi, tr, vi, nl, id]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -36,9 +39,11 @@ jobs:
     needs: translate
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: expanded-*
@@ -50,10 +55,11 @@ jobs:
           name: coverage-report
           path: coverage-report.json
           if-no-files-found: error
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add locales coverage-report.json
-          git diff --cached --quiet && exit 0
-          git commit -m 'Expand 15 locale packs with regression inventory'
-          git push origin HEAD:${{ github.ref_name }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harness-expanded-locales-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            locales/
+            coverage-report.json
+          if-no-files-found: error
+          retention-days: 7

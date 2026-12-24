@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths: [daily-briefing.json, scripts/translate-news.py, scripts/merge-news.cjs]
   workflow_dispatch:
+# Candidate producer only: artifact integrity or job success never authorizes release.
 permissions:
   contents: read
 concurrency:
@@ -16,6 +17,8 @@ jobs:
       needed: ${{ steps.check.outputs.needed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - id: check
         run: node -e 'const d=require("./daily-briefing.json");const codes=["en","de","zh-Hans","es","it","pt","ja","ko","ar","ru","hi","tr","vi","nl","id"];console.log("needed="+(d.items.length>0&&d.items.some(x=>codes.some(c=>(!["title","summary","category"].every(k=>typeof x.translations?.[c]?.[k]==="string"&&x.translations[c][k].trim())||(x.sections?.length||0)!==(x.translations?.[c]?.sections?.length||0))))))' >> "$GITHUB_OUTPUT"
   translate:
@@ -30,6 +33,8 @@ jobs:
         locale: [en, de, zh-Hans, es, it, pt, ja, ko, ar, ru, hi, tr, vi, nl, id]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -45,18 +50,20 @@ jobs:
     needs: translate
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: news-*
           merge-multiple: true
       - run: node scripts/merge-news.cjs
-      - run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add daily-briefing.json
-          git diff --cached --quiet && exit 0
-          git commit -m 'Translate daily briefing into all 15 target languages'
-          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harness-translated-news-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            daily-briefing.json
+          if-no-files-found: error
+          retention-days: 7
