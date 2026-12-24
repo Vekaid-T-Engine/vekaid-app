@@ -185,32 +185,22 @@ struct NativeLiveView: View {
     @Environment(\.scenePhase) private var phase
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
-            Section {
-                NativeEditorialPhoto(asset: "ApprovedServers", height: 138)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-            }
             VEKAIDSection(copy(.privateConnection),
                           intro: VEKAIDScreenIntro(kicker: "VEKAID / Live",
                                                    summary: NativeOnboarding.title(.computer, locale: language.identifier))) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: device.credential == nil ? "desktopcomputer" : "antenna.radiowaves.left.and.right")
-                        .font(.title)
-                        .foregroundStyle(VEKAIDTheme.accentSecondary)
-                        .accessibilityHidden(true)
+                NativeUXPanel(title: copy(.privateConnection),
+                              icon: device.credential == nil ? "desktopcomputer" : "antenna.radiowaves.left.and.right",
+                              emphasized: true) {
                     Text(connectionStatus).font(.title2.weight(.semibold))
                         .accessibilityIdentifier("native-live-status")
                     Text(copy(.readOnly)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                 }
-                .padding(.vertical, 8)
                 if device.busy { ProgressView() }
                 if let c = device.credential {
                     Text(c.host.host ?? "").font(.caption).privacySensitive()
                     Button(copy(.refresh)) { Task { await device.refresh() } }.disabled(!device.canRefresh)
                     Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
                 }
-                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
-                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
-                    .disabled(device.busy || photo != nil)
                 Button { showCameraScanner = true } label: {
                     Label(copy(.scanCamera), systemImage: "qrcode.viewfinder")
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,6 +211,9 @@ struct NativeLiveView: View {
                 PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)
                     .disabled(device.busy || photo != nil)
                     .accessibilityIdentifier("native-live-photo")
+                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
+                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
+                    .disabled(device.busy || photo != nil)
                 if let qrStatus {
                     Text(qrStatus ? copy(.found)
                                   : copy(.invalidQR))

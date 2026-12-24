@@ -469,12 +469,12 @@ private struct AcademyLessonView: View {
     @AccessibilityFocusState private var resultFocused: Bool
 
     var body: some View {
-        VEKAIDSignatureList(editorial: true) {
-            VEKAIDSection(language.text("Comprendre")) {
+        NativeProductCanvas {
+            NativeUXPanel(title: language.text("Comprendre"), icon: "book", emphasized: true) {
                 Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                 Text(lesson.explanation).textSelection(.enabled)
             }
-            VEKAIDSection(language.text("Vérifier")) {
+            NativeUXPanel(title: language.text("Vérifier"), icon: "questionmark.circle") {
                 Text(lesson.question).font(.headline)
                 ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
                     Button {
@@ -538,7 +538,7 @@ private struct AcademyLessonView: View {
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18))
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
                     .accessibilityElement(children: .combine)
                     .accessibilityFocused($resultFocused)
                 }
@@ -547,10 +547,10 @@ private struct AcademyLessonView: View {
                         .accessibilityFocused($resultFocused)
                 }
             }
-            VEKAIDSection(language.text("Pratiquer")) {
+            NativeUXPanel(title: language.text("Pratiquer"), icon: "terminal") {
                 Text(lesson.practice).textSelection(.enabled)
             }
-            VEKAIDSection(language.text("Source")) {
+            NativeUXPanel(title: language.text("Source"), icon: "link") {
                 if let url = lesson.reference {
                     Link(destination: url) {
                         Label(url.host ?? url.absoluteString, systemImage: "arrow.up.right.square")

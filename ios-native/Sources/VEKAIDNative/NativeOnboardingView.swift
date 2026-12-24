@@ -13,7 +13,7 @@ struct NativeOnboardingView: View {
     @State private var page = 0
     @State private var revealed = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var pagerHeight = 132.0
+    @ScaledMetric(relativeTo: .body) private var pagerHeight = 175.0
 
     private func showGoals(_ value: Bool) {
         withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.86)) {
@@ -103,6 +103,8 @@ struct NativeOnboardingView: View {
             }
             .opacity(revealed ? 1 : 0)
             .offset(y: revealed || reduceMotion ? 0 : 14)
+            values
+                .opacity(revealed || reduceMotion ? 1 : 0)
             // Demonstrate value before requiring an identity. Account and guest routes remain available.
             VStack(spacing: 4) {
                 Button { showGoals(true) } label: {
@@ -130,11 +132,7 @@ struct NativeOnboardingView: View {
             }
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
-            values
-                .opacity(revealed ? 1 : 0)
-            NativeEditorialPhoto(asset: "ApprovedSilver", height: 140)
-                .clipShape(RoundedRectangle(cornerRadius: 20))
-                .opacity(revealed ? 1 : 0)
+            
         }
     }
 
@@ -166,7 +164,12 @@ struct NativeOnboardingView: View {
             VStack(spacing: 12) {
                 TabView(selection: $page) {
                     ForEach(pages.indices, id: \.self) { index in
-                        VEKAIDPanel { valuePage(index) }
+                        NativeUXPanel(title: commerce(pages[index].title), icon: pages[index].icon, emphasized: true) {
+                            Text(commerce(pages[index].body))
+                                .font(.subheadline)
+                                .foregroundStyle(VEKAIDTheme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                             .padding(.horizontal, 2)
                             .tag(index)
                     }
@@ -229,21 +232,11 @@ struct NativeOnboardingView: View {
             heading(.question, id: "native-onboarding-goal-question")
             Text(copy(.optional)).foregroundStyle(VEKAIDTheme.muted)
             VStack {
-                VStack(spacing: 0) {
+                VStack(spacing: 8) {
                     ForEach(NativeInternalSpace.onboardingGoals(internalSpace: internalSpace), id: \.self) { goal in
-                        if goal != .skills { Divider() }
                         Button { finish(goal) } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                benefit(goal)
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.forward")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(VEKAIDTheme.muted)
-                                    .accessibilityHidden(true)
-                            }
-                            .frame(minHeight: 48)
-                            .padding(.vertical, 4)
-                            .contentShape(Rectangle())
+                            NativeUXRoute(title: NativeOnboarding.title(goal, locale: language.identifier),
+                                          icon: goal.icon)
                         }
                         .buttonStyle(NativeEditorialPressStyle())
                         .accessibilityIdentifier("native-onboarding-goal-\(goal.rawValue)")

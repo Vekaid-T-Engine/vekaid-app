@@ -40,6 +40,17 @@ final class ProductJourneyTests: XCTestCase {
         app.reveal(saved, attempts: 8)
         waitFor(saved)
         XCTAssertFalse(app.staticTexts[abandoned].exists)
+        let status = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND value == %@", "native-mission-status-", title)).firstMatch
+        app.reveal(status, attempts: 4)
+        waitFor(status)
+        status.tap()
+        let undo = app.buttons["native-mission-undo"]
+        app.reveal(undo, attempts: 4)
+        waitFor(undo)
+        XCTAssertTrue(undo.isEnabled)
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+        capture(app, "UX-Mission-Reversible-Completion")
     }
 
     @MainActor

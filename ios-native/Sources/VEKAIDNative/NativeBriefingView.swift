@@ -13,6 +13,7 @@ struct NativeBriefingView: View {
     @State private var refreshing = false
     @State private var checkRevision = 0
     @State private var showSourceDetails = false
+    @State private var selectedCategory: String?
     @Namespace private var articleMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -36,8 +37,27 @@ struct NativeBriefingView: View {
             .padding(.bottom, 4)
             if let reading {
                 NativeProductGroup(text("Veille · Actualités mondiales")) {
+                    let categories = Array(Set(reading.edition.items.map { $0.localized(language).category })).sorted()
+                    if categories.count > 1 {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                Button {
+                                    withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) { selectedCategory = nil }
+                                } label: { NativeUXChip(title: NativeUXText.all(language), selected: selectedCategory == nil) }
+                                .buttonStyle(NativeEditorialPressStyle())
+                                ForEach(categories, id: \.self) { category in
+                                    Button {
+                                        withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) { selectedCategory = category }
+                                    } label: { NativeUXChip(title: category, selected: selectedCategory == category) }
+                                    .buttonStyle(NativeEditorialPressStyle())
+                                }
+                            }.padding(.vertical, 2)
+                        }.accessibilityIdentifier("native-briefing-category-filter")
+                    }
+                    let entries = Array(reading.edition.items.enumerated()).filter { selectedCategory == nil || $0.element.localized(language).category == selectedCategory }
+                    let lead = entries.first?.offset
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(reading.edition.items.enumerated()), id: \.offset) { position, article in
+                        ForEach(entries, id: \.offset) { position, article in
                             let content = article.localized(language)
                             NavigationLink {
                                 NativeBriefingDetail(article: article, content: content, linkLabel: text("Source"),
@@ -57,10 +77,10 @@ struct NativeBriefingView: View {
                                             .accessibilityHidden(true)
                                     }
                                     Text(verbatim: content.title)
-                                        .font(position == 0 ? .title.weight(.bold) : .headline)
+                                        .font(position == lead ? .title.weight(.bold) : .headline)
                                         .foregroundStyle(VEKAIDTheme.ink)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    if position == 0 {
+                                    if position == lead {
                                         Text(verbatim: content.summary)
                                             .font(.subheadline)
                                             .foregroundStyle(VEKAIDTheme.muted)
@@ -76,9 +96,9 @@ struct NativeBriefingView: View {
                                             .accessibilityIdentifier("native-briefing-original-language")
                                     }
                                 }
-                                .padding(position == 0 ? 18 : 12)
+                                .padding(position == lead ? 18 : 12)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(position == 0 ? VEKAIDTheme.surfaceRaised : Color.clear,
+                                .background(position == lead ? VEKAIDTheme.surfaceRaised : Color.clear,
                                             in: RoundedRectangle(cornerRadius: 22))
                                 .contentShape(Rectangle())
                                 .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
@@ -86,7 +106,7 @@ struct NativeBriefingView: View {
                                 .vekaidZoomSource(position, in: articleMotion)
                             }
                             .buttonStyle(NativeEditorialPressStyle())
-                            if position != 0 { Divider().padding(.horizontal, 12) }
+                            if position != lead { Divider().padding(.horizontal, 12) }
                         }
                     }
                 }
@@ -94,6 +114,7 @@ struct NativeBriefingView: View {
                 Text(text("Première édition en attente")).foregroundStyle(.secondary)
             } else {
                 VStack(alignment: .leading, spacing: 18) {
+                    ProgressView(text("Vérification des mises à jour…"))
                     ForEach(0..<3, id: \.self) { _ in
                         VStack(alignment: .leading, spacing: 9) {
                             RoundedRectangle(cornerRadius: 4).frame(width: 76, height: 10)
@@ -101,9 +122,9 @@ struct NativeBriefingView: View {
                             RoundedRectangle(cornerRadius: 4).frame(width: 132, height: 10)
                         }
                         .foregroundStyle(Color.secondary.opacity(0.25))
+                        .accessibilityHidden(true)
                     }
                 }
-                .accessibilityHidden(true)
                 .allowsHitTesting(false)
             }
         }
@@ -182,6 +203,9 @@ struct NativeBriefingView: View {
         do {
             let update = try await reader.refresh()
             reading = update.reading
+            if let selectedCategory, !(update.reading?.edition.items.contains { $0.localized(language).category == selectedCategory } ?? false) {
+                self.selectedCategory = nil
+            }
             checkedAt = update.checkedAt
             failures = update.failures
             cacheWriteFailed = update.cacheWriteFailed

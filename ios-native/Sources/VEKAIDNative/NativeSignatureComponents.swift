@@ -14,7 +14,7 @@ enum VEKAIDSignature {
     static let rowFillContrast = VEKAIDTheme.surfaceRaised
     static let hairline = VEKAIDTheme.ink.opacity(0.13)
     static let hairlineContrast = VEKAIDTheme.ink.opacity(0.5)
-    static let dockHeight: CGFloat = 60
+    static let dockHeight: CGFloat = 66
     static let dockBottomGap: CGFloat = 8
     /// Bottom space each tab reserves so the floating dock never covers content.
     static var dockReservedSpace: CGFloat { dockHeight + dockBottomGap + 10 }
@@ -746,6 +746,14 @@ struct VEKAIDDock<ID: Hashable>: View {
         .padding(.horizontal, 12)
         .padding(.bottom, VEKAIDSignature.dockBottomGap)
         .accessibilityElement(children: .contain)
+        .accessibilityAdjustableAction { direction in
+            let delta = direction == .increment ? 1 : -1
+            guard !visual.isEmpty else { return }
+            let target = min(max(selectedIndex + delta, 0), visual.count - 1)
+            guard visual[target].id != selection else { return }
+            selectionHaptic()
+            withAnimation(glide) { selection = visual[target].id }
+        }
     }
 
     private func indicator(height: CGFloat) -> some View {
@@ -949,8 +957,8 @@ private struct VEKAIDScrollReveal: ViewModifier {
            systemContrast != .increased, !appContrast, !type.isAccessibilitySize {
             content.scrollTransition(.interactive, axis: .vertical) { effect, phase in
                 effect.scaleEffect(phase.isIdentity ? 1 : 0.96)
-                    .offset(y: phase.isIdentity ? 0 : 12)
-                    .opacity(phase.isIdentity ? 1 : 0.88)
+                    .offset(y: phase.isIdentity ? 0 : 6)
+                    .opacity(phase.isIdentity ? 1 : 0.96)
             }
         } else {
             content
@@ -1162,3 +1170,78 @@ struct NativeProductRoute: View {
     }
 }
 
+
+
+/// Shared native design primitives. Actions remain real Buttons and NavigationLinks.
+struct NativeUXPanel<Content: View>: View {
+    let title: String
+    var icon: String? = nil
+    var emphasized = false
+    @ViewBuilder let content: () -> Content
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    var body: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(alignment: .center, spacing: 10) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .frame(width: 38, height: 38)
+                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 13))
+                        .accessibilityHidden(true)
+                }
+                Text(title).font(.headline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
+            content()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+            if emphasized && !opaque && systemContrast != .increased && !appContrast {
+                shape.fill(LinearGradient(colors: [VEKAIDTheme.surfaceRaised, VEKAIDTheme.surface],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+            } else {
+                shape.fill(VEKAIDTheme.surface)
+            }
+            shape.strokeBorder(VEKAIDTheme.metallicHighlight.opacity(systemContrast == .increased || appContrast ? 1 : 0.22))
+        }
+    }
+}
+
+struct NativeUXChip: View {
+    let title: String
+    let selected: Bool
+    var icon: String? = nil
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icon { Image(systemName: icon).accessibilityHidden(true) }
+            Text(title).font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .foregroundStyle(selected ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+        .background(selected ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised, in: Capsule())
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+}
+
+enum NativeUXText {
+    static func undo(_ locale: String) -> String {
+        ["fr":"Annuler", "en":"Undo", "ar":"تراجع", "de":"Rückgängig", "es":"Deshacer",
+         "hi":"पूर्ववत करें", "id":"Urungkan", "it":"Annulla", "ja":"元に戻す", "ko":"실행 취소",
+         "nl":"Ongedaan maken", "pt":"Desfazer", "ru":"Отменить", "tr":"Geri al",
+         "vi":"Hoàn tác", "zh-Hans":"撤销"][locale] ?? "Undo"
+    }
+    static func all(_ locale: String) -> String {
+        ["fr":"Tout", "en":"All", "ar":"الكل", "de":"Alle", "es":"Todo", "hi":"सभी",
+         "id":"Semua", "it":"Tutti", "ja":"すべて", "ko":"전체", "nl":"Alles", "pt":"Tudo",
+         "ru":"Все", "tr":"Tümü", "vi":"Tất cả", "zh-Hans":"全部"][locale] ?? "All"
+    }
+}

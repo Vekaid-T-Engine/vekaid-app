@@ -23,6 +23,9 @@ public struct RootView: View {
     @Namespace private var workMotion
     @Namespace private var profileMotion
     @State private var missionStatusSaveFailed = false
+    @State private var lastMissionChange: Mission?
+    @State private var workRootRevision = 0
+    @State private var profileRootRevision = 0
     @State private var homeMissionComposer = false
     @State private var homeMissionDraftID = UUID()
     @State private var title = ""
@@ -141,6 +144,7 @@ public struct RootView: View {
             NavigationStack {
                 work.vekaidSectionEntrance(started: sectionEntrance(.work)).toolbar { commandToolbar }
             }
+                .id(workRootRevision)
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
             NavigationStack(path: $academyRoutes) {
@@ -161,6 +165,7 @@ public struct RootView: View {
             NavigationStack {
                 settings.vekaidSectionEntrance(started: sectionEntrance(.you)).toolbar { commandToolbar }
             }
+                .id(profileRootRevision)
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
         }
@@ -200,7 +205,8 @@ public struct RootView: View {
         case .home: homeCommands.removeAll()
         case .academy: academyRoutes.removeAll()
         case .intelligence: intelligenceRoutes.removeAll()
-        case .work, .you: break
+        case .work: workRootRevision += 1
+        case .you: profileRootRevision += 1
         }
     }
 
@@ -313,24 +319,33 @@ public struct RootView: View {
                 EmptyView()
             }
             nextMissionPanel
+            NativeProductGroup(language.text(.quickAccess)) {
+                NativeProductGrid {
+                    homeMissionsAction
+                    homeWorkspaceAction
+                }
+                NativeProductGrid {
+                    Button { selection = .academy } label: {
+                        NativeEditorialTile(title: language.text(.openAcademy), icon: "graduationcap")
+                    }
+                    .buttonStyle(NativeEditorialPressStyle())
+                    .accessibilityIdentifier("native-home-open-academy")
+                    NavigationLink {
+                        NativeBriefingView()
+                            .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
+                    } label: {
+                        NativeEditorialTile(title: language.text(.dailyBriefing), icon: "newspaper")
+                            .vekaidZoomSource("home-briefing-tile", in: homeMotion)
+                    }
+                    .buttonStyle(NativeEditorialPressStyle())
+                }
+            }
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""
                 missionFilter = filter
                 selection = .work
             }
-            NativeProductGrid {
-                homeMissionsAction
-                homeWorkspaceAction
-            }
-            Button {
-                selection = .academy
-            } label: {
-                NativeUXRoute(title: language.text(.openAcademy), icon: "graduationcap")
-            }
-            .buttonStyle(NativeEditorialPressStyle())
-            .accessibilityIdentifier("native-home-open-academy")
-            briefingEntry
             NativeTodayEvidenceRow(language: language)
             NativeForYouPanel(language: language, open: openSuggestion)
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
@@ -539,7 +554,7 @@ public struct RootView: View {
                 missionSearch = ""
                 withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84)) { missionFilter = filter }
             }
-            VStack(alignment: .leading, spacing: 12) {
+            NativeUXPanel(title: language.text(.missionTitle), icon: "square.and.pencil", emphasized: true) {
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
                                         language: language, creating: true) { draft in
@@ -583,9 +598,6 @@ public struct RootView: View {
                             missionFilter = .active
                             missionSearch = ""
                         }
-                        #if canImport(UIKit)
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
-                        #endif
                     }
                 } label: {
                     Label(language.text(.addMission), systemImage: "plus")
@@ -602,8 +614,6 @@ public struct RootView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .padding(16)
-            .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 20))
             VStack(alignment: .leading, spacing: 10) {
                 // Keep migration reachable before the potentially unbounded missions list.
                 if loaded && !failed {
@@ -646,6 +656,22 @@ public struct RootView: View {
                         }
                     }
                     .padding(.vertical, 8)
+                }
+                if let previous = lastMissionChange {
+                    HStack(alignment: .center, spacing: 12) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                            .accessibilityHidden(true)
+                        Text(verbatim: previous.title).font(.subheadline.weight(.medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Button(NativeUXText.undo(language.identifier)) { undoMission(previous) }
+                            .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                            .accessibilityIdentifier("native-mission-undo")
+                    }
+                    .padding(12)
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
+                    .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
                 }
                 if missionStatusSaveFailed {
                     Label(language.text(.storageProtected), systemImage: "exclamationmark.triangle")
@@ -716,16 +742,7 @@ public struct RootView: View {
     private func missionRow(_ mission: Mission) -> some View {
         HStack(spacing: 10) {
             Button {
-                guard let index = missions.firstIndex(where: { $0.id == mission.id }),
-                      missions[index] == mission else { return }
-                var next = missions
-                next[index].completed.toggle()
-                withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.78)) {
-                    missionStatusSaveFailed = !save(next)
-                }
-                #if canImport(UIKit)
-                if !missionStatusSaveFailed { UINotificationFeedbackGenerator().notificationOccurred(.success) }
-                #endif
+                toggleMission(mission)
             } label: {
                 ZStack {
                     Circle().strokeBorder(VEKAIDTheme.accessibleAccent, lineWidth: 2)
@@ -776,6 +793,43 @@ public struct RootView: View {
         }
         .padding(10)
         .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18))
+        .contextMenu {
+            Button { toggleMission(mission) } label: {
+                Label(mission.completed ? language.text(.activeStatus) : language.text(.completedStatus),
+                      systemImage: mission.completed ? "arrow.uturn.backward" : "checkmark.circle")
+            }
+            .disabled(!loaded || failed)
+        }
+    }
+
+    private func toggleMission(_ mission: Mission) {
+        guard let index = missions.firstIndex(where: { $0.id == mission.id }),
+              missions[index] == mission else { return }
+        var next = missions
+        next[index].completed.toggle()
+        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.78)) {
+            missionStatusSaveFailed = !save(next)
+            if !missionStatusSaveFailed { lastMissionChange = mission }
+        }
+        #if canImport(UIKit)
+        if !missionStatusSaveFailed { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+        #endif
+    }
+
+    private func undoMission(_ previous: Mission) {
+        var expected = previous
+        expected.completed.toggle()
+        guard let index = missions.firstIndex(where: { $0.id == previous.id }),
+              missions[index] == expected else {
+            lastMissionChange = nil
+            return
+        }
+        var next = missions
+        next[index] = previous
+        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.82)) {
+            missionStatusSaveFailed = !save(next)
+            if !missionStatusSaveFailed { lastMissionChange = nil }
+        }
     }
 
     private func missionEditor(_ mission: Mission) -> some View {

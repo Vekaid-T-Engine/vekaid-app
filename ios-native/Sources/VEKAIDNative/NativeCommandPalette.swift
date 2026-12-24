@@ -9,6 +9,8 @@ struct NativeCommandPalette: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var query = ""
     @State private var scope: SearchScope = .all
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @FocusState private var focused: Bool
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
 
@@ -29,6 +31,13 @@ struct NativeCommandPalette: View {
                         .autocorrectionDisabled()
                         .onSubmit { if let first = results.first { open(first) } }
                         .accessibilityIdentifier("native-command-query")
+                    if !query.isEmpty {
+                        Button { query = ""; focused = true } label: {
+                            Image(systemName: "xmark.circle.fill").font(.title3)
+                                .frame(width: 44, height: 44)
+                        }.buttonStyle(.plain)
+                        .accessibilityLabel(NativeReleaseQualityCopy.text(.clearFilters, language.identifier))
+                    }
                 }
                 .frame(minHeight: 48)
                 .listRowBackground(rowBackground)
@@ -50,6 +59,19 @@ struct NativeCommandPalette: View {
                 }
                 .accessibilityIdentifier("native-command-scope")
                 .listRowBackground(rowBackground)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(SearchScope.allCases, id: \.self) { item in
+                            Button {
+                                withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { scope = item }
+                            } label: {
+                                NativeUXChip(title: item.title(language), selected: scope == item)
+                            }.buttonStyle(NativeEditorialPressStyle())
+                        }
+                    }
+                }
+                .listRowBackground(rowBackground)
+                .accessibilityIdentifier("native-command-scope-chips")
                 if results.isEmpty {
                     Text(copy.empty).foregroundStyle(.secondary)
                         .listRowBackground(rowBackground)

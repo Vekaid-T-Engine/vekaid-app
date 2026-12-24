@@ -47,8 +47,8 @@ struct NativeMissionEditor: View {
     }
 
     var body: some View {
-        VEKAIDSignatureForm {
-            VEKAIDSection(language.text(.missions)) {
+        NativeProductCanvas {
+            NativeUXPanel(title: language.text(.missions), emphasized: true) {
                 HStack(spacing: 12) {
                     Image(systemName: creating ? "square.and.pencil" : (completed ? "checkmark.circle.fill" : "scope"))
                         .font(.title.weight(.medium))
@@ -72,6 +72,8 @@ struct NativeMissionEditor: View {
                     .onSubmit { titleFocused = false }
                     .accessibilityLabel(Text(language.text(.missionTitle)))
                     .accessibilityIdentifier("native-mission-editor-title")
+                    .padding(14)
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
                 if !title.isEmpty && NativeMissionChanges.title(title) == nil {
                     limitNotice(id: "title")
                 }
@@ -79,18 +81,20 @@ struct NativeMissionEditor: View {
                     Toggle(language.text(.completedStatus), isOn: $completed)
                 }
             }
-            VEKAIDSection(copy.text(.context)) {
+            NativeUXPanel(title: copy.text(.context), icon: "text.alignleft") {
                 notes(copy.text(.contextPrompt), $context)
             }
-            VEKAIDSection(copy.text(.outcome)) {
+            NativeUXPanel(title: copy.text(.outcome), icon: "target") {
                 TextField(copy.text(.outcomePrompt), text: $outcome, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.outcomePrompt)))
                     .accessibilityIdentifier("native-mission-outcome")
                     .lineLimit(2...5)
+                    .padding(12)
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
                 if outcome.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "outcome") }
             }
             if creating {
-                VStack(alignment: .leading) {
+                NativeUXPanel(title: copy.text(.verification), icon: "checklist") {
                     DisclosureGroup(isExpanded: $verificationExpanded) {
                         verificationFields
                     } label: {
@@ -104,14 +108,16 @@ struct NativeMissionEditor: View {
                     }
                 }
             } else {
-                VEKAIDSection(copy.text(.verification)) {
+                NativeUXPanel(title: copy.text(.verification), icon: "checklist") {
                     verificationFields
                 }
             }
-            VEKAIDSection(copy.text(.evidence)) {
+            NativeUXPanel(title: copy.text(.evidence), icon: "doc.badge.checkmark") {
                 TextField(copy.text(.evidencePrompt), text: $evidence, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.evidencePrompt)))
                     .lineLimit(2...5)
+                    .padding(12)
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
                 if evidence.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "evidence") }
                 Text(copy.text(.linkPolicy))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -129,7 +135,7 @@ struct NativeMissionEditor: View {
                     guard let updated else { return }
                     if write(updated) {
                         #if canImport(UIKit)
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        if !creating { UINotificationFeedbackGenerator().notificationOccurred(.success) }
                         #endif
                         dismiss()
                     } else { failed = true }
@@ -148,6 +154,8 @@ struct NativeMissionEditor: View {
             TextField(label, text: value, axis: .vertical)
                 .accessibilityLabel(Text(label))
                 .lineLimit(2...5)
+                .padding(12)
+                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
             if value.wrappedValue.utf16.count > NativeMissionChanges.maxNote {
                 limitNotice(id: id)
             }

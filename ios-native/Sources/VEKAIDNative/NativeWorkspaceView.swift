@@ -22,9 +22,12 @@ struct NativeWorkspaceView: View {
     @State private var pending: NativeWorkspace.Merge?
     @State private var message: String?
     @State private var query = ""
+    @State private var selectedGroup: NativeWorkspace.Group?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     private var visibleGroups: [NativeWorkspace.Group] {
-        notesOnly ? [.notes] : NativeWorkspace.Group.allCases
+        notesOnly ? [.notes] : (selectedGroup.map { [$0] } ?? NativeWorkspace.Group.allCases)
     }
 
     var body: some View {
@@ -71,6 +74,26 @@ struct NativeWorkspaceView: View {
                 }
             }
             if ready {
+                if !notesOnly {
+                    Section {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                Button { selectedGroup = nil } label: {
+                                    NativeUXChip(title: NativeUXText.all(language.identifier), selected: selectedGroup == nil)
+                                }.buttonStyle(NativeEditorialPressStyle())
+                                ForEach(NativeWorkspace.Group.allCases) { group in
+                                    Button {
+                                        withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) {
+                                            selectedGroup = group
+                                        }
+                                    } label: {
+                                        NativeUXChip(title: groupTitle(group), selected: selectedGroup == group)
+                                    }.buttonStyle(NativeEditorialPressStyle())
+                                }
+                            }
+                        }.accessibilityIdentifier("native-workspace-group-filter")
+                    }
+                }
                 if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                    visibleGroups.allSatisfy({ filtered(snapshot[$0]).isEmpty }) {
                     Section {
@@ -94,7 +117,9 @@ struct NativeWorkspaceView: View {
                             NavigationLink {
                                 edit(group, entry)
                             } label: {
-                                Text(entry.title).lineLimit(3)
+                                Label(entry.title, systemImage: group == .notes ? "note.text" : "doc.text")
+                                    .font(.body.weight(.medium))
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     } header: {

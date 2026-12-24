@@ -19,6 +19,7 @@ struct NativeReleaseView: View {
     @State private var preview: NativeReleaseChecklist.Preview?
     @State private var reading = false
     @State private var notice: String?
+    @State private var pendingOnly = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
@@ -58,6 +59,24 @@ struct NativeReleaseView: View {
                             }
                             .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82), value: completed)
                             .accessibilityHidden(true)
+                            if let next = NativeReleaseCheck.allCases.first(where: { check in
+                                !records.contains { $0.id == check && $0.status == .done }
+                            }) {
+                                let item = NativeReleaseCopy.check(next, language: language)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(language.text(.nextAction)).font(.caption.weight(.semibold))
+                                        .foregroundStyle(VEKAIDTheme.muted)
+                                    Text(item.title).font(.headline)
+                                    Text(item.detail).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                                    Button {
+                                        status(next).wrappedValue = true
+                                    } label: {
+                                        NativeUXRoute(title: language.text(.completedStatus), icon: "checkmark", prominent: true)
+                                    }.buttonStyle(NativeEditorialPressStyle())
+                                    .accessibilityIdentifier("release-next-complete")
+                                }
+                                .padding(.top, 5)
+                            }
                         }
                     }
                 }
@@ -90,9 +109,22 @@ struct NativeReleaseView: View {
                         Text(tr(.checklist))
                             .font(.title2.weight(.semibold))
                             .accessibilityAddTraits(.isHeader)
+                        HStack(spacing: 8) {
+                            Button {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { pendingOnly = false }
+                            } label: { NativeUXChip(title: NativeUXText.all(language.identifier), selected: !pendingOnly) }
+                            .buttonStyle(NativeEditorialPressStyle())
+                            Button {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { pendingOnly = true }
+                            } label: { NativeUXChip(title: language.text(.activeStatus), selected: pendingOnly) }
+                            .buttonStyle(NativeEditorialPressStyle())
+                        }
                         VEKAIDPanel {
                             VStack(alignment: .leading, spacing: 16) {
-                                ForEach(NativeReleaseCheck.allCases) { check in
+                                let checks = NativeReleaseCheck.allCases.filter { check in
+                                    !pendingOnly || !records.contains { $0.id == check && $0.status == .done }
+                                }
+                                ForEach(checks) { check in
                                     let copy = NativeReleaseCopy.check(check, language: language)
                                     Toggle(isOn: status(check)) {
                                         VStack(alignment: .leading, spacing: 5) {
@@ -103,9 +135,13 @@ struct NativeReleaseView: View {
                                     }
                                     .frame(minHeight: 48)
                                     .accessibilityIdentifier("release-check-\(check.rawValue)")
-                                    if check != NativeReleaseCheck.allCases.last {
+                                    if check != checks.last {
                                         Divider().overlay(.white.opacity(0.08))
                                     }
+                                }
+                                if checks.isEmpty {
+                                    Label(language.text(.completedStatus), systemImage: "checkmark.circle.fill")
+                                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
                                 }
                             }
                         }
