@@ -29,6 +29,19 @@ struct NativeTodaySummaryView: View {
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
                     : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 9))
                 countLayout {
+                    if !type.isAccessibilitySize && breakdown.total > 0 {
+                        ZStack {
+                            Circle().strokeBorder(VEKAIDTheme.metallicHighlight.opacity(contrast ? 1 : 0.25), lineWidth: 7)
+                            Circle().trim(from: 0, to: CGFloat(reduceMotion || entered ? breakdown.completedFraction : 0))
+                                .stroke(VEKAIDTheme.accessibleAccent, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.82), value: breakdown.completedFraction)
+                            Image(systemName: "checkmark").font(.title3.weight(.semibold))
+                                .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        }
+                        .frame(width: 54, height: 54)
+                        .accessibilityHidden(true)
+                    }
                     animatedNumber(breakdown.total)
                         .font(.system(size: totalSize, weight: .light, design: .default).monospacedDigit())
                         .foregroundStyle(VEKAIDTheme.ink)
@@ -62,7 +75,9 @@ struct NativeTodaySummaryView: View {
                     .foregroundStyle(VEKAIDTheme.muted)
             }
         }
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.82)) { entered = true }
         }
@@ -115,7 +130,7 @@ struct NativeTodaySummaryView: View {
                         }
                     }
                 }
-                .frame(height: 7)
+                .frame(height: 10)
                 .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged), alignment: .leading)

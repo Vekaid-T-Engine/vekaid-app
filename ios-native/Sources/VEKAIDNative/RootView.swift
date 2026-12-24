@@ -313,6 +313,12 @@ public struct RootView: View {
                 EmptyView()
             }
             nextMissionPanel
+            NativeTodaySummaryView(language: language,
+                                   missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
+                missionSearch = ""
+                missionFilter = filter
+                selection = .work
+            }
             NativeProductGrid {
                 homeMissionsAction
                 homeWorkspaceAction
@@ -324,12 +330,6 @@ public struct RootView: View {
             }
             .buttonStyle(NativeEditorialPressStyle())
             .accessibilityIdentifier("native-home-open-academy")
-            NativeTodaySummaryView(language: language,
-                                   missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
-                missionSearch = ""
-                missionFilter = filter
-                selection = .work
-            }
             briefingEntry
             NativeTodayEvidenceRow(language: language)
             NativeForYouPanel(language: language, open: openSuggestion)
@@ -381,7 +381,7 @@ public struct RootView: View {
             missionFilter = .all
             selection = .work
         } label: {
-            NativeProductTile(title: language.text(.missions), icon: "briefcase")
+            NativeEditorialTile(title: language.text(.missions), icon: "briefcase")
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-missions")
@@ -392,7 +392,7 @@ public struct RootView: View {
             NativeWorkspaceView(language: language)
                 .vekaidZoomDestination("home-workspace", in: homeMotion)
         } label: {
-            NativeProductTile(title: language.text(.openWorkspace), icon: "tray.full")
+            NativeEditorialTile(title: language.text(.openWorkspace), icon: "tray.full")
                 .vekaidZoomSource("home-workspace", in: homeMotion)
         }
         .buttonStyle(NativeEditorialPressStyle())
@@ -401,23 +401,31 @@ public struct RootView: View {
 
     private var nextMissionPanel: some View {
         VStack(alignment: .leading, spacing: 14) {
-                Text(language.text(.nextAction))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(VEKAIDTheme.metallicHighlight)
-                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 12) {
+                    Image(systemName: "scope")
+                        .font(.title2.weight(.medium))
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .frame(width: 46, height: 46)
+                        .background(VEKAIDTheme.surface, in: Circle())
+                        .accessibilityHidden(true)
+                    Text(language.text(.nextAction))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VEKAIDTheme.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 0)
+                }
                 switch NativeMissionNext.resolve(missions, loaded: loaded, failed: failed) {
                 case .loading:
                     ProgressView(language.text(.loadingMissions))
                 case .unavailable:
                     Text(language.text(.storageProtected)).foregroundStyle(VEKAIDTheme.muted)
                 case .empty:
-                    Text(language.text(.noActiveMission)).font(.title2.weight(.semibold))
+                    Text(language.text(.noActiveMission)).font(.title.weight(.semibold))
                     Text(language.text(.startLocalMission)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                     Button(action: openHomeMissionComposer) {
-                        Label(language.text(.newMission), systemImage: "plus")
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        NativeUXRoute(title: language.text(.newMission), icon: "plus", prominent: true)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .buttonStyle(NativeEditorialPressStyle())
                     .disabled(!canCreateMission)
                     .accessibilityIdentifier("native-home-new-mission")
                 case .resume(let mission):
@@ -447,9 +455,19 @@ public struct RootView: View {
                     }.buttonStyle(NativeEditorialPressStyle())
                 }
         }
-        .padding(16)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 20))
+        .background {
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(LinearGradient(colors: [VEKAIDTheme.accentSecondary.opacity(0.16), VEKAIDTheme.surfaceRaised],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .strokeBorder(VEKAIDTheme.metallicHighlight.opacity(0.35), lineWidth: 1)
+                }
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84), value: missions.count)
     }
 
     private var briefingEntry: some View {
@@ -559,8 +577,15 @@ public struct RootView: View {
                     guard let value = NativeMissionChanges.title(title),
                           missions.count < NativeMissionChanges.maxCount else { return }
                     if save(missions + [Mission(title: value)]) {
-                        title = ""
-                        workTitleFocused = false
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
+                            title = ""
+                            workTitleFocused = false
+                            missionFilter = .active
+                            missionSearch = ""
+                        }
+                        #if canImport(UIKit)
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        #endif
                     }
                 } label: {
                     Label(language.text(.addMission), systemImage: "plus")
@@ -832,6 +857,15 @@ public struct RootView: View {
                 } label: {
                     Label(NativeProfileCopy.text(.github, language.identifier), systemImage: "person.badge.key")
                 }
+            }
+            Section {
+                NativeTodaySummaryView(language: language,
+                                       missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
+                    missionSearch = ""
+                    missionFilter = filter
+                    selection = .work
+                }
+                NativeTodayEvidenceRow(language: language)
             }
             NativeLanguageSettings(selection: $preferredLanguage, language: language)
             VEKAIDSection(language.text(.accessibility)) {

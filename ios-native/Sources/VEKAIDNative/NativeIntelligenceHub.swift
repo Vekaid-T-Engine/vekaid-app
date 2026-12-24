@@ -71,10 +71,9 @@ struct NativeIntelligenceHub: View {
                 }
                 .padding(16)
                 .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 24))
-                VStack(spacing: 8) {
-                    row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
-                    Divider()
-                    row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
+                NativeProductGrid {
+                    row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right", tile: true)
+                    row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right", tile: true)
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(systems)
@@ -131,13 +130,17 @@ struct NativeIntelligenceHub: View {
             }
     }
 
-    private func row(_ route: NativeIntelligenceRoute, title: String, icon: String, subtitle: String? = nil) -> some View {
+    private func row(_ route: NativeIntelligenceRoute, title: String, icon: String, subtitle: String? = nil, tile: Bool = false) -> some View {
         NavigationLink {
             if NativeInternalSpace.allows(route, internalSpace: internalSpace) {
                 destination(route)
                     .vekaidZoomDestination(route, in: intelMotion)
             }
         } label: {
+            if tile {
+                NativeEditorialTile(title: title, icon: icon)
+                    .vekaidZoomSource(route, in: intelMotion)
+            } else {
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.title3)
@@ -162,6 +165,7 @@ struct NativeIntelligenceHub: View {
             .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
             .vekaidZoomSource(route, in: intelMotion)
+            }
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("intelligence-route-\(route.rawValue)")

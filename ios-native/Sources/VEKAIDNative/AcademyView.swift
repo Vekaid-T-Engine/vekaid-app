@@ -127,8 +127,8 @@ struct AcademyView: View {
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
                 }
             }
-            VEKAIDHeadline(text: language.locale == "fr" ? "Apprenez à votre rythme." : language.text("Session quotidienne"))
             reviewSection(language)
+            NativeProductGrid {
             NavigationLink {
                 AcademyCertificationView(index: index, language: language, progress: $progress,
                                          disabled: persistenceFailed, save: save) { lesson in
@@ -136,7 +136,7 @@ struct AcademyView: View {
                 }
                 .vekaidZoomDestination("academy-certifications", in: academyMotion)
             } label: {
-                NativeUXRoute(title: language.text("Parcours certifications"), icon: "checkmark.seal")
+                NativeEditorialTile(title: language.text("Parcours certifications"), icon: "checkmark.seal")
                     .vekaidZoomSource("academy-certifications", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
@@ -144,12 +144,13 @@ struct AcademyView: View {
                     detail(lesson, language)
                 }
             } label: {
-                NativeUXRoute(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
+                NativeEditorialTile(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-career-library")
+            }
             NavigationLink {
                 AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
             } label: {
-                NativeUXRoute(title: "Programme · 12 semaines", icon: "calendar.badge.checkmark")
+                NativeUXRoute(title: language.locale == "fr" ? "Programme · 12 semaines" : "12-week programme", icon: "calendar.badge.checkmark", prominent: true)
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-roadmap")
             // A navigation row here spans the entire canvas, not an orphaned
             // third tile with a narrow, hyphenated label.

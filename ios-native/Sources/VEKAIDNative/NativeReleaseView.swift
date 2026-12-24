@@ -1,5 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct NativeReleaseView: View {
     let language: NativeShellLocale
@@ -16,6 +19,9 @@ struct NativeReleaseView: View {
     @State private var preview: NativeReleaseChecklist.Preview?
     @State private var reading = false
     @State private var notice: String?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
 
     var body: some View {
         ScrollView {
@@ -43,8 +49,15 @@ struct NativeReleaseView: View {
                                 Text(verbatim: NativeLocalizedCount.isolated(completed, locale: language.locale) + " / " + NativeLocalizedCount.isolated(total, locale: language.locale))
                                     .font(.headline.monospacedDigit())
                             }
-                            ProgressView(value: Double(completed), total: Double(max(1, total)))
-                                .tint(VEKAIDTheme.progress)
+                            HStack(spacing: 4) {
+                                ForEach(0..<total, id: \.self) { index in
+                                    Capsule()
+                                        .fill(index < completed ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.metallicHighlight.opacity(0.24))
+                                        .frame(height: 10)
+                                }
+                            }
+                            .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82), value: completed)
+                            .accessibilityHidden(true)
                         }
                     }
                 }
@@ -180,8 +193,13 @@ struct NativeReleaseView: View {
             do {
                 let next = try NativeReleaseChecklist.set(check, done: value, entries: store.load())
                 try store.save(next)
-                records = next
-                notice = nil
+                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82)) {
+                    records = next
+                    notice = nil
+                }
+                #if canImport(UIKit)
+                if value { UISelectionFeedbackGenerator().selectionChanged() }
+                #endif
             } catch { failure() }
         })
     }

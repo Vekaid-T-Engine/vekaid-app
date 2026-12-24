@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct NativeMissionEditor: View {
     @Environment(\.dismiss) private var dismiss
@@ -17,6 +20,10 @@ struct NativeMissionEditor: View {
     @State private var tests: String
     @State private var failed = false
     @State private var verificationExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+    @FocusState private var titleFocused: Bool
 
     init(mission: Mission, language: NativeShellLocale, creating: Bool = false, write: @escaping (Mission) -> Bool) {
         self.mission = mission
@@ -42,11 +49,27 @@ struct NativeMissionEditor: View {
     var body: some View {
         VEKAIDSignatureForm {
             VEKAIDSection(language.text(.missions)) {
+                HStack(spacing: 12) {
+                    Image(systemName: creating ? "square.and.pencil" : (completed ? "checkmark.circle.fill" : "scope"))
+                        .font(.title.weight(.medium))
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .frame(width: 48, height: 48)
+                        .background(VEKAIDTheme.surfaceRaised, in: Circle())
+                        .accessibilityHidden(true)
+                    Text(creating ? language.text(.newMission) : copy.text(.details))
+                        .font(.title2.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 Text(language.text(.missionTitle))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(VEKAIDTheme.muted)
                     .accessibilityHidden(true)
                 TextField(language.text(.missionTitle), text: $title)
+                    .font(.title3.weight(.semibold))
+                    .focused($titleFocused)
+                    .submitLabel(.done)
+                    .onSubmit { titleFocused = false }
                     .accessibilityLabel(Text(language.text(.missionTitle)))
                     .accessibilityIdentifier("native-mission-editor-title")
                 if !title.isEmpty && NativeMissionChanges.title(title) == nil {
@@ -98,12 +121,18 @@ struct NativeMissionEditor: View {
             }
         }
         .onChange(of: updated) { _ in failed = false }
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: verificationExpanded)
         .navigationTitle(creating ? language.text(.newMission) : copy.text(.details))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(copy.text(.save)) {
                     guard let updated else { return }
-                    if write(updated) { dismiss() } else { failed = true }
+                    if write(updated) {
+                        #if canImport(UIKit)
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        #endif
+                        dismiss()
+                    } else { failed = true }
                 }.disabled(updated == nil || (!creating && updated == mission))
             }
         }
