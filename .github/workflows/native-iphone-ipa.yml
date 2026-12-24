@@ -9,6 +9,7 @@ on:
       - '.github/workflows/native-iphone-ipa.yml'
       - 'ios-native/Sources/VEKAIDNative/NativeMissionHero.swift'
       - 'ios-native/Sources/VEKAIDNative/AcademyView.swift'
+      - 'ios-native/Sources/VEKAIDNative/NativeWorkspaceView.swift'
   workflow_dispatch:
     inputs:
       reviewed_sha:
@@ -24,7 +25,8 @@ jobs:
     if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026')))
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
-    runs-on: macos-15-intel
+    # The UX candidate uses the standard Apple Silicon runner already observed in its successful simulator compilation.
+    runs-on: ${{ github.ref == 'refs/heads/fix/native-ux-interaction-2026' && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 60
     env:
       VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}

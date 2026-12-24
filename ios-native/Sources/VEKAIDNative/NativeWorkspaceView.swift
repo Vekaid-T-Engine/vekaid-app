@@ -29,9 +29,27 @@ struct NativeWorkspaceView: View {
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
-            Section {
-                NativeEditorialPhoto(asset: notesOnly ? "ApprovedStudent" : "ApprovedKeyboard", height: 156)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
+            if !notesOnly {
+                VEKAIDSection(tr(.local)) {
+                    Text(tr(.migration))
+                        .foregroundStyle(.secondary)
+                    Button { importing = true } label: {
+                        Label(tr(.importBackup), systemImage: "square.and.arrow.down")
+                    }
+                    .accessibilityIdentifier("native-workspace-import")
+                    .disabled(!ready)
+                    Button {
+                        do {
+                            guard let store else { return }
+                            exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
+                            exporting = true
+                        } catch { message = tr(.exportError) }
+                    } label: {
+                        Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(!ready)
+                    if ready, let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
+                }
             }
             if !ready {
                 Section {
@@ -84,28 +102,7 @@ struct NativeWorkspaceView: View {
                     }
                 }
             }
-            if !notesOnly {
-                VEKAIDSection(tr(.local)) {
-                    Text(tr(.migration))
-                        .foregroundStyle(.secondary)
-                    Button { importing = true } label: {
-                        Label(tr(.importBackup), systemImage: "square.and.arrow.down")
-                    }
-                    .accessibilityIdentifier("native-workspace-import")
-                    .disabled(!ready)
-                    Button {
-                        do {
-                            guard let store else { return }
-                            exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
-                            exporting = true
-                        } catch { message = tr(.exportError) }
-                    } label: {
-                        Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
-                    }
-                    .disabled(!ready)
-                    if ready, let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
-                }
-            }
+
         }
         .navigationTitle(notesOnly ? "Second Brain" : "Workspace")
         .searchable(text: $query, prompt: Text(tr(.search)))
