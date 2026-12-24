@@ -204,7 +204,7 @@ struct AcademyView: View {
                 ForEach(hits) { lesson in
                     NavigationLink {
                         detail(lesson, language)
-                            .vekaidZoomDestination("lesson-" + lesson.id, in: academyMotion)
+                            .vekaidZoomDestination("lesson-" + String(lesson.id), in: academyMotion)
                     } label: {
                         HStack(alignment: .center, spacing: 12) {
                             Image(systemName: progress.reviews[lesson.id] != nil ? "checkmark.circle.fill" : "book.closed")
@@ -236,7 +236,7 @@ struct AcademyView: View {
                         .padding(.horizontal, 4)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
-                        .vekaidZoomSource("lesson-" + lesson.id, in: academyMotion)
+                        .vekaidZoomSource("lesson-" + String(lesson.id), in: academyMotion)
                     }.buttonStyle(NativeEditorialPressStyle())
                 }
                 }

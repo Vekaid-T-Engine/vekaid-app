@@ -1,12 +1,14 @@
 name: Native iPhone IPA
 on:
-  # Only export the owner-authorized immersive candidate when its export workflow or photographic motion changes.
+  # Only export owner-authorized candidate branches on relevant changes.
   push:
     branches:
       - fix/native-immersive-recovery
+      - fix/native-ux-interaction-2026
     paths:
       - '.github/workflows/native-iphone-ipa.yml'
       - 'ios-native/Sources/VEKAIDNative/NativeMissionHero.swift'
+      - 'ios-native/Sources/VEKAIDNative/AcademyView.swift'
   workflow_dispatch:
     inputs:
       reviewed_sha:
@@ -19,7 +21,7 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery')) || (github.event_name == 'push' && github.ref == 'refs/heads/fix/native-immersive-recovery'))
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026')))
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
     runs-on: macos-15-intel
