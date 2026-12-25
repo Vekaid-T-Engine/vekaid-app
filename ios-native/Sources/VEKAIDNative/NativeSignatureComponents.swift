@@ -1232,6 +1232,82 @@ struct NativeUXChip: View {
     }
 }
 
+/// A native, touch-scrollable selector. Selection is the sole source of truth;
+/// focus and scroll settle on the same item, with a non-moving accessibility path.
+struct NativeAnchoredFilterBar<Item: Hashable>: View {
+    let items: [Item]
+    @Binding var selection: Item
+    let title: (Item) -> String
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.dynamicTypeSize) private var type
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+
+    var body: some View {
+        if type.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                Picker(selection: $selection) {
+                    ForEach(items, id: \.self) { item in Text(title(item)).tag(item) }
+                } label: { Text(title(selection)) }
+                .pickerStyle(.menu)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(items, id: \.self) { item in chip(item) }
+                }
+            }
+        } else {
+            ScrollViewReader { reader in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(items, id: \.self) { item in chip(item).id(item) }
+                    }
+                    .padding(.vertical, 3)
+                }
+                .onChange(of: selection) { item in
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.88)) {
+                        reader.scrollTo(item, anchor: .center)
+                    }
+                }
+                .onAppear { reader.scrollTo(selection, anchor: .center) }
+            }
+        }
+    }
+
+    private func chip(_ item: Item) -> some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.88)) {
+                selection = item
+            }
+        } label: {
+            NativeUXChip(title: title(item), selected: selection == item)
+        }
+        .buttonStyle(NativeEditorialPressStyle())
+    }
+}
+
+/// A real persisted count, never an animated synthetic progress estimate.
+struct NativeUXCount: View {
+    let value: Int
+    let total: Int
+    let locale: Locale
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var label: String {
+        NativeLocalizedCount.isolated(value, locale: locale) + " / " + NativeLocalizedCount.isolated(total, locale: locale)
+    }
+    var body: some View {
+        Group {
+            if #available(iOS 17.0, macOS 14.0, *), !systemReduceMotion && !appReduceMotion {
+                Text(verbatim: label).contentTransition(.numericText())
+            } else {
+                Text(verbatim: label)
+            }
+        }
+        .monospacedDigit()
+        .animation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.22), value: value)
+        .accessibilityValue(Text(verbatim: label))
+    }
+}
+
 enum NativeUXText {
     static func undo(_ locale: String) -> String {
         ["fr":"Annuler", "en":"Undo", "ar":"تراجع", "de":"Rückgängig", "es":"Deshacer",

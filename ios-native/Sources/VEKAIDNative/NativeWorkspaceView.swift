@@ -77,22 +77,11 @@ struct NativeWorkspaceView: View {
             if ready {
                 if !notesOnly {
                     Section {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                Button { selectedGroup = nil } label: {
-                                    NativeUXChip(title: NativeUXText.all(language.identifier), selected: selectedGroup == nil)
-                                }.buttonStyle(NativeEditorialPressStyle())
-                                ForEach(NativeWorkspace.Group.allCases) { group in
-                                    Button {
-                                        withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) {
-                                            selectedGroup = group
-                                        }
-                                    } label: {
-                                        NativeUXChip(title: groupTitle(group), selected: selectedGroup == group)
-                                    }.buttonStyle(NativeEditorialPressStyle())
-                                }
-                            }
-                        }.accessibilityIdentifier("native-workspace-group-filter")
+                        NativeAnchoredFilterBar(items: [nil as NativeWorkspace.Group?] + NativeWorkspace.Group.allCases.map { Optional($0) },
+                                                selection: $selectedGroup) { group in
+                            group.map { groupTitle($0) } ?? NativeUXText.all(language.identifier)
+                        }
+                        .accessibilityIdentifier("native-workspace-group-filter")
                     }
                 }
                 if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
@@ -122,9 +111,18 @@ struct NativeWorkspaceView: View {
                                     .font(.body.weight(.medium))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                            .contextMenu {
+                                ShareLink(item: entry.title + "\n" + entry.body)
+                            }
                         }
                     } header: {
-                        VEKAIDSectionLabel(groupTitle(group))
+                        HStack {
+                            VEKAIDSectionLabel(groupTitle(group))
+                            Spacer(minLength: 4)
+                            NativeUXCount(value: filtered(snapshot[group]).count,
+                                          total: snapshot[group].count, locale: language.locale)
+                                .font(.caption.monospacedDigit()).foregroundStyle(VEKAIDTheme.muted)
+                        }
                     }
                 }
             }

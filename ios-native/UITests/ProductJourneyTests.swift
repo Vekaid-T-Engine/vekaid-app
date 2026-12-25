@@ -48,6 +48,11 @@ final class ProductJourneyTests: XCTestCase {
         app.reveal(undo, attempts: 4)
         waitFor(undo)
         XCTAssertTrue(undo.isEnabled)
+        let progress = app.descendants(matching: .any)["native-work-completion-progress"].firstMatch
+        app.reveal(progress, attempts: 4)
+        waitFor(progress)
+        XCTAssertTrue(progress.exists, "Persisted mission count must remain visible after completion.")
+        app.reveal(undo, attempts: 4)
         undo.tap()
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
         capture(app, "UX-Mission-Reversible-Completion")

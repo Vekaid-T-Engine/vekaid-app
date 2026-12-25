@@ -514,7 +514,7 @@ private struct AcademyLessonView: View {
                             }
                         }
                     }
-                    .buttonStyle(NativeEditorialPressStyle())
+                    .buttonStyle(NativeEditorialPressStyle(dimsDisabled: review == nil))
                     .accessibilityLabel(correct ? lesson.correct : lesson.incorrect)
                     .accessibilityAddTraits(selectedAnswer == correct ? [.isSelected] : [])
                     .disabled(review != nil || disabled || saveFailed)

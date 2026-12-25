@@ -332,13 +332,14 @@ struct NativeEditorialTile: View {
 }
 
 struct NativeEditorialPressStyle: ButtonStyle {
+    var dimsDisabled = true
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(!enabled ? 0.55 : configuration.isPressed ? 0.8 : 1)
+            .opacity(!enabled && dimsDisabled ? 0.55 : configuration.isPressed ? 0.8 : 1)
             .scaleEffect(enabled && configuration.isPressed && !systemReduceMotion && !appReduceMotion ? 0.97 : 1)
             .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.78),
                        value: configuration.isPressed)

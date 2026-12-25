@@ -161,20 +161,23 @@ struct NativeOnboardingView: View {
             }
         } else {
             VStack(spacing: 12) {
-                TabView(selection: $page) {
-                    ForEach(pages.indices, id: \.self) { index in
-                        NativeEditorialFeature(title: commerce(pages[index].title),
-                                               asset: ["ApprovedKeyboard", "ApprovedStudent", "ApprovedCity"][index],
-                                               subtitle: commerce(pages[index].body), icon: pages[index].icon,
-                                               height: 186, showsArrow: false)
-                            .padding(.horizontal, 2)
-                            .tag(index)
+                Group {
+                    if reduceMotion {
+                        valueFeature(page)
+                    } else {
+                        TabView(selection: $page) {
+                            ForEach(pages.indices, id: \.self) { index in
+                                valueFeature(index).tag(index)
+                            }
+                        }
+                        .tabViewStyle(.page(indexDisplayMode: .never))
                     }
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
                 .frame(height: pagerHeight + 2 * VEKAIDTheme.cardInset)
                 .accessibilityIdentifier("native-onboarding-values")
                 HStack(spacing: 8) {
+                    pageControl(-1)
+                    Spacer(minLength: 0)
                     ForEach(pages.indices, id: \.self) { index in
                         Button {
                             withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
@@ -191,10 +194,44 @@ struct NativeOnboardingView: View {
                         .accessibilityLabel(Text(commerce(pages[index].title)))
                         .accessibilityAddTraits(index == page ? .isSelected : [])
                     }
+                    Spacer(minLength: 0)
+                    pageControl(1)
                 }
                 .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75), value: page)
+                NativeUXCount(value: page + 1, total: pages.count, locale: language.locale)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VEKAIDTheme.muted)
+                    .accessibilityIdentifier("native-onboarding-page-count")
             }
         }
+    }
+
+    private func valueFeature(_ index: Int) -> some View {
+        NativeEditorialFeature(title: commerce(pages[index].title),
+                               asset: ["ApprovedStudent", "ApprovedKeyboard", "ApprovedCity"][index],
+                               subtitle: commerce(pages[index].body), icon: pages[index].icon,
+                               height: 186, showsArrow: false)
+            .padding(.horizontal, 2)
+    }
+
+    private func pageControl(_ step: Int) -> some View {
+        let target = page + step
+        let valid = pages.indices.contains(target)
+        return Button {
+            guard valid else { return }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) {
+                page = target
+            }
+        } label: {
+            Image(systemName: step < 0 ? "chevron.backward" : "chevron.forward")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .background(VEKAIDTheme.surfaceRaised, in: Circle())
+        }
+        .buttonStyle(NativeEditorialPressStyle())
+        .disabled(!valid)
+        .accessibilityLabel(Text(valid ? commerce(pages[target].title) : commerce(pages[page].title)))
+        .accessibilityIdentifier(step < 0 ? "native-onboarding-previous" : "native-onboarding-next")
     }
 
     private func valuePage(_ index: Int) -> some View {

@@ -633,6 +633,31 @@ public struct RootView: View {
                 NativeMissionFilterControl(language: language, selection: $missionFilter)
 
                 let results = missionFilter.apply(missions, query: missionSearch)
+                if loaded && !failed && !missions.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text(language.text(.completedStatus)).font(.subheadline)
+                            Spacer(minLength: 4)
+                            NativeUXCount(value: missions.filter { $0.completed }.count,
+                                          total: missions.count, locale: language.locale)
+                                .font(.headline)
+                        }
+                        ProgressView(value: Double(missions.filter { $0.completed }.count),
+                                     total: Double(missions.count))
+                            .tint(VEKAIDTheme.progress)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(12)
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("native-work-completion-progress")
+                    if missionFilter != .all || !missionSearch.isEmpty {
+                        NativeUXCount(value: results.count, total: missions.count, locale: language.locale)
+                            .font(.caption)
+                            .foregroundStyle(VEKAIDTheme.muted)
+                            .accessibilityIdentifier("native-work-result-count")
+                    }
+                }
                 if !loaded && !failed {
                     ProgressView(language.text(.loadingMissions))
                         .accessibilityIdentifier("native-work-loading")
@@ -659,11 +684,15 @@ public struct RootView: View {
                 }
                 if let previous = lastMissionChange {
                     HStack(alignment: .center, spacing: 12) {
-                        Image(systemName: "checkmark.circle.fill")
+                        Image(systemName: previous.completed ? "arrow.uturn.backward.circle.fill" : "checkmark.circle.fill")
                             .foregroundStyle(VEKAIDTheme.accessibleAccent)
                             .accessibilityHidden(true)
-                        Text(verbatim: previous.title).font(.subheadline.weight(.medium))
-                            .fixedSize(horizontal: false, vertical: true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(previous.completed ? language.text(.activeStatus) : language.text(.completedStatus))
+                                .font(.caption.weight(.semibold)).foregroundStyle(VEKAIDTheme.accessibleAccent)
+                            Text(verbatim: previous.title).font(.subheadline.weight(.medium))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         Spacer(minLength: 0)
                         Button(NativeUXText.undo(language.identifier)) { undoMission(previous) }
                             .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
@@ -680,7 +709,7 @@ public struct RootView: View {
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(results) { mission in
                         missionRow(mission)
-                            .transition(.asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity), removal: .opacity))
+                            .transition(reduceMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity), removal: .opacity))
                     }
                 }
                 .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84), value: results.map(\.id))

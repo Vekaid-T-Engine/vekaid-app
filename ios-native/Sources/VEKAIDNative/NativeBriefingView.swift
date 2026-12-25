@@ -27,38 +27,36 @@ struct NativeBriefingView: View {
                 Button {
                     checkRevision += 1
                 } label: {
-                    Label(text("Recharger"), systemImage: "arrow.clockwise")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack {
+                        if refreshing { ProgressView().accessibilityHidden(true) }
+                        else { Image(systemName: "arrow.clockwise").accessibilityHidden(true) }
+                        Text(refreshing ? text("Vérification des mises à jour…") : text("Recharger"))
+                        Spacer(minLength: 0)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
                 .disabled(refreshing)
-                if refreshing { ProgressView(text("Vérification des mises à jour…")) }
             }
             .padding(.bottom, 4)
             if let reading {
                 NativeProductGroup(text("Veille · Actualités mondiales")) {
                     let categories = Array(Set(reading.edition.items.map { $0.localized(language).category })).sorted()
                     if categories.count > 1 {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                Button {
-                                    withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) { selectedCategory = nil }
-                                } label: { NativeUXChip(title: NativeUXText.all(language), selected: selectedCategory == nil) }
-                                .buttonStyle(NativeEditorialPressStyle())
-                                ForEach(categories, id: \.self) { category in
-                                    Button {
-                                        withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) { selectedCategory = category }
-                                    } label: { NativeUXChip(title: category, selected: selectedCategory == category) }
-                                    .buttonStyle(NativeEditorialPressStyle())
-                                }
-                            }.padding(.vertical, 2)
-                        }.accessibilityIdentifier("native-briefing-category-filter")
+                        NativeAnchoredFilterBar(items: [nil as String?] + categories.map { Optional($0) },
+                                                selection: $selectedCategory) { category in
+                            category ?? NativeUXText.all(language)
+                        }
+                        .accessibilityIdentifier("native-briefing-category-filter")
                     }
                     let entries = Array(reading.edition.items.enumerated()).filter { selectedCategory == nil || $0.element.localized(language).category == selectedCategory }
                     let lead = entries.first?.offset
-                    if lead != nil {
+                    if !reading.edition.items.isEmpty {
                         NativeEditorialPhoto(asset: "ApprovedCity", height: 148)
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        NativeUXCount(value: entries.count, total: reading.edition.items.count,
+                                      locale: Locale(identifier: language))
+                            .font(.caption.weight(.medium)).foregroundStyle(VEKAIDTheme.muted)
+                            .accessibilityIdentifier("native-briefing-result-count")
                     }
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(entries, id: \.offset) { position, article in
@@ -247,10 +245,12 @@ private struct NativeBriefingDetail: View {
                     Button {
                         if speech.isPlaying { speech.stop() } else { speech.play(content) }
                     } label: {
-                        Label(NativeBriefingSpeech.title(controlLanguage, stopping: speech.isPlaying),
-                              systemImage: speech.isPlaying ? "stop.fill" : "speaker.wave.2")
+                        NativeUXRoute(title: NativeBriefingSpeech.title(controlLanguage, stopping: speech.isPlaying),
+                                      icon: speech.isPlaying ? "stop.fill" : "speaker.wave.2",
+                                      prominent: speech.isPlaying)
                             .frame(minHeight: 44)
                     }
+                    .buttonStyle(NativeEditorialPressStyle())
                     .accessibilityIdentifier("briefing-read-aloud")
                 }
                 #endif

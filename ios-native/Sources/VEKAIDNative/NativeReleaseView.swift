@@ -20,6 +20,7 @@ struct NativeReleaseView: View {
     @State private var reading = false
     @State private var notice: String?
     @State private var pendingOnly = false
+    @State private var lastCompleted: NativeReleaseCheck?
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
@@ -47,8 +48,8 @@ struct NativeReleaseView: View {
                             HStack {
                                 Text(tr(.checklist)).font(.subheadline.weight(.medium))
                                 Spacer(minLength: 8)
-                                Text(verbatim: NativeLocalizedCount.isolated(completed, locale: language.locale) + " / " + NativeLocalizedCount.isolated(total, locale: language.locale))
-                                    .font(.headline.monospacedDigit())
+                                NativeUXCount(value: completed, total: total, locale: language.locale)
+                                    .font(.headline)
                             }
                             HStack(spacing: 4) {
                                 ForEach(0..<total, id: \.self) { index in
@@ -80,6 +81,27 @@ struct NativeReleaseView: View {
                                 .padding(.top, 5)
                                 .id(next)
                                 .transition(reduceMotion ? .identity : .opacity.combined(with: .offset(y: 8)))
+                            } else if total > 0 {
+                                Label(language.text(.completedStatus), systemImage: "checkmark.seal.fill")
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                    .accessibilityIdentifier("release-all-complete")
+                                    .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 0.94)))
+                            }
+                            if let check = lastCompleted {
+                                HStack(alignment: .center, spacing: 10) {
+                                    Text(NativeReleaseCopy.check(check, language: language).title)
+                                        .font(.subheadline.weight(.medium))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                    Button(NativeUXText.undo(language.identifier)) {
+                                        status(check).wrappedValue = false
+                                    }
+                                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                                    .accessibilityIdentifier("release-undo-completion")
+                                }
+                                .padding(10)
+                                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
                             }
                         }
                     }
@@ -235,6 +257,7 @@ struct NativeReleaseView: View {
                 try store.save(next)
                 withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82)) {
                     records = next
+                    lastCompleted = value ? check : nil
                     notice = nil
                 }
                 #if canImport(UIKit)
@@ -251,6 +274,7 @@ struct NativeReleaseView: View {
             let next = try plan.apply(to: store.load())
             try store.save(next)
             records = next
+            lastCompleted = nil
             notice = tr(.imported)
         } catch { failure() }
     }
