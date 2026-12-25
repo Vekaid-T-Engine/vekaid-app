@@ -20,20 +20,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Choose Xcode 26 and iPhone simulator
+      - name: Generate project before simulator boot
         run: |
           set -euo pipefail
           XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          # Match the successful unsigned IPA setup; do not disable Homebrew sandboxing.
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+          xcodegen generate
+          test -d VEKAID.xcodeproj
+      - name: Choose iPhone simulator after tool setup
+        run: |
+          set -euo pipefail
           DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-26" in k for x in v if x["name"].startswith("iPhone")))')
           echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$DEVICE" -b
-      - name: Generate project
-        run: |
-          brew list xcodegen >/dev/null 2>&1 || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
-          xcodegen generate
       - name: Build native app and UI tests
         run: |
           xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath ux-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build-for-testing
