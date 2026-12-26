@@ -109,10 +109,9 @@ struct NativeWorkspaceView: View {
                             } label: {
                                 HStack(alignment: .top, spacing: 12) {
                                     Image(systemName: group == .notes ? "note.text" : (group == .studio ? "folder" : "checkmark.shield"))
-                                        .font(.title2.weight(.medium))
+                                        .font(.body.weight(.medium))
                                         .foregroundStyle(VEKAIDTheme.accessibleAccent)
-                                        .frame(width: 44, height: 44)
-                                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                                        .frame(width: 28, height: 28)
                                         .accessibilityHidden(true)
                                     VStack(alignment: .leading, spacing: 6) {
                                         Text(verbatim: entry.title)

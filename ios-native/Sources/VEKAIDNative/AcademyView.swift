@@ -58,6 +58,7 @@ struct AcademyView: View {
             }
         }
         .navigationTitle(shell.text(.academy))
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: AcademyRoute.self) { route in
             switch route {
             case .certifications:
@@ -127,16 +128,9 @@ struct AcademyView: View {
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
                 }
             }
-            VStack(alignment: .leading, spacing: 14) {
-                Text(shell.text(.academy)).font(.largeTitle.weight(.bold))
-                    .foregroundStyle(VEKAIDTheme.onPaper)
-                    .accessibilityAddTraits(.isHeader)
-                NativeEditorialPhoto(asset: "ApprovedStudent", height: 164)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            }
-            .padding(18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(VEKAIDTheme.paper, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            NativeEditorialPhoto(asset: "ApprovedStudent", height: 146)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .accessibilityHidden(true)
             reviewSection(language)
             VStack(alignment: .leading, spacing: 0) {
             NavigationLink {
@@ -223,9 +217,9 @@ struct AcademyView: View {
                     } label: {
                         HStack(alignment: .center, spacing: 12) {
                             Image(systemName: progress.reviews[lesson.id] != nil ? "checkmark.circle.fill" : "book.closed")
-                                .font(.title2.weight(.medium))
+                                .font(.body.weight(.medium))
                                 .foregroundStyle(VEKAIDTheme.accessibleAccent)
-                                .frame(width: 32)
+                                .frame(width: 22)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 6) {
                             Text(lesson.title).font(.headline)
@@ -434,14 +428,13 @@ private struct AcademyReviewCard: View {
             HStack(alignment: .center, spacing: 16) {
                 if !type.isAccessibilitySize {
                     ZStack {
-                        Circle().stroke(Color.white.opacity(0.18), lineWidth: 7)
+                        Circle().stroke(Color.white.opacity(0.18), lineWidth: 4)
                         Circle().trim(from: 0, to: fraction)
-                            .stroke(highContrast ? Color.white : VEKAIDTheme.accentSecondary, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                            .stroke(highContrast ? Color.white : VEKAIDTheme.accentSecondary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .animation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.4), value: fraction)
-                        Image(systemName: "books.vertical").font(.title3.weight(.semibold))
                     }
-                    .frame(width: 60, height: 60)
+                    .frame(width: 36, height: 36)
                     .accessibilityHidden(true)
                 }
                 Text(language.label("{n} / {n} étudiées · pas une certification", numbers: [studied, total]))
@@ -450,13 +443,13 @@ private struct AcademyReviewCard: View {
                     .foregroundStyle(highContrast ? .white : .white.opacity(0.82))
             }
             Text(language.label("{n} fiches à réviser", numbers: [due]))
-                .font(.title.weight(.semibold))
+                .font(.title2.weight(.semibold))
             ProgressView(value: Double(studied), total: Double(max(1, total)))
                 .tint(VEKAIDTheme.progress)
                 .accessibilityHidden(true)
         }
         .foregroundStyle(.white)
-        .padding(22)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             let frame = RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -505,7 +498,7 @@ private struct AcademyPaperSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label(title, systemImage: icon)
-                .font(.title2.weight(.semibold))
+                .font(.headline.weight(.semibold))
                 .foregroundStyle(AcademyPaper.ink)
                 .accessibilityAddTraits(.isHeader)
             content()
@@ -554,7 +547,7 @@ private struct AcademyLessonView: View {
                     } label: {
                         HStack(alignment: .center, spacing: 12) {
                             Image(systemName: review == nil ? "circle" : (correct ? "checkmark.circle.fill" : (selectedAnswer == correct ? "xmark.circle.fill" : "circle")))
-                                .font(.title2)
+                                .font(.body.weight(.semibold))
                                 .foregroundStyle(review == nil ? AcademyPaper.muted : (correct ? AcademyPaper.correct : (selectedAnswer == correct ? AcademyPaper.incorrect : AcademyPaper.muted)))
                                 .accessibilityHidden(true)
                             Text(correct ? lesson.correct : lesson.incorrect)
@@ -954,7 +947,7 @@ private struct AcademyRoadmapView: View {
                         failed = !save(next)
                     } label: {
                         Image(systemName: done ? "checkmark.square.fill" : "square")
-                            .font(.title2).frame(width: 44, height: 44)
+                            .font(.body.weight(.medium)).frame(width: 44, height: 44)
                     }
                     .buttonStyle(.borderless)
                     .disabled(disabled || failed)

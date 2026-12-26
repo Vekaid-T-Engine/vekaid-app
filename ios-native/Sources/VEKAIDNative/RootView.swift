@@ -323,9 +323,9 @@ public struct RootView: View {
                 EmptyView()
             }
             Button { selection = .academy } label: {
-                NativeEditorialFeature(title: NativeEditorialCopy.headline(language),
-                                       asset: "ApprovedSpiral", subtitle: language.text(.openAcademy),
-                                       icon: "graduationcap", height: 224, hero: true)
+                NativeEditorialFeature(title: language.text(.openAcademy),
+                                       asset: "ApprovedSpiral",
+                                       icon: "graduationcap", height: 176, hero: false)
             }
             .buttonStyle(NativeEditorialPressStyle())
             .accessibilityIdentifier("native-home-open-academy")
@@ -543,7 +543,6 @@ public struct RootView: View {
 
     private var work: some View {
         NativeProductCanvas {
-            VEKAIDHeadline(text: language.text(.work))
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""

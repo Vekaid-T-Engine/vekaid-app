@@ -944,9 +944,9 @@ private struct VEKAIDScrollReveal: ViewModifier {
         if #available(iOS 17.0, *), !systemReduceMotion, !appReduceMotion,
            systemContrast != .increased, !appContrast, !type.isAccessibilitySize {
             content.scrollTransition(.interactive, axis: .vertical) { effect, phase in
-                effect.scaleEffect(phase.isIdentity ? 1 : 0.96)
-                    .offset(y: phase.isIdentity ? 0 : 6)
-                    .opacity(phase.isIdentity ? 1 : 0.96)
+                effect.scaleEffect(phase.isIdentity ? 1 : 0.94)
+                    .offset(y: phase.isIdentity ? 0 : 8)
+                    .opacity(phase.isIdentity ? 1 : 0.92)
             }
         } else {
             content
@@ -1010,12 +1010,11 @@ struct NativeUXRoute: View {
 
     var body: some View {
         let contrast = systemContrast == .increased || appContrast
-        HStack(spacing: 13) {
+        HStack(spacing: 11) {
             Image(systemName: icon)
-                .font(.title2.weight(.medium))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent)
-                .frame(width: 40, height: 40)
-                .background(prominent ? Color.black.opacity(0.08) : VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 13))
+                .frame(width: 26, height: 26)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline.weight(.semibold))
@@ -1027,14 +1026,14 @@ struct NativeUXRoute: View {
                 }
             }
             Spacer(minLength: 0)
-            Image(systemName: "arrow.forward.circle.fill")
-                .font(.title2.weight(.regular))
+            Image(systemName: "chevron.forward")
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent)
                 .accessibilityHidden(true)
         }
         .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
         .padding(12)
-        .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(62, enlarged: enlarged), alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(54, enlarged: enlarged), alignment: .leading)
         .background {
             let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
             shape.fill(prominent ? VEKAIDTheme.selectedSurface : (contrast ? VEKAIDTheme.surface : Color.clear))
@@ -1044,6 +1043,7 @@ struct NativeUXRoute: View {
             if !prominent { Divider().allowsHitTesting(false) }
         }
         .contentShape(RoundedRectangle(cornerRadius: 20))
+        .vekaidScrollReveal()
     }
 }
 
@@ -1139,9 +1139,9 @@ struct NativeProductRoute: View {
     @Environment(\.vekaidLargerTouchTargets) private var enlarged
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: icon).font(.title3)
+            Image(systemName: icon).font(.body.weight(.medium))
                 .foregroundStyle(VEKAIDTheme.accentSecondary)
-                .frame(width: 28)
+                .frame(width: 22)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
@@ -1158,6 +1158,7 @@ struct NativeProductRoute: View {
         .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
         .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
         .contentShape(Rectangle())
+        .vekaidScrollReveal()
     }
 }
 
@@ -1177,10 +1178,9 @@ struct NativeUXPanel<Content: View>: View {
             HStack(alignment: .center, spacing: 10) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.title3.weight(.semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(VEKAIDTheme.accessibleAccent)
-                        .frame(width: 38, height: 38)
-                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 13))
+                        .frame(width: 26, height: 26)
                         .accessibilityHidden(true)
                 }
                 Text(title).font(.headline.weight(.semibold))

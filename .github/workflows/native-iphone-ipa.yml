@@ -30,7 +30,7 @@ jobs:
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
     # The UX candidate uses the standard Apple Silicon runner already observed in its successful simulator compilation.
-    runs-on: ${{ (github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review') && 'macos-15' || 'macos-15-intel' }}
+    runs-on: ${{ github.ref == 'refs/heads/fix/native-ux-interaction-2026' && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 60
     env:
       VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}

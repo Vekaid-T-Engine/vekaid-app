@@ -211,7 +211,8 @@ struct NativeLiveView: View {
                     Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
                 }
                 Button { showCameraScanner = true } label: {
-                    NativeUXRoute(title: copy(.scanCamera), icon: "qrcode.viewfinder", prominent: device.credential == nil)
+                    NativeEditorialFeature(title: copy(.scanCamera), asset: "ApprovedServers",
+                                           icon: "qrcode.viewfinder", height: 108)
                 }
                     .buttonStyle(NativeEditorialPressStyle())
                     .disabled(device.busy || photo != nil)
