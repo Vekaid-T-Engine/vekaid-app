@@ -244,12 +244,13 @@ private struct NativeBriefingDetail: View {
                     Button {
                         if speech.isPlaying { speech.stop() } else { speech.play(content) }
                     } label: {
-                        NativeUXRoute(title: NativeBriefingSpeech.title(controlLanguage, stopping: speech.isPlaying),
-                                      icon: speech.isPlaying ? "stop.fill" : "speaker.wave.2",
-                                      prominent: speech.isPlaying)
-                            .frame(minHeight: 44)
+                        Label(NativeBriefingSpeech.title(controlLanguage, stopping: speech.isPlaying),
+                              systemImage: speech.isPlaying ? "stop.fill" : "speaker.wave.2")
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(NativeEditorialPressStyle())
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("briefing-read-aloud")
                 }
                 #endif
@@ -270,8 +271,11 @@ private struct NativeBriefingDetail: View {
                 Text(verbatim: linkLabel)
             }
         }
-        .scrollContentBackground(simplifiedReading ? .hidden : .automatic)
-        .background { if simplifiedReading { Color(white: increasedContrast ? 0 : 0.071) } }
+        .scrollContentBackground(.hidden)
+        .background(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : Color(white: 0.94))
+        .foregroundStyle(simplifiedReading ? Color.white : Color(red: 0.07, green: 0.09, blue: 0.12))
+        .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : Color(red: 0.15, green: 0.31, blue: 0.53))
+        .environment(\.colorScheme, simplifiedReading ? .dark : .light)
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS) && canImport(AVFoundation)
         .onDisappear { speech.stop() }
@@ -285,7 +289,7 @@ private struct NativeBriefingDetail: View {
 
     private func readingText(_ value: String) -> some View {
         Text(verbatim: value)
-            .lineSpacing(NativeReadingMode.lineSpacing(simplifiedReading))
+            .lineSpacing(simplifiedReading ? NativeReadingMode.lineSpacing(true) : 6)
             .textSelection(.enabled)
             .listRowBackground(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : nil)
     }

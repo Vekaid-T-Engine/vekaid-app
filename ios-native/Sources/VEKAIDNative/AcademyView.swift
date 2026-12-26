@@ -468,6 +468,57 @@ private struct AcademyReviewCard: View {
     }
 }
 
+/// Quiet, high-contrast reading surfaces used only inside Academy's content.
+/// The graphite app, navigation and native dock remain unchanged.
+private enum AcademyPaper {
+    static let canvas = Color(red: 0.94, green: 0.95, blue: 0.96)
+    static let ink = Color(red: 0.07, green: 0.09, blue: 0.12)
+    static let muted = Color(red: 0.29, green: 0.33, blue: 0.38)
+    static let accent = Color(red: 0.15, green: 0.31, blue: 0.53)
+    static let border = Color(red: 0.78, green: 0.81, blue: 0.85)
+    static let selected = Color(red: 0.86, green: 0.90, blue: 0.96)
+    static let correct = Color(red: 0.10, green: 0.39, blue: 0.29)
+    static let incorrect = Color(red: 0.58, green: 0.19, blue: 0.20)
+}
+
+private struct AcademyPaperList<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        List {
+            Group { content() }
+                .listRowBackground(Color.white)
+                .listRowSeparatorTint(AcademyPaper.border)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(AcademyPaper.canvas)
+        .foregroundStyle(AcademyPaper.ink)
+        .tint(AcademyPaper.accent)
+        .environment(\.colorScheme, .light)
+    }
+}
+
+private struct AcademyPaperSection<Content: View>: View {
+    let title: String
+    let icon: String
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label(title, systemImage: icon)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(AcademyPaper.ink)
+                .accessibilityAddTraits(.isHeader)
+            content()
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .foregroundStyle(AcademyPaper.ink)
+        .tint(AcademyPaper.accent)
+        .environment(\.colorScheme, .light)
+    }
+}
+
 private struct AcademyLessonView: View {
     let lesson: AcademyLesson
     let language: AcademyLanguage
@@ -484,12 +535,12 @@ private struct AcademyLessonView: View {
 
     var body: some View {
         NativeProductCanvas {
-            NativeUXPanel(title: language.text("Comprendre"), icon: "book", emphasized: true) {
+            AcademyPaperSection(title: language.text("Comprendre"), icon: "book") {
                 Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
-                Text(lesson.explanation).textSelection(.enabled)
+                Text(lesson.explanation).font(.body).lineSpacing(6).textSelection(.enabled)
             }
-            NativeUXPanel(title: language.text("Vérifier"), icon: "questionmark.circle") {
-                Text(lesson.question).font(.headline)
+            AcademyPaperSection(title: language.text("Vérifier"), icon: "questionmark.circle") {
+                Text(lesson.question).font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
                     Button {
                         guard review == nil, !disabled, !saveFailed else { return }
@@ -504,7 +555,7 @@ private struct AcademyLessonView: View {
                         HStack(alignment: .center, spacing: 12) {
                             Image(systemName: review == nil ? "circle" : (correct ? "checkmark.circle.fill" : (selectedAnswer == correct ? "xmark.circle.fill" : "circle")))
                                 .font(.title2)
-                                .foregroundStyle(review != nil && correct ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.muted)
+                                .foregroundStyle(review == nil ? AcademyPaper.muted : (correct ? AcademyPaper.correct : (selectedAnswer == correct ? AcademyPaper.incorrect : AcademyPaper.muted)))
                                 .accessibilityHidden(true)
                             Text(correct ? lesson.correct : lesson.incorrect)
                                 .font(.body.weight(.medium))
@@ -513,13 +564,13 @@ private struct AcademyLessonView: View {
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .foregroundStyle(VEKAIDTheme.ink)
-                        .background(selectedAnswer == correct ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface,
+                        .foregroundStyle(AcademyPaper.ink)
+                        .background(selectedAnswer == correct ? AcademyPaper.selected : AcademyPaper.canvas,
                                     in: RoundedRectangle(cornerRadius: 15))
                         .overlay {
                             if review != nil && (correct || selectedAnswer == correct) {
                                 RoundedRectangle(cornerRadius: 15)
-                                    .strokeBorder(VEKAIDTheme.accessibleAccent, lineWidth: 2)
+                                    .strokeBorder(correct ? AcademyPaper.correct : AcademyPaper.incorrect, lineWidth: 2)
                                     .allowsHitTesting(false)
                             }
                         }
@@ -551,7 +602,8 @@ private struct AcademyLessonView: View {
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18))
+                    .background(AcademyPaper.canvas, in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(review.correct ? AcademyPaper.correct : AcademyPaper.ink)
                     .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
                     .accessibilityElement(children: .combine)
                     .accessibilityFocused($resultFocused)
@@ -561,10 +613,10 @@ private struct AcademyLessonView: View {
                         .accessibilityFocused($resultFocused)
                 }
             }
-            NativeUXPanel(title: language.text("Pratiquer"), icon: "terminal") {
-                Text(lesson.practice).textSelection(.enabled)
+            AcademyPaperSection(title: language.text("Pratiquer"), icon: "terminal") {
+                Text(lesson.practice).lineSpacing(5).textSelection(.enabled)
             }
-            NativeUXPanel(title: language.text("Source"), icon: "link") {
+            AcademyPaperSection(title: language.text("Source"), icon: "link") {
                 if let url = lesson.reference {
                     Link(destination: url) {
                         Label(url.host ?? url.absoluteString, systemImage: "arrow.up.right.square")
@@ -595,8 +647,8 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     let destination: (AcademyLesson) -> LessonDestination
 
     var body: some View {
-        VEKAIDSignatureList {
-            VEKAIDSection(language.text("Choisir un objectif professionnel")) {
+        AcademyPaperList {
+            Section(language.text("Choisir un objectif professionnel")) {
                 ForEach(items) { item in
                     VStack(alignment: .leading, spacing: 8) {
                         Text(language.text(item.name)).font(.headline)
@@ -617,11 +669,11 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     }
 
     private func lessons(for item: AcademyCareer) -> some View {
-        VEKAIDSignatureList {
-            VEKAIDSection(language.text("Pratiquer")) {
+        AcademyPaperList {
+            Section(language.text("Pratiquer")) {
                 Text(language.text(item.practice))
             }
-            VEKAIDSection(language.text("Explorer les cours")) {
+            Section(language.text("Explorer les cours")) {
                 let lessons = AcademyCareerCurriculum.lessons(for: item, in: language)
                 if lessons.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
                 ForEach(lessons) { lesson in
@@ -631,7 +683,7 @@ private struct AcademyCareerView<LessonDestination: View>: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(lesson.title).font(.headline)
                             Text(lesson.topic).font(.caption.weight(.semibold))
-                                .foregroundStyle(VEKAIDTheme.accentSecondary)
+                                .foregroundStyle(AcademyPaper.accent)
                             // Progress at a glance (refinement lot 4): the state also has a shape, not only words.
                             let studied = progress.reviews[lesson.id] != nil
                             Label(language.text(studied ? "Déjà étudiée" : "À découvrir"),
@@ -689,7 +741,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     }
 
     var body: some View {
-        VEKAIDSignatureList {
+        AcademyPaperList {
             Section {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -721,6 +773,12 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                 Picker(language.text("Type"), selection: $filter) {
                     ForEach(Filter.allCases, id: \.self) { option in Text(language.text(option.title)).tag(option) }
                 }
+                NativeUXCount(value: filtered.count, total: index.certifications.count,
+                              locale: Locale(identifier: language.locale))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AcademyPaper.muted)
+                    .accessibilityLabel(language.text("Formations, badges et certifications"))
+                    .accessibilityIdentifier("academy-certification-result-count")
             }
             Section {
                 if filtered.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
@@ -730,7 +788,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                 }
                 if saveFailed { Text(language.text("Enregistrement impossible. Réessaie.")) }
             } header: {
-                VEKAIDSectionLabel(language.text("Formations, badges et certifications"))
+                Text(language.text("Formations, badges et certifications")).font(.headline).foregroundStyle(AcademyPaper.ink)
             }
         }
         .navigationTitle(language.text("Certification Center"))
@@ -786,12 +844,12 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                 .accessibilityLabel(language.text("Réviser dans Academy") + " : " + language.text("Aucun résultat"))
         } else {
             NavigationLink {
-                VEKAIDSignatureList {
+                AcademyPaperList {
                     Section {
                         Text(item.name).font(.headline)
                         Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
                     }
-                    VEKAIDSection(language.text("Fiche pédagogique")) {
+                    Section(language.text("Fiche pédagogique")) {
                         ForEach(related) { lesson in
                             NavigationLink {
                                 destination(lesson)
@@ -836,7 +894,7 @@ private struct AcademyRoadmapView: View {
     @State private var remaining = false
 
     var body: some View {
-        List {
+        AcademyPaperList {
             Section {
                 meter("Formations et ressources", AcademyRoadmap.courses)
                 meter("Pratique et bilans", AcademyRoadmap.practice)
