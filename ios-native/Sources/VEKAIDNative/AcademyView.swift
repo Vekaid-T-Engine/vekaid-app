@@ -259,15 +259,18 @@ struct AcademyView: View {
     private func reviewSection(_ language: AcademyLanguage) -> some View {
         let due = progress.due(in: language.lessons)
         let studied = language.lessons.filter { progress.reviews[$0.id] != nil }.count
-        return NativeProductGroup(language.text("Session quotidienne")) {
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(language.text("Session quotidienne"))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
             AcademyReviewCard(due: due.count, studied: studied, total: language.lessons.count, language: language)
             if let next = due.first ?? language.lessons.first {
                 NavigationLink {
                     detail(next, language)
                         .vekaidZoomDestination("academy-review", in: academyMotion)
                 } label: {
-                    NativeUXRoute(title: language.text("Commencer une révision"),
-                                  icon: "play.fill", detail: next.title, prominent: true)
+                    NativeProductRoute(title: language.text("Commencer une révision"),
+                                       icon: "play.fill", detail: next.title)
                         .vekaidZoomSource("academy-review", in: academyMotion)
                 }.buttonStyle(NativeEditorialPressStyle())
                     .accessibilityIdentifier("academy-primary-review")
@@ -278,6 +281,9 @@ struct AcademyView: View {
             Text(language.text("Cours, exercices et révisions hors connexion"))
                 .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func detail(_ lesson: AcademyLesson, _ language: AcademyLanguage) -> some View {
@@ -421,41 +427,32 @@ private struct AcademyReviewCard: View {
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @Environment(\.dynamicTypeSize) private var type
     private var fraction: Double { min(1, max(0, Double(studied) / Double(max(1, total)))) }
-    private var highContrast: Bool { systemContrast == .increased || appContrast }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            HStack(alignment: .center, spacing: 16) {
-                if !type.isAccessibilitySize {
-                    ZStack {
-                        Circle().stroke(Color.white.opacity(0.18), lineWidth: 4)
-                        Circle().trim(from: 0, to: fraction)
-                            .stroke(highContrast ? Color.white : VEKAIDTheme.accentSecondary, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                            .animation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.4), value: fraction)
-                    }
-                    .frame(width: 36, height: 36)
-                    .accessibilityHidden(true)
+        HStack(alignment: .center, spacing: 14) {
+            if !type.isAccessibilitySize {
+                ZStack {
+                    Circle().stroke(VEKAIDTheme.muted.opacity(systemContrast == .increased || appContrast ? 0.65 : 0.25), lineWidth: 4)
+                    Circle().trim(from: 0, to: fraction)
+                        .stroke(VEKAIDTheme.accessibleAccent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .animation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.4), value: fraction)
+                    Text("\(studied)/\(total)")
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(VEKAIDTheme.ink)
                 }
+                .frame(width: 56, height: 56)
+                .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(language.label("{n} fiches à réviser", numbers: [due]))
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(VEKAIDTheme.ink)
                 Text(language.label("{n} / {n} étudiées · pas une certification", numbers: [studied, total]))
                     .font(.subheadline)
+                    .foregroundStyle(VEKAIDTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(highContrast ? .white : .white.opacity(0.82))
             }
-            Text(language.label("{n} fiches à réviser", numbers: [due]))
-                .font(.title2.weight(.semibold))
-            ProgressView(value: Double(studied), total: Double(max(1, total)))
-                .tint(VEKAIDTheme.progress)
-                .accessibilityHidden(true)
-        }
-        .foregroundStyle(.white)
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            let frame = RoundedRectangle(cornerRadius: 24, style: .continuous)
-            frame.fill(LinearGradient(colors: [VEKAIDTheme.Elevation.primary.color, VEKAIDTheme.Elevation.secondary.color],
-                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-            frame.strokeBorder(.white.opacity(highContrast ? 0.56 : 0.19), lineWidth: 1)
+            Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
     }

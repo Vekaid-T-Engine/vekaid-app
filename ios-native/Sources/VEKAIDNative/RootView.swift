@@ -322,13 +322,10 @@ public struct RootView: View {
                               onProfile: { selection = .you }) {
                 EmptyView()
             }
-            Button { selection = .academy } label: {
-                NativeEditorialFeature(title: language.text(.openAcademy),
-                                       asset: "ApprovedSpiral",
-                                       icon: "graduationcap", height: 176, hero: false)
+            NativeProductGrid {
+                homeMissionsAction
+                homeWorkspaceAction
             }
-            .buttonStyle(NativeEditorialPressStyle())
-            .accessibilityIdentifier("native-home-open-academy")
             nextMissionPanel
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
@@ -336,10 +333,13 @@ public struct RootView: View {
                 missionFilter = filter
                 selection = .work
             }
-            NativeProductGrid {
-                homeMissionsAction
-                homeWorkspaceAction
+            Button { selection = .academy } label: {
+                NativeEditorialFeature(title: language.text(.openAcademy),
+                                       asset: "ApprovedSpiral",
+                                       icon: "graduationcap", height: 176, hero: false)
             }
+            .buttonStyle(NativeEditorialPressStyle())
+            .accessibilityIdentifier("native-home-open-academy")
             NavigationLink {
                 NativeBriefingView()
                     .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
