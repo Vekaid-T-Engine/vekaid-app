@@ -462,6 +462,15 @@ struct NativeSupportView: View {
                     LabeledContent(NativeReleaseQualityCopy.text(.crashesReceived, language.identifier),
                                    value: summary.crashReportCount.formatted(.number.locale(language.locale)))
                     Text(summary.receivedAt, style: .date)
+                    if let report = summary.shareReport {
+                        Text(NativeReleaseQualityCopy.text(.diagnosticShareDetail, language.identifier))
+                            .font(.footnote).foregroundStyle(.secondary)
+                        ShareLink(item: report) {
+                            Label(NativeReleaseQualityCopy.text(.diagnosticShare, language.identifier),
+                                  systemImage: "square.and.arrow.up")
+                        }
+                        .accessibilityIdentifier("native-support-diagnostic-share")
+                    }
                 } else {
                     Text(NativeReleaseQualityCopy.text(.noDiagnostic, language.identifier))
                 }
