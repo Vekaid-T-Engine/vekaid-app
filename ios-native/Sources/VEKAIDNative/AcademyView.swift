@@ -696,46 +696,49 @@ private struct AcademyLessonView: View {
                 AcademyPaperSection(title: language.text("Vérifier"), icon: "questionmark.circle") {
                     Text(lesson.question).font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("academy-question-prompt")
-                    ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
-                        Button {
-                            guard review == nil, !disabled, !saveFailed else { return }
-                            let result = submit(correct)
-                            withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8)) {
-                                selectedAnswer = result == nil ? nil : correct
-                                review = result
-                                saveFailed = result == nil
-                            }
-                            resultFocused = true
-                        } label: {
-                            HStack(alignment: .center, spacing: 12) {
-                                Image(systemName: review == nil ? "circle" : (correct ? "checkmark.circle.fill" : (selectedAnswer == correct ? "xmark.circle.fill" : "circle")))
-                                    .font(.body.weight(.semibold))
-                                    .foregroundStyle(review == nil ? AcademyPaper.muted : (correct ? AcademyPaper.correct : (selectedAnswer == correct ? AcademyPaper.incorrect : AcademyPaper.muted)))
-                                    .accessibilityHidden(true)
-                                Text(correct ? lesson.correct : lesson.incorrect)
-                                    .font(.body.weight(.medium))
-                                    .fixedSize(horizontal: false, vertical: true)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                            .foregroundStyle(AcademyPaper.ink)
-                            .background(selectedAnswer == correct ? AcademyPaper.selected : Color.white,
-                                        in: RoundedRectangle(cornerRadius: 15))
-                            .overlay {
-                                if review != nil && (correct || selectedAnswer == correct) {
-                                    RoundedRectangle(cornerRadius: 15)
-                                        .strokeBorder(correct ? AcademyPaper.correct : AcademyPaper.incorrect, lineWidth: 2)
-                                        .allowsHitTesting(false)
+                    VStack(spacing: 8) {
+                        ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
+                            Button {
+                                guard review == nil, !disabled, !saveFailed else { return }
+                                let result = submit(correct)
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8)) {
+                                    selectedAnswer = result == nil ? nil : correct
+                                    review = result
+                                    saveFailed = result == nil
                                 }
+                                resultFocused = true
+                            } label: {
+                                HStack(alignment: .center, spacing: 12) {
+                                    Image(systemName: review == nil ? "circle" : (correct ? "checkmark.circle.fill" : (selectedAnswer == correct ? "xmark.circle.fill" : "circle")))
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(review == nil ? AcademyPaper.muted : (correct ? AcademyPaper.correct : (selectedAnswer == correct ? AcademyPaper.incorrect : AcademyPaper.muted)))
+                                        .accessibilityHidden(true)
+                                    Text(correct ? lesson.correct : lesson.incorrect)
+                                        .font(.body.weight(.medium))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(14)
+                                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                                .foregroundStyle(AcademyPaper.ink)
+                                .vekaidConcentricSurface(
+                                    selectedAnswer == correct ? AcademyPaper.selected : Color.white,
+                                    fallbackRadius: 15,
+                                    border: review != nil && (correct || selectedAnswer == correct)
+                                        ? (correct ? AcademyPaper.correct : AcademyPaper.incorrect) : nil
+                                )
                             }
+                            .buttonStyle(NativeEditorialPressStyle(dimsDisabled: review == nil))
+                            .accessibilityLabel(correct ? lesson.correct : lesson.incorrect)
+                            .accessibilityIdentifier(correct ? "academy-answer-correct" : "academy-answer-incorrect")
+                            .accessibilityAddTraits(selectedAnswer == correct ? [.isSelected] : [])
+                            .disabled(review != nil || disabled || saveFailed)
                         }
-                        .buttonStyle(NativeEditorialPressStyle(dimsDisabled: review == nil))
-                        .accessibilityLabel(correct ? lesson.correct : lesson.incorrect)
-                        .accessibilityIdentifier(correct ? "academy-answer-correct" : "academy-answer-incorrect")
-                        .accessibilityAddTraits(selectedAnswer == correct ? [.isSelected] : [])
-                        .disabled(review != nil || disabled || saveFailed)
                     }
+                    .padding(VEKAIDNestedGeometry.academyAnswerInset)
+                    .vekaidConcentricContainer(radius: VEKAIDNestedGeometry.academyAnswerGroupRadius)
+                    .background(AcademyPaper.border.opacity(0.10),
+                                in: RoundedRectangle(cornerRadius: VEKAIDNestedGeometry.academyAnswerGroupRadius, style: .continuous))
                     if let review {
                         HStack(alignment: .top, spacing: 10) {
                             NativeGuideCompanion(mood: review.correct ? .success : .review, size: 44)

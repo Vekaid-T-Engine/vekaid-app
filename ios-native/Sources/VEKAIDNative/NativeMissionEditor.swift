@@ -81,20 +81,20 @@ struct NativeMissionEditor: View {
                     Toggle(language.text(.completedStatus), isOn: $completed)
                 }
             }
-            NativeUXPanel(title: copy.text(.context), icon: "text.alignleft") {
+            NativeUXPanel(title: copy.text(.context), icon: "text.alignleft", concentricFields: true) {
                 notes(copy.text(.contextPrompt), $context)
             }
-            NativeUXPanel(title: copy.text(.outcome), icon: "target") {
+            NativeUXPanel(title: copy.text(.outcome), icon: "target", concentricFields: true) {
                 TextField(copy.text(.outcomePrompt), text: $outcome, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.outcomePrompt)))
                     .accessibilityIdentifier("native-mission-outcome")
                     .lineLimit(2...5)
                     .padding(12)
-                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                    .vekaidConcentricSurface(VEKAIDTheme.surfaceRaised, fallbackRadius: 12)
                 if outcome.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "outcome") }
             }
             if creating {
-                NativeUXPanel(title: copy.text(.verification), icon: "checklist") {
+                NativeUXPanel(title: copy.text(.verification), icon: "checklist", concentricFields: true) {
                     DisclosureGroup(isExpanded: $verificationExpanded) {
                         verificationFields
                     } label: {
@@ -108,16 +108,16 @@ struct NativeMissionEditor: View {
                     }
                 }
             } else {
-                NativeUXPanel(title: copy.text(.verification), icon: "checklist") {
+                NativeUXPanel(title: copy.text(.verification), icon: "checklist", concentricFields: true) {
                     verificationFields
                 }
             }
-            NativeUXPanel(title: copy.text(.evidence), icon: "doc.badge.checkmark") {
+            NativeUXPanel(title: copy.text(.evidence), icon: "doc.badge.checkmark", concentricFields: true) {
                 TextField(copy.text(.evidencePrompt), text: $evidence, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.evidencePrompt)))
                     .lineLimit(2...5)
                     .padding(12)
-                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                    .vekaidConcentricSurface(VEKAIDTheme.surfaceRaised, fallbackRadius: 12)
                 if evidence.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "evidence") }
                 Text(copy.text(.linkPolicy))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -155,7 +155,7 @@ struct NativeMissionEditor: View {
                 .accessibilityLabel(Text(label))
                 .lineLimit(2...5)
                 .padding(12)
-                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                .vekaidConcentricSurface(VEKAIDTheme.surfaceRaised, fallbackRadius: 12)
             if value.wrappedValue.utf16.count > NativeMissionChanges.maxNote {
                 limitNotice(id: id)
             }

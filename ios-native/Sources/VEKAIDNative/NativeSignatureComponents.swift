@@ -1169,6 +1169,7 @@ struct NativeUXPanel<Content: View>: View {
     let title: String
     var icon: String? = nil
     var emphasized = false
+    var concentricFields = false
     @ViewBuilder let content: () -> Content
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
@@ -1192,8 +1193,9 @@ struct NativeUXPanel<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .vekaidConcentricContainer(radius: VEKAIDNestedGeometry.missionPanelRadius, enabled: concentricFields)
         .background {
-            let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: VEKAIDNestedGeometry.missionPanelRadius, style: .continuous)
             if emphasized && !opaque && systemContrast != .increased && !appContrast {
                 shape.fill(LinearGradient(colors: [VEKAIDTheme.surfaceRaised, VEKAIDTheme.surface],
                                           startPoint: .topLeading, endPoint: .bottomTrailing))

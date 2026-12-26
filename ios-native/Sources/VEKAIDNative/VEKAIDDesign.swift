@@ -288,6 +288,62 @@ struct VEKAIDPanel<Content: View>: View {
     }
 }
 
+/// Video 07: only opt-in nested surfaces use native concentric corners.
+enum VEKAIDNestedGeometry {
+    static let missionPanelRadius: CGFloat = 24
+    static let academyAnswerGroupRadius: CGFloat = 24
+    static let academyAnswerInset: CGFloat = 8
+}
+
+extension View {
+    @ViewBuilder
+    func vekaidConcentricContainer(radius: CGFloat, enabled: Bool = true) -> some View {
+        #if compiler(>=6.2) && os(iOS)
+        if #available(iOS 26.0, *), enabled {
+            self.containerShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+
+    /// The background and optional answer-state outline follow the same geometry.
+    /// No clipping, gestures, content shape or accessibility changes are introduced.
+    @ViewBuilder
+    func vekaidConcentricSurface(_ fill: Color, fallbackRadius: CGFloat, border: Color? = nil) -> some View {
+        #if compiler(>=6.2) && os(iOS)
+        if #available(iOS 26.0, *) {
+            self.background(fill, in: ConcentricRectangle())
+                .overlay {
+                    if let border {
+                        ConcentricRectangle().stroke(border, lineWidth: 2)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+        } else {
+            vekaidLegacyNestedSurface(fill, radius: fallbackRadius, border: border)
+        }
+        #else
+        vekaidLegacyNestedSurface(fill, radius: fallbackRadius, border: border)
+        #endif
+    }
+
+    private func vekaidLegacyNestedSurface(_ fill: Color, radius: CGFloat, border: Color?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius)
+        return self.background(fill, in: shape)
+            .overlay {
+                if let border {
+                    shape.strokeBorder(border, lineWidth: 2)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+    }
+}
+
 /// One compatibility boundary for official Apple Liquid Glass. iOS 16–18 retains the
 /// established VEKAID appearance; there is no synthetic effect on modern iOS.
 enum VEKAIDSystemGlass {
