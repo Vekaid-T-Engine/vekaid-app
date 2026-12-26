@@ -13,6 +13,8 @@ struct NativeEmailAuthView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var resetSent = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var leftForVerification = false
 
     init(language: NativeShellLocale, session: NativeAccountSession, mode: NativeSignInView.Mode,
          attachGuestData: Bool, done: @escaping () -> Void) {
@@ -32,7 +34,8 @@ struct NativeEmailAuthView: View {
 
     var body: some View {
         VEKAIDSignatureForm {
-            VEKAIDSection(mode == .createAccount ? text(.createAccount) : text(.signInAction)) {
+            if session.pendingVerification == nil {
+                VEKAIDSection(mode == .createAccount ? text(.createAccount) : text(.signInAction)) {
                 Picker("", selection: $mode) {
                     Text(text(.createAccount)).tag(NativeSignInView.Mode.createAccount)
                     Text(text(.signInAction)).tag(NativeSignInView.Mode.signIn)
@@ -86,22 +89,50 @@ struct NativeEmailAuthView: View {
                     .accessibilityIdentifier("native-email-forgot")
                 }
             }
-            if session.pendingVerification != nil {
+            } else {
                 VEKAIDSection(text(.verifyCheck)) {
-                    if session.emailFailure == nil { Text(text(.verifySent)) }
-                    Button(text(.resendVerification)) {
-                        resetSent = false
-                        Task { await session.resendVerification() }
+                    if let address = session.verificationAddress {
+                        Label(address, systemImage: "envelope")
+                            .font(.body.weight(.medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("native-email-verification-address")
                     }
-                    .disabled(working)
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
-                    .accessibilityIdentifier("native-email-resend")
-                    Button(text(.verifyCheck)) {
-                        Task { if await session.confirmVerification(attachGuestData: attachGuestData) { done() } }
+                    if session.emailFailure == nil { Text(text(.verifySent)) }
+                    Button {
+                        Task { await checkVerification() }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if working { ProgressView() }
+                            Text(text(.verifyCheck))
+                        }
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .disabled(working)
                     .accessibilityIdentifier("native-email-verified")
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let remaining = max(0, Int(ceil(session.verificationResendAfter?.timeIntervalSince(context.date) ?? 0)))
+                        Button {
+                            resetSent = false
+                            Task { await session.resendVerification() }
+                        } label: {
+                            HStack {
+                                Text(text(.resendVerification))
+                                if remaining > 0 { Text(String(format: "%d:%02d", remaining / 60, remaining % 60)).monospacedDigit() }
+                            }
+                        }
+                        .disabled(working || remaining > 0)
+                        .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                        .accessibilityIdentifier("native-email-resend")
+                    }
+                    Button(text(.cancel)) {
+                        session.discardPendingVerification()
+                        password = ""
+                        leftForVerification = false
+                    }
+                    .disabled(working)
+                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                    .accessibilityIdentifier("native-email-cancel-verification")
                 }
             }
             if let message {
@@ -112,6 +143,23 @@ struct NativeEmailAuthView: View {
         }
         .navigationTitle(mode == .createAccount ? text(.createAccount) : text(.signInAction))
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: scenePhase) { _, next in
+            if next == .background && session.pendingVerification != nil {
+                leftForVerification = true
+            } else if next == .active && leftForVerification {
+                leftForVerification = false
+                if session.pendingVerification != nil && !working {
+                    Task { await checkVerification() }
+                }
+            }
+        }
+        .onChange(of: session.pendingVerification) { _, pending in
+            if pending != nil { password = "" }
+        }
+    }
+
+    private func checkVerification() async {
+        if await session.confirmVerification(attachGuestData: attachGuestData) { done() }
     }
 
     private var message: String? {
