@@ -834,6 +834,7 @@ final class ProductJourneyTests: XCTestCase {
         app.reveal(feedback, attempts: 8)
         waitFor(feedback)
         feedback.tap()
+        waitFor(app.textFields["native-feedback-title"])
         let message = app.textViews["native-feedback-message"]
         waitFor(message)
         XCTAssertFalse(app.buttons["native-feedback-share"].exists)
@@ -844,6 +845,13 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(share)
         XCTAssertTrue(share.isEnabled)
         capture(app, "LAUNCH-Feedback-Draft")
+        // No network navigation or posting in the recipe; verify discoverability only.
+        let board = app.descendants(matching: .any)["native-feedback-public-board"].firstMatch
+        app.reveal(board, attempts: 5)
+        waitFor(board)
+        let post = app.descendants(matching: .any)["native-feedback-public-post"].firstMatch
+        app.reveal(post, attempts: 5)
+        waitFor(post)
         // Do not open or send the share sheet. User action must remain explicit.
     }
 

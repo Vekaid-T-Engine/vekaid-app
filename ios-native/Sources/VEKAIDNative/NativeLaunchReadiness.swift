@@ -18,11 +18,19 @@ enum NativeAcademyReminder {
 
 /// The message is composed locally and shared only by an explicit user action.
 enum NativeFeedbackDraft {
-    static func make(category: String, message: String, version: String?) -> String? {
+    static func make(category: String, message: String, version: String?, title: String = "") -> String? {
         let cleaned = message.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !cleaned.isEmpty, cleaned.count <= 2000 else { return nil }
-        return (["VEKAID · \(category)"] + (version.map { ["VEKAID \($0)"] } ?? []) + ["", cleaned]).joined(separator: "\n")
+        let subject = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty, cleaned.count <= 2000, subject.count <= 120 else { return nil }
+        return (["VEKAID · \(category)"] + (subject.isEmpty ? [] : [subject]) +
+                (version.map { ["VEKAID \($0)"] } ?? []) + ["", cleaned]).joined(separator: "\n")
     }
+}
+
+/// External public routes only; never put the user's draft or identity in a URL.
+enum NativeFeedbackCommunity {
+    static let issues = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/issues")!
+    static let newIssue = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/issues/new")!
 }
 
 // French and English for the new features; English fallback for other existing locales.
@@ -30,17 +38,20 @@ enum NativeLaunchCopy {
     enum Key: Int, CaseIterable {
         case reminders, reminderDetail, time, enable, disable, active, inactive, denied, failed, scheduled, reminderBody
         case feedback, bug, suggestion, other, message, share, includeVersion, feedbackDetail, tooLong
+        case feedbackTitle, titleTooLong, community, publicDetail, browseIdeas, publicPost, publicPrivacy
     }
     static func text(_ key: Key, _ locale: String) -> String {
         (locale == "fr" ? fr : en)[key.rawValue]
     }
     private static let fr = [
         "Rappels Academy", "Choisis un rappel quotidien sur cet appareil. Rien n’est envoyé à un serveur.", "Heure du rappel", "Enregistrer le rappel", "Désactiver le rappel", "Rappel programmé", "Aucun rappel programmé", "Les notifications sont désactivées dans les réglages iOS.", "Impossible d’enregistrer le rappel. Réessaie.", "Rappel enregistré", "Prends quelques minutes pour poursuivre tes révisions, à ton rythme.",
-        "Donner un avis ou proposer une amélioration", "Signaler un problème", "Proposer une fonctionnalité", "Autre retour", "Ton message", "Partager le message", "Inclure la version de l’application", "Le message reste ici avant le partage. Choisis toi-même le destinataire dans le menu iOS ; évite d’inclure des données confidentielles. Rien n’est envoyé automatiquement.", "Maximum 2 000 caractères."
+        "Donner un avis ou proposer une amélioration", "Signaler un problème", "Proposer une fonctionnalité", "Autre retour", "Ton message", "Partager le message", "Inclure la version de l’application", "Le message reste ici avant le partage. Choisis toi-même le destinataire dans le menu iOS ; évite d’inclure des données confidentielles. Rien n’est envoyé automatiquement.", "Maximum 2 000 caractères.",
+        "Titre (facultatif)", "Titre : maximum 120 caractères.", "Retours publics et idées", "Consulte les idées existantes, soutiens-les avec une réaction ou suis leur résolution sur GitHub.", "Voir les idées et problèmes", "Proposer publiquement sur GitHub", "Les publications GitHub sont publiques et nécessitent un compte pour participer. Ne partage aucune donnée personnelle ou confidentielle. Ton brouillon n’est pas transmis automatiquement."
     ]
     private static let en = [
         "Academy reminders", "Choose a daily reminder on this device. Nothing is sent to a server.", "Reminder time", "Save reminder", "Turn off reminder", "Reminder scheduled", "No reminder scheduled", "Notifications are disabled in iOS Settings.", "Could not save your reminder. Try again.", "Reminder saved", "Take a few minutes to continue your review at your own pace.",
-        "Give feedback or suggest an improvement", "Report a problem", "Suggest a feature", "Other feedback", "Your message", "Share message", "Include app version", "Your message stays here until you share it. Choose the recipient yourself in the iOS share menu; avoid confidential information. Nothing is sent automatically.", "Maximum 2,000 characters."
+        "Give feedback or suggest an improvement", "Report a problem", "Suggest a feature", "Other feedback", "Your message", "Share message", "Include app version", "Your message stays here until you share it. Choose the recipient yourself in the iOS share menu; avoid confidential information. Nothing is sent automatically.", "Maximum 2,000 characters.",
+        "Title (optional)", "Title: maximum 120 characters.", "Public feedback and ideas", "Browse existing ideas, support them with a reaction or follow their resolution on GitHub.", "Browse ideas and issues", "Post publicly on GitHub", "GitHub posts are public and an account is needed to participate. Do not share personal or confidential information. Your draft is not sent automatically."
     ]
 }
 
@@ -146,6 +157,7 @@ struct NativeAcademyReminderView: View {
 struct NativeFeedbackView: View {
     let language: NativeShellLocale
     @State private var category: NativeLaunchCopy.Key = .suggestion
+    @State private var title = ""
     @State private var message = ""
     @State private var includeVersion = false
     private func text(_ key: NativeLaunchCopy.Key) -> String { NativeLaunchCopy.text(key, language.identifier) }
@@ -165,6 +177,11 @@ struct NativeFeedbackView: View {
                         Text(text(key)).tag(key)
                     }
                 }
+                TextField(text(.feedbackTitle), text: $title)
+                    .accessibilityIdentifier("native-feedback-title")
+                if title.trimmingCharacters(in: .whitespacesAndNewlines).count > 120 {
+                    Text(text(.titleTooLong)).foregroundStyle(.secondary)
+                }
                 TextEditor(text: $message)
                     .frame(minHeight: 140)
                     .accessibilityLabel(text(.message))
@@ -172,13 +189,25 @@ struct NativeFeedbackView: View {
                 if message.count > 2000 { Text(text(.tooLong)).foregroundStyle(.secondary) }
                 Toggle(text(.includeVersion), isOn: $includeVersion)
                     .accessibilityIdentifier("native-feedback-version")
-                if let draft = NativeFeedbackDraft.make(category: text(category), message: message, version: version) {
+                if let draft = NativeFeedbackDraft.make(category: text(category), message: message, version: version, title: title) {
                     ShareLink(item: draft) { Label(text(.share), systemImage: "square.and.arrow.up") }
                         .accessibilityIdentifier("native-feedback-share")
                 } else {
                     Button {} label: { Label(text(.share), systemImage: "square.and.arrow.up") }
                         .disabled(true)
                 }
+            }
+            Section(text(.community)) {
+                Text(text(.publicDetail)).font(.subheadline).foregroundStyle(.secondary)
+                Link(destination: NativeFeedbackCommunity.issues) {
+                    Label(text(.browseIdeas), systemImage: "list.bullet.rectangle.portrait")
+                }
+                .accessibilityIdentifier("native-feedback-public-board")
+                Text(text(.publicPrivacy)).font(.footnote).foregroundStyle(.secondary)
+                Link(destination: NativeFeedbackCommunity.newIssue) {
+                    Label(text(.publicPost), systemImage: "arrow.up.right.square")
+                }
+                .accessibilityIdentifier("native-feedback-public-post")
             }
         }
         .navigationTitle(text(.feedback))
