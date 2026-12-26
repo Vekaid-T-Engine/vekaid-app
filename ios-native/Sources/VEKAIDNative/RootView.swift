@@ -95,7 +95,7 @@ public struct RootView: View {
         }
         .nativeShellLocale(language)
         .dynamicTypeSize(textScale.resolved(system: systemTextSize, larger: .xLarge, largest: .xxxLarge))
-        .tint(VEKAIDTheme.tint)   // titanium for links, toggles and pickers
+        .tint(VEKAIDTheme.tint)   // silver / neutral titanium for controls
         .preferredColorScheme(.dark)
         .overlay {
             if showIdent && !reduceMotion {
@@ -329,11 +329,17 @@ public struct RootView: View {
             }
             .buttonStyle(NativeEditorialPressStyle())
             .accessibilityIdentifier("native-home-open-academy")
+            nextMissionPanel
+            NativeTodaySummaryView(language: language,
+                                   missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
+                missionSearch = ""
+                missionFilter = filter
+                selection = .work
+            }
             NativeProductGrid {
                 homeMissionsAction
                 homeWorkspaceAction
             }
-            nextMissionPanel
             NavigationLink {
                 NativeBriefingView()
                     .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
@@ -343,12 +349,6 @@ public struct RootView: View {
                     .vekaidZoomSource("home-briefing-tile", in: homeMotion)
             }
             .buttonStyle(NativeEditorialPressStyle())
-            NativeTodaySummaryView(language: language,
-                                   missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
-                missionSearch = ""
-                missionFilter = filter
-                selection = .work
-            }
             NativeTodayEvidenceRow(language: language)
             NativeForYouPanel(language: language, open: openSuggestion)
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
@@ -666,6 +666,15 @@ public struct RootView: View {
                         if missions.isEmpty {
                             Text(language.text(.startLocalMission))
                                 .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                            Button {
+                                workTitleFocused = true
+                            } label: {
+                                Label(language.text(.newMission), systemImage: "plus.circle")
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .vekaidSystemAction(emphasis: .primary)
+                            .disabled(!canCreateMission)
+                            .accessibilityIdentifier("native-work-empty-create")
                         } else {
                             Button(NativeReleaseQualityCopy.text(.clearFilters, language.identifier)) {
                                 missionFilter = .all

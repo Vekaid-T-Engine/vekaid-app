@@ -107,9 +107,28 @@ struct NativeWorkspaceView: View {
                             NavigationLink {
                                 edit(group, entry)
                             } label: {
-                                Label(entry.title, systemImage: group == .notes ? "note.text" : "doc.text")
-                                    .font(.body.weight(.medium))
-                                    .fixedSize(horizontal: false, vertical: true)
+                                HStack(alignment: .top, spacing: 12) {
+                                    Image(systemName: group == .notes ? "note.text" : (group == .studio ? "folder" : "checkmark.shield"))
+                                        .font(.title2.weight(.medium))
+                                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                        .frame(width: 44, height: 44)
+                                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+                                        .accessibilityHidden(true)
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(verbatim: entry.title)
+                                            .font(.headline)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        if !entry.body.isEmpty {
+                                            Text(verbatim: String(entry.body.prefix(160)))
+                                                .font(.subheadline)
+                                                .foregroundStyle(VEKAIDTheme.muted)
+                                                .lineLimit(2)
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .padding(.vertical, 5)
+                                .accessibilityElement(children: .combine)
                             }
                             .contextMenu {
                                 ShareLink(item: entry.title + "\n" + entry.body)

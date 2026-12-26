@@ -39,11 +39,10 @@ enum VEKAIDTheme {
     static let cardInset: CGFloat = 16
     static let corner: CGFloat = 16
 
-    // MARK: Graphite × Liquid Silver × Subtle Titanium Blue (owner-validated, 13 December 2026)
-    // The only place in the app where colour values are written. Screens use the semantic roles
-    // below, never a raw value (VEKAIDColorTokenTests). Success, warning and error keep the
-    // system's semantic colours. Direction: about 85 % neutral surfaces, 10 % silver and white,
-    // at most 5 % titanium blue, and always subordinate to contrast and accessibility.
+    // MARK: Direction A — graphite, silver and desaturated titanium (owner selected, 26 Dec 2026)
+    // Keep numerical colors here; semantic roles preserve readability and accessibility.
+    // Silver and platinum identify actions. Titanium is desaturated and used for depth,
+    // not as a sky-blue surface. Success, warning and error remain distinct.
 
     /// A colour as 8-bit sRGB, so tests can measure its contrast.
     struct RGB: Equatable {
@@ -68,19 +67,19 @@ enum VEKAIDTheme {
 
     /// The official palette.
     enum Palette {
-        static let graphite = RGB(0x0B0D10)              // deep graphite
-        static let surface = RGB(0x12161B)               // dark surface
-        static let silver = RGB(0xAEB7C2)                // metallic silver
-        static let softWhite = RGB(0xF3F5F7)             // soft white
-        static let titanium = RGB(0x7298C9)              // titanium blue, main
-        static let titaniumBright = RGB(0xB7D2F2)        // titanium blue, luminous
-        static let titaniumDeep = RGB(0x405D82)          // titanium blue, deep
-        static let titaniumInteractive = RGB(0x4E7BFF)  // reserved for states that need a stronger cue
+        static let graphite = RGB(0x08090B)              // deep graphite
+        static let surface = RGB(0x171A1F)               // dark surface
+        static let silver = RGB(0xA9AFB7)                // metallic silver
+        static let softWhite = RGB(0xEDEFF2)             // soft white
+        static let titanium = RGB(0xA9AFB7)              // metallic silver, main
+        static let titaniumBright = RGB(0xEDEFF2)        // platinum, luminous
+        static let titaniumDeep = RGB(0x353F4B)          // desaturated titanium, deep
+        static let titaniumInteractive = RGB(0xD1D5DA)  // reserved for states that need a stronger cue
         // Derived steps, documented here rather than scattered in screens.
-        static let surfaceRaised = RGB(0x1A1F26)         // lifted graphite for primary cards and secondary buttons
-        static let mutedText = RGB(0xC5CCD5)             // silver lightened for body text (≥ 7:1 on graphite)
-        static let selectedSurface = RGB(0xDCE6F2)       // soft white touched by titanium: the dock's active capsule
-        static let floating = RGB(0x252C35)              // floating windows (owner-validated, 13 Dec 2026)
+        static let surfaceRaised = RGB(0x20242A)         // lifted graphite for primary cards and secondary buttons
+        static let mutedText = RGB(0xC5C9CE)             // silver lightened for body text (≥ 7:1 on graphite)
+        static let selectedSurface = RGB(0xEDEFF2)       // soft white touched by titanium: the dock's active capsule
+        static let floating = RGB(0x292D33)              // floating windows
     }
 
     /// Dark-mode surface hierarchy (owner lesson, 13 December 2026): the higher a surface sits,
@@ -117,18 +116,18 @@ enum VEKAIDTheme {
     }
 
     // Surfaces and text (previous roles keep their names, so every screen follows).
-    static let backdrop = editorialColor(dark: 0x0B0D10, light: 0xF3F5F7)
-    static let surface = editorialColor(dark: 0x12161B, light: 0xE8ECF0)
-    static let surfaceRaised = editorialColor(dark: 0x1A1F26, light: 0xE0E6EC)
-    static let floating = editorialColor(dark: 0x252C35, light: 0xFFFFFF)
-    static let ink = editorialColor(dark: 0xF3F5F7, light: 0x10151C)
-    static let muted = editorialColor(dark: 0xC5CCD5, light: 0x56606A)     // 0.72 grey failed the contrast audit (9 Dec); this one is lighter
+    static let backdrop = editorialColor(dark: 0x08090B, light: 0xEDEFF2)
+    static let surface = editorialColor(dark: 0x171A1F, light: 0xE6E8EB)
+    static let surfaceRaised = editorialColor(dark: 0x20242A, light: 0xDDE0E4)
+    static let floating = editorialColor(dark: 0x292D33, light: 0xFFFFFF)
+    static let ink = editorialColor(dark: 0xEDEFF2, light: 0x171A1F)
+    static let muted = editorialColor(dark: 0xC5C9CE, light: 0x50545A)     // 0.72 grey failed the contrast audit (9 Dec); this one is lighter
     static let paper = Palette.softWhite.color
     static let onPaper = Palette.graphite.color
 
     // Semantic roles.
-    static let accent = Palette.titanium.color                       // main accent: progress, tint, links
-    static let accentSecondary = editorialColor(dark: 0xB7D2F2, light: 0x405D82)        // secondary accent, small accented text
+    static let accent = editorialColor(dark: 0xA9AFB7, light: 0x353F4B)                       // main accent: progress, tint, links
+    static let accentSecondary = editorialColor(dark: 0xEDEFF2, light: 0x353F4B)        // secondary accent, small accented text
     static let selected = Palette.titaniumBright.color               // selected marks on graphite
     static let selectedSurface = Palette.selectedSurface.color       // a selected element drawn as a light surface
     static let selectedFill = Palette.titaniumDeep.color             // a selected segment behind light text
@@ -136,13 +135,23 @@ enum VEKAIDTheme {
     // Primary controls sit on graphite; titanium identifies the action, not the whole block.
     static let primaryAction = Palette.floating.color
     static let focus = Palette.titaniumInteractive.color             // focus ring and strongest interactive cue
-    static let metallicHighlight = editorialColor(dark: 0xAEB7C2, light: 0x56606A)              // metallic reflection
-    static let glassTint = Palette.titanium.color.opacity(0.10)      // tint of Liquid Glass surfaces
-    static let progress = Palette.titanium.color                     // progress indicators
+    static let metallicHighlight = editorialColor(dark: 0xA9AFB7, light: 0x50545A)              // metallic reflection
+    static let glassTint = Palette.silver.color.opacity(0.04)      // tint of Liquid Glass surfaces
+    static let progress = editorialColor(dark: 0xEDEFF2, light: 0x353F4B)                     // progress indicators
     static let interactiveSurface = Palette.surface.color            // a tappable card's fill
-    static let accessibleAccent = editorialColor(dark: 0xB7D2F2, light: 0x405D82)       // accent for text, high-contrast safe
-    /// The app-wide control tint (links, toggles, pickers): titanium, 6.5:1 on graphite.
-    static let tint = editorialColor(dark: 0x7298C9, light: 0x405D82)
+    static let accessibleAccent = editorialColor(dark: 0xEDEFF2, light: 0x353F4B)       // accent for text, high-contrast safe
+    /// The app-wide control tint: desaturated silver on dark, titanium on paper.
+    static let tint = editorialColor(dark: 0xA9AFB7, light: 0x353F4B)
+
+    // Neutral paper, fixed rather than system appearance dependent; only reading views opt in.
+    static let readingCanvas = RGB(0xEDEFF2).color
+    static let readingInk = RGB(0x171A1F).color
+    static let readingMuted = RGB(0x50545A).color
+    static let readingAccent = RGB(0x353F4B).color
+    static let readingBorder = RGB(0xC5C9CE).color
+    static let readingSelected = RGB(0xDDE0E4).color
+    static let readingCorrect = RGB(0x19634A).color
+    static let readingIncorrect = RGB(0x942F32).color
 
     /// The silver V and its metallic sheen, with a titanium reflection at the far end: felt
     /// rather than seen. The V's geometry never changes.
@@ -158,19 +167,22 @@ struct VEKAIDAtmosphere: View {
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     private var highContrast: Bool { systemContrast == .increased || appContrast }
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
                 VEKAIDTheme.backdrop
-                if !highContrast && !reduceTransparency {
+                if !highContrast && !reduceTransparency && colorScheme == .dark {
                     LinearGradient(
-                        colors: [VEKAIDTheme.Palette.graphite.color, VEKAIDTheme.backdrop],
+                        colors: [VEKAIDTheme.Palette.surface.color, VEKAIDTheme.Palette.graphite.color],
                         startPoint: .top, endPoint: .bottom
                     )
-                    // A titanium reflection in one corner, static and faint: felt before it is seen.
-                    RadialGradient(colors: [VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.12), .clear],
-                                   center: .topTrailing, startRadius: 0, endRadius: proxy.size.width * 0.95)
+                    // A static titanium reflection gives dark screens depth without additional motion.
+                    RadialGradient(colors: [VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.62), .clear],
+                                   center: .topTrailing, startRadius: 0, endRadius: proxy.size.width * 1.15)
+                    RadialGradient(colors: [VEKAIDTheme.Palette.silver.color.opacity(0.075), .clear],
+                                   center: .bottomLeading, startRadius: 0, endRadius: proxy.size.width * 0.9)
                 }
             }
         }
@@ -276,7 +288,7 @@ private struct VEKAIDSystemAction: ViewModifier {
         #if compiler(>=6.2) && os(iOS)
         if #available(iOS 26.0, *), !enlarged, !highContrast, !appReduceMotion {
             if emphasis == .primary {
-                content.buttonStyle(.glassProminent).controlSize(.large).tint(VEKAIDTheme.tint)
+                content.buttonStyle(.glassProminent).controlSize(.large).tint(VEKAIDTheme.selectedFill)
             } else {
                 content.buttonStyle(.glass).controlSize(.large)
             }

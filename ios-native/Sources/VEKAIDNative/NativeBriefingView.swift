@@ -254,6 +254,21 @@ private struct NativeBriefingDetail: View {
                     .accessibilityIdentifier("briefing-read-aloud")
                 }
                 #endif
+                #if os(iOS) && canImport(AVFoundation)
+                if speech.isPlaying {
+                    VStack(alignment: .leading, spacing: 9) {
+                        ProgressView(value: speech.progress)
+                            .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.readingAccent)
+                        if !speech.spokenWord.isEmpty {
+                            Text(verbatim: speech.spokenWord)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(simplifiedReading ? VEKAIDTheme.ink : VEKAIDTheme.readingInk)
+                                .padding(.vertical, 5)
+                        }
+                    }
+                    .accessibilityHidden(true) // The article and play/stop remain accessible; avoid announcing every word.
+                }
+                #endif
                 readingText(content.summary)
             }
             ForEach(Array(content.sections.enumerated()), id: \.offset) { _, section in
@@ -272,9 +287,9 @@ private struct NativeBriefingDetail: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .background(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : Color(white: 0.94))
-        .foregroundStyle(simplifiedReading ? Color.white : Color(red: 0.07, green: 0.09, blue: 0.12))
-        .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : Color(red: 0.15, green: 0.31, blue: 0.53))
+        .background(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : VEKAIDTheme.readingCanvas)
+        .foregroundStyle(simplifiedReading ? Color.white : VEKAIDTheme.readingInk)
+        .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.readingAccent)
         .environment(\.colorScheme, simplifiedReading ? .dark : .light)
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS) && canImport(AVFoundation)

@@ -471,14 +471,14 @@ private struct AcademyReviewCard: View {
 /// Quiet, high-contrast reading surfaces used only inside Academy's content.
 /// The graphite app, navigation and native dock remain unchanged.
 private enum AcademyPaper {
-    static let canvas = Color(red: 0.94, green: 0.95, blue: 0.96)
-    static let ink = Color(red: 0.07, green: 0.09, blue: 0.12)
-    static let muted = Color(red: 0.29, green: 0.33, blue: 0.38)
-    static let accent = Color(red: 0.15, green: 0.31, blue: 0.53)
-    static let border = Color(red: 0.78, green: 0.81, blue: 0.85)
-    static let selected = Color(red: 0.86, green: 0.90, blue: 0.96)
-    static let correct = Color(red: 0.10, green: 0.39, blue: 0.29)
-    static let incorrect = Color(red: 0.58, green: 0.19, blue: 0.20)
+    static let canvas = VEKAIDTheme.readingCanvas
+    static let ink = VEKAIDTheme.readingInk
+    static let muted = VEKAIDTheme.readingMuted
+    static let accent = VEKAIDTheme.readingAccent
+    static let border = VEKAIDTheme.readingBorder
+    static let selected = VEKAIDTheme.readingSelected
+    static let correct = VEKAIDTheme.readingCorrect
+    static let incorrect = VEKAIDTheme.readingIncorrect
 }
 
 private struct AcademyPaperList<Content: View>: View {
