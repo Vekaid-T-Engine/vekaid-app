@@ -17,7 +17,7 @@ struct NativeCodeIntelligenceView: View {
     private var codeLabel: String { tr("Code à comprendre", "Code to understand") }
 
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(tr("Analyse locale par règles, sans IA ni exécution. Les résultats sont partiels et ne prouvent pas que le code est sûr.",
                         "Local rule-based analysis, no AI or execution. Results are partial and do not prove code is safe."))
@@ -49,7 +49,7 @@ struct NativeCodeIntelligenceView: View {
                     Label(tr("Analyser le code", "Analyze code"), systemImage: "chevron.left.forwardslash.chevron.right")
                         .frame(maxWidth: .infinity)
                 }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .accessibilityIdentifier("native-code-analyze")
                 if let notice { Text(notice).accessibilityAddTraits(.updatesFrequently) }
             } header: {

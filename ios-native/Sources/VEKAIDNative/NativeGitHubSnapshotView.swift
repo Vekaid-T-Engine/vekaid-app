@@ -13,7 +13,7 @@ struct NativeGitHubSnapshotView: View {
     }
 
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             VEKAIDSection("GitHub") {
                 Link(destination: NativeGitHubSnapshot.publicRepository) {
                     Label(copy(.publicRepo), systemImage: "arrow.up.right.square")

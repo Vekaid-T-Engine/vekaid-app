@@ -35,6 +35,15 @@ final class NativeEmailAuthTests: XCTestCase {
         return defaults
     }
 
+    func testAuthenticationTransportHasAnAbsoluteResourceTimeout() {
+        let config = NativeAuthHTTP.configuration()
+        XCTAssertEqual(config.timeoutIntervalForRequest, 20)
+        XCTAssertEqual(config.timeoutIntervalForResource, 30)
+        XCTAssertFalse(config.waitsForConnectivity)
+        let request = NativeEmailAuth(info: info)!.request("lookup", ["idToken": "fixture"])
+        XCTAssertEqual(request.timeoutInterval, 20)
+    }
+
     func testCredentialsAreNeverForwardedOnHTTPRedirect() throws {
         let endpoint = NativeEmailAuth.tokenEndpoint
         let response = try XCTUnwrap(HTTPURLResponse(url: endpoint, statusCode: 307, httpVersion: nil, headerFields: nil))
@@ -150,8 +159,14 @@ final class NativeEmailAuthTests: XCTestCase {
         await session.resendVerification()
         XCTAssertNil(session.emailFailure)
         XCTAssertNil(session.account)
+        XCTAssertNotNil(session.verificationResendAfter)
+        XCTAssertEqual(session.verificationAddress, "a@b.co")
+        await session.resendVerification()
+        XCTAssertEqual(recorder.requests.count, 4, "Cooldown prevents duplicate mail requests")
         _ = await session.signInWithEmail("other@b.co", password: "legacy", attachGuestData: false)
         XCTAssertNil(session.pendingVerification)
+        XCTAssertNil(session.verificationAddress)
+        XCTAssertNil(session.verificationResendAfter)
         await session.resendVerification()
         XCTAssertEqual(recorder.requests.count, 5)
     }

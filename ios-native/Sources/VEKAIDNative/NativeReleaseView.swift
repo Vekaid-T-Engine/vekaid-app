@@ -1,5 +1,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct NativeReleaseView: View {
     let language: NativeShellLocale
@@ -16,10 +19,18 @@ struct NativeReleaseView: View {
     @State private var preview: NativeReleaseChecklist.Preview?
     @State private var reading = false
     @State private var notice: String?
+    @State private var pendingOnly = false
+    @Namespace private var releaseGlassNamespace
+    @State private var lastCompleted: NativeReleaseCheck?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                NativeEditorialPhoto(asset: "ApprovedSilver", height: 126)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 VEKAIDPanel {
                     VStack(alignment: .leading, spacing: 14) {
                         Image(systemName: "checklist")
@@ -40,11 +51,61 @@ struct NativeReleaseView: View {
                             HStack {
                                 Text(tr(.checklist)).font(.subheadline.weight(.medium))
                                 Spacer(minLength: 8)
-                                Text(verbatim: NativeLocalizedCount.isolated(completed, locale: language.locale) + " / " + NativeLocalizedCount.isolated(total, locale: language.locale))
-                                    .font(.headline.monospacedDigit())
+                                NativeUXCount(value: completed, total: total, locale: language.locale)
+                                    .font(.headline)
                             }
-                            ProgressView(value: Double(completed), total: Double(max(1, total)))
-                                .tint(VEKAIDTheme.progress)
+                            HStack(spacing: 4) {
+                                ForEach(0..<total, id: \.self) { index in
+                                    Capsule()
+                                        .fill(index < completed ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.metallicHighlight.opacity(0.24))
+                                        .frame(height: 10)
+                                }
+                            }
+                            .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82), value: completed)
+                            .accessibilityHidden(true)
+                            if let next = NativeReleaseCheck.allCases.first(where: { check in
+                                !records.contains { $0.id == check && $0.status == .done }
+                            }) {
+                                let item = NativeReleaseCopy.check(next, language: language)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(language.text(.nextAction)).font(.caption.weight(.semibold))
+                                        .foregroundStyle(VEKAIDTheme.muted)
+                                    Text(item.title).font(.headline)
+                                    Text(item.detail).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                                    Button {
+                                        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85)) {
+                                            status(next).wrappedValue = true
+                                        }
+                                    } label: {
+                                        NativeUXRoute(title: language.text(.completedStatus), icon: "checkmark", prominent: true)
+                                    }.buttonStyle(NativeEditorialPressStyle())
+                                    .accessibilityIdentifier("release-next-complete")
+                                }
+                                .padding(.top, 5)
+                                .id(next)
+                                .transition(reduceMotion ? .identity : .opacity.combined(with: .offset(y: 8)))
+                            } else if total > 0 {
+                                Label(language.text(.completedStatus), systemImage: "checkmark.seal.fill")
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                    .accessibilityIdentifier("release-all-complete")
+                                    .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 0.94)))
+                            }
+                            if let check = lastCompleted {
+                                HStack(alignment: .center, spacing: 10) {
+                                    Text(NativeReleaseCopy.check(check, language: language).title)
+                                        .font(.subheadline.weight(.medium))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                    Button(NativeUXText.undo(language.identifier)) {
+                                        status(check).wrappedValue = false
+                                    }
+                                    .vekaidSystemAction(emphasis: .quiet)
+                                    .accessibilityIdentifier("release-undo-completion")
+                                }
+                                .padding(10)
+                                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+                            }
                         }
                     }
                 }
@@ -53,20 +114,20 @@ struct NativeReleaseView: View {
                         Label(tr(.importWeb), systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .disabled(store == nil || reading)
                     Button { choose(.native) } label: {
                         Label(backupCopy(.importFile), systemImage: "doc.badge.plus")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    .vekaidSystemAction(emphasis: .secondary)
                     .disabled(store == nil || reading)
                     .accessibilityIdentifier("release-backup-import")
                     Button(action: prepareExport) {
                         Label(backupCopy(.export), systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    .vekaidSystemAction(emphasis: .secondary)
                     .disabled(store == nil || reading)
                     .accessibilityIdentifier("release-backup-export")
                     if reading { ProgressView() }
@@ -77,9 +138,24 @@ struct NativeReleaseView: View {
                         Text(tr(.checklist))
                             .font(.title2.weight(.semibold))
                             .accessibilityAddTraits(.isHeader)
+                        VEKAIDGlassGroup {
+                        HStack(spacing: 8) {
+                            Button {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { pendingOnly = false }
+                            } label: { NativeUXChip(title: NativeUXText.all(language.identifier), selected: !pendingOnly, glassNamespace: releaseGlassNamespace) }
+                            .buttonStyle(NativeEditorialPressStyle())
+                            Button {
+                                withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { pendingOnly = true }
+                            } label: { NativeUXChip(title: language.text(.activeStatus), selected: pendingOnly, glassNamespace: releaseGlassNamespace) }
+                            .buttonStyle(NativeEditorialPressStyle())
+                        }
+                        }
                         VEKAIDPanel {
                             VStack(alignment: .leading, spacing: 16) {
-                                ForEach(NativeReleaseCheck.allCases) { check in
+                                let checks = NativeReleaseCheck.allCases.filter { check in
+                                    !pendingOnly || !records.contains { $0.id == check && $0.status == .done }
+                                }
+                                ForEach(checks) { check in
                                     let copy = NativeReleaseCopy.check(check, language: language)
                                     Toggle(isOn: status(check)) {
                                         VStack(alignment: .leading, spacing: 5) {
@@ -90,9 +166,13 @@ struct NativeReleaseView: View {
                                     }
                                     .frame(minHeight: 48)
                                     .accessibilityIdentifier("release-check-\(check.rawValue)")
-                                    if check != NativeReleaseCheck.allCases.last {
+                                    if check != checks.last {
                                         Divider().overlay(.white.opacity(0.08))
                                     }
+                                }
+                                if checks.isEmpty {
+                                    Label(language.text(.completedStatus), systemImage: "checkmark.circle.fill")
+                                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
                                 }
                             }
                         }
@@ -180,8 +260,14 @@ struct NativeReleaseView: View {
             do {
                 let next = try NativeReleaseChecklist.set(check, done: value, entries: store.load())
                 try store.save(next)
-                records = next
-                notice = nil
+                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.82)) {
+                    records = next
+                    lastCompleted = value ? check : nil
+                    notice = nil
+                }
+                #if canImport(UIKit)
+                if value { UISelectionFeedbackGenerator().selectionChanged() }
+                #endif
             } catch { failure() }
         })
     }
@@ -193,6 +279,7 @@ struct NativeReleaseView: View {
             let next = try plan.apply(to: store.load())
             try store.save(next)
             records = next
+            lastCompleted = nil
             notice = tr(.imported)
         } catch { failure() }
     }
@@ -233,8 +320,10 @@ struct NativeStudioView: View {
                 // The navigation bar already shows the large "Studio" title; this line describes
                 // the screen instead of competing with it as a second large title.
                 Text(tr(.studioSection))
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(VEKAIDTheme.muted)
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(VEKAIDTheme.ink)
+                NativeEditorialPhoto(asset: "ApprovedMetal", height: 164)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 // Internal app: the original cards, on the owner's project catalogue (perimeter C).
                 if NativeInternalSpace.isAvailable {
                 ForEach(routes.indices, id: \.self) { index in

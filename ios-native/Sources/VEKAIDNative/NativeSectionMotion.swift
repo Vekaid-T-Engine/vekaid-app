@@ -1,8 +1,8 @@
 import Foundation
 
-/// Matches the pinned Web's vekViewIn timing without recreating a navigation stack.
+/// Native tab entrance: readable at its start, spatial continuity without recreating navigation stacks.
 struct NativeSectionMotion: Equatable {
-    static let durationMS: UInt64 = 200
+    static let durationMS: UInt64 = 340
     static let duration = Double(durationMS) / 1_000
 
     var opacity: Double
@@ -16,9 +16,9 @@ struct NativeSectionMotion: Equatable {
         let progress = max(0, elapsed / duration)
         let remaining = 1 - timingCurve(progress)
         return Self(
-            opacity: increasedContrast ? 1 : 1 - 0.82 * remaining,
-            offsetY: 10 * remaining,
-            scale: 1 - 0.003 * remaining
+            opacity: increasedContrast ? 1 : 1 - 0.36 * remaining,
+            offsetY: 22 * remaining,
+            scale: 1 - 0.025 * remaining
         )
     }
 

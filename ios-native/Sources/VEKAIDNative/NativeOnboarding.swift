@@ -42,6 +42,18 @@ enum NativeOnboarding {
 
     static func isCybersecurityLesson(_ id: Int) -> Bool { cybersecurityLessons.contains(id) }
 
+    static func guideTitle(_ locale: String) -> String {
+        let translations = [
+            "fr": "Découvrir VEKAID", "en": "Explore VEKAID", "ar": "استكشف VEKAID",
+            "de": "VEKAID entdecken", "es": "Descubrir VEKAID", "hi": "VEKAID को जानें",
+            "id": "Jelajahi VEKAID", "it": "Scopri VEKAID", "ja": "VEKAID ガイド",
+            "ko": "VEKAID 둘러보기", "nl": "Ontdek VEKAID", "pt": "Conhecer VEKAID",
+            "ru": "Знакомство с VEKAID", "tr": "VEKAID'i keşfet", "vi": "Khám phá VEKAID",
+            "zh-Hans": "探索 VEKAID"
+        ]
+        return translations[locale] ?? translations["en"]!
+    }
+
     enum TextKey: Int, CaseIterable {
         case headline, description, explore, choose, question, optional, skip, back
     }

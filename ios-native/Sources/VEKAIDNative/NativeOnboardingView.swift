@@ -3,6 +3,14 @@ import SwiftUI
 struct NativeOnboardingView: View {
     let language: NativeShellLocale
     let finish: (NativeOnboarding.Goal?) -> Void
+    let guideOnly: Bool
+
+    init(language: NativeShellLocale, guideOnly: Bool = false,
+         finish: @escaping (NativeOnboarding.Goal?) -> Void) {
+        self.language = language
+        self.guideOnly = guideOnly
+        self.finish = finish
+    }
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -13,10 +21,10 @@ struct NativeOnboardingView: View {
     @State private var page = 0
     @State private var revealed = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var pagerHeight = 132.0
+    @ScaledMetric(relativeTo: .body) private var pagerHeight = 240.0
 
     private func showGoals(_ value: Bool) {
-        withAnimation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.28)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.86)) {
             choosingGoal = value
         }
     }
@@ -33,19 +41,28 @@ struct NativeOnboardingView: View {
     }
 
     var body: some View {
+        ScrollViewReader { reader in
         ScrollView {
             VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
-                if choosingGoal {
+                Color.clear.frame(height: 0).id("onboarding-top").accessibilityHidden(true)
+                if guideOnly {
+                    introductionGuide
+                } else if choosingGoal {
                     wordmark
-                    goalPicker.transition(.opacity)
+                    goalPicker.transition(reduceMotion ? .identity : .move(edge: .trailing).combined(with: .opacity))
                 } else {
-                    welcome.transition(.opacity)
+                    welcome.transition(reduceMotion ? .identity : .move(edge: .leading).combined(with: .opacity))
                 }
             }
             .padding(VEKAIDTheme.pageInset)
             .padding(.vertical, 16)
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .onChange(of: choosingGoal) { _ in
+            reader.scrollTo("onboarding-top", anchor: .top)
+        }
+        .clipped()
         }
         .background { VEKAIDAtmosphere() }
         .sheet(item: $signInRequest) { mode in
@@ -59,6 +76,22 @@ struct NativeOnboardingView: View {
                 revealed = true
             }
         }
+    }
+
+    private var introductionGuide: some View {
+        VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
+            wordmark
+            HStack(alignment: .center, spacing: 12) {
+                heading(.headline, id: "native-guide-headline")
+                Spacer(minLength: 0)
+                NativeGuideCompanion(mood: .welcome)
+            }
+            Text(copy(.description))
+                .font(.body)
+                .foregroundStyle(VEKAIDTheme.muted)
+            values
+        }
+        .accessibilityIdentifier("native-guide-content")
     }
 
     private var wordmark: some View {
@@ -76,15 +109,12 @@ struct NativeOnboardingView: View {
         .accessibilityHidden(true)
     }
 
-    /// The native welcome: documentary architecture, one promise, three
+    /// The native welcome: three documentary photo-led values, one promise, three
     /// swipeable values, then the choice. Motion is a single settle; Reduce Motion shows the
     /// final pose at once.
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 22) {
             wordmark
-            NativeEditorialPhoto(asset: "ApprovedSilver", height: 294)
-                .clipShape(RoundedRectangle(cornerRadius: 24))
-                .opacity(revealed ? 1 : 0)
             VStack(alignment: .leading, spacing: 10) {
                 Text(commerce(.welcomeTag).uppercased(with: language.locale))
                     .font(.caption.weight(.semibold))
@@ -92,49 +122,57 @@ struct NativeOnboardingView: View {
                     // Silver, not titanium: blue marks what can be tapped or what progresses (HIG, Color).
                     .foregroundStyle(VEKAIDTheme.metallicHighlight)
                     .accessibilityHidden(true)
-                heading(.headline, id: "native-onboarding-welcome")
+                HStack(alignment: .center, spacing: 12) {
+                    heading(.headline, id: "native-onboarding-welcome")
+                    Spacer(minLength: 0)
+                    NativeGuideCompanion(mood: .welcome)
+                }
                 Text(copy(.description))
                     .font(.title3)
                     .foregroundStyle(VEKAIDTheme.muted)
             }
             .opacity(revealed ? 1 : 0)
             .offset(y: revealed || reduceMotion ? 0 : 14)
-            // Demonstrate value before requiring an identity. Account and guest routes remain available.
+            // Make the available entry routes directly visible; optional discovery follows.
             VStack(spacing: 4) {
                 Button { showGoals(true) } label: {
                     Label(copy(.choose), systemImage: "arrow.forward")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                .vekaidSystemAction(emphasis: .primary)
                 .accessibilityIdentifier("native-onboarding-choose")
                 .padding(.bottom, 12)
                 Button { finish(nil) } label: {
                     Text(copy(.explore)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .accessibilityIdentifier("native-onboarding-explore")
                 Divider().padding(.vertical, 4)
                 Button { signInRequest = .createAccount } label: {
                     Text(commerce(.createAccount)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .accessibilityIdentifier("native-onboarding-create")
                 Button(commerce(.signInAction)) { signInRequest = .signIn }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                    .vekaidSystemAction(emphasis: .quiet)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("native-onboarding-sign-in")
             }
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
-            values
-                .opacity(revealed ? 1 : 0)
+            // The original photo-led pages remain available, but are no longer the default lesson.
+            DisclosureGroup(NativeOnboarding.guideTitle(language.identifier)) {
+                values
+            }
+            .accessibilityIdentifier("native-onboarding-optional-overview")
+            .opacity(revealed || reduceMotion ? 1 : 0)
+            
         }
     }
 
     private var hero: some View {
         VStack(alignment: .leading, spacing: 14) {
             wordmark
-            NativeEditorialPhoto(asset: "EditorialArchitecture", height: 168)
                 .clipShape(RoundedRectangle(cornerRadius: 18))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -157,17 +195,23 @@ struct NativeOnboardingView: View {
             }
         } else {
             VStack(spacing: 12) {
-                TabView(selection: $page) {
-                    ForEach(pages.indices, id: \.self) { index in
-                        VEKAIDPanel { valuePage(index) }
-                            .padding(.horizontal, 2)
-                            .tag(index)
+                Group {
+                    if reduceMotion {
+                        valueFeature(page)
+                    } else {
+                        TabView(selection: $page) {
+                            ForEach(pages.indices, id: \.self) { index in
+                                valueFeature(index).tag(index)
+                            }
+                        }
+                        .tabViewStyle(.page(indexDisplayMode: .never))
                     }
                 }
-                .tabViewStyle(.page(indexDisplayMode: .never))
                 .frame(height: pagerHeight + 2 * VEKAIDTheme.cardInset)
                 .accessibilityIdentifier("native-onboarding-values")
                 HStack(spacing: 8) {
+                    pageControl(-1)
+                    Spacer(minLength: 0)
                     ForEach(pages.indices, id: \.self) { index in
                         Button {
                             withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) {
@@ -184,10 +228,44 @@ struct NativeOnboardingView: View {
                         .accessibilityLabel(Text(commerce(pages[index].title)))
                         .accessibilityAddTraits(index == page ? .isSelected : [])
                     }
+                    Spacer(minLength: 0)
+                    pageControl(1)
                 }
                 .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.75), value: page)
+                NativeUXCount(value: page + 1, total: pages.count, locale: language.locale)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VEKAIDTheme.muted)
+                    .accessibilityIdentifier("native-onboarding-page-count")
             }
         }
+    }
+
+    private func valueFeature(_ index: Int) -> some View {
+        NativeEditorialFeature(title: commerce(pages[index].title),
+                               asset: ["ApprovedStudent", "ApprovedKeyboard", "ApprovedCity"][index],
+                               subtitle: commerce(pages[index].body), icon: pages[index].icon,
+                               height: 186, showsArrow: false)
+            .padding(.horizontal, 2)
+    }
+
+    private func pageControl(_ step: Int) -> some View {
+        let target = page + step
+        let valid = pages.indices.contains(target)
+        return Button {
+            guard valid else { return }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) {
+                page = target
+            }
+        } label: {
+            Image(systemName: step < 0 ? "chevron.backward" : "chevron.forward")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .background(VEKAIDTheme.surfaceRaised, in: Circle())
+        }
+        .buttonStyle(NativeEditorialPressStyle())
+        .disabled(!valid)
+        .accessibilityLabel(Text(valid ? commerce(pages[target].title) : commerce(pages[page].title)))
+        .accessibilityIdentifier(step < 0 ? "native-onboarding-previous" : "native-onboarding-next")
     }
 
     private func valuePage(_ index: Int) -> some View {
@@ -217,36 +295,24 @@ struct NativeOnboardingView: View {
                 Label(copy(.back), systemImage: "chevron.backward")
                     .frame(minHeight: 44)
             }
-            .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+            .vekaidSystemAction(emphasis: .quiet)
             .accessibilityIdentifier("native-onboarding-back")
             heading(.question, id: "native-onboarding-goal-question")
             Text(copy(.optional)).foregroundStyle(VEKAIDTheme.muted)
-            NativeEditorialPhoto(asset: "ApprovedStudent", height: 134)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
             VStack {
-                VStack(spacing: 0) {
+                VStack(spacing: 8) {
                     ForEach(NativeInternalSpace.onboardingGoals(internalSpace: internalSpace), id: \.self) { goal in
-                        if goal != .skills { Divider() }
                         Button { finish(goal) } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                benefit(goal)
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.forward")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(VEKAIDTheme.muted)
-                                    .accessibilityHidden(true)
-                            }
-                            .frame(minHeight: 48)
-                            .padding(.vertical, 4)
-                            .contentShape(Rectangle())
+                            NativeUXRoute(title: NativeOnboarding.title(goal, locale: language.identifier),
+                                          icon: goal.icon)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(NativeEditorialPressStyle())
                         .accessibilityIdentifier("native-onboarding-goal-\(goal.rawValue)")
                     }
                 }
             }
             Button(copy(.skip)) { finish(nil) }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .accessibilityIdentifier("native-onboarding-skip")
         }
     }

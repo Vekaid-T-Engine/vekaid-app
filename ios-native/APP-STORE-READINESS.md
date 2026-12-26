@@ -22,7 +22,7 @@ Créé le 8 décembre 2026 (Claude). Préparation seulement : **aucune soumissio
 | Statut de professionnel (DSA) et coordonnées vérifiées pour l'Union européenne | **Décision et données du propriétaire**, saisies dans App Store Connect ; rien dans le code |
 | Small Business Program (15 %) | Facultatif ; éligibilité à vérifier par le propriétaire |
 | Texte promotionnel (170 caractères), fiche produit localisée, captures App Store | À rédiger après la validation commerciale ; aucune promesse non livrée |
-| Mise en avant éditoriale | Facultative, après validation |
+| Mise en avant éditoriale | Facultative : [dossier FR/EN vidéo 12](release/APP-STORE-FEATURING-VIDEO-12.md), à finaliser après validation du candidat et accord du propriétaire ; non soumis, aucun résultat garanti |
 | Écran de mise à jour | Recommandation UX : information non intrusive, report possible. L'écran existant affiche la version et le build (vu sur la recette du build 26) |
 | Support et politique de confidentialité publiques | **UNVERIFIED** : URL à fournir dans App Store Connect |
 

@@ -1,5 +1,21 @@
 name: Native iPhone IPA
 on:
+  # Only export owner-authorized candidate branches on relevant changes.
+  push:
+    branches:
+      - fix/native-immersive-recovery
+      - fix/native-ux-interaction-2026
+      - fix/native-45-screen-review
+    paths:
+      - '.github/workflows/native-iphone-ipa.yml'
+      - 'ios-native/Sources/VEKAIDNative/NativeMissionHero.swift'
+      - 'ios-native/Sources/VEKAIDNative/AcademyView.swift'
+      - 'ios-native/Sources/VEKAIDNative/NativeWorkspaceView.swift'
+      - 'ios-native/Sources/VEKAIDNative/RootView.swift'
+      - 'ios-native/Sources/VEKAIDNative/VEKAIDDesign.swift'
+      - 'ios-native/Sources/VEKAIDNative/NativeOnboardingView.swift'
+      - 'ios-native/Sources/VEKAIDNative/NativeEmailAuthView.swift'
+      - 'ios-native/Sources/VEKAIDNative/NativeAccountSession.swift'
   workflow_dispatch:
     inputs:
       reviewed_sha:
@@ -12,10 +28,11 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn') && github.event.repository.private == false
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')))
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
-    runs-on: macos-15-intel
+    # The UX candidate uses the standard Apple Silicon runner already observed in its successful simulator compilation.
+    runs-on: ${{ github.ref == 'refs/heads/fix/native-ux-interaction-2026' && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 60
     env:
       VEKAID_GITHUB_OAUTH_CLIENT_ID: ${{ vars.VEKAID_GITHUB_OAUTH_CLIENT_ID }}

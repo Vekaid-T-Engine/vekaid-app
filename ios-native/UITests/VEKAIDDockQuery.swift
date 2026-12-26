@@ -3,7 +3,10 @@ import XCTest
 extension XCUIElement {
     /// The floating VEKAID dock replaced the hidden system tab bar: query its real buttons by label.
     func dockButton(_ title: String) -> XCUIElement {
-        buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "vekaid.dock.", title)).firstMatch
+        if #available(iOS 26.0, *) {
+            return tabBars.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", title, title)).firstMatch
+        }
+        return buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "vekaid.dock.", title)).firstMatch
     }
 
     /// Taps a dock button where a finger would. The dock floats over scrolling content and the
@@ -55,6 +58,11 @@ extension XCUIApplication {
     func isClearOfDock(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable else { return false }
         guard element.frame.minY >= topEdge else { return false }
+        if #available(iOS 26.0, *) {
+            let bar = tabBars.firstMatch
+            if !bar.exists { return true }
+            return element.frame.maxY <= bar.frame.minY
+        }
         let dock = buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "vekaid.dock.")).firstMatch
         guard dock.exists else { return true }
         // Dock buttons sit 5 pt inside the dock's rounded panel.

@@ -16,7 +16,13 @@ final class NativeDockDragJourneyTests: XCTestCase {
     }
 
     private func item(_ app: XCUIApplication, _ id: String) -> XCUIElement {
-        app.buttons.matching(identifier: "vekaid.dock.\(id)").firstMatch
+        if #available(iOS 26.0, *) {
+            let fr = ["home": "Accueil", "work": "Travail", "academy": "Académie", "intelligence": "Veille", "you": "Profil"]
+            let ar = ["home": "الرئيسية", "work": "العمل", "academy": "الأكاديمية", "intelligence": "المتابعة", "you": "الملف الشخصي"]
+            let arabic = app.launchArguments.contains("(ar)")
+            return app.dockButton((arabic ? ar : fr)[id] ?? id)
+        }
+        return app.buttons.matching(identifier: "vekaid.dock.\(id)").firstMatch
     }
 
     private func centre(_ element: XCUIElement) -> XCUICoordinate {

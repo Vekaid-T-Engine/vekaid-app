@@ -22,16 +22,38 @@ struct NativeWorkspaceView: View {
     @State private var pending: NativeWorkspace.Merge?
     @State private var message: String?
     @State private var query = ""
+    @State private var selectedGroup: NativeWorkspace.Group?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     private var visibleGroups: [NativeWorkspace.Group] {
-        notesOnly ? [.notes] : NativeWorkspace.Group.allCases
+        notesOnly ? [.notes] : (selectedGroup.map { [$0] } ?? NativeWorkspace.Group.allCases)
     }
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
-            Section {
-                NativeEditorialPhoto(asset: notesOnly ? "ApprovedStudent" : "ApprovedKeyboard", height: 156)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
+            if !notesOnly {
+                VEKAIDSection(tr(.local)) {
+                    Text(tr(.migration))
+                        .foregroundStyle(.secondary)
+                    Button { importing = true } label: {
+                        NativeProductRoute(title: tr(.importBackup), icon: "square.and.arrow.down")
+                    }
+                    .buttonStyle(NativeEditorialPressStyle())
+                    .accessibilityIdentifier("native-workspace-import")
+                    .disabled(!ready)
+                    Button {
+                        do {
+                            guard let store else { return }
+                            exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
+                            exporting = true
+                        } catch { message = tr(.exportError) }
+                    } label: {
+                        Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(!ready)
+                    if ready, let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
+                }
             }
             if !ready {
                 Section {
@@ -53,6 +75,15 @@ struct NativeWorkspaceView: View {
                 }
             }
             if ready {
+                if !notesOnly {
+                    Section {
+                        NativeAnchoredFilterBar(items: [nil as NativeWorkspace.Group?] + NativeWorkspace.Group.allCases.map { Optional($0) },
+                                                selection: $selectedGroup) { group in
+                            group.map { groupTitle($0) } ?? NativeUXText.all(language.identifier)
+                        }
+                        .accessibilityIdentifier("native-workspace-group-filter")
+                    }
+                }
                 if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                    visibleGroups.allSatisfy({ filtered(snapshot[$0]).isEmpty }) {
                     Section {
@@ -76,36 +107,44 @@ struct NativeWorkspaceView: View {
                             NavigationLink {
                                 edit(group, entry)
                             } label: {
-                                Text(entry.title).lineLimit(3)
+                                HStack(alignment: .top, spacing: 12) {
+                                    Image(systemName: group == .notes ? "note.text" : (group == .studio ? "folder" : "checkmark.shield"))
+                                        .font(.body.weight(.medium))
+                                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                        .frame(width: 28, height: 28)
+                                        .accessibilityHidden(true)
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(verbatim: entry.title)
+                                            .font(.headline)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        if !entry.body.isEmpty {
+                                            Text(verbatim: String(entry.body.prefix(160)))
+                                                .font(.subheadline)
+                                                .foregroundStyle(VEKAIDTheme.muted)
+                                                .lineLimit(2)
+                                        }
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .padding(.vertical, 5)
+                                .accessibilityElement(children: .combine)
+                            }
+                            .contextMenu {
+                                ShareLink(item: entry.title + "\n" + entry.body)
                             }
                         }
                     } header: {
-                        VEKAIDSectionLabel(groupTitle(group))
+                        HStack {
+                            VEKAIDSectionLabel(groupTitle(group))
+                            Spacer(minLength: 4)
+                            NativeUXCount(value: filtered(snapshot[group]).count,
+                                          total: snapshot[group].count, locale: language.locale)
+                                .font(.caption.monospacedDigit()).foregroundStyle(VEKAIDTheme.muted)
+                        }
                     }
                 }
             }
-            if !notesOnly {
-                VEKAIDSection(tr(.local)) {
-                    Text(tr(.migration))
-                        .foregroundStyle(.secondary)
-                    Button { importing = true } label: {
-                        Label(tr(.importBackup), systemImage: "square.and.arrow.down")
-                    }
-                    .accessibilityIdentifier("native-workspace-import")
-                    .disabled(!ready)
-                    Button {
-                        do {
-                            guard let store else { return }
-                            exportDocument = WorkspaceExport(payload: try NativeWorkspace.encode(store.load()))
-                            exporting = true
-                        } catch { message = tr(.exportError) }
-                    } label: {
-                        Label(tr(.exportBackup), systemImage: "square.and.arrow.up")
-                    }
-                    .disabled(!ready)
-                    if ready, let message { Text(message).font(.footnote).accessibilityAddTraits(.updatesFrequently) }
-                }
-            }
+
         }
         .navigationTitle(notesOnly ? "Second Brain" : "Workspace")
         .searchable(text: $query, prompt: Text(tr(.search)))

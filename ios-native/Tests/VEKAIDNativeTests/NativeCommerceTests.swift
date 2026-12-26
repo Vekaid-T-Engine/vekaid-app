@@ -147,6 +147,25 @@ final class NativeCommerceTests: XCTestCase {
         XCTAssertEqual(NativeAccounts.activeSpace(defaults), .guest, "Deleting the open account closes it")
     }
 
+    func testSignInPresentationKeepsAppleFirstAndUnavailableProvidersOut() {
+        let all: [NativeAccounts.Provider] = [.github, .email, .google, .apple]
+        XCTAssertEqual(NativeAccounts.signInPresentationOrder(all), [.apple, .google, .email, .github])
+        XCTAssertEqual(NativeAccounts.signInPresentationOrder([.github, .email]), [.email, .github])
+        XCTAssertEqual(NativeAccounts.signInPresentationOrder([.google]), [.google])
+        XCTAssertTrue(NativeAccounts.signInPresentationOrder([]).isEmpty)
+        for locale in NativeShellLocale.supported {
+            XCTAssertTrue(NativeProviderPrivacyCopy.hasCopy(locale), locale)
+        }
+    }
+
+    func testAppleRequiresAnExplicitEnabledFlagRatherThanAString() {
+        for value in ["false", "true", "YES", "anything"] {
+            XCTAssertFalse(NativeAccounts.availableProviders(["VEKAIDSignInWithAppleEnabled": value]).contains(.apple))
+        }
+        XCTAssertFalse(NativeAccounts.availableProviders(["VEKAIDSignInWithAppleEnabled": false]).contains(.apple))
+        XCTAssertTrue(NativeAccounts.availableProviders(["VEKAIDSignInWithAppleEnabled": true]).contains(.apple))
+    }
+
     func testThisBuildOffersNoProviderItCannotUse() {
         XCTAssertTrue(NativeAccounts.availableProviders([:]).isEmpty)
         XCTAssertEqual(NativeAccounts.availableProviders(["CFBundleURLTypes": [["CFBundleURLSchemes": ["com.googleusercontent.apps.1-a"]]],

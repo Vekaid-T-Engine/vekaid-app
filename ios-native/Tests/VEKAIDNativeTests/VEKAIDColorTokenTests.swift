@@ -8,14 +8,14 @@ final class VEKAIDColorTokenTests: XCTestCase {
     typealias P = VEKAIDTheme.Palette
 
     func testOfficialPaletteValues() {
-        XCTAssertEqual(P.graphite, .init(0x0B0D10))
-        XCTAssertEqual(P.surface, .init(0x12161B))
-        XCTAssertEqual(P.silver, .init(0xAEB7C2))
-        XCTAssertEqual(P.softWhite, .init(0xF3F5F7))
-        XCTAssertEqual(P.titanium, .init(0x7298C9))
-        XCTAssertEqual(P.titaniumBright, .init(0xB7D2F2))
-        XCTAssertEqual(P.titaniumDeep, .init(0x405D82))
-        XCTAssertEqual(P.titaniumInteractive, .init(0x4E7BFF))
+        XCTAssertEqual(P.graphite, .init(0x08090B))
+        XCTAssertEqual(P.surface, .init(0x171A1F))
+        XCTAssertEqual(P.silver, .init(0xA9AFB7))
+        XCTAssertEqual(P.softWhite, .init(0xEDEFF2))
+        XCTAssertEqual(P.titanium, .init(0xA9AFB7))
+        XCTAssertEqual(P.titaniumBright, .init(0xEDEFF2))
+        XCTAssertEqual(P.titaniumDeep, .init(0x353F4B))
+        XCTAssertEqual(P.titaniumInteractive, .init(0xD1D5DA))
     }
 
     /// WCAG 2.2: 4.5:1 for text, 3:1 for controls; body text keeps the 7:1 of the previous grey.
@@ -32,11 +32,12 @@ final class VEKAIDColorTokenTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.softWhite), 7, "primary button")
     }
 
-    /// Video 01: the tinted primary CTA has both readable text and separation from its surroundings.
-    func testIsolatedTitaniumActionHasReadableTextAndSeparation() {
-        XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.titanium), 4.5)
+    /// Immersive recovery: a graphite action surface with bright ink, bounded by titanium.
+    /// The accent remains visible against both the control and the adjacent surface.
+    func testNeutralPrimaryActionHasReadableTextAndSeparation() {
+        XCTAssertGreaterThanOrEqual(P.softWhite.contrast(with: P.floating), 7)
         for surface in VEKAIDTheme.Elevation.allCases {
-            XCTAssertGreaterThanOrEqual(P.titanium.contrast(with: surface.rgb), 3)
+            XCTAssertGreaterThanOrEqual(P.titaniumBright.contrast(with: surface.rgb), 3)
         }
         XCTAssertGreaterThanOrEqual(P.graphite.contrast(with: P.softWhite), 7)
     }
@@ -47,7 +48,7 @@ final class VEKAIDColorTokenTests: XCTestCase {
     /// visible separation is checked on the real screenshots instead (DESIGN-TITANIUM-BLUE.md).
     func testSurfacesGetLighterWithElevation() {
         typealias E = VEKAIDTheme.Elevation
-        XCTAssertEqual(E.allCases.map(\.rgb), [.init(0x0B0D10), .init(0x12161B), .init(0x1A1F26), .init(0x252C35)])
+        XCTAssertEqual(E.allCases.map(\.rgb), [.init(0x08090B), .init(0x171A1F), .init(0x20242A), .init(0x292D33)])
         for (lower, upper) in zip(E.allCases, E.allCases.dropFirst()) {
             XCTAssertGreaterThan(upper.rgb.luminance, lower.rgb.luminance, "\(upper) must be lighter than \(lower)")
         }
@@ -63,6 +64,18 @@ final class VEKAIDColorTokenTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(P.titanium.contrast(with: level.rgb), 4.5, "titanium on \(level)")
             XCTAssertGreaterThanOrEqual(P.titaniumBright.contrast(with: level.rgb), 7, "bright titanium on \(level)")
         }
+    }
+
+    /// Paper contexts (Academy) have a separate, centrally defined palette.
+    func testPaperTextAndFeedbackContrast() {
+        typealias L = VEKAIDTheme.PaperPalette
+        for background in [L.canvas, L.surface, L.surfaceRaised, L.floating] {
+            XCTAssertGreaterThanOrEqual(L.ink.contrast(with: background), 7)
+            for foreground in [L.muted, L.accent, L.correct, L.incorrect] {
+                XCTAssertGreaterThanOrEqual(foreground.contrast(with: background), 4.5)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(L.ink.contrast(with: L.surfaceRaised), 7, "primary action")
     }
 
     // The accents are the owner's exact values (testOfficialPaletteValues). No saturation ceiling

@@ -49,7 +49,7 @@ struct NativeAccountCenterView: View {
                         Text(text(.createAccount))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .accessibilityIdentifier("native-account-create")
                     Button(text(.signInAction)) { signInRequest = .signIn }
                         .accessibilityIdentifier("native-account-sign-in")
@@ -347,7 +347,7 @@ struct NativePaywallView: View {
                     .font(.headline)
                     .accessibilityIdentifier("native-paywall-active")
                 Button(text(.manage)) { managing = true }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("native-paywall-manage")
             } else if store.mayOfferPurchases {
@@ -361,12 +361,12 @@ struct NativePaywallView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                .vekaidSystemAction(emphasis: .primary)
                 .disabled(!store.mayOfferPurchases || store.state != .loaded || store.busy || effectiveSelection == nil)
                 .accessibilityIdentifier("native-paywall-subscribe")
             }
             Button(text(.restore)) { Task { await store.restore() } }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .disabled(store.busy)
                 .accessibilityIdentifier("native-paywall-restore")
@@ -418,6 +418,10 @@ struct NativePrivacyView: View {
                 Label(text(.privacyNetwork), systemImage: "network")
                 Label(text(.privacyControl), systemImage: "square.and.arrow.up")
                 Label(NativeReleaseQualityCopy.text(.localDiagnostic, language.identifier), systemImage: "waveform.path.ecg")
+                NavigationLink { NativeProductMetricsView(language: language) } label: {
+                    Label(NativeProductMetricsCopy.text(.title, language.identifier), systemImage: "chart.bar.xaxis")
+                }
+                .accessibilityIdentifier("native-privacy-product-metrics")
             }
         }
         .navigationTitle(text(.privacyTitle))
@@ -447,11 +451,26 @@ struct NativeSupportView: View {
                         .accessibilityIdentifier("native-support-pending")
                 }
             }
+            Section {
+                NavigationLink { NativeFeedbackView(language: language) } label: {
+                    Label(NativeLaunchCopy.text(.feedback, language.identifier), systemImage: "text.bubble")
+                }
+                .accessibilityIdentifier("native-support-feedback")
+            }
             Section(NativeReleaseQualityCopy.text(.diagnostics, language.identifier)) {
                 if let summary = diagnostics.summary {
                     LabeledContent(NativeReleaseQualityCopy.text(.crashesReceived, language.identifier),
                                    value: summary.crashReportCount.formatted(.number.locale(language.locale)))
                     Text(summary.receivedAt, style: .date)
+                    if let report = summary.shareReport {
+                        Text(NativeReleaseQualityCopy.text(.diagnosticShareDetail, language.identifier))
+                            .font(.footnote).foregroundStyle(.secondary)
+                        ShareLink(item: report) {
+                            Label(NativeReleaseQualityCopy.text(.diagnosticShare, language.identifier),
+                                  systemImage: "square.and.arrow.up")
+                        }
+                        .accessibilityIdentifier("native-support-diagnostic-share")
+                    }
                 } else {
                     Text(NativeReleaseQualityCopy.text(.noDiagnostic, language.identifier))
                 }

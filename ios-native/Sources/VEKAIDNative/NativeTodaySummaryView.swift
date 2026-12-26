@@ -11,6 +11,10 @@ struct NativeTodaySummaryView: View {
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     @Environment(\.vekaidLargerTouchTargets) private var enlarged
     @ScaledMetric(relativeTo: .largeTitle) private var totalSize: CGFloat = 48
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @State private var entered = false
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
 
     private var contrast: Bool { systemContrast == .increased || appContrast }
 
@@ -25,7 +29,20 @@ struct NativeTodaySummaryView: View {
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
                     : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 9))
                 countLayout {
-                    Text(verbatim: number(breakdown.total))
+                    if !type.isAccessibilitySize && breakdown.total > 0 {
+                        ZStack {
+                            Circle().strokeBorder(VEKAIDTheme.metallicHighlight.opacity(contrast ? 1 : 0.25), lineWidth: 7)
+                            Circle().trim(from: 0, to: CGFloat(reduceMotion || entered ? breakdown.completedFraction : 0))
+                                .stroke(VEKAIDTheme.accessibleAccent, style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.82), value: breakdown.completedFraction)
+                            Image(systemName: "checkmark").font(.title3.weight(.semibold))
+                                .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        }
+                        .frame(width: 54, height: 54)
+                        .accessibilityHidden(true)
+                    }
+                    animatedNumber(breakdown.total)
                         .font(.system(size: totalSize, weight: .light, design: .default).monospacedDigit())
                         .foregroundStyle(VEKAIDTheme.ink)
                         .accessibilityLabel(Text(language.text(.missions)))
@@ -58,7 +75,23 @@ struct NativeTodaySummaryView: View {
                     .foregroundStyle(VEKAIDTheme.muted)
             }
         }
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.82)) { entered = true }
+        }
+        .onDisappear { entered = false }
+    }
+
+    @ViewBuilder private func animatedNumber(_ value: Int) -> some View {
+        if #available(iOS 17.0, *), !reduceMotion {
+            Text(verbatim: number(value))
+                .contentTransition(.numericText())
+                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: value)
+        } else {
+            Text(verbatim: number(value))
+        }
     }
 
     private func number(_ value: Int) -> String {
@@ -79,7 +112,7 @@ struct NativeTodaySummaryView: View {
                         .foregroundStyle(VEKAIDTheme.muted)
                         .accessibilityHidden(true)
                 }
-                Text(verbatim: number(count))
+                animatedNumber(count)
                     .font(.title2.weight(.medium).monospacedDigit())
                     .foregroundStyle(VEKAIDTheme.ink)
                 GeometryReader { proxy in
@@ -92,17 +125,18 @@ struct NativeTodaySummaryView: View {
                             Capsule()
                                 .fill(contrast ? VEKAIDTheme.ink :
                                         (highlighted ? VEKAIDTheme.accent : VEKAIDTheme.metallicHighlight))
-                                .frame(width: proxy.size.width * CGFloat(fraction))
+                                .frame(width: proxy.size.width * CGFloat(reduceMotion || entered ? fraction : 0))
+                                .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.82), value: fraction)
                         }
                     }
                 }
-                .frame(height: 7)
+                .frame(height: 10)
                 .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged), alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativeEditorialPressStyle())
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(verbatim: number(count)))
         .accessibilityIdentifier(identifier)

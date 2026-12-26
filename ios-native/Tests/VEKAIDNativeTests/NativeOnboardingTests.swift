@@ -19,6 +19,27 @@ final class NativeOnboardingTests: XCTestCase {
         }
     }
 
+    func testWalkthroughOnlyAdvancesOnRealDestinationsAndNeverRestartsItself() {
+        XCTAssertEqual(NativeHomeWalkthrough.inactive.visitingWork(), .inactive)
+        XCTAssertEqual(NativeHomeWalkthrough.inactive.visitingAcademy(), .inactive)
+        XCTAssertEqual(NativeHomeWalkthrough.missions.visitingWork(), .academy)
+        XCTAssertEqual(NativeHomeWalkthrough.academy.visitingWork(), .academy)
+        XCTAssertEqual(NativeHomeWalkthrough.academy.visitingAcademy(), .finished)
+        XCTAssertEqual(NativeHomeWalkthrough.missions.visitingAcademy(), .finished)
+        XCTAssertEqual(NativeHomeWalkthrough.finished.visitingWork(), .finished)
+        XCTAssertEqual(NativeHomeWalkthrough.finished.visitingAcademy(), .finished)
+    }
+
+    func testWalkthroughCopyCoversEverySupportedLocale() {
+        for code in NativeShellLocale.supported {
+            XCTAssertTrue(NativeHomeWalkthrough.hasCompleteCopy(code), code)
+            XCTAssertNotNil(NativeHomeWalkthrough.missions.message(code))
+            XCTAssertNotNil(NativeHomeWalkthrough.academy.message(code))
+            XCTAssertNil(NativeHomeWalkthrough.finished.message(code))
+            XCTAssertFalse(NativeHomeWalkthrough.replayTitle(code).isEmpty)
+        }
+    }
+
     func testCybersecurityFocusIsARealSubsetOfTheOfflineLibrary() throws {
         let index = try AcademyCatalog.index()
         for code in index.locales {

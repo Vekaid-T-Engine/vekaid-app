@@ -2,14 +2,14 @@ import XCTest
 @testable import VEKAIDNative
 
 final class NativeSectionMotionTests: XCTestCase {
-    func testWebEntranceStartsAndSettlesAtTheExpectedValues() {
+    func testNativeEntranceStartsAndSettlesAtTheExpectedValues() {
         let first = NativeSectionMotion.sample(elapsed: 0, reduceMotion: false)
-        XCTAssertEqual(first.opacity, 0.18, accuracy: 0.000_001)
-        XCTAssertEqual(first.offsetY, 10)
-        XCTAssertEqual(first.scale, 0.997, accuracy: 0.000_001)
-        XCTAssertEqual(NativeSectionMotion.sample(elapsed: 0.2, reduceMotion: false), .resting)
+        XCTAssertEqual(first.opacity, 0.64, accuracy: 0.000_001)
+        XCTAssertEqual(first.offsetY, 22)
+        XCTAssertEqual(first.scale, 0.975, accuracy: 0.000_001)
+        XCTAssertEqual(NativeSectionMotion.sample(elapsed: 0.34, reduceMotion: false), .resting)
         var previous = first
-        for ms in 1...200 {
+        for ms in 1...340 {
             let next = NativeSectionMotion.sample(elapsed: Double(ms) / 1_000, reduceMotion: false)
             XCTAssertGreaterThanOrEqual(next.opacity, previous.opacity)
             XCTAssertGreaterThanOrEqual(next.scale, previous.scale)

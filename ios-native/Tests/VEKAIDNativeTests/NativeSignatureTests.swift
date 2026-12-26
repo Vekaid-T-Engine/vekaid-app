@@ -95,6 +95,25 @@ final class NativeSignatureTests: XCTestCase {
         }
     }
 
+    func testCustomDockOpticalBalanceScalesWithoutChangingGlyphBounds() {
+        XCTAssertEqual(VEKAIDDockGlyph.today.opticalYOffset(for: 24), -1.25)
+        XCTAssertEqual(VEKAIDDockGlyph.learn.opticalYOffset(for: 24), 1.25)
+        for size in [CGFloat(16), 22, 24, 30, 44] {
+            let frame = CGRect(x: 0, y: 0, width: size, height: size)
+            for glyph in VEKAIDDockGlyph.allCases {
+                let offset = glyph.opticalYOffset(for: size)
+                XCTAssertLessThanOrEqual(abs(offset), size * 0.06)
+                if glyph != .today && glyph != .learn { XCTAssertEqual(offset, 0) }
+                let strokeRadius = 0.9 * size / 24
+                let visible = VEKAIDDockGlyphShape(glyph: glyph).path(in: frame)
+                    .boundingRect.insetBy(dx: -strokeRadius, dy: -strokeRadius)
+                    .offsetBy(dx: 0, dy: offset)
+                XCTAssertTrue(frame.contains(visible), "\(glyph.rawValue) at \(size) pt")
+            }
+        }
+        XCTAssertEqual(VEKAIDDockGlyph.learn.opticalYOffset(for: 30), 1.5625, accuracy: 0.0001)
+    }
+
     func testSectionLabelsAreTrackedOnlyForSeparateLetterScripts() {
         for latin in ["Compétences suivies", "Session quotidienne", "Kurse", "Tiến độ học tập", "Обзор", "CPU · 3"] {
             XCTAssertGreaterThan(VEKAIDSignature.labelTracking(for: latin), 0, latin)

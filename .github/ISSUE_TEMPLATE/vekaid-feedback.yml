@@ -1,0 +1,38 @@
+name: VEKAID user feedback
+description: Share a non-confidential issue or idea and help prioritize improvements.
+title: '[Feedback] '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a public board. Search existing issues first and react or comment if your idea is already present.
+        Do not post passwords, tokens, private workspace data, account information or security vulnerabilities here.
+        For personal or sensitive matters, use the assistance options in VEKAID instead.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category / Catégorie
+      options:
+        - Feature request / Suggestion
+        - Bug report / Problème
+        - Other / Autre
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What would help? / Quel besoin ?
+      description: Explain the problem or goal, what you expected, and why this would help. For a bug, describe the steps to reproduce it without confidential information.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version (optional) / Version (facultative)
+  - type: checkboxes
+    id: publication
+    attributes:
+      label: Before publishing / Avant publication
+      options:
+        - label: I checked existing ideas and understand this post is public; it contains no confidential or personal information.
+          required: true

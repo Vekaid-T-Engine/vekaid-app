@@ -10,12 +10,12 @@ import UIKit
 // Everything here is decorative or navigational: no data, no network, no telemetry.
 
 enum VEKAIDSignature {
-    static let rowFill = Color.clear
+    static let rowFill = VEKAIDTheme.surface
     static let rowFillContrast = VEKAIDTheme.surfaceRaised
     static let hairline = VEKAIDTheme.ink.opacity(0.13)
     static let hairlineContrast = VEKAIDTheme.ink.opacity(0.5)
-    static let dockHeight: CGFloat = 60
-    static let dockBottomGap: CGFloat = 0
+    static let dockHeight: CGFloat = 66
+    static let dockBottomGap: CGFloat = 8
     /// Bottom space each tab reserves so the floating dock never covers content.
     static var dockReservedSpace: CGFloat { dockHeight + dockBottomGap + 10 }
 
@@ -356,7 +356,8 @@ struct VEKAIDSignatureList<Content: View>: View {
                 .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
         }
         Group {
-            list.listStyle(.plain)
+            if editorial { list.listStyle(.plain) }
+            else { list.listStyle(.insetGrouped) }
         }
         // Force the underlying UIKit collection to rebuild only if its writing direction changes.
         // Root state, account, draft bindings and navigation remain outside this identity.
@@ -381,7 +382,7 @@ struct VEKAIDSignatureForm<Content: View>: View {
     var body: some View {
         Form {
             Group { content }
-                .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast : VEKAIDSignature.rowFill)
+                .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast : Color.clear)
                 .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
         }
         // Force the underlying UIKit collection to rebuild only if its writing direction changes.
@@ -459,6 +460,20 @@ extension View {
 /// viewBox 24, stroke 1.8, round caps and joins). No SF Symbol replaces them.
 enum VEKAIDDockGlyph: String, CaseIterable {
     case today, work, learn, intel, you
+
+    /// Video 09: optical balance of the original 24-point outlines, not a layout shift.
+    /// The house carries more stroke mass at its base; the cap carries more at its top.
+    /// A restrained 1.25/24 nudge is a candidate for visual review. System SF Symbols
+    /// and the other original glyphs do not get an unmeasured correction.
+    func opticalYOffset(for size: CGFloat) -> CGFloat {
+        let gridOffset: CGFloat
+        switch self {
+        case .today: gridOffset = -1.25
+        case .learn: gridOffset = 1.25
+        case .work, .intel, .you: gridOffset = 0
+        }
+        return gridOffset * size / 24
+    }
 }
 
 struct VEKAIDDockGlyphShape: Shape {
@@ -508,6 +523,7 @@ struct VEKAIDDockIcon: View {
         VEKAIDDockGlyphShape(glyph: glyph)
             .stroke(style: StrokeStyle(lineWidth: 1.8 * size / 24, lineCap: .round, lineJoin: .round))
             .frame(width: size, height: size)
+            .offset(y: glyph.opticalYOffset(for: size))
             .accessibilityHidden(true)
     }
 }
@@ -607,8 +623,7 @@ struct VEKAIDDockSurface<S: Shape>: View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             // A light titanium tint in the glass, so the dock reads as VEKAID without turning blue.
-            Color.clear.glassEffect(.regular.tint(VEKAIDTheme.glassTint), in: shape)
-                .overlay(shape.fill(VEKAIDTheme.floating.opacity(0.42)))
+            Color.clear.glassEffect(.regular.interactive(), in: shape)
         } else {
             legacy
         }
@@ -683,8 +698,6 @@ struct VEKAIDDock<ID: Hashable>: View {
     @State private var ignoreTapsUntil = Date.distantPast
     @GestureState private var touching = false
 
-    private let indicatorShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-    private let indicatorVerticalInset: CGFloat = 6
 
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
     private var highContrast: Bool { systemContrast == .increased || appContrast }
@@ -699,6 +712,11 @@ struct VEKAIDDock<ID: Hashable>: View {
     private var glide: Animation? { reduceMotion ? nil : VEKAIDDockDragRule.glide }
 
     var body: some View {
+        let hitShape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let pressedCenter = visual.firstIndex { $0.id == pressedItem }.map { geometry.center(of: $0) }
+        let bend = !reduceMotion && (dragX != nil || pressedCenter != nil)
+        let shape = VEKAIDDockBend(center: dragX != nil ? indicatorX : (pressedCenter ?? indicatorX),
+                                   lift: bend ? 6 : 0)
         HStack(spacing: VEKAIDDockGeometry.spacing) {
             ForEach(Array(visual.enumerated()), id: \.element.id) { index, item in
                 dockButton(item, index: index)
@@ -708,7 +726,11 @@ struct VEKAIDDock<ID: Hashable>: View {
         .frame(height: VEKAIDSignature.dockHeight)
         .background {
             ZStack {
-                VEKAIDTheme.backdrop
+                if highContrast || reduceTransparency {
+                    shape.fill(VEKAIDTheme.floating)   // the dock floats: top elevation, opaque
+                } else {
+                    VEKAIDDockSurface(shape: shape)
+                }
                 GeometryReader { proxy in
                     indicator(height: proxy.size.height)
                         .onAppear { width = proxy.size.width }
@@ -716,11 +738,11 @@ struct VEKAIDDock<ID: Hashable>: View {
                 }
             }
         }
-        .overlay(alignment: .top) {
-            Rectangle().fill(VEKAIDSignature.hairline).frame(height: 1)
+        .overlay {
+            shape.stroke(Color.white.opacity(highContrast ? 0.6 : 0.20), lineWidth: 1)
                 .allowsHitTesting(false)
         }
-        .contentShape(Rectangle())
+        .contentShape(hitShape)
         .coordinateSpace(name: "vekaid.dock")
         .highPriorityGesture(dragGesture, including: .all)
         .onChange(of: touching) { isTouching in
@@ -732,16 +754,25 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
-        .padding(.horizontal, 0)
+        .shadow(color: .black.opacity(0.24), radius: 8, y: 3)
+        .padding(.horizontal, 12)
         .padding(.bottom, VEKAIDSignature.dockBottomGap)
         .accessibilityElement(children: .contain)
+        .accessibilityAdjustableAction { direction in
+            let delta = direction == .increment ? 1 : -1
+            guard !visual.isEmpty else { return }
+            let target = min(max(selectedIndex + delta, 0), visual.count - 1)
+            guard visual[target].id != selection else { return }
+            selectionHaptic()
+            withAnimation(glide) { selection = visual[target].id }
+        }
     }
 
     private func indicator(height: CGFloat) -> some View {
         Capsule()
-            .fill(VEKAIDTheme.accessibleAccent)
-            .frame(width: min(34, geometry.itemWidth), height: 3)
-            .position(x: indicatorX, y: 2)
+            .fill(highContrast ? Color.white : VEKAIDTheme.accessibleAccent)
+            .frame(width: max(0, min(32, geometry.itemWidth - 8)), height: 3)
+            .position(x: indicatorX, y: 4)
             .opacity(width > 0 ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -796,7 +827,8 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         } label: {
             dockLabel(item, selected: selected)
-                .foregroundStyle(selected ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.muted)
+                .foregroundStyle((previewIndex ?? selectedIndex) == index && !highContrast
+                                 ? VEKAIDTheme.accessibleAccent : Color(white: highContrast ? 1 : 0.95))
             .contentShape(Rectangle())
         }
         .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion) { pressed in
@@ -839,7 +871,11 @@ extension View {
     /// Do not reserve it again per child; that would create a double bottom gap.
     @ViewBuilder
     func vekaidDockHost() -> some View {
-        self.toolbar(.hidden, for: .tabBar)
+        if VEKAIDSystemGlass.available {
+            self
+        } else {
+            self.toolbar(.hidden, for: .tabBar)
+        }
     }
 }
 
@@ -853,6 +889,9 @@ enum VEKAIDNavigationAppearance {
     static func install() {
         guard !installed else { return }
         installed = true
+        // The iOS 26 system owns scroll-edge glass, navigation and toolbars.
+        // Do not install an opaque UINavigationBarAppearance over them.
+        if VEKAIDSystemGlass.available { return }
         let large = UIFontMetrics(forTextStyle: .largeTitle)
             .scaledFont(for: UIFont.systemFont(ofSize: 34, weight: .semibold))
         let inline = UIFontMetrics(forTextStyle: .headline)
@@ -864,7 +903,7 @@ enum VEKAIDNavigationAppearance {
         // Nearly opaque once content scrolls: at 0.55 the large intro text below showed through
         // the inline title (Academy, build 26 physical review). The blur keeps the graphite depth.
         scrolled.backgroundColor = UIColor(white: 0.02, alpha: 0.92)
-        scrolled.shadowColor = UIColor(white: 1, alpha: 0.12)
+        scrolled.shadowColor = .clear
         let edge = UINavigationBarAppearance()
         edge.configureWithTransparentBackground()
         for appearance in [scrolled, edge] {
@@ -886,17 +925,140 @@ struct NativeProductCanvas<Content: View>: View {
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                content
+        GeometryReader { viewport in
+            let width = min(viewport.size.width, 700)
+            let inset = min(VEKAIDTheme.pageInset, width / 4)
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 16) {
+                    content
+                }
+                // Give every child a finite proposal BEFORE padding, even when a
+                // localized label or an image has a very large intrinsic width.
+                .frame(width: max(0, width - inset * 2), alignment: .leading)
+                .padding(.horizontal, inset)
+                .padding(.vertical, 12)
+                .frame(width: viewport.size.width, alignment: .center)
             }
-            .padding(.horizontal, VEKAIDTheme.pageInset)
-            .padding(.vertical, 16)
-            .frame(maxWidth: 700, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .frame(width: viewport.size.width, height: viewport.size.height)
+            .clipped()
+            .scrollDismissesKeyboard(.interactively)
         }
         .background { VEKAIDAtmosphere() }
-        .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+/// Native scroll-linked feedback; animation never changes layout or the hit target.
+private struct VEKAIDScrollReveal: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.dynamicTypeSize) private var type
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 17.0, *), !systemReduceMotion, !appReduceMotion,
+           systemContrast != .increased, !appContrast, !type.isAccessibilitySize {
+            content.scrollTransition(.interactive, axis: .vertical) { effect, phase in
+                effect.scaleEffect(phase.isIdentity ? 1 : 0.94)
+                    .offset(y: phase.isIdentity ? 0 : 8)
+                    .opacity(phase.isIdentity ? 1 : 0.92)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func vekaidScrollReveal() -> some View { modifier(VEKAIDScrollReveal()) }
+}
+
+// Reversible native navigation motion, disabled for Reduce Motion.
+private struct VEKAIDZoomSource<ID: Hashable>: ViewModifier {
+    let id: ID
+    let namespace: Namespace.ID
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @ViewBuilder func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *), !systemReduceMotion, !appReduceMotion {
+            content.matchedTransitionSource(id: id, in: namespace)
+        } else { content }
+        #else
+        content
+        #endif
+    }
+}
+private struct VEKAIDZoomDestination<ID: Hashable>: ViewModifier {
+    let id: ID
+    let namespace: Namespace.ID
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @ViewBuilder func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *), !systemReduceMotion, !appReduceMotion {
+            content.navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else { content }
+        #else
+        content
+        #endif
+    }
+}
+extension View {
+    func vekaidZoomSource<ID: Hashable>(_ id: ID, in namespace: Namespace.ID) -> some View {
+        modifier(VEKAIDZoomSource(id: id, namespace: namespace))
+    }
+    func vekaidZoomDestination<ID: Hashable>(_ id: ID, in namespace: Namespace.ID) -> some View {
+        modifier(VEKAIDZoomDestination(id: id, namespace: namespace))
+    }
+}
+
+/// A compact, full-width interactive module with no photograph required.
+struct NativeUXRoute: View {
+    let title: String
+    let icon: String
+    var detail: String? = nil
+    var prominent = false
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+
+    var body: some View {
+        let contrast = systemContrast == .increased || appContrast
+        HStack(spacing: 11) {
+            Image(systemName: icon)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent)
+                .frame(width: 26, height: 26)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail).font(.subheadline)
+                        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.forward")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(54, enlarged: enlarged), alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+            shape.fill(prominent ? VEKAIDTheme.selectedSurface : (contrast ? VEKAIDTheme.surface : Color.clear))
+            if contrast { shape.strokeBorder(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink, lineWidth: 1) }
+        }
+        .overlay(alignment: .bottom) {
+            if !prominent { Divider().allowsHitTesting(false) }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+        .vekaidScrollReveal()
     }
 }
 
@@ -925,7 +1087,10 @@ struct NativeProductGrid<Content: View>: View {
         // These are short, primary navigation groups, not a long collection.
         // Eager layout keeps off-screen actions in the accessibility tree after
         // scrolling to the learner profile; large text receives a full-width row.
-        VStack(alignment: .leading, spacing: 0) { content }
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+        layout { content }
     }
 }
 
@@ -943,15 +1108,15 @@ struct NativeProductTile: View {
         HStack(alignment: .center, spacing: prominent ? 14 : 9) {
             Image(systemName: icon)
                 .font(prominent ? .title2.weight(.medium) : .body.weight(.medium))
-                .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                .foregroundStyle(prominent ? (highContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent) : VEKAIDTheme.muted)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
-                    .font(prominent ? .title3.weight(.semibold) : .subheadline.weight(.semibold))
+                    .font(prominent ? .body.weight(.semibold) : .subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail).font(.subheadline)
-                        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.muted)
+                        .foregroundStyle(prominent ? (highContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent) : VEKAIDTheme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -960,19 +1125,19 @@ struct NativeProductTile: View {
                 .font(prominent ? .body.weight(.semibold) : .caption.weight(.semibold))
                 .accessibilityHidden(true)
         }
-        .padding(.horizontal, prominent ? 18 : 0)
-        .padding(.vertical, prominent ? 18 : 12)
+        .padding(.horizontal, prominent ? 16 : 12)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity,
-               minHeight: NativeTouchTargets.minimum(prominent ? 88 : 64, enlarged: enlarged),
+               minHeight: NativeTouchTargets.minimum(prominent ? 56 : 64, enlarged: enlarged),
                alignment: .leading)
-        .foregroundStyle(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .foregroundStyle(prominent && (highContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
         .background(prominent ? (highContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction)
-                               : Color.clear,
+                               : VEKAIDTheme.surface,
                     in: RoundedRectangle(cornerRadius: 16))
         .overlay {
-            if highContrast || systemContrast == .increased {
+            if prominent || highContrast || systemContrast == .increased {
                 RoundedRectangle(cornerRadius: 16)
-                    .strokeBorder(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.metallicHighlight)
+                    .strokeBorder(highContrast || systemContrast == .increased ? (prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.metallicHighlight) : VEKAIDTheme.accessibleAccent.opacity(0.65))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -989,13 +1154,13 @@ struct NativeProductRoute: View {
     @Environment(\.vekaidLargerTouchTargets) private var enlarged
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: icon).font(.title3)
+            Image(systemName: icon).font(.body.weight(.medium))
                 .foregroundStyle(VEKAIDTheme.accentSecondary)
-                .frame(width: 28)
+                .frame(width: 22)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
-                if let detail { Text(detail).font(.subheadline).foregroundStyle(VEKAIDTheme.muted) }
+                Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
+                if let detail { Text(detail).font(.subheadline).foregroundStyle(VEKAIDTheme.muted).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
@@ -1003,11 +1168,200 @@ struct NativeProductRoute: View {
                 .accessibilityHidden(true)
         }
         .foregroundStyle(VEKAIDTheme.ink)
-        .padding(.horizontal, 0)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
         .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
         .contentShape(Rectangle())
+        .vekaidScrollReveal()
     }
 }
 
+
+
+/// Shared native design primitives. Actions remain real Buttons and NavigationLinks.
+struct NativeUXPanel<Content: View>: View {
+    let title: String
+    var icon: String? = nil
+    var emphasized = false
+    var concentricFields = false
+    @ViewBuilder let content: () -> Content
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    var body: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(alignment: .center, spacing: 10) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .frame(width: 26, height: 26)
+                        .accessibilityHidden(true)
+                }
+                Text(title).font(.headline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
+            content()
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .vekaidConcentricContainer(radius: VEKAIDNestedGeometry.missionPanelRadius, enabled: concentricFields)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: VEKAIDNestedGeometry.missionPanelRadius, style: .continuous)
+            if emphasized && !opaque && systemContrast != .increased && !appContrast {
+                shape.fill(LinearGradient(colors: [VEKAIDTheme.surfaceRaised, VEKAIDTheme.surface],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+            } else {
+                shape.fill(VEKAIDTheme.surface)
+            }
+            shape.strokeBorder(VEKAIDTheme.metallicHighlight.opacity(systemContrast == .increased || appContrast ? 1 : 0.22))
+        }
+    }
+}
+
+struct NativeUXChip: View {
+    let title: String
+    let selected: Bool
+    var icon: String? = nil
+    var glassNamespace: Namespace.ID? = nil
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var highContrast
+
+    var body: some View {
+        styled
+            .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    private var label: some View {
+        HStack(spacing: 6) {
+            if selected { Image(systemName: "checkmark").imageScale(.small).accessibilityHidden(true) }
+            if let icon { Image(systemName: icon).accessibilityHidden(true) }
+            Text(title).font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 44)
+    }
+
+    @ViewBuilder private var styled: some View {
+        #if compiler(>=6.2) && os(iOS)
+        if #available(iOS 26.0, *), !opaque, !highContrast, systemContrast != .increased {
+            let material = selected ? Glass.regular.tint(VEKAIDTheme.glassTint) : Glass.regular
+            let reduced = systemReduceMotion || appReduceMotion
+            let surface = label.foregroundStyle(Color.primary)
+                .glassEffect(reduced ? material : material.interactive(), in: Capsule())
+            if let glassNamespace, !reduced {
+                surface.glassEffectID(title, in: glassNamespace)
+            } else {
+                surface
+            }
+        } else { legacy }
+        #else
+        legacy
+        #endif
+    }
+
+    private var legacy: some View {
+        label.foregroundStyle(selected ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+            .background(selected ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised, in: Capsule())
+    }
+}
+
+/// A native, touch-scrollable selector. Selection is the sole source of truth;
+/// focus and scroll settle on the same item, with a non-moving accessibility path.
+struct NativeAnchoredFilterBar<Item: Hashable>: View {
+    let items: [Item]
+    @Binding var selection: Item
+    let title: (Item) -> String
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.dynamicTypeSize) private var type
+    @Namespace private var glassNamespace
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+
+    var body: some View {
+        if type.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                Picker(selection: $selection) {
+                    ForEach(items, id: \.self) { item in Text(title(item)).tag(item) }
+                } label: { Text(title(selection)) }
+                .pickerStyle(.menu)
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(items, id: \.self) { item in chip(item) }
+                }
+            }
+        } else {
+            ScrollViewReader { reader in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    VEKAIDGlassGroup {
+                        HStack(spacing: 8) {
+                            ForEach(items, id: \.self) { item in chip(item).id(item) }
+                        }
+                    }
+                    .padding(.vertical, 7)
+                }
+                .onChange(of: selection) { item in
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.88)) {
+                        reader.scrollTo(item, anchor: .center)
+                    }
+                }
+                .onAppear { reader.scrollTo(selection, anchor: .center) }
+            }
+        }
+    }
+
+    private func chip(_ item: Item) -> some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.88)) {
+                selection = item
+            }
+        } label: {
+            NativeUXChip(title: title(item), selected: selection == item, glassNamespace: glassNamespace)
+        }
+        .buttonStyle(NativeEditorialPressStyle())
+    }
+}
+
+/// A real persisted count, never an animated synthetic progress estimate.
+struct NativeUXCount: View {
+    let value: Int
+    let total: Int
+    let locale: Locale
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var label: String {
+        NativeLocalizedCount.isolated(value, locale: locale) + " / " + NativeLocalizedCount.isolated(total, locale: locale)
+    }
+    var body: some View {
+        Group {
+            if #available(iOS 17.0, macOS 14.0, *), !systemReduceMotion && !appReduceMotion {
+                Text(verbatim: label).contentTransition(.numericText())
+            } else {
+                Text(verbatim: label)
+            }
+        }
+        .monospacedDigit()
+        .animation(systemReduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.22), value: value)
+        .accessibilityValue(Text(verbatim: label))
+    }
+}
+
+enum NativeUXText {
+    static func undo(_ locale: String) -> String {
+        ["fr":"Annuler", "en":"Undo", "ar":"تراجع", "de":"Rückgängig", "es":"Deshacer",
+         "hi":"पूर्ववत करें", "id":"Urungkan", "it":"Annulla", "ja":"元に戻す", "ko":"실행 취소",
+         "nl":"Ongedaan maken", "pt":"Desfazer", "ru":"Отменить", "tr":"Geri al",
+         "vi":"Hoàn tác", "zh-Hans":"撤销"][locale] ?? "Undo"
+    }
+    static func all(_ locale: String) -> String {
+        ["fr":"Tout", "en":"All", "ar":"الكل", "de":"Alle", "es":"Todo", "hi":"सभी",
+         "id":"Semua", "it":"Tutti", "ja":"すべて", "ko":"전체", "nl":"Alles", "pt":"Tudo",
+         "ru":"Все", "tr":"Tümü", "vi":"Tất cả", "zh-Hans":"全部"][locale] ?? "All"
+    }
+}

@@ -3,6 +3,62 @@ import XCTest
 /// Exercises the installed simulator app, not the underlying storage model.
 final class ProductJourneyTests: XCTestCase {
     @MainActor
+    func testHomeMissionComposerCancelsAndSavesWithoutLeavingHome() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "NO"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let create = app.buttons["native-home-new-mission"]
+        waitFor(create)
+        XCTAssertTrue(create.isHittable)
+        create.tap()
+        let field = app.textFields["native-mission-editor-title"]
+        waitFor(field)
+        let abandoned = "Abandon " + String(UUID().uuidString.prefix(6))
+        field.tap()
+        field.typeWhenFocused(abandoned)
+        app.buttons["native-home-composer-close"].tap()
+        waitFor(create)
+        create.tap()
+        waitFor(field)
+        XCTAssertFalse((field.value as? String ?? "").contains(abandoned))
+        let title = "Focus " + String(UUID().uuidString.prefix(6))
+        field.tap()
+        field.typeWhenFocused(title)
+        capture(app, "UX-Home-Mission-Composer")
+        app.buttons["Enregistrer"].tap()
+        waitFor(app.staticTexts["native-product-home"])
+        waitFor(create)
+        capture(app, "UX-Home-After-Save")
+        openTab("Travail", in: app)
+        let saved = app.staticTexts[title]
+        app.reveal(saved, attempts: 8)
+        waitFor(saved)
+        XCTAssertFalse(app.staticTexts[abandoned].exists)
+        let status = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND value == %@", "native-mission-status-", title)).firstMatch
+        app.reveal(status, attempts: 4)
+        waitFor(status)
+        status.tap()
+        let undo = app.buttons["native-mission-undo"]
+        app.reveal(undo, attempts: 4)
+        waitFor(undo)
+        XCTAssertTrue(undo.isEnabled)
+        let progress = app.descendants(matching: .any)["native-work-completion-progress"].firstMatch
+        app.reveal(progress, attempts: 4)
+        waitFor(progress)
+        XCTAssertTrue(progress.exists, "Persisted mission count must remain visible after completion.")
+        app.reveal(undo, attempts: 4)
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5))
+        capture(app, "UX-Mission-Reversible-Completion")
+    }
+
+    @MainActor
     func testNativeNavigationAndMissionSurvivesRelaunch() {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -32,6 +88,7 @@ final class ProductJourneyTests: XCTestCase {
         let workspace = app.navigationBars["Workspace"]
         waitFor(workspace)
         waitFor(app.descendants(matching: .any)["native-workspace-import"].firstMatch)
+        capture(app, "13-Workspace")
         let back = workspace.buttons.firstMatch
         waitFor(back)
         back.tap()
@@ -40,6 +97,7 @@ final class ProductJourneyTests: XCTestCase {
         missionsButton.tap()
         let field = app.textFields["Titre"]
         waitFor(field)
+        capture(app, "02-Travail-Entree")
         let title = "Recette native " + String(UUID().uuidString.prefix(6))
         field.tap()
         field.typeWhenFocused(title)
@@ -53,6 +111,7 @@ final class ProductJourneyTests: XCTestCase {
         mission.tap()
         let outcomeField = app.descendants(matching: .any)["native-mission-outcome"].firstMatch
         waitFor(outcomeField)
+        capture(app, "12-Detail-Mission")
         outcomeField.tap()
         let outcome = "Verifier la publication " + String(UUID().uuidString.prefix(6))
         outcomeField.typeWhenFocused(outcome)
@@ -75,6 +134,8 @@ final class ProductJourneyTests: XCTestCase {
         capture(app, "03-Academie")
 
         openTab("Veille", in: app)
+        waitFor(app.descendants(matching: .any)["intelligence-route-briefing"].firstMatch)
+        capture(app, "04-Veille")
         openLiveFromIntelligence(app)
         waitFor(app.secureTextFields["Lien d’invitation privé"])
         XCTAssertFalse(app.buttons["Associer cet appareil"].isEnabled)
@@ -189,6 +250,29 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testProfileGuideReopensIntroductionWithoutResettingOnboarding() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Profil", in: app)
+        let guide = app.descendants(matching: .any)["native-profile-guide"].firstMatch
+        app.reveal(guide, attempts: 4)
+        waitFor(guide)
+        guide.tap()
+        waitFor(app.descendants(matching: .any)["native-guide-headline"].firstMatch)
+        capture(app, "TARGET-GUIDE-Intro")
+        openTab("Accueil", in: app)
+        waitFor(app.staticTexts["native-product-home"])
+        XCTAssertFalse(app.buttons["native-onboarding-choose"].exists)
+    }
+
+    @MainActor
     func testNativeGlobalSearchOpensReleaseChecklist() {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -252,6 +336,7 @@ final class ProductJourneyTests: XCTestCase {
         app.reveal(review, attempts: 3)
         waitFor(review)
         review.tap()
+        capture(app, "TARGET-15-Certifications")
         let lesson = app.descendants(matching: .any)["academy-certification-lesson-5"].firstMatch
         waitFor(lesson)
         lesson.tap()
@@ -291,6 +376,38 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testAcademyCertificationEmptySearchCanReset() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Académie", in: app)
+        let catalogue = app.staticTexts["Parcours certifications"]
+        app.reveal(catalogue, attempts: 2)
+        waitFor(catalogue)
+        catalogue.tap()
+        let search = app.textFields["academy-certification-search"]
+        waitFor(search)
+        search.tap()
+        search.typeWhenFocused("zzvekaidnotfoundzz")
+        search.typeWhenFocused("\n")
+        let reset = app.buttons["academy-certification-reset-empty"]
+        app.reveal(reset, attempts: 3)
+        waitFor(reset)
+        capture(app, "GUIDE-Certification-Empty-Search")
+        reset.tap()
+        let restored = app.descendants(matching: .any)["academy-certification-review-ad"].firstMatch
+        app.reveal(restored, attempts: 4)
+        waitFor(restored)
+        XCTAssertFalse(reset.exists)
+    }
+
+    @MainActor
     func testAcademyCloudCareerOpensARealLesson() {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -309,6 +426,7 @@ final class ProductJourneyTests: XCTestCase {
         let cloud = app.descendants(matching: .any)["academy-career-open-2"].firstMatch
         app.reveal(cloud, attempts: 4)
         waitFor(cloud)
+        capture(app, "TARGET-16-Parcours-metiers")
         cloud.tap()
         let lesson = app.descendants(matching: .any)["academy-career-lesson-8"].firstMatch
         app.reveal(lesson, attempts: 3)
@@ -338,6 +456,7 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(export)
         XCTAssertTrue(export.isEnabled)
         XCTAssertTrue(app.buttons["native-skills-evidence-import"].exists)
+        capture(app, "TARGET-20-Preuves")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "sans chiffrement")).firstMatch.exists)
         let git = app.staticTexts["Git"]
         waitFor(git)
@@ -388,11 +507,13 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Travail", in: app)
         let studio = app.descendants(matching: .any)["native-work-studio-open"].firstMatch
+        app.reveal(studio, attempts: 5)
         waitFor(studio)
-        XCTAssertTrue(studio.isHittable, "Studio est disponible avant de parcourir les missions.")
+        XCTAssertTrue(studio.isHittable, "Studio est accessible dans Travail.")
         XCTAssertTrue(app.descendants(matching: .any)["native-work-release-open"].firstMatch.isHittable)
         studio.tap()
         waitFor(app.navigationBars["Studio"])
+        capture(app, "TARGET-14-Studio")
         for kind in ["image", "video", "shortform", "voice"] {
             XCTAssertTrue(app.descendants(matching: .any)["native-studio-kind-\(kind)"].firstMatch.waitForExistence(timeout: 4),
                           "Carte Studio de l’utilisateur absente : \(kind)")
@@ -439,6 +560,7 @@ final class ProductJourneyTests: XCTestCase {
         capture(app, "11-Veille-Sources")
         briefing.tap()
         waitFor(app.buttons["Recharger"])
+        capture(app, "TARGET-21-Briefing")
         openTab("Profil", in: app)
         let network = app.descendants(matching: .any)["native-health-network"].firstMatch
         app.reveal(network, attempts: 4)
@@ -447,6 +569,7 @@ final class ProductJourneyTests: XCTestCase {
         let version = app.descendants(matching: .any)["native-app-version"].firstMatch
         app.reveal(version, attempts: 2)
         waitFor(version)
+        capture(app, "TARGET-33-Version")
     }
 
     @MainActor
@@ -508,8 +631,7 @@ final class ProductJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let home = app.buttons["vekaid.dock.home"]
-        let profile = app.buttons["vekaid.dock.you"]
+        let profile = app.dockButton("Profil")
         waitFor(profile)
         profile.tapDock()
         let picker = app.descendants(matching: .any)["native-shell-language-picker"].firstMatch
@@ -519,9 +641,11 @@ final class ProductJourneyTests: XCTestCase {
         let arabic = app.buttons["العربية"]
         waitFor(arabic)
         arabic.tap()
-        waitFor(profile)
-        waitFor(app.dockButton("الملف الشخصي"))
-        XCTAssertGreaterThan(home.frame.midX, profile.frame.midX)
+        let rtlHome = app.dockButton("الرئيسية")
+        let rtlProfile = app.dockButton("الملف الشخصي")
+        waitFor(rtlHome)
+        waitFor(rtlProfile)
+        XCTAssertGreaterThan(rtlHome.frame.midX, rtlProfile.frame.midX)
         capture(app, "REFONTE-RTL")
         app.reveal(picker, attempts: 4)
         waitFor(picker)
@@ -529,9 +653,11 @@ final class ProductJourneyTests: XCTestCase {
         let english = app.buttons["English"]
         waitFor(english)
         english.tap()
-        waitFor(profile)
-        waitFor(app.dockButton("Profile"))
-        XCTAssertLessThan(home.frame.midX, profile.frame.midX)
+        let ltrHome = app.dockButton("Home")
+        let ltrProfile = app.dockButton("Profile")
+        waitFor(ltrHome)
+        waitFor(ltrProfile)
+        XCTAssertLessThan(ltrHome.frame.midX, ltrProfile.frame.midX)
         waitFor(app.staticTexts["Local profile"])
         capture(app, "REFONTE-LTR-before-relaunch")
     }
@@ -632,6 +758,143 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(account)
         XCTAssertTrue(account.isHittable)
         capture(app, "REBUILD-05-Profile")
+    }
+
+    /// Capture the system-rendered, interactive iOS 26+ tab bar, not a custom overlay.
+    @MainActor
+    func testNativeAppleGlassTabBarAndFilters() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Liquid Glass requires iOS 26") }
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "NO"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let bar = app.tabBars.firstMatch
+        waitFor(bar)
+        XCTAssertEqual(bar.buttons.count, 5)
+        for (index, title) in ["Accueil", "Travail", "Académie", "Veille", "Profil"].enumerated() {
+            let tab = app.dockButton(title)
+            waitFor(tab)
+            tab.tapDock()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed)
+            capture(app, "APPLE-GLASS-\(index + 1)-\(title)")
+        }
+        openTab("Travail", in: app)
+        let active = app.buttons["native-mission-filter-active"]
+        app.reveal(active, attempts: 4)
+        waitFor(active)
+        active.tap()
+        XCTAssertTrue(active.isSelected)
+        capture(app, "APPLE-GLASS-Work-filter")
+        openTab("Accueil", in: app)
+        let search = app.buttons["native-hero-search"]
+        app.reveal(search, attempts: 3)
+        waitFor(search)
+        search.tap()
+        waitFor(app.textFields["native-command-query"])
+        capture(app, "APPLE-GLASS-Native-search-sheet")
+    }
+
+    @MainActor
+    func testOptionalReminderAndFeedbackWithoutAutomaticPermissionOrSend() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Profil", in: app)
+        let reminder = app.descendants(matching: .any)["native-profile-reminders"].firstMatch
+        app.reveal(reminder, attempts: 8)
+        waitFor(reminder)
+        reminder.tap()
+        waitFor(app.descendants(matching: .any)["native-reminder-status"].firstMatch)
+        XCTAssertTrue(app.buttons["native-reminder-save"].exists)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        capture(app, "LAUNCH-Reminder-Optional")
+        let nav = app.navigationBars.firstMatch
+        nav.buttons.firstMatch.tap()
+        let account = app.descendants(matching: .any)["native-account-center"].firstMatch
+        app.reveal(account, attempts: 8)
+        waitFor(account)
+        account.tap()
+        let support = app.descendants(matching: .any)["native-account-support"].firstMatch
+        app.reveal(support, attempts: 8)
+        waitFor(support)
+        support.tap()
+        let feedback = app.descendants(matching: .any)["native-support-feedback"].firstMatch
+        app.reveal(feedback, attempts: 8)
+        waitFor(feedback)
+        feedback.tap()
+        waitFor(app.textFields["native-feedback-title"])
+        let message = app.textViews["native-feedback-message"]
+        waitFor(message)
+        XCTAssertFalse(app.buttons["native-feedback-share"].exists)
+        message.tap()
+        message.typeWhenFocused("Test de retour local")
+        let share = app.buttons["native-feedback-share"]
+        app.reveal(share, attempts: 5)
+        waitFor(share)
+        XCTAssertTrue(share.isEnabled)
+        capture(app, "LAUNCH-Feedback-Draft")
+        // No network navigation or posting in the recipe; verify discoverability only.
+        let board = app.descendants(matching: .any)["native-feedback-public-board"].firstMatch
+        app.reveal(board, attempts: 5)
+        waitFor(board)
+        let post = app.descendants(matching: .any)["native-feedback-public-post"].firstMatch
+        app.reveal(post, attempts: 5)
+        waitFor(post)
+        // Do not open or send the share sheet. User action must remain explicit.
+    }
+
+    @MainActor
+    func testLocalMetricsAreOffByDefaultAndCanBeDisabled() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Profil", in: app)
+        let account = app.descendants(matching: .any)["native-account-center"].firstMatch
+        app.reveal(account, attempts: 8)
+        waitFor(account)
+        account.tap()
+        let privacy = app.descendants(matching: .any)["native-account-privacy"].firstMatch
+        app.reveal(privacy, attempts: 8)
+        waitFor(privacy)
+        privacy.tap()
+        let link = app.descendants(matching: .any)["native-privacy-product-metrics"].firstMatch
+        app.reveal(link, attempts: 8)
+        waitFor(link)
+        link.tap()
+        let toggle = app.switches["native-product-metrics-opt-in"]
+        waitFor(toggle)
+        // The fresh installation defaults to off; restore off if another test used this device.
+        if (toggle.value as? String) == "1" { toggle.tap() }
+        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertFalse(app.buttons["native-product-metrics-share"].exists)
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        let counter = app.descendants(matching: .any)["native-product-metrics-mission_created"].firstMatch
+        app.reveal(counter, attempts: 4)
+        waitFor(counter)
+        capture(app, "METRICS-Local-Opt-In")
+        app.reveal(toggle, attempts: 5)
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertFalse(app.buttons["native-product-metrics-share"].exists)
     }
 
     @MainActor

@@ -9,6 +9,7 @@ struct NativeIntelligenceHub: View {
     @Binding var snapshot: NativeGitHubSnapshot?
     @Environment(\.vekaidLargerTouchTargets) private var largerTouchTargets
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
+    @Namespace private var intelMotion
     @State private var previewReader = NativeBriefingRepository()
     @State private var previewReading: NativeBriefingRead?
 
@@ -28,13 +29,10 @@ struct NativeIntelligenceHub: View {
     var body: some View {
         NativeProductCanvas {
                 VEKAIDHeadline(text: language.identifier == "fr" ? "Le monde de la tech." : language.text(.intel))
-                NavigationLink(value: NativeIntelligenceRoute.briefing) {
-                    NativeEditorialPhoto(asset: "ApprovedCity", height: 212)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
-                }.buttonStyle(NativeEditorialPressStyle())
-                .accessibilityLabel(language.text(.readBriefing))
-                VStack(alignment: .leading, spacing: 14) {
+                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 9) {
+                        NativeEditorialPhoto(asset: "ApprovedCity", height: 190)
+                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         Text(language.text(.dailyBriefing))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(VEKAIDTheme.metallicHighlight)
@@ -64,11 +62,16 @@ struct NativeIntelligenceHub: View {
                                 .font(.subheadline)
                                 .foregroundStyle(VEKAIDTheme.muted)
                         }
-                        NavigationLink(value: NativeIntelligenceRoute.briefing) {
-                            NativeProductTile(title: language.text(.readBriefing), icon: "newspaper", prominent: true)
-                        }.buttonStyle(.plain).accessibilityIdentifier("intelligence-route-briefing")
+                        NavigationLink {
+                            NativeBriefingView()
+                                .vekaidZoomDestination("intel-briefing", in: intelMotion)
+                        } label: {
+                            NativeUXRoute(title: language.text(.readBriefing), icon: "newspaper", prominent: true)
+                                .vekaidZoomSource("intel-briefing", in: intelMotion)
+                        }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("intelligence-route-briefing")
                     }
                 }
+                .padding(.vertical, 4)
                 VStack(spacing: 0) {
                     row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
                     Divider()
@@ -129,8 +132,17 @@ struct NativeIntelligenceHub: View {
             }
     }
 
-    private func row(_ route: NativeIntelligenceRoute, title: String, icon: String, subtitle: String? = nil) -> some View {
-        NavigationLink(value: route) {
+    private func row(_ route: NativeIntelligenceRoute, title: String, icon: String, subtitle: String? = nil, tile: Bool = false) -> some View {
+        NavigationLink {
+            if NativeInternalSpace.allows(route, internalSpace: internalSpace) {
+                destination(route)
+                    .vekaidZoomDestination(route, in: intelMotion)
+            }
+        } label: {
+            if tile {
+                NativeEditorialFeature(title: title, asset: route == .live ? "ApprovedServers" : "ApprovedKeyboard", icon: icon, height: 124)
+                    .vekaidZoomSource(route, in: intelMotion)
+            } else {
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.title3)
@@ -150,10 +162,14 @@ struct NativeIntelligenceHub: View {
                     .foregroundStyle(VEKAIDTheme.muted)
                     .accessibilityHidden(true)
             }
-            .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: largerTouchTargets))
+            .padding(12)
+            .frame(minHeight: NativeTouchTargets.minimum(54, enlarged: largerTouchTargets))
+            .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
+            .vekaidZoomSource(route, in: intelMotion)
+            }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("intelligence-route-\(route.rawValue)")
     }
 }

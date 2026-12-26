@@ -12,66 +12,111 @@ struct NativeBriefingView: View {
     @State private var cacheWriteFailed = false
     @State private var refreshing = false
     @State private var checkRevision = 0
+    @State private var showSourceDetails = false
+    @State private var selectedCategory: String?
+    @Namespace private var articleMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     private var language: String { NativeBriefingEdition.locale(locale.identifier) }
 
     var body: some View {
-        VEKAIDSignatureList {
-            Section {
+        NativeProductCanvas {
+            VStack(alignment: .leading, spacing: 10) {
                 status
                 Button {
+                    NativeProductMetrics().record(.briefingRefreshRequested)
                     checkRevision += 1
                 } label: {
-                    Label(text("Recharger"), systemImage: "arrow.clockwise")
+                    HStack {
+                        if refreshing { ProgressView().accessibilityHidden(true) }
+                        else { Image(systemName: "arrow.clockwise").accessibilityHidden(true) }
+                        Text(refreshing ? text("Vérification des mises à jour…") : text("Recharger"))
+                        Spacer(minLength: 0)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .vekaidSystemAction(emphasis: .quiet)
                 .disabled(refreshing)
-                if refreshing { ProgressView(text("Vérification des mises à jour…")) }
             }
+            .padding(.bottom, 4)
             if let reading {
-                Section {
-                    ForEach(Array(reading.edition.items.enumerated()), id: \.offset) { position, article in
-                        let content = article.localized(language)
-                        NavigationLink {
-                            NativeBriefingDetail(article: article, content: content, linkLabel: text("Source"),
-                                                 controlLanguage: language)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 7) {
-                                Text(verbatim: content.category).font(.caption.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                Text(verbatim: content.title)
-                                    .font(position == 0 ? .title2.weight(.semibold) : .headline)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if position == 0 {
-                                    Text(verbatim: content.summary)
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(4)
+                NativeProductGroup(text("Veille · Actualités mondiales")) {
+                    let categories = Array(Set(reading.edition.items.map { $0.localized(language).category })).sorted()
+                    if categories.count > 1 {
+                        NativeAnchoredFilterBar(items: [nil as String?] + categories.map { Optional($0) },
+                                                selection: $selectedCategory) { category in
+                            category ?? NativeUXText.all(language)
+                        }
+                        .accessibilityIdentifier("native-briefing-category-filter")
+                    }
+                    let entries = Array(reading.edition.items.enumerated()).filter { selectedCategory == nil || $0.element.localized(language).category == selectedCategory }
+                    let lead = entries.first?.offset
+                    if !reading.edition.items.isEmpty {
+                        NativeEditorialPhoto(asset: "ApprovedCity", height: 214)
+                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        NativeUXCount(value: entries.count, total: reading.edition.items.count,
+                                      locale: Locale(identifier: language))
+                            .font(.caption.weight(.medium)).foregroundStyle(VEKAIDTheme.muted)
+                            .accessibilityIdentifier("native-briefing-result-count")
+                    }
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(entries, id: \.offset) { position, article in
+                            let content = article.localized(language)
+                            NavigationLink {
+                                NativeBriefingDetail(article: article, content: content, linkLabel: text("Source"),
+                                                     controlLanguage: language)
+                                    .vekaidZoomDestination(position, in: articleMotion)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 9) {
+                                    HStack {
+                                        Text(verbatim: content.category)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        Spacer(minLength: 4)
+                                        Image(systemName: "arrow.up.forward")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(VEKAIDTheme.muted)
+                                            .accessibilityHidden(true)
+                                    }
+                                    Text(verbatim: content.title)
+                                        .font(position == lead ? .largeTitle.weight(.bold) : .headline)
+                                        .foregroundStyle(VEKAIDTheme.ink)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    if position == lead {
+                                        Text(verbatim: content.summary)
+                                            .font(.subheadline)
+                                            .foregroundStyle(VEKAIDTheme.muted)
+                                            .lineLimit(4)
+                                    }
+                                    Text(verbatim: article.source + " · " + article.date)
+                                        .font(.caption).foregroundStyle(VEKAIDTheme.muted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    if content.language != language {
+                                        Label(text("Article en français : traduction non disponible"), systemImage: "globe")
+                                            .font(.caption).foregroundStyle(.secondary)
+                                            .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
+                                            .accessibilityIdentifier("native-briefing-original-language")
+                                    }
                                 }
-                                Text(verbatim: article.source + " · " + article.date)
-                                    .font(.caption).foregroundStyle(.secondary)
-                                if content.language != language {
-                                    // Build 26 review: the body was in French under another interface
-                                    // language. Say so; never imply a translation that does not exist.
-                                    Label(text("Article en français : traduction non disponible"), systemImage: "globe")
-                                        .font(.caption).foregroundStyle(.secondary)
-                                        .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
-                                        .accessibilityIdentifier("native-briefing-original-language")
-                                }
+                                .padding(position == lead ? 18 : 12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
+                                .contentShape(Rectangle())
+                                .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
+                                .accessibilityElement(children: .combine)
+                                .vekaidZoomSource(position, in: articleMotion)
                             }
-                            .padding(.vertical, position == 0 ? 14 : 7)
-                            .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
-                            .accessibilityElement(children: .combine)
+                            .buttonStyle(NativeEditorialPressStyle())
+                            if position != lead { Divider().padding(.horizontal, 12) }
                         }
                     }
-                } header: {
-                    Text(text("Veille · Actualités mondiales"))
                 }
             } else if checkedAt != nil && !refreshing {
                 Text(text("Première édition en attente")).foregroundStyle(.secondary)
             } else {
-                // Indeterminate skeleton: no invented articles or percentage. Cached content
-                // stays visible during refresh; the existing progress label remains accessible.
-                Section {
+                VStack(alignment: .leading, spacing: 18) {
+                    ProgressView(text("Vérification des mises à jour…"))
                     ForEach(0..<3, id: \.self) { _ in
                         VStack(alignment: .leading, spacing: 9) {
                             RoundedRectangle(cornerRadius: 4).frame(width: 76, height: 10)
@@ -79,12 +124,10 @@ struct NativeBriefingView: View {
                             RoundedRectangle(cornerRadius: 4).frame(width: 132, height: 10)
                         }
                         .foregroundStyle(Color.secondary.opacity(0.25))
-                        .padding(.vertical, 7)
                         .accessibilityHidden(true)
-                        .allowsHitTesting(false)
                     }
                 }
-                .accessibilityHidden(true)
+                .allowsHitTesting(false)
             }
         }
         .navigationTitle(text("Veille"))
@@ -108,18 +151,27 @@ struct NativeBriefingView: View {
                             .font(.headline)
                     }
                 }
-                LabeledContent(text("Édition du")) {
-                    Text(reading.edition.generatedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                Text(reading.edition.generatedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                    .font(.subheadline)
+                    .foregroundStyle(VEKAIDTheme.muted)
+                    .accessibilityLabel(Text(text("Édition du")) + Text(": ") + Text(reading.edition.generatedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale))))
+                DisclosureGroup(text("Source") + " · " + reading.source.label, isExpanded: $showSourceDetails) {
+                    if reading.location == .bundle {
+                        Text(text("Édition intégrée à l’application · briefing-live 34dbf3d"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if reading.location != .network {
+                        Text(text("Copie locale")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let checkedAt {
+                        Text(text("Dernière vérification")).font(.caption).foregroundStyle(.secondary)
+                        Text(checkedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                 }
-                LabeledContent(text("Source"), value: reading.source.label)
-                if reading.location == .bundle {
-                    Text(text("Édition intégrée à l’application · briefing-live 34dbf3d"))
-                        .font(.caption).foregroundStyle(.secondary)
-                } else if reading.location != .network {
-                    Text(text("Copie locale")).font(.caption).foregroundStyle(.secondary)
-                }
+                .font(.subheadline)
+                .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84), value: showSourceDetails)
             }
-            if let checkedAt {
+            if reading == nil, let checkedAt {
                 Text(text("Dernière vérification"))
                     .font(.caption).foregroundStyle(.secondary)
                 Text(checkedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
@@ -153,6 +205,9 @@ struct NativeBriefingView: View {
         do {
             let update = try await reader.refresh()
             reading = update.reading
+            if let selectedCategory, !(update.reading?.edition.items.contains { $0.localized(language).category == selectedCategory } ?? false) {
+                self.selectedCategory = nil
+            }
             checkedAt = update.checkedAt
             failures = update.failures
             cacheWriteFailed = update.cacheWriteFailed
@@ -175,7 +230,7 @@ private struct NativeBriefingDetail: View {
     var body: some View {
         List {
             Section {
-                Text(verbatim: content.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(verbatim: content.title).font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
                 Text(verbatim: content.category + " · " + article.source + " · " + article.date)
                     .font(.subheadline).foregroundStyle(.secondary)
                 if content.language != controlLanguage {
@@ -192,9 +247,27 @@ private struct NativeBriefingDetail: View {
                     } label: {
                         Label(NativeBriefingSpeech.title(controlLanguage, stopping: speech.isPlaying),
                               systemImage: speech.isPlaying ? "stop.fill" : "speaker.wave.2")
-                            .frame(minHeight: 44)
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("briefing-read-aloud")
+                }
+                #endif
+                #if os(iOS) && canImport(AVFoundation)
+                if speech.isPlaying {
+                    VStack(alignment: .leading, spacing: 9) {
+                        ProgressView(value: speech.progress)
+                            .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.readingAccent)
+                        if !speech.spokenWord.isEmpty {
+                            Text(verbatim: speech.spokenWord)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(simplifiedReading ? VEKAIDTheme.ink : VEKAIDTheme.readingInk)
+                                .padding(.vertical, 5)
+                        }
+                    }
+                    .accessibilityHidden(true) // The article and play/stop remain accessible; avoid announcing every word.
                 }
                 #endif
                 readingText(content.summary)
@@ -214,8 +287,11 @@ private struct NativeBriefingDetail: View {
                 Text(verbatim: linkLabel)
             }
         }
-        .scrollContentBackground(simplifiedReading ? .hidden : .automatic)
-        .background { if simplifiedReading { Color(white: increasedContrast ? 0 : 0.071) } }
+        .scrollContentBackground(.hidden)
+        .background(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : VEKAIDTheme.readingCanvas)
+        .foregroundStyle(simplifiedReading ? Color.white : VEKAIDTheme.readingInk)
+        .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.readingAccent)
+        .environment(\.colorScheme, simplifiedReading ? .dark : .light)
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS) && canImport(AVFoundation)
         .onDisappear { speech.stop() }
@@ -229,7 +305,7 @@ private struct NativeBriefingDetail: View {
 
     private func readingText(_ value: String) -> some View {
         Text(verbatim: value)
-            .lineSpacing(NativeReadingMode.lineSpacing(simplifiedReading))
+            .lineSpacing(simplifiedReading ? NativeReadingMode.lineSpacing(true) : 6)
             .textSelection(.enabled)
             .listRowBackground(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : nil)
     }

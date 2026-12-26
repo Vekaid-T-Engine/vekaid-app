@@ -27,7 +27,7 @@ struct GuardianAuditsView: View {
     @State private var invalidLocalReport = false
 
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             VEKAIDSection(tr(.audits)) {
                 Text(tr(.disclosure))
                     .foregroundStyle(.secondary)

@@ -147,6 +147,9 @@ struct NativeLiveView: View {
     private var language: NativeShellLocale { NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier) }
     private func copy(_ key: NativeLiveCopy.Key) -> String { NativeLiveCopy.text(key, language.identifier) }
 
+    @State private var metricFocus: String?
+    @Environment(\.accessibilityReduceMotion) private var metricSystemMotion
+    @Environment(\.vekaidReduceMotion) private var metricAppMotion
     private var connectionStatus: String {
         if device.busy { return copy(.connecting) }
         switch device.status {
@@ -185,42 +188,41 @@ struct NativeLiveView: View {
     @Environment(\.scenePhase) private var phase
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
-            Section {
-                NativeEditorialPhoto(asset: "ApprovedServers", height: 138)
-                    .clipShape(RoundedRectangle(cornerRadius: 18))
-            }
             VEKAIDSection(copy(.privateConnection),
                           intro: VEKAIDScreenIntro(kicker: "VEKAID / Live",
                                                    summary: NativeOnboarding.title(.computer, locale: language.identifier))) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Image(systemName: device.credential == nil ? "desktopcomputer" : "antenna.radiowaves.left.and.right")
-                        .font(.title)
-                        .foregroundStyle(VEKAIDTheme.accentSecondary)
-                        .accessibilityHidden(true)
-                    Text(connectionStatus).font(.title2.weight(.semibold))
-                        .accessibilityIdentifier("native-live-status")
+                NativeUXPanel(title: copy(.privateConnection),
+                              icon: device.credential == nil ? "desktopcomputer" : "antenna.radiowaves.left.and.right",
+                              emphasized: true) {
+                    HStack(spacing: 10) {
+                        if device.busy { ProgressView().accessibilityHidden(true) }
+                        else {
+                            Image(systemName: device.reading == nil ? "circle" : "antenna.radiowaves.left.and.right")
+                                .foregroundStyle(VEKAIDTheme.accessibleAccent).accessibilityHidden(true)
+                        }
+                        Text(connectionStatus).font(.title2.weight(.semibold))
+                            .accessibilityIdentifier("native-live-status")
+                    }
                     Text(copy(.readOnly)).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                 }
-                .padding(.vertical, 8)
-                if device.busy { ProgressView() }
                 if let c = device.credential {
                     Text(c.host.host ?? "").font(.caption).privacySensitive()
                     Button(copy(.refresh)) { Task { await device.refresh() } }.disabled(!device.canRefresh)
                     Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
                 }
-                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
-                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
-                    .disabled(device.busy || photo != nil)
                 Button { showCameraScanner = true } label: {
-                    Label(copy(.scanCamera), systemImage: "qrcode.viewfinder")
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    NativeEditorialFeature(title: copy(.scanCamera), asset: "ApprovedServers",
+                                           icon: "qrcode.viewfinder", height: 108)
                 }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .buttonStyle(NativeEditorialPressStyle())
                     .disabled(device.busy || photo != nil)
                     .accessibilityIdentifier("native-live-camera")
                 PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)
                     .disabled(device.busy || photo != nil)
                     .accessibilityIdentifier("native-live-photo")
+                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
+                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
+                    .disabled(device.busy || photo != nil)
                 if let qrStatus {
                     Text(qrStatus ? copy(.found)
                                   : copy(.invalidQR))
@@ -254,7 +256,12 @@ struct NativeLiveView: View {
                             Text(date.formatted()).font(.caption)
                             if stale { Text(copy(.stale)).foregroundStyle(.secondary) }
                         }
-                        ForEach(NativeLocalLiveReport.metrics, id: \.self) { key in
+                        NativeAnchoredFilterBar(items: [nil as String?] + NativeLocalLiveReport.metrics.map { Optional($0) },
+                                                selection: $metricFocus) { key in
+                            key.map { metricTitle($0) } ?? NativeUXText.all(language.identifier)
+                        }
+                        .accessibilityIdentifier("native-live-metric-filter")
+                        ForEach(NativeLocalLiveReport.metrics.filter { metricFocus == nil || $0 == metricFocus }, id: \.self) { key in
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
                                     Text(metricTitle(key))
@@ -269,6 +276,7 @@ struct NativeLiveView: View {
                                    (0...100).contains(value) {
                                     ProgressView(value: value, total: 100)
                                         .tint(stale ? .gray : VEKAIDTheme.progress)
+                                        .animation(metricSystemMotion || metricAppMotion ? nil : .easeOut(duration: 0.24), value: value)
                                         .accessibilityHidden(true)
                                 }
                             }
