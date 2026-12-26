@@ -418,6 +418,10 @@ struct NativePrivacyView: View {
                 Label(text(.privacyNetwork), systemImage: "network")
                 Label(text(.privacyControl), systemImage: "square.and.arrow.up")
                 Label(NativeReleaseQualityCopy.text(.localDiagnostic, language.identifier), systemImage: "waveform.path.ecg")
+                NavigationLink { NativeProductMetricsView(language: language) } label: {
+                    Label(NativeProductMetricsCopy.text(.title, language.identifier), systemImage: "chart.bar.xaxis")
+                }
+                .accessibilityIdentifier("native-privacy-product-metrics")
             }
         }
         .navigationTitle(text(.privacyTitle))

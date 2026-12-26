@@ -856,6 +856,48 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testLocalMetricsAreOffByDefaultAndCanBeDisabled() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Profil", in: app)
+        let account = app.descendants(matching: .any)["native-account-center"].firstMatch
+        app.reveal(account, attempts: 8)
+        waitFor(account)
+        account.tap()
+        let privacy = app.descendants(matching: .any)["native-account-privacy"].firstMatch
+        app.reveal(privacy, attempts: 8)
+        waitFor(privacy)
+        privacy.tap()
+        let link = app.descendants(matching: .any)["native-privacy-product-metrics"].firstMatch
+        app.reveal(link, attempts: 8)
+        waitFor(link)
+        link.tap()
+        let toggle = app.switches["native-product-metrics-opt-in"]
+        waitFor(toggle)
+        // The fresh installation defaults to off; restore off if another test used this device.
+        if (toggle.value as? String) == "1" { toggle.tap() }
+        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertFalse(app.buttons["native-product-metrics-share"].exists)
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        let counter = app.descendants(matching: .any)["native-product-metrics-mission_created"].firstMatch
+        app.reveal(counter, attempts: 4)
+        waitFor(counter)
+        capture(app, "METRICS-Local-Opt-In")
+        app.reveal(toggle, attempts: 5)
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, "0")
+        XCTAssertFalse(app.buttons["native-product-metrics-share"].exists)
+    }
+
+    @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.dockButton(title)
         waitFor(item)

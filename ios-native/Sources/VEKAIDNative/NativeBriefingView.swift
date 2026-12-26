@@ -25,6 +25,7 @@ struct NativeBriefingView: View {
             VStack(alignment: .leading, spacing: 10) {
                 status
                 Button {
+                    NativeProductMetrics().record(.briefingRefreshRequested)
                     checkRevision += 1
                 } label: {
                     HStack {

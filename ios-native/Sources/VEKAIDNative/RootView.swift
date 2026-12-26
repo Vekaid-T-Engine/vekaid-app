@@ -366,7 +366,7 @@ public struct RootView: View {
                 NativeMissionEditor(mission: Mission(id: homeMissionDraftID, title: ""),
                                     language: language, creating: true) { draft in
                     guard let next = NativeMissionChanges.appendNew(draft, to: missions) else { return false }
-                    return save(next)
+                    return save(next, measureNewMission: true)
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -572,7 +572,7 @@ public struct RootView: View {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
                                         language: language, creating: true) { draft in
                         guard let next = NativeMissionChanges.appendNew(draft, to: missions),
-                              save(next) else { return false }
+                              save(next, measureNewMission: true) else { return false }
                         title = ""
                         workTitleFocused = false
                         structuredDraftID = UUID()
@@ -604,7 +604,7 @@ public struct RootView: View {
                 Button {
                     guard let value = NativeMissionChanges.title(title),
                           missions.count < NativeMissionChanges.maxCount else { return }
-                    if save(missions + [Mission(title: value)]) {
+                    if save(missions + [Mission(title: value)], measureNewMission: true) {
                         withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
                             title = ""
                             workTitleFocused = false
@@ -747,7 +747,7 @@ public struct RootView: View {
                 if let gitHubApp = GitHubApp.Configuration.bundled() {
                     NavigationLink {
                         GitHubAppView(language: language, config: gitHubApp) { mission in
-                            missions.count < NativeMissionChanges.maxCount && save(missions + [mission])
+                            missions.count < NativeMissionChanges.maxCount && save(missions + [mission], measureNewMission: true)
                         }
                     } label: {
                         Label(GitHubAppCopy.text(.title, language.identifier), systemImage: "point.3.connected.trianglepath.dotted")
@@ -1061,17 +1061,19 @@ public struct RootView: View {
     private var studioStore: NativeStudioMissions {
         NativeStudioMissions(missions: missions, available: loaded && !failed) { mission in
             guard let next = NativeMissionChanges.appendNew(mission, to: missions) else { return false }
-            return save(next)
+            return save(next, measureNewMission: true)
         }
     }
 
-    private func save(_ proposal: [Mission]) -> Bool {
+    private func save(_ proposal: [Mission], measureNewMission: Bool = false) -> Bool {
         guard loaded, !failed else { return false }
         do {
             let bytes = try JSONEncoder().encode(proposal)
             guard bytes.count <= 5_000_000 else { return false }
+            let added = measureNewMission && proposal.count == missions.count + 1
             stored = bytes
             missions = proposal
+            if added { NativeProductMetrics().record(.missionCreated) }
             return true
         } catch { failed = true; return false }
     }

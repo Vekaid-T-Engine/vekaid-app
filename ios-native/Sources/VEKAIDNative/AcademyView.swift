@@ -602,7 +602,9 @@ private struct AcademySessionView: View {
 
     private func advance() {
         withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
+            let wasFinished = session.finished
             session.advance()
+            if !wasFinished && session.finished { NativeProductMetrics().record(.academySummaryViewed) }
         }
     }
 
@@ -616,6 +618,8 @@ private struct AcademySessionView: View {
                     guard session.current?.id == lesson.id, !session.canAdvance,
                           let review = submit(lesson, isCorrect) else { return nil }
                     guard session.recordSavedAnswer(correct: isCorrect) else { return nil }
+                    if session.answeredCount == 1 { NativeProductMetrics().record(.academySessionStarted) }
+                    if session.answeredCount == session.lessons.count { NativeProductMetrics().record(.academySessionCompleted) }
                     return review
                 }
                 .id(lesson.id)
