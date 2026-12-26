@@ -143,7 +143,7 @@ struct NativeEmailAuthView: View {
         }
         .navigationTitle(mode == .createAccount ? text(.createAccount) : text(.signInAction))
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: scenePhase) { _, next in
+        .onChange(of: scenePhase) { next in
             if next == .background && session.pendingVerification != nil {
                 leftForVerification = true
             } else if next == .active && leftForVerification {
@@ -153,7 +153,7 @@ struct NativeEmailAuthView: View {
                 }
             }
         }
-        .onChange(of: session.pendingVerification) { _, pending in
+        .onChange(of: session.pendingVerification) { pending in
             if pending != nil { password = "" }
         }
     }
