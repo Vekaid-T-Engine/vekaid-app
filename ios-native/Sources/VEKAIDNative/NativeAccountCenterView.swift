@@ -447,6 +447,12 @@ struct NativeSupportView: View {
                         .accessibilityIdentifier("native-support-pending")
                 }
             }
+            Section {
+                NavigationLink { NativeFeedbackView(language: language) } label: {
+                    Label(NativeLaunchCopy.text(.feedback, language.identifier), systemImage: "text.bubble")
+                }
+                .accessibilityIdentifier("native-support-feedback")
+            }
             Section(NativeReleaseQualityCopy.text(.diagnostics, language.identifier)) {
                 if let summary = diagnostics.summary {
                     LabeledContent(NativeReleaseQualityCopy.text(.crashesReceived, language.identifier),

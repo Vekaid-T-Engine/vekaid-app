@@ -801,6 +801,53 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testOptionalReminderAndFeedbackWithoutAutomaticPermissionOrSend() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Profil", in: app)
+        let reminder = app.descendants(matching: .any)["native-profile-reminders"].firstMatch
+        app.reveal(reminder, attempts: 8)
+        waitFor(reminder)
+        reminder.tap()
+        waitFor(app.descendants(matching: .any)["native-reminder-status"].firstMatch)
+        XCTAssertTrue(app.buttons["native-reminder-save"].exists)
+        XCTAssertFalse(app.alerts.firstMatch.exists)
+        capture(app, "LAUNCH-Reminder-Optional")
+        let nav = app.navigationBars.firstMatch
+        nav.buttons.firstMatch.tap()
+        let account = app.descendants(matching: .any)["native-account-center"].firstMatch
+        app.reveal(account, attempts: 8)
+        waitFor(account)
+        account.tap()
+        let support = app.descendants(matching: .any)["native-account-support"].firstMatch
+        app.reveal(support, attempts: 8)
+        waitFor(support)
+        support.tap()
+        let feedback = app.descendants(matching: .any)["native-support-feedback"].firstMatch
+        app.reveal(feedback, attempts: 8)
+        waitFor(feedback)
+        feedback.tap()
+        let message = app.textViews["native-feedback-message"]
+        waitFor(message)
+        XCTAssertFalse(app.buttons["native-feedback-share"].exists)
+        message.tap()
+        message.typeWhenFocused("Test de retour local")
+        let share = app.buttons["native-feedback-share"]
+        app.reveal(share, attempts: 5)
+        waitFor(share)
+        XCTAssertTrue(share.isEnabled)
+        capture(app, "LAUNCH-Feedback-Draft")
+        // Do not open or send the share sheet. User action must remain explicit.
+    }
+
+    @MainActor
     private func openTab(_ title: String, in app: XCUIApplication) {
         let item = app.dockButton(title)
         waitFor(item)

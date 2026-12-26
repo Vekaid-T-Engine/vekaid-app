@@ -986,6 +986,12 @@ public struct RootView: View {
                 Label(NativeOnboarding.guideTitle(language.identifier), systemImage: "book.closed")
             }
             .accessibilityIdentifier("native-profile-guide")
+            NavigationLink {
+                NativeAcademyReminderView(language: language)
+            } label: {
+                Label(NativeLaunchCopy.text(.reminders, language.identifier), systemImage: "bell")
+            }
+            .accessibilityIdentifier("native-profile-reminders")
             NativeLanguageSettings(selection: $preferredLanguage, language: language)
             VEKAIDSection(language.text(.accessibility)) {
                 Picker(NativeTextScale.text(.title, locale: language.identifier), selection: $textScale) {
