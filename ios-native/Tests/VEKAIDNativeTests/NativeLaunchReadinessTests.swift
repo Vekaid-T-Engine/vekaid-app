@@ -24,6 +24,34 @@ final class NativeLaunchReadinessTests: XCTestCase {
         XCTAssertEqual(NativeAcademyReminder.identifier, "vekaid.academy.daily-review.v1")
     }
 
+    func testWeeklyPlanningIsTwoCalendarDaysBeforeReviewWithWeekWrap() throws {
+        for review in 1...7 {
+            let planned = try XCTUnwrap(NativeAcademyReminder.planningWeekday(before: review))
+            XCTAssertEqual((review - planned + 7) % 7, 2)
+            XCTAssertEqual(NativeAcademyReminder.reviewWeekday(after: planned), review)
+            let trigger = try XCTUnwrap(NativeAcademyReminder.trigger(mode: .weeklyPlanning, hour: 18,
+                                                                       minute: 30, reviewWeekday: review) as? UNCalendarNotificationTrigger)
+            XCTAssertTrue(trigger.repeats)
+            XCTAssertEqual(trigger.dateComponents.weekday, planned)
+            XCTAssertEqual(trigger.dateComponents.hour, 18)
+            XCTAssertEqual(trigger.dateComponents.minute, 30)
+            XCTAssertEqual(NativeAcademyReminder.scheduledMode(trigger), .weeklyPlanning)
+        }
+        XCTAssertEqual(NativeAcademyReminder.planningWeekday(before: 1), 6) // Sunday review → Friday.
+        XCTAssertNil(NativeAcademyReminder.trigger(mode: .weeklyPlanning, hour: 18, minute: 30, reviewWeekday: 0))
+        XCTAssertNil(NativeAcademyReminder.trigger(mode: .weeklyPlanning, hour: 18, minute: 30, reviewWeekday: 8))
+        XCTAssertNil(NativeAcademyReminder.trigger(mode: .weeklyPlanning, hour: 24, minute: 30))
+    }
+
+    func testExistingReminderModesRemainRecognizableAndWeeklyCopyIsLocalized() {
+        XCTAssertEqual(NativeAcademyReminder.scheduledMode(NativeAcademyReminder.trigger(mode: .daily, hour: 18, minute: 0)), .daily)
+        XCTAssertEqual(NativeAcademyReminder.scheduledMode(NativeAcademyReminder.trigger(mode: .inactivity, hour: 0, minute: 0)), .inactivity)
+        XCTAssertNil(NativeAcademyReminder.scheduledMode(nil))
+        for locale in NativeShellLocale.supported {
+            XCTAssertTrue(NativeWeeklyPlanningCopy.hasCompleteCopy(locale), locale)
+        }
+    }
+
     func testReminderModeIsExplicitAndUnknownValueIsDisabled() throws {
         let suite = "NativeReminderTests-\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -33,6 +61,8 @@ final class NativeLaunchReadinessTests: XCTestCase {
         XCTAssertNil(NativeAcademyReminder.mode(defaults))
         defaults.set(NativeAcademyReminderMode.inactivity.rawValue, forKey: NativeAcademyReminder.modeKey)
         XCTAssertEqual(NativeAcademyReminder.mode(defaults), .inactivity)
+        defaults.set(NativeAcademyReminderMode.weeklyPlanning.rawValue, forKey: NativeAcademyReminder.modeKey)
+        XCTAssertEqual(NativeAcademyReminder.mode(defaults), .weeklyPlanning)
         defaults.removeObject(forKey: NativeAcademyReminder.modeKey)
         XCTAssertNil(NativeAcademyReminder.mode(defaults))
     }

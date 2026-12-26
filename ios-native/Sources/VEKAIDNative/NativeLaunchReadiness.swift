@@ -4,7 +4,7 @@ import UserNotifications
 
 /// Mutually exclusive device-wide reminders. No account data, push server or analytics.
 enum NativeAcademyReminderMode: String, CaseIterable {
-    case daily, inactivity
+    case daily, inactivity, weeklyPlanning
 }
 
 enum NativeAcademyReminder {
@@ -15,14 +15,42 @@ enum NativeAcademyReminder {
         defaults.string(forKey: modeKey).flatMap(NativeAcademyReminderMode.init(rawValue:))
     }
 
-    static func trigger(mode: NativeAcademyReminderMode, hour: Int, minute: Int) -> UNNotificationTrigger? {
+    static func trigger(mode: NativeAcademyReminderMode, hour: Int, minute: Int,
+                        reviewWeekday: Int = 1) -> UNNotificationTrigger? {
         switch mode {
         case .daily:
             guard let parts = components(hour: hour, minute: minute) else { return nil }
             return UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
         case .inactivity:
             return UNTimeIntervalNotificationTrigger(timeInterval: inactivityInterval, repeats: false)
+        case .weeklyPlanning:
+            guard var parts = components(hour: hour, minute: minute),
+                  let weekday = planningWeekday(before: reviewWeekday) else { return nil }
+            parts.weekday = weekday
+            return UNCalendarNotificationTrigger(dateMatching: parts, repeats: true)
         }
+    }
+
+    // Foundation weekday numbering: Sunday = 1, Saturday = 7.
+    static func planningWeekday(before reviewWeekday: Int) -> Int? {
+        guard (1...7).contains(reviewWeekday) else { return nil }
+        return (reviewWeekday + 4) % 7 + 1
+    }
+
+    static func reviewWeekday(after planningWeekday: Int) -> Int? {
+        guard (1...7).contains(planningWeekday) else { return nil }
+        return (planningWeekday + 1) % 7 + 1
+    }
+
+    static func scheduledMode(_ trigger: UNNotificationTrigger?) -> NativeAcademyReminderMode? {
+        if let calendar = trigger as? UNCalendarNotificationTrigger, calendar.repeats {
+            return calendar.dateComponents.weekday == nil ? .daily : .weeklyPlanning
+        }
+        if let interval = trigger as? UNTimeIntervalNotificationTrigger,
+           !interval.repeats, interval.timeInterval == inactivityInterval {
+            return .inactivity
+        }
+        return nil
     }
 
     static let identifier = "vekaid.academy.daily-review.v1"
@@ -53,11 +81,17 @@ enum NativeReminderScheduler {
         return await next.value
     }
 
-    private static func schedule(mode: NativeAcademyReminderMode, hour: Int, minute: Int, locale: String) async -> Bool {
-        guard let trigger = NativeAcademyReminder.trigger(mode: mode, hour: hour, minute: minute) else { return false }
+    private static func schedule(mode: NativeAcademyReminderMode, hour: Int, minute: Int,
+                                 locale: String, reviewWeekday: Int = 1) async -> Bool {
+        guard let trigger = NativeAcademyReminder.trigger(mode: mode, hour: hour, minute: minute,
+                                                           reviewWeekday: reviewWeekday) else { return false }
         let content = UNMutableNotificationContent()
         content.title = "VEKAID · Academy"
-        content.body = NativeLaunchCopy.text(mode == .daily ? .reminderBody : .inactivityBody, locale)
+        switch mode {
+        case .daily: content.body = NativeLaunchCopy.text(.reminderBody, locale)
+        case .inactivity: content.body = NativeLaunchCopy.text(.inactivityBody, locale)
+        case .weeklyPlanning: content.body = NativeWeeklyPlanningCopy.text(.body, locale)
+        }
         content.sound = .default
         let center = UNUserNotificationCenter.current()
         do {
@@ -66,15 +100,21 @@ enum NativeReminderScheduler {
         } catch { return false }
     }
 
-    static func save(mode: NativeAcademyReminderMode, hour: Int, minute: Int, locale: String) async -> Bool {
-        await ordered {
+    static func save(mode: NativeAcademyReminderMode, hour: Int, minute: Int, locale: String,
+                     reviewWeekday: Int = 1) async -> Bool {
+        // Invalid selections must not trigger the system permission dialog.
+        guard NativeAcademyReminder.trigger(mode: mode, hour: hour, minute: minute,
+                                            reviewWeekday: reviewWeekday) != nil else { return false }
+        return await ordered {
             let center = UNUserNotificationCenter.current()
             let status = await center.notificationSettings().authorizationStatus
             if status == .notDetermined {
                 guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
             } else if !NativeAcademyReminder.permitted(status) { return false }
-            guard await Self.schedule(mode: mode, hour: hour, minute: minute, locale: locale) else { return false }
+            guard await Self.schedule(mode: mode, hour: hour, minute: minute, locale: locale,
+                                      reviewWeekday: reviewWeekday) else { return false }
             UserDefaults.standard.set(mode.rawValue, forKey: NativeAcademyReminder.modeKey)
+            center.removeDeliveredNotifications(withIdentifiers: [NativeAcademyReminder.identifier])
             return true
         }
     }
@@ -142,12 +182,46 @@ enum NativeLaunchCopy {
     ]
 }
 
+// New weekly-specific copy follows all sixteen native shell locales.
+enum NativeWeeklyPlanningCopy {
+    enum Key: Int, CaseIterable { case title, reviewDay, detail, body }
+
+    static func text(_ key: Key, _ locale: String) -> String {
+        (labels[locale] ?? labels["en"]!)[key.rawValue]
+    }
+
+    static func hasCompleteCopy(_ locale: String) -> Bool {
+        guard let row = labels[locale], row.count == Key.allCases.count else { return false }
+        return row.allSatisfy { !$0.isEmpty }
+    }
+
+    private static let labels: [String: [String]] = [
+        "fr": ["Préparation hebdomadaire", "Jour du bilan", "Un rappel deux jours avant ton bilan hebdomadaire, à l’heure choisie.", "Prépare tes révisions de la semaine prochaine à ton rythme."],
+        "en": ["Weekly preparation", "Review day", "One reminder two days before your weekly review, at the time you choose.", "Plan next week’s study at your own pace."],
+        "ar": ["الاستعداد الأسبوعي", "يوم المراجعة", "تذكير واحد قبل مراجعتك الأسبوعية بيومين، في الوقت الذي تختاره.", "خطّط لدراسة الأسبوع المقبل وفق وتيرتك."],
+        "de": ["Wöchentliche Vorbereitung", "Tag der Rückschau", "Eine Erinnerung zwei Tage vor deiner wöchentlichen Rückschau, zur gewählten Uhrzeit.", "Plane dein Lernen für nächste Woche in deinem Tempo."],
+        "es": ["Preparación semanal", "Día de revisión", "Un recordatorio dos días antes de tu revisión semanal, a la hora que elijas.", "Prepara el estudio de la próxima semana a tu ritmo."],
+        "hi": ["साप्ताहिक तैयारी", "समीक्षा का दिन", "आपके चुने समय पर साप्ताहिक समीक्षा से दो दिन पहले एक रिमाइंडर।", "अगले हफ़्ते की पढ़ाई अपनी गति से तय करें।"],
+        "id": ["Persiapan mingguan", "Hari evaluasi", "Satu pengingat dua hari sebelum evaluasi mingguan, pada waktu pilihanmu.", "Rencanakan belajar minggu depan sesuai ritmemu."],
+        "it": ["Preparazione settimanale", "Giorno del riepilogo", "Un promemoria due giorni prima del riepilogo settimanale, all’orario scelto.", "Organizza lo studio della prossima settimana al tuo ritmo."],
+        "ja": ["毎週の準備", "振り返りの日", "毎週の振り返りの2日前、指定した時刻に1回通知します。", "自分のペースで来週の学習を計画しましょう。"],
+        "ko": ["주간 준비", "주간 점검일", "매주 점검일 이틀 전, 선택한 시간에 한 번 알림을 보냅니다.", "자신의 속도에 맞춰 다음 주 학습을 계획하세요."],
+        "nl": ["Wekelijkse voorbereiding", "Evaluatiedag", "Eén herinnering twee dagen vóór je wekelijkse evaluatie, op het gekozen tijdstip.", "Plan je studie voor volgende week op je eigen tempo."],
+        "pt": ["Preparação semanal", "Dia da revisão", "Um lembrete dois dias antes da revisão semanal, no horário escolhido.", "Planeje os estudos da próxima semana no seu ritmo."],
+        "ru": ["Еженедельная подготовка", "День подведения итогов", "Одно напоминание за два дня до еженедельного подведения итогов в выбранное время.", "Спланируйте учёбу на следующую неделю в своём темпе."],
+        "tr": ["Haftalık hazırlık", "Değerlendirme günü", "Haftalık değerlendirmenizden iki gün önce, seçtiğiniz saatte bir hatırlatma.", "Gelecek haftanın çalışmasını kendi hızınızda planlayın."],
+        "vi": ["Chuẩn bị hằng tuần", "Ngày tổng kết", "Một lời nhắc hai ngày trước buổi tổng kết hằng tuần, vào giờ bạn chọn.", "Lên kế hoạch học tuần tới theo nhịp độ của bạn."],
+        "zh-Hans": ["每周准备", "每周回顾日", "在每周回顾日前两天的所选时间提醒一次。", "按自己的节奏规划下周学习。"]
+    ]
+}
+
 struct NativeAcademyReminderView: View {
     let language: NativeShellLocale
     @Environment(\.scenePhase) private var scenePhase
     @State private var time = Calendar.current.date(bySettingHour: 18, minute: 0, second: 0, of: Date()) ?? Date()
     @State private var pending = false
     @State private var mode: NativeAcademyReminderMode = .daily
+    @State private var reviewWeekday = 1
     @State private var savedMode: NativeAcademyReminderMode?
     @State private var nextReminder: Date?
     @State private var authorization = UNAuthorizationStatus.notDetermined
@@ -156,6 +230,21 @@ struct NativeAcademyReminderView: View {
     @State private var notice: NativeLaunchCopy.Key?
 
     private func text(_ key: NativeLaunchCopy.Key) -> String { NativeLaunchCopy.text(key, language.identifier) }
+    private func weeklyText(_ key: NativeWeeklyPlanningCopy.Key) -> String {
+        NativeWeeklyPlanningCopy.text(key, language.identifier)
+    }
+    private var weekdayOptions: [Int] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = language.locale
+        return (0..<7).map { (calendar.firstWeekday - 1 + $0) % 7 + 1 }
+    }
+    private func weekdayName(_ day: Int) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = language.locale
+        formatter.calendar = Calendar(identifier: .gregorian)
+        let names = formatter.standaloneWeekdaySymbols ?? []
+        return names.indices.contains(day - 1) ? names[day - 1] : String(day)
+    }
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
@@ -177,11 +266,23 @@ struct NativeAcademyReminderView: View {
                 Picker(text(.reminderMode), selection: $mode) {
                     Text(text(.daily)).tag(NativeAcademyReminderMode.daily)
                     Text(text(.inactivity)).tag(NativeAcademyReminderMode.inactivity)
+                    Text(weeklyText(.title)).tag(NativeAcademyReminderMode.weeklyPlanning)
                 }
                 .accessibilityIdentifier("native-reminder-mode")
                 .disabled(busy || !ready)
-                if mode == .daily {
+                if mode == .weeklyPlanning {
+                    Picker(weeklyText(.reviewDay), selection: $reviewWeekday) {
+                        ForEach(weekdayOptions, id: \.self) { day in
+                            Text(weekdayName(day)).tag(day)
+                        }
+                    }
+                    .disabled(busy || !ready)
+                    .accessibilityIdentifier("native-reminder-review-day")
+                    Text(weeklyText(.detail)).font(.footnote).foregroundStyle(.secondary)
+                }
+                if mode != .inactivity {
                     DatePicker(text(.time), selection: $time, displayedComponents: .hourAndMinute)
+                        .disabled(busy || !ready)
                         .accessibilityIdentifier("native-reminder-time")
                 } else {
                     Text(text(.inactivityDetail)).font(.footnote).foregroundStyle(.secondary)
@@ -219,13 +320,18 @@ struct NativeAcademyReminderView: View {
         pending = existing != nil
         nextReminder = (existing?.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
             ?? (existing?.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
-        // Legacy daily reminders remain scheduled even without a saved mode key.
-        savedMode = NativeAcademyReminder.mode() ?? (pending ? .daily : nil)
+        // A pending trigger is authoritative, also after an interrupted settings write.
+        // Legacy daily and delivered one-shot reminders retain their earlier behavior.
+        savedMode = NativeAcademyReminder.scheduledMode(existing?.trigger) ?? NativeAcademyReminder.mode()
         if let savedMode { mode = savedMode }
         if let trigger = existing?.trigger as? UNCalendarNotificationTrigger,
            let hour = trigger.dateComponents.hour, let minute = trigger.dateComponents.minute,
            let date = Calendar.current.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) {
             time = date
+            if let day = trigger.dateComponents.weekday,
+               let review = NativeAcademyReminder.reviewWeekday(after: day) {
+                reviewWeekday = review
+            }
         }
         ready = true
     }
@@ -237,7 +343,8 @@ struct NativeAcademyReminderView: View {
         notice = nil
         let parts = Calendar.current.dateComponents([.hour, .minute], from: time)
         let success = await NativeReminderScheduler.save(mode: mode, hour: parts.hour ?? 18,
-                                                         minute: parts.minute ?? 0, locale: language.identifier)
+                                                         minute: parts.minute ?? 0, locale: language.identifier,
+                                                         reviewWeekday: reviewWeekday)
         await refresh()
         notice = success && pending ? .scheduled : .failed
     }
