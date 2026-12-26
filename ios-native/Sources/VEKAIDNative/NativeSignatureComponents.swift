@@ -460,6 +460,20 @@ extension View {
 /// viewBox 24, stroke 1.8, round caps and joins). No SF Symbol replaces them.
 enum VEKAIDDockGlyph: String, CaseIterable {
     case today, work, learn, intel, you
+
+    /// Video 09: optical balance of the original 24-point outlines, not a layout shift.
+    /// The house carries more stroke mass at its base; the cap carries more at its top.
+    /// A restrained 1.25/24 nudge is a candidate for visual review. System SF Symbols
+    /// and the other original glyphs do not get an unmeasured correction.
+    func opticalYOffset(for size: CGFloat) -> CGFloat {
+        let gridOffset: CGFloat
+        switch self {
+        case .today: gridOffset = -1.25
+        case .learn: gridOffset = 1.25
+        case .work, .intel, .you: gridOffset = 0
+        }
+        return gridOffset * size / 24
+    }
 }
 
 struct VEKAIDDockGlyphShape: Shape {
@@ -509,6 +523,7 @@ struct VEKAIDDockIcon: View {
         VEKAIDDockGlyphShape(glyph: glyph)
             .stroke(style: StrokeStyle(lineWidth: 1.8 * size / 24, lineCap: .round, lineJoin: .round))
             .frame(width: size, height: size)
+            .offset(y: glyph.opticalYOffset(for: size))
             .accessibilityHidden(true)
     }
 }
