@@ -81,7 +81,11 @@ struct NativeOnboardingView: View {
     private var introductionGuide: some View {
         VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
             wordmark
-            heading(.headline, id: "native-guide-headline")
+            HStack(alignment: .center, spacing: 12) {
+                heading(.headline, id: "native-guide-headline")
+                Spacer(minLength: 0)
+                NativeGuideCompanion(mood: .welcome)
+            }
             Text(copy(.description))
                 .font(.body)
                 .foregroundStyle(VEKAIDTheme.muted)
@@ -118,7 +122,11 @@ struct NativeOnboardingView: View {
                     // Silver, not titanium: blue marks what can be tapped or what progresses (HIG, Color).
                     .foregroundStyle(VEKAIDTheme.metallicHighlight)
                     .accessibilityHidden(true)
-                heading(.headline, id: "native-onboarding-welcome")
+                HStack(alignment: .center, spacing: 12) {
+                    heading(.headline, id: "native-onboarding-welcome")
+                    Spacer(minLength: 0)
+                    NativeGuideCompanion(mood: .welcome)
+                }
                 Text(copy(.description))
                     .font(.title3)
                     .foregroundStyle(VEKAIDTheme.muted)

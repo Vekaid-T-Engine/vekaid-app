@@ -376,6 +376,38 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testAcademyCertificationEmptySearchCanReset() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Académie", in: app)
+        let catalogue = app.staticTexts["Parcours certifications"]
+        app.reveal(catalogue, attempts: 2)
+        waitFor(catalogue)
+        catalogue.tap()
+        let search = app.textFields["academy-certification-search"]
+        waitFor(search)
+        search.tap()
+        search.typeWhenFocused("zzvekaidnotfoundzz")
+        search.typeWhenFocused("\n")
+        let reset = app.buttons["academy-certification-reset-empty"]
+        app.reveal(reset, attempts: 3)
+        waitFor(reset)
+        capture(app, "GUIDE-Certification-Empty-Search")
+        reset.tap()
+        let restored = app.descendants(matching: .any)["academy-certification-review-ad"].firstMatch
+        app.reveal(restored, attempts: 4)
+        waitFor(restored)
+        XCTAssertFalse(reset.exists)
+    }
+
+    @MainActor
     func testAcademyCloudCareerOpensARealLesson() {
         let app = XCUIApplication()
         app.launchArguments = [

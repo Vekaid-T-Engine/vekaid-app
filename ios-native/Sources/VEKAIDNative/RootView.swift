@@ -677,10 +677,13 @@ public struct RootView: View {
                 }
                 if loaded && !failed && results.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Label(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches),
-                              systemImage: "tray")
-                            .font(.headline)
-                            .foregroundStyle(VEKAIDTheme.ink)
+                        HStack(alignment: .center, spacing: 12) {
+                            NativeGuideCompanion(mood: missions.isEmpty ? .welcome : .searching, size: 48)
+                            Label(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches),
+                                  systemImage: "tray")
+                                .font(.headline)
+                                .foregroundStyle(VEKAIDTheme.ink)
+                        }
                         if missions.isEmpty {
                             Text(language.text(.startLocalMission))
                                 .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)

@@ -430,6 +430,88 @@ struct VEKAIDMark: Shape {
 }
 
 /// Decorative only. A scan animation is not evidence of hardware or agent status.
+/** A small, original VEKAID guide. This is decorative status feedback, not an AI
+    assistant or a new control. Its expressions follow actual UI state. */
+struct NativeGuideCompanion: View {
+    enum Mood: Equatable { case welcome, searching, success, review, complete }
+    var mood: Mood = .welcome
+    var size: CGFloat = 56
+
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
+
+    private var celebrating: Bool { mood == .success || mood == .complete }
+    private var expression: Color {
+        switch mood {
+        case .success, .complete: return VEKAIDTheme.readingCorrect
+        case .welcome, .searching, .review: return VEKAIDTheme.Palette.softWhite.color
+        }
+    }
+
+    var body: some View {
+        if !typeSize.isAccessibilitySize && !simplifiedReading &&
+            systemContrast != .increased && !appContrast {
+            ZStack {
+                // Compact titanium housing, face visor and the existing V as a crest.
+                RoundedRectangle(cornerRadius: size * 0.30)
+                    .fill(LinearGradient(colors: [
+                        VEKAIDTheme.Palette.silver.color,
+                        VEKAIDTheme.Palette.titaniumDeep.color,
+                        VEKAIDTheme.Palette.surface.color
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: size * 0.30)
+                            .strokeBorder(VEKAIDTheme.Palette.softWhite.color.opacity(0.55), lineWidth: 0.9)
+                    }
+                    .frame(width: size * 0.86, height: size * 0.73)
+                    .offset(y: size * 0.07)
+                RoundedRectangle(cornerRadius: size * 0.19)
+                    .fill(VEKAIDTheme.Palette.graphite.color)
+                    .frame(width: size * 0.72, height: size * 0.46)
+                    .offset(y: size * 0.10)
+                VEKAIDMark()
+                    .stroke(VEKAIDTheme.Palette.softWhite.color,
+                            style: StrokeStyle(lineWidth: size * 0.044, lineCap: .round, lineJoin: .round))
+                    .frame(width: size * 0.23, height: size * 0.23)
+                    .offset(y: -size * 0.35)
+                HStack(spacing: size * 0.16) {
+                    ForEach(0..<2, id: \.self) { _ in
+                        Capsule()
+                            .fill(VEKAIDTheme.Palette.softWhite.color)
+                            .frame(width: size * 0.085,
+                                   height: size * (celebrating ? 0.095 : 0.15))
+                    }
+                }
+                .offset(x: mood == .searching ? size * 0.05 : 0, y: size * 0.045)
+                Path { path in
+                    let mid = size / 2
+                    let y = size * 0.66
+                    path.move(to: CGPoint(x: mid - size * 0.075, y: y))
+                    path.addQuadCurve(to: CGPoint(x: mid + size * 0.075, y: y),
+                                      control: CGPoint(x: mid, y: y + size * (celebrating ? 0.10 : mood == .review ? 0.0 : 0.045)))
+                }
+                .stroke(VEKAIDTheme.Palette.softWhite.color,
+                        style: StrokeStyle(lineWidth: size * 0.027, lineCap: .round))
+                if celebrating {
+                    Circle()
+                        .fill(expression)
+                        .overlay { Circle().strokeBorder(VEKAIDTheme.Palette.softWhite.color, lineWidth: 0.8) }
+                        .frame(width: size * 0.10, height: size * 0.10)
+                        .offset(x: size * 0.31, y: -size * 0.12)
+                }
+            }
+            .frame(width: size, height: size)
+            .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82), value: mood)
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+        }
+    }
+}
+
 struct VEKAIDOrbit: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion

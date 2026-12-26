@@ -210,7 +210,17 @@ struct AcademyView: View {
                 let results = language.results(query)
                 let hits = focusCybersecurity ? results.filter { NativeOnboarding.isCybersecurityLesson($0.id) } : results
                 if hits.isEmpty {
-                    Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
+                    HStack(alignment: .center, spacing: 12) {
+                        NativeGuideCompanion(mood: .searching, size: 48)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
+                            if !query.isEmpty {
+                                Button(NativeReleaseQualityCopy.text(.clearFilters, shell.identifier)) { query = "" }
+                                    .vekaidSystemAction(emphasis: .quiet)
+                                    .accessibilityIdentifier("academy-clear-empty-search")
+                            }
+                        }
+                    }
                 }
                 LazyVStack(spacing: 10) {
                 ForEach(hits) { lesson in
@@ -613,7 +623,10 @@ private struct AcademySessionView: View {
             } else {
                 NativeProductCanvas {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text(text(.summary)).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        HStack(alignment: .center, spacing: 12) {
+                            NativeGuideCompanion(mood: session.correctCount == session.answeredCount && session.answeredCount > 0 ? .complete : .review)
+                            Text(text(.summary)).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        }
                         ProgressView(value: Double(session.correctCount), total: Double(max(1, session.lessons.count)))
                             .tint(VEKAIDTheme.accessibleAccent)
                         Text(text(.score)).font(.headline)
@@ -720,22 +733,25 @@ private struct AcademyLessonView: View {
                         .disabled(review != nil || disabled || saveFailed)
                     }
                     if let review {
-                        VStack(alignment: .leading, spacing: 7) {
-                            Label(review.correct ? lesson.correct : language.text("À revoir aujourd’hui."),
-                                  systemImage: review.correct ? "checkmark.circle" : "arrow.clockwise")
-                            if !review.correct { Text(lesson.correct) }
-                            if review.correct {
-                                let days = Int(review.due.timeIntervalSince(review.reviewedAt) / 86_400)
-                                let label = language.label("Correct. Prochaine révision dans {n} jour(s).", numbers: [days])
-                                // Native translations (lot 2c) cover this sentence: show it, not only a date.
-                                let sentenceKey = "Correct. Prochaine révision dans {n} jour(s)."
-                                let translated = language.text(sentenceKey) != sentenceKey
-                                if language.locale == "fr" || translated {
-                                    Text(label).foregroundStyle(.secondary)
-                                } else {
-                                    Label(review.due.formatted(.dateTime.day().month().year()
-                                        .locale(Locale(identifier: language.locale))), systemImage: "calendar.badge.clock")
-                                        .foregroundStyle(.secondary)
+                        HStack(alignment: .top, spacing: 10) {
+                            NativeGuideCompanion(mood: review.correct ? .success : .review, size: 44)
+                            VStack(alignment: .leading, spacing: 7) {
+                                Label(review.correct ? lesson.correct : language.text("À revoir aujourd’hui."),
+                                      systemImage: review.correct ? "checkmark.circle" : "arrow.clockwise")
+                                if !review.correct { Text(lesson.correct) }
+                                if review.correct {
+                                    let days = Int(review.due.timeIntervalSince(review.reviewedAt) / 86_400)
+                                    let label = language.label("Correct. Prochaine révision dans {n} jour(s).", numbers: [days])
+                                    // Native translations (lot 2c) cover this sentence: show it, not only a date.
+                                    let sentenceKey = "Correct. Prochaine révision dans {n} jour(s)."
+                                    let translated = language.text(sentenceKey) != sentenceKey
+                                    if language.locale == "fr" || translated {
+                                        Text(label).foregroundStyle(.secondary)
+                                    } else {
+                                        Label(review.due.formatted(.dateTime.day().month().year()
+                                            .locale(Locale(identifier: language.locale))), systemImage: "calendar.badge.clock")
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
                             }
                         }
@@ -937,7 +953,24 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                     .accessibilityIdentifier("academy-certification-result-count")
             }
             Section {
-                if filtered.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
+                if filtered.isEmpty {
+                    HStack(alignment: .center, spacing: 12) {
+                        NativeGuideCompanion(mood: .searching, size: 48)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
+                            if !appliedQuery.isEmpty || filter != .all {
+                                Button(NativeReleaseQualityCopy.text(.clearFilters, language.locale)) {
+                                    searchFocused = false
+                                    query = ""
+                                    appliedQuery = ""
+                                    filter = .all
+                                }
+                                .vekaidSystemAction(emphasis: .quiet)
+                                .accessibilityIdentifier("academy-certification-reset-empty")
+                            }
+                        }
+                    }
+                }
                 ForEach(filtered) { item in
                     card(item)
                     revisionRow(item)
