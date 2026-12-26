@@ -40,6 +40,26 @@ final class NativeOnboardingJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testContextualTourUsesRealMissionRouteAndCanBeSkippedAndReplayed() {
+        let app = onboardingApp()
+        app.launch()
+        tap(app.buttons["native-onboarding-explore"], in: app)
+        let missionTip = app.descendants(matching: .any)["native-walkthrough-missions"].firstMatch
+        XCTAssertTrue(missionTip.waitForExistence(timeout: 12))
+        tap(app.buttons["native-home-open-missions"], in: app)
+        tap(app.dockButton("Accueil"), in: app)
+        let academyTip = app.descendants(matching: .any)["native-walkthrough-academy"].firstMatch
+        app.reveal(academyTip, attempts: 6)
+        XCTAssertTrue(academyTip.exists)
+        tap(app.buttons["native-walkthrough-skip"], in: app)
+        XCTAssertFalse(academyTip.exists)
+        tap(app.dockButton("Profil"), in: app)
+        tap(app.buttons["native-profile-replay-walkthrough"], in: app)
+        app.reveal(missionTip, attempts: 6)
+        XCTAssertTrue(missionTip.waitForExistence(timeout: 12))
+    }
+
+    @MainActor
     private func onboardingApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

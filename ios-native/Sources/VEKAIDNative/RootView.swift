@@ -50,6 +50,7 @@ public struct RootView: View {
     @State private var academyRoutes: [AcademyRoute] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
     @AppStorage(NativeOnboarding.completedKey) private var onboardingCompleted = false
+    @AppStorage(NativeHomeWalkthrough.preferenceKey) private var homeWalkthrough: NativeHomeWalkthrough = .inactive
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
     // React immediately even if a defaults domain overrides the saved value during this launch.
     @State private var enteredAppDuringThisLaunch = false
@@ -182,8 +183,10 @@ public struct RootView: View {
 
         }
         .background { VEKAIDAtmosphere() }
-        .onChange(of: selection) { _ in
+        .onChange(of: selection) { destination in
             sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime
+            if destination == .work { homeWalkthrough = homeWalkthrough.visitingWork() }
+            if destination == .academy { homeWalkthrough = homeWalkthrough.visitingAcademy() }
         }
         .onChange(of: reduceMotion) { reduced in
             if reduced { sectionEntranceStarted = nil }
@@ -222,6 +225,8 @@ public struct RootView: View {
     }
 
     private func finishOnboarding(_ goal: NativeOnboarding.Goal?) {
+        // Respect an explicitly chosen destination; only the direct Home entry offers the tour.
+        if goal == nil { homeWalkthrough = .missions }
         switch NativeOnboarding.finish(goal) {
         case .home: selection = .home
         case .academy: selection = .academy
@@ -325,6 +330,11 @@ public struct RootView: View {
                               onProfile: { selection = .you }) {
                 EmptyView()
             }
+            if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .missions {
+                NativeHomeWalkthroughTip(step: .missions, language: language) {
+                    homeWalkthrough = .finished
+                }
+            }
             NativeProductGrid {
                 homeMissionsAction
                 homeWorkspaceAction
@@ -335,6 +345,11 @@ public struct RootView: View {
                 missionSearch = ""
                 missionFilter = filter
                 selection = .work
+            }
+            if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
+                NativeHomeWalkthroughTip(step: .academy, language: language) {
+                    homeWalkthrough = .finished
+                }
             }
             Button { selection = .academy } label: {
                 NativeEditorialFeature(title: language.text(.openAcademy),
@@ -369,7 +384,9 @@ public struct RootView: View {
                 NativeMissionEditor(mission: Mission(id: homeMissionDraftID, title: ""),
                                     language: language, creating: true) { draft in
                     guard let next = NativeMissionChanges.appendNew(draft, to: missions) else { return false }
-                    return save(next, measureNewMission: true)
+                    let saved = save(next, measureNewMission: true)
+                    if saved { homeWalkthrough = homeWalkthrough.visitingWork() }
+                    return saved
                 }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -989,6 +1006,14 @@ public struct RootView: View {
                 Label(NativeOnboarding.guideTitle(language.identifier), systemImage: "book.closed")
             }
             .accessibilityIdentifier("native-profile-guide")
+            Button {
+                homeWalkthrough = .missions
+                homeCommands.removeAll()
+                selection = .home
+            } label: {
+                Label(NativeHomeWalkthrough.replayTitle(language.identifier), systemImage: "questionmark.circle")
+            }
+            .accessibilityIdentifier("native-profile-replay-walkthrough")
             NavigationLink {
                 NativeAcademyReminderView(language: language)
             } label: {

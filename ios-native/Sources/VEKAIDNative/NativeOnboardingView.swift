@@ -160,8 +160,12 @@ struct NativeOnboardingView: View {
             }
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
-            values
-                .opacity(revealed || reduceMotion ? 1 : 0)
+            // The original photo-led pages remain available, but are no longer the default lesson.
+            DisclosureGroup(NativeOnboarding.guideTitle(language.identifier)) {
+                values
+            }
+            .accessibilityIdentifier("native-onboarding-optional-overview")
+            .opacity(revealed || reduceMotion ? 1 : 0)
             
         }
     }
