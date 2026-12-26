@@ -53,7 +53,7 @@ jobs:
           xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force ux-evidence/native-interactions.mp4 &
           REC=$!
           trap 'kill -INT "$REC" 2>/dev/null || true; wait "$REC" || true' EXIT
-          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath ux-build -resultBundlePath NativeUX.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 -only-testing:VEKAIDUITests/ProductJourneyTests/testHomeMissionComposerCancelsAndSavesWithoutLeavingHome -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeNavigationAndMissionSurvivesRelaunch test-without-building
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath ux-build -resultBundlePath NativeUX.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 -only-testing:VEKAIDUITests/ProductJourneyTests/testHomeMissionComposerCancelsAndSavesWithoutLeavingHome -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeAppleGlassTabBarAndFilters -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeNavigationAndMissionSurvivesRelaunch test-without-building
       - name: Export actual simulator screenshots
         if: always()
         run: |

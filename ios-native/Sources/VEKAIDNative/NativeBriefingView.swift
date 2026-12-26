@@ -34,7 +34,7 @@ struct NativeBriefingView: View {
                         Spacer(minLength: 0)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .disabled(refreshing)
             }
             .padding(.bottom, 4)

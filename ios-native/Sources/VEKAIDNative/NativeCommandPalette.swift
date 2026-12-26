@@ -9,6 +9,7 @@ struct NativeCommandPalette: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var query = ""
     @State private var scope: SearchScope = .all
+    @Namespace private var glassNamespace
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @FocusState private var focused: Bool
@@ -60,15 +61,18 @@ struct NativeCommandPalette: View {
                 .accessibilityIdentifier("native-command-scope")
                 .listRowBackground(rowBackground)
                 ScrollView(.horizontal, showsIndicators: false) {
+                    VEKAIDGlassGroup {
                     HStack(spacing: 8) {
                         ForEach(SearchScope.allCases, id: \.self) { item in
                             Button {
                                 withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { scope = item }
                             } label: {
-                                NativeUXChip(title: item.title(language), selected: scope == item)
+                                NativeUXChip(title: item.title(language), selected: scope == item, glassNamespace: glassNamespace)
                             }.buttonStyle(NativeEditorialPressStyle())
                         }
                     }
+                    }
+                    .padding(.vertical, 7)
                 }
                 .listRowBackground(rowBackground)
                 .accessibilityIdentifier("native-command-scope-chips")
@@ -163,7 +167,9 @@ private struct CommandPalettePresentation: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if #available(iOS 16.4, *) {
+        if VEKAIDSystemGlass.available && !opaque {
+            content // system presentation material and scroll-edge behaviour
+        } else if #available(iOS 16.4, *) {
             content.presentationBackground {
                 // Global search is a floating window: the top elevation, over the system material.
                 if opaque {

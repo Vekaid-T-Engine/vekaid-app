@@ -109,22 +109,22 @@ struct NativeOnboardingView: View {
                     Label(copy(.choose), systemImage: "arrow.forward")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                .vekaidSystemAction(emphasis: .primary)
                 .accessibilityIdentifier("native-onboarding-choose")
                 .padding(.bottom, 12)
                 Button { finish(nil) } label: {
                     Text(copy(.explore)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .accessibilityIdentifier("native-onboarding-explore")
                 Divider().padding(.vertical, 4)
                 Button { signInRequest = .createAccount } label: {
                     Text(commerce(.createAccount)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .accessibilityIdentifier("native-onboarding-create")
                 Button(commerce(.signInAction)) { signInRequest = .signIn }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                    .vekaidSystemAction(emphasis: .quiet)
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("native-onboarding-sign-in")
             }
@@ -261,7 +261,7 @@ struct NativeOnboardingView: View {
                 Label(copy(.back), systemImage: "chevron.backward")
                     .frame(minHeight: 44)
             }
-            .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+            .vekaidSystemAction(emphasis: .quiet)
             .accessibilityIdentifier("native-onboarding-back")
             heading(.question, id: "native-onboarding-goal-question")
             Text(copy(.optional)).foregroundStyle(VEKAIDTheme.muted)
@@ -278,7 +278,7 @@ struct NativeOnboardingView: View {
                 }
             }
             Button(copy(.skip)) { finish(nil) }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .accessibilityIdentifier("native-onboarding-skip")
         }
     }

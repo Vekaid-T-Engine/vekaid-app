@@ -123,7 +123,7 @@ struct AcademyView: View {
             if focusCybersecurity {
                 NativeProductGroup(NativeOnboarding.title(.cybersecurity, locale: language.locale)) {
                     Button(language.text("Toutes les ressources")) { focusCybersecurity = false }
-                        .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                        .vekaidSystemAction(emphasis: .secondary)
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
                 }
             }

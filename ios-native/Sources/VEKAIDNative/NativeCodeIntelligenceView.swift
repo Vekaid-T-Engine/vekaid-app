@@ -49,7 +49,7 @@ struct NativeCodeIntelligenceView: View {
                     Label(tr("Analyser le code", "Analyze code"), systemImage: "chevron.left.forwardslash.chevron.right")
                         .frame(maxWidth: .infinity)
                 }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .accessibilityIdentifier("native-code-analyze")
                 if let notice { Text(notice).accessibilityAddTraits(.updatesFrequently) }
             } header: {

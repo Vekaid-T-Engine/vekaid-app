@@ -140,13 +140,13 @@ public struct RootView: View {
                 home
                     .vekaidSectionEntrance(started: sectionEntrance(.home))
                     .navigationDestination(for: NativeCommand.self, destination: commandDestination)
-            }.vekaidDockHost().tabItem { Label(language.text(.home), systemImage: "house") }.tag(SectionID.home)
+            }.vekaidDockHost().tabItem { Label(language.text(.home), systemImage: "house").accessibilityIdentifier("vekaid.dock.home") }.tag(SectionID.home)
             NavigationStack {
                 work.vekaidSectionEntrance(started: sectionEntrance(.work)).toolbar { commandToolbar }
             }
                 .id(workRootRevision)
                 .vekaidDockHost()
-                .tabItem { Label(language.text(.work), systemImage: "briefcase") }.tag(SectionID.work)
+                .tabItem { Label(language.text(.work), systemImage: "briefcase").accessibilityIdentifier("vekaid.dock.work") }.tag(SectionID.work)
             NavigationStack(path: $academyRoutes) {
                 AcademyView(preselectingCybersecurity: academySecurityRequests > 0)
                     // The preselection is read when the view is created: every request recreates it.
@@ -154,24 +154,28 @@ public struct RootView: View {
                     .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
             }
                 .vekaidDockHost()
-                .tabItem { Label(language.text(.academy), systemImage: "graduationcap") }.tag(SectionID.academy)
+                .tabItem { Label(language.text(.academy), systemImage: "graduationcap").accessibilityIdentifier("vekaid.dock.academy") }.tag(SectionID.academy)
             NavigationStack(path: $intelligenceRoutes) {
                 NativeIntelligenceHub(language: language, snapshot: $importedGitHubSnapshot)
                     .vekaidSectionEntrance(started: sectionEntrance(.intelligence))
                     .toolbar { commandToolbar }
             }
                 .vekaidDockHost()
-                .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right") }.tag(SectionID.intelligence)
+                .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right").accessibilityIdentifier("vekaid.dock.intelligence") }.tag(SectionID.intelligence)
             NavigationStack {
                 settings.vekaidSectionEntrance(started: sectionEntrance(.you)).toolbar { commandToolbar }
             }
                 .id(profileRootRevision)
                 .vekaidDockHost()
-                .tabItem { Label(language.text(.you), systemImage: "person.crop.circle") }.tag(SectionID.you)
+                .tabItem { Label(language.text(.you), systemImage: "person.crop.circle").accessibilityIdentifier("vekaid.dock.you") }.tag(SectionID.you)
         }
             .frame(maxHeight: .infinity)
             // Physically separate the two siblings: no bottom inset or overlay on navigation content.
-            VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot)
+            // iOS 26+: system TabView draws the floating interactive Liquid Glass tab bar.
+            // Retain the proven custom dock only on older systems.
+            if !VEKAIDSystemGlass.available {
+                VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot)
+            }
 
         }
         .background { VEKAIDAtmosphere() }
@@ -595,7 +599,7 @@ public struct RootView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .disabled(!quickMissionReady)
-                .buttonStyle(VEKAIDActionStyle(emphasis: quickMissionReady ? .primary : .quiet))
+                .vekaidSystemAction(emphasis: quickMissionReady ? .primary : .quiet)
                 .accessibilityIdentifier("native-mission-new-save")
                 if missions.count >= NativeMissionChanges.maxCount {
                     Text(language.text(.missionLimit))
@@ -667,7 +671,7 @@ public struct RootView: View {
                                 missionFilter = .all
                                 missionSearch = ""
                             }
-                            .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                            .vekaidSystemAction(emphasis: .quiet)
                             .accessibilityIdentifier("native-work-reset-search")
                         }
                     }
@@ -686,7 +690,7 @@ public struct RootView: View {
                         }
                         Spacer(minLength: 0)
                         Button(NativeUXText.undo(language.identifier)) { undoMission(previous) }
-                            .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                            .vekaidSystemAction(emphasis: .quiet)
                             .accessibilityIdentifier("native-mission-undo")
                     }
                     .padding(12)
@@ -1090,10 +1094,11 @@ private struct NativeMissionFilterControl: View {
                 if opaque {
                     track.fill(VEKAIDTheme.Elevation.primary.color)
                 } else {
-                    track.fill(.ultraThinMaterial)
-                    track.fill(VEKAIDTheme.Elevation.secondary.color.opacity(0.65))
+                    VEKAIDSystemGlassTrack(shape: track)
                 }
-                track.strokeBorder(.white.opacity(opaque ? 0.65 : 0.18))
+                if opaque || !VEKAIDSystemGlass.available {
+                    track.strokeBorder(.white.opacity(opaque ? 0.65 : 0.18))
+                }
                 let index = filters.firstIndex(of: selection) ?? 0
                 let visualIndex = direction == .rightToLeft ? filters.count - 1 - index : index
                 let indicator = NativeMissionFilterHighlight(position: CGFloat(visualIndex), count: filters.count)

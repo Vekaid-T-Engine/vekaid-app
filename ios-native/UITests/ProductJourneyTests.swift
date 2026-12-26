@@ -569,8 +569,7 @@ final class ProductJourneyTests: XCTestCase {
         ]
         continueAfterFailure = false
         app.launch()
-        let home = app.buttons["vekaid.dock.home"]
-        let profile = app.buttons["vekaid.dock.you"]
+        let profile = app.dockButton("Profil")
         waitFor(profile)
         profile.tapDock()
         let picker = app.descendants(matching: .any)["native-shell-language-picker"].firstMatch
@@ -580,9 +579,11 @@ final class ProductJourneyTests: XCTestCase {
         let arabic = app.buttons["العربية"]
         waitFor(arabic)
         arabic.tap()
-        waitFor(profile)
-        waitFor(app.dockButton("الملف الشخصي"))
-        XCTAssertGreaterThan(home.frame.midX, profile.frame.midX)
+        let rtlHome = app.dockButton("الرئيسية")
+        let rtlProfile = app.dockButton("الملف الشخصي")
+        waitFor(rtlHome)
+        waitFor(rtlProfile)
+        XCTAssertGreaterThan(rtlHome.frame.midX, rtlProfile.frame.midX)
         capture(app, "REFONTE-RTL")
         app.reveal(picker, attempts: 4)
         waitFor(picker)
@@ -590,9 +591,11 @@ final class ProductJourneyTests: XCTestCase {
         let english = app.buttons["English"]
         waitFor(english)
         english.tap()
-        waitFor(profile)
-        waitFor(app.dockButton("Profile"))
-        XCTAssertLessThan(home.frame.midX, profile.frame.midX)
+        let ltrHome = app.dockButton("Home")
+        let ltrProfile = app.dockButton("Profile")
+        waitFor(ltrHome)
+        waitFor(ltrProfile)
+        XCTAssertLessThan(ltrHome.frame.midX, ltrProfile.frame.midX)
         waitFor(app.staticTexts["Local profile"])
         capture(app, "REFONTE-LTR-before-relaunch")
     }
@@ -693,6 +696,46 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(account)
         XCTAssertTrue(account.isHittable)
         capture(app, "REBUILD-05-Profile")
+    }
+
+    /// Capture the system-rendered, interactive iOS 26+ tab bar, not a custom overlay.
+    @MainActor
+    func testNativeAppleGlassTabBarAndFilters() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Liquid Glass requires iOS 26") }
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "NO"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        let bar = app.tabBars.firstMatch
+        waitFor(bar)
+        XCTAssertEqual(bar.buttons.count, 5)
+        for (index, title) in ["Accueil", "Travail", "Académie", "Veille", "Profil"].enumerated() {
+            let tab = app.dockButton(title)
+            waitFor(tab)
+            tab.tapDock()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed)
+            capture(app, "APPLE-GLASS-\(index + 1)-\(title)")
+        }
+        openTab("Travail", in: app)
+        let active = app.buttons["native-mission-filter-active"]
+        app.reveal(active, attempts: 4)
+        waitFor(active)
+        active.tap()
+        XCTAssertTrue(active.isSelected)
+        capture(app, "APPLE-GLASS-Work-filter")
+        openTab("Accueil", in: app)
+        let search = app.buttons["native-hero-search"]
+        app.reveal(search, attempts: 3)
+        waitFor(search)
+        search.tap()
+        waitFor(app.textFields["native-command-query"])
+        capture(app, "APPLE-GLASS-Native-search-sheet")
     }
 
     @MainActor

@@ -608,8 +608,7 @@ struct VEKAIDDockSurface<S: Shape>: View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             // A light titanium tint in the glass, so the dock reads as VEKAID without turning blue.
-            Color.clear.glassEffect(.regular.tint(VEKAIDTheme.glassTint), in: shape)
-                .overlay(shape.fill(VEKAIDTheme.floating.opacity(0.42)))
+            Color.clear.glassEffect(.regular.interactive(), in: shape)
         } else {
             legacy
         }
@@ -857,7 +856,11 @@ extension View {
     /// Do not reserve it again per child; that would create a double bottom gap.
     @ViewBuilder
     func vekaidDockHost() -> some View {
-        self.toolbar(.hidden, for: .tabBar)
+        if VEKAIDSystemGlass.available {
+            self
+        } else {
+            self.toolbar(.hidden, for: .tabBar)
+        }
     }
 }
 
@@ -871,6 +874,9 @@ enum VEKAIDNavigationAppearance {
     static func install() {
         guard !installed else { return }
         installed = true
+        // The iOS 26 system owns scroll-edge glass, navigation and toolbars.
+        // Do not install an opaque UINavigationBarAppearance over them.
+        if VEKAIDSystemGlass.available { return }
         let large = UIFontMetrics(forTextStyle: .largeTitle)
             .scaledFont(for: UIFont.systemFont(ofSize: 34, weight: .semibold))
         let inline = UIFontMetrics(forTextStyle: .headline)
@@ -1203,17 +1209,50 @@ struct NativeUXChip: View {
     let title: String
     let selected: Bool
     var icon: String? = nil
+    var glassNamespace: Namespace.ID? = nil
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var highContrast
+
     var body: some View {
+        styled
+            .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    private var label: some View {
         HStack(spacing: 6) {
+            if selected { Image(systemName: "checkmark").imageScale(.small).accessibilityHidden(true) }
             if let icon { Image(systemName: icon).accessibilityHidden(true) }
             Text(title).font(.subheadline.weight(.semibold))
                 .fixedSize(horizontal: true, vertical: false)
         }
-        .foregroundStyle(selected ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
         .padding(.horizontal, 14)
         .frame(minHeight: 44)
-        .background(selected ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised, in: Capsule())
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    @ViewBuilder private var styled: some View {
+        #if compiler(>=6.2) && os(iOS)
+        if #available(iOS 26.0, *), !opaque, !highContrast, systemContrast != .increased {
+            let material = selected ? Glass.regular.tint(VEKAIDTheme.glassTint) : Glass.regular
+            let reduced = systemReduceMotion || appReduceMotion
+            let surface = label.foregroundStyle(Color.primary)
+                .glassEffect(reduced ? material : material.interactive(), in: Capsule())
+            if let glassNamespace, !reduced {
+                surface.glassEffectID(title, in: glassNamespace)
+            } else {
+                surface
+            }
+        } else { legacy }
+        #else
+        legacy
+        #endif
+    }
+
+    private var legacy: some View {
+        label.foregroundStyle(selected ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+            .background(selected ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised, in: Capsule())
     }
 }
 
@@ -1226,6 +1265,7 @@ struct NativeAnchoredFilterBar<Item: Hashable>: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @Environment(\.dynamicTypeSize) private var type
+    @Namespace private var glassNamespace
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
 
     var body: some View {
@@ -1242,10 +1282,12 @@ struct NativeAnchoredFilterBar<Item: Hashable>: View {
         } else {
             ScrollViewReader { reader in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(items, id: \.self) { item in chip(item).id(item) }
+                    VEKAIDGlassGroup {
+                        HStack(spacing: 8) {
+                            ForEach(items, id: \.self) { item in chip(item).id(item) }
+                        }
                     }
-                    .padding(.vertical, 3)
+                    .padding(.vertical, 7)
                 }
                 .onChange(of: selection) { item in
                     withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.88)) {
@@ -1263,7 +1305,7 @@ struct NativeAnchoredFilterBar<Item: Hashable>: View {
                 selection = item
             }
         } label: {
-            NativeUXChip(title: title(item), selected: selection == item)
+            NativeUXChip(title: title(item), selected: selection == item, glassNamespace: glassNamespace)
         }
         .buttonStyle(NativeEditorialPressStyle())
     }

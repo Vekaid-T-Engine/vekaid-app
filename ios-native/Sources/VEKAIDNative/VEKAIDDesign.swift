@@ -224,6 +224,77 @@ struct VEKAIDPanel<Content: View>: View {
     }
 }
 
+/// One compatibility boundary for official Apple Liquid Glass. iOS 16–18 retains the
+/// established VEKAID appearance; there is no synthetic effect on modern iOS.
+enum VEKAIDSystemGlass {
+    static var available: Bool {
+        #if compiler(>=6.2) && os(iOS)
+        if #available(iOS 26.0, *) { return true }
+        #endif
+        return false
+    }
+}
+
+struct VEKAIDGlassGroup<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+    var body: some View {
+        #if compiler(>=6.2) && os(iOS)
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: 12) { content() }
+        } else { content() }
+        #else
+        content()
+        #endif
+    }
+}
+
+struct VEKAIDSystemGlassTrack<S: Shape>: View {
+    let shape: S
+    var body: some View {
+        #if compiler(>=6.2) && os(iOS)
+        if #available(iOS 26.0, *) {
+            Color.clear.glassEffect(.regular, in: shape)
+        } else { legacy }
+        #else
+        legacy
+        #endif
+    }
+    private var legacy: some View {
+        shape.fill(.ultraThinMaterial)
+            .overlay(shape.fill(VEKAIDTheme.Elevation.secondary.color.opacity(0.65)))
+    }
+}
+
+/// Adopt system button styles directly where a stand-alone action is appropriate.
+/// App-specific accessibility options retain the established large/opaque controls.
+private struct VEKAIDSystemAction: ViewModifier {
+    let emphasis: VEKAIDActionStyle.Emphasis
+    @Environment(\.vekaidLargerTouchTargets) private var enlarged
+    @Environment(\.vekaidIncreasedContrast) private var highContrast
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @ViewBuilder func body(content: Content) -> some View {
+        #if compiler(>=6.2) && os(iOS)
+        if #available(iOS 26.0, *), !enlarged, !highContrast, !appReduceMotion {
+            if emphasis == .primary {
+                content.buttonStyle(.glassProminent).controlSize(.large).tint(VEKAIDTheme.tint)
+            } else {
+                content.buttonStyle(.glass).controlSize(.large)
+            }
+        } else {
+            content.buttonStyle(VEKAIDActionStyle(emphasis: emphasis))
+        }
+        #else
+        content.buttonStyle(VEKAIDActionStyle(emphasis: emphasis))
+        #endif
+    }
+}
+
+extension View {
+    func vekaidSystemAction(emphasis: VEKAIDActionStyle.Emphasis) -> some View {
+        modifier(VEKAIDSystemAction(emphasis: emphasis))
+    }
+}
+
 struct VEKAIDActionStyle: ButtonStyle {
     enum Emphasis: Equatable { case primary, secondary, quiet }
     @Environment(\.isEnabled) private var isEnabled

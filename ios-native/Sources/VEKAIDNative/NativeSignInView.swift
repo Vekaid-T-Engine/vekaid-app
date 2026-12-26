@@ -45,7 +45,7 @@ struct NativeSignInView: View {
         } label: {
             Text(text(.guestContinue)).frame(maxWidth: .infinity)
         }
-        .buttonStyle(VEKAIDActionStyle(emphasis: primaryProvider == nil ? .primary : .quiet))
+        .vekaidSystemAction(emphasis: primaryProvider == nil ? .primary : .quiet)
         .accessibilityIdentifier("native-signin-guest")
     }
 

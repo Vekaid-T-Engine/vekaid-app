@@ -49,7 +49,7 @@ struct NativeAccountCenterView: View {
                         Text(text(.createAccount))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .accessibilityIdentifier("native-account-create")
                     Button(text(.signInAction)) { signInRequest = .signIn }
                         .accessibilityIdentifier("native-account-sign-in")
@@ -347,7 +347,7 @@ struct NativePaywallView: View {
                     .font(.headline)
                     .accessibilityIdentifier("native-paywall-active")
                 Button(text(.manage)) { managing = true }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .frame(maxWidth: .infinity)
                     .accessibilityIdentifier("native-paywall-manage")
             } else if store.mayOfferPurchases {
@@ -361,12 +361,12 @@ struct NativePaywallView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                .vekaidSystemAction(emphasis: .primary)
                 .disabled(!store.mayOfferPurchases || store.state != .loaded || store.busy || effectiveSelection == nil)
                 .accessibilityIdentifier("native-paywall-subscribe")
             }
             Button(text(.restore)) { Task { await store.restore() } }
-                .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                .vekaidSystemAction(emphasis: .quiet)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .disabled(store.busy)
                 .accessibilityIdentifier("native-paywall-restore")

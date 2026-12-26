@@ -20,6 +20,7 @@ struct NativeReleaseView: View {
     @State private var reading = false
     @State private var notice: String?
     @State private var pendingOnly = false
+    @Namespace private var releaseGlassNamespace
     @State private var lastCompleted: NativeReleaseCheck?
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -99,7 +100,7 @@ struct NativeReleaseView: View {
                                     Button(NativeUXText.undo(language.identifier)) {
                                         status(check).wrappedValue = false
                                     }
-                                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+                                    .vekaidSystemAction(emphasis: .quiet)
                                     .accessibilityIdentifier("release-undo-completion")
                                 }
                                 .padding(10)
@@ -113,20 +114,20 @@ struct NativeReleaseView: View {
                         Label(tr(.importWeb), systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .disabled(store == nil || reading)
                     Button { choose(.native) } label: {
                         Label(backupCopy(.importFile), systemImage: "doc.badge.plus")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    .vekaidSystemAction(emphasis: .secondary)
                     .disabled(store == nil || reading)
                     .accessibilityIdentifier("release-backup-import")
                     Button(action: prepareExport) {
                         Label(backupCopy(.export), systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                    .vekaidSystemAction(emphasis: .secondary)
                     .disabled(store == nil || reading)
                     .accessibilityIdentifier("release-backup-export")
                     if reading { ProgressView() }
@@ -137,15 +138,17 @@ struct NativeReleaseView: View {
                         Text(tr(.checklist))
                             .font(.title2.weight(.semibold))
                             .accessibilityAddTraits(.isHeader)
+                        VEKAIDGlassGroup {
                         HStack(spacing: 8) {
                             Button {
                                 withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { pendingOnly = false }
-                            } label: { NativeUXChip(title: NativeUXText.all(language.identifier), selected: !pendingOnly) }
+                            } label: { NativeUXChip(title: NativeUXText.all(language.identifier), selected: !pendingOnly, glassNamespace: releaseGlassNamespace) }
                             .buttonStyle(NativeEditorialPressStyle())
                             Button {
                                 withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { pendingOnly = true }
-                            } label: { NativeUXChip(title: language.text(.activeStatus), selected: pendingOnly) }
+                            } label: { NativeUXChip(title: language.text(.activeStatus), selected: pendingOnly, glassNamespace: releaseGlassNamespace) }
                             .buttonStyle(NativeEditorialPressStyle())
+                        }
                         }
                         VEKAIDPanel {
                             VStack(alignment: .leading, spacing: 16) {
