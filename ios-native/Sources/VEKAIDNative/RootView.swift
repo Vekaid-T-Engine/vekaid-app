@@ -118,6 +118,9 @@ public struct RootView: View {
                 )
             }
         }
+        .task(id: scenePhase) {
+            if scenePhase == .active { await NativeReminderScheduler.opened(locale: language.identifier) }
+        }
         .task(id: showIdent && !reduceMotion) {
             guard showIdent else { return }
             if !reduceMotion { try? await Task.sleep(nanoseconds: NativeLaunchMotion.durationMS * 1_000_000) } // Ident duration only; no data load waits on it.

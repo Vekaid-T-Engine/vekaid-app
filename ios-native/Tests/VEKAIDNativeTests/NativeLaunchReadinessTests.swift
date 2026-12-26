@@ -1,4 +1,5 @@
 import XCTest
+import UserNotifications
 @testable import VEKAIDNative
 
 final class NativeLaunchReadinessTests: XCTestCase {
@@ -10,6 +11,30 @@ final class NativeLaunchReadinessTests: XCTestCase {
         XCTAssertNil(NativeAcademyReminder.components(hour: 24, minute: 0))
         XCTAssertNil(NativeAcademyReminder.components(hour: 12, minute: 60))
         XCTAssertNil(NativeAcademyReminder.components(hour: -1, minute: 0))
+    }
+
+    func testReminderModesUseOneIdentifierAndNonRepeatingInactivity() throws {
+        let daily = try XCTUnwrap(NativeAcademyReminder.trigger(mode: .daily, hour: 18, minute: 30) as? UNCalendarNotificationTrigger)
+        XCTAssertTrue(daily.repeats)
+        XCTAssertEqual(daily.dateComponents.hour, 18)
+        let away = try XCTUnwrap(NativeAcademyReminder.trigger(mode: .inactivity, hour: 0, minute: 0) as? UNTimeIntervalNotificationTrigger)
+        XCTAssertFalse(away.repeats)
+        XCTAssertEqual(away.timeInterval, 259200)
+        XCTAssertNil(NativeAcademyReminder.trigger(mode: .daily, hour: 24, minute: 0))
+        XCTAssertEqual(NativeAcademyReminder.identifier, "vekaid.academy.daily-review.v1")
+    }
+
+    func testReminderModeIsExplicitAndUnknownValueIsDisabled() throws {
+        let suite = "NativeReminderTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertNil(NativeAcademyReminder.mode(defaults))
+        defaults.set("unknown", forKey: NativeAcademyReminder.modeKey)
+        XCTAssertNil(NativeAcademyReminder.mode(defaults))
+        defaults.set(NativeAcademyReminderMode.inactivity.rawValue, forKey: NativeAcademyReminder.modeKey)
+        XCTAssertEqual(NativeAcademyReminder.mode(defaults), .inactivity)
+        defaults.removeObject(forKey: NativeAcademyReminder.modeKey)
+        XCTAssertNil(NativeAcademyReminder.mode(defaults))
     }
 
     func testFeedbackIsExplicitAndBounded() {
