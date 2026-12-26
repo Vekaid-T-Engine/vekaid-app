@@ -24,7 +24,7 @@ struct NativeEcosystemView: View {
     }
 
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             if let catalog {
                 VEKAIDSection(copy(.catalog)) {
                     Text(copy(.source))
@@ -45,7 +45,7 @@ struct NativeEcosystemView: View {
                         if matches.isEmpty { Text(copy(.empty)) }
                         ForEach(matches) { p in
                             NavigationLink {
-                                VEKAIDSignatureList {
+                                VEKAIDSignatureList(editorial: true) {
                                     VEKAIDSection(copy(.scope)) { Text(verbatim: p.summary) }
                                     VEKAIDSection(copy(.status)) {
                                         Text(verbatim: p.lead)
@@ -66,7 +66,7 @@ struct NativeEcosystemView: View {
                         if matches.isEmpty { Text(copy(.empty)) }
                         ForEach(matches) { r in
                             NavigationLink {
-                                VEKAIDSignatureList {
+                                VEKAIDSignatureList(editorial: true) {
                                     VEKAIDSection(copy(.mission)) { Text(verbatim: r.about) }
                                     VEKAIDSection(copy(.inputs)) { Text(verbatim: r.inputs) }
                                     VEKAIDSection(copy(.outputs)) { Text(verbatim: r.outputs) }

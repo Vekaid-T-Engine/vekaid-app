@@ -100,7 +100,7 @@ struct NativeCommandPalette: View {
                     .listRowBackground(rowBackground)
                 }
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background {
                 if #unavailable(iOS 16.4) {

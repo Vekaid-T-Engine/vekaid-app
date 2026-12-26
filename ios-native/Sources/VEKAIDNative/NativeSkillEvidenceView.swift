@@ -21,7 +21,7 @@ struct NativeSkillEvidenceView: View {
     }
 
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(copy(.introduction))
                 Button(backupCopy(.importBackup)) { choosing = true }

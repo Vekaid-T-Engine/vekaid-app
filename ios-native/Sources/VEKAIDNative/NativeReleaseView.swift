@@ -28,6 +28,8 @@ struct NativeReleaseView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                NativeEditorialPhoto(asset: "ApprovedSilver", height: 126)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 VEKAIDPanel {
                     VStack(alignment: .leading, spacing: 14) {
                         Image(systemName: "checklist")
@@ -315,8 +317,10 @@ struct NativeStudioView: View {
                 // The navigation bar already shows the large "Studio" title; this line describes
                 // the screen instead of competing with it as a second large title.
                 Text(tr(.studioSection))
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(VEKAIDTheme.muted)
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(VEKAIDTheme.ink)
+                NativeEditorialPhoto(asset: "ApprovedMetal", height: 164)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 // Internal app: the original cards, on the owner's project catalogue (perimeter C).
                 if NativeInternalSpace.isAvailable {
                 ForEach(routes.indices, id: \.self) { index in

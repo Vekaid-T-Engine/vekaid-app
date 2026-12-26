@@ -51,7 +51,7 @@ struct NativeBriefingView: View {
                     let entries = Array(reading.edition.items.enumerated()).filter { selectedCategory == nil || $0.element.localized(language).category == selectedCategory }
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
-                        NativeEditorialPhoto(asset: "ApprovedCity", height: 148)
+                        NativeEditorialPhoto(asset: "ApprovedCity", height: 214)
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         NativeUXCount(value: entries.count, total: reading.edition.items.count,
                                       locale: Locale(identifier: language))
@@ -79,7 +79,7 @@ struct NativeBriefingView: View {
                                             .accessibilityHidden(true)
                                     }
                                     Text(verbatim: content.title)
-                                        .font(position == lead ? .title.weight(.bold) : .headline)
+                                        .font(position == lead ? .largeTitle.weight(.bold) : .headline)
                                         .foregroundStyle(VEKAIDTheme.ink)
                                         .fixedSize(horizontal: false, vertical: true)
                                     if position == lead {
@@ -100,8 +100,7 @@ struct NativeBriefingView: View {
                                 }
                                 .padding(position == lead ? 18 : 12)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(position == lead ? VEKAIDTheme.surfaceRaised : Color.clear,
-                                            in: RoundedRectangle(cornerRadius: 22))
+                                .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
                                 .contentShape(Rectangle())
                                 .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
                                 .accessibilityElement(children: .combine)
@@ -230,7 +229,7 @@ private struct NativeBriefingDetail: View {
     var body: some View {
         List {
             Section {
-                Text(verbatim: content.title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(verbatim: content.title).font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
                 Text(verbatim: content.category + " · " + article.source + " · " + article.date)
                     .font(.subheadline).foregroundStyle(.secondary)
                 if content.language != controlLanguage {

@@ -48,7 +48,7 @@ struct NativeMissionEditor: View {
 
     var body: some View {
         NativeProductCanvas {
-            NativeUXPanel(title: language.text(.missions), emphasized: true) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     Image(systemName: creating ? "square.and.pencil" : (completed ? "checkmark.circle.fill" : "scope"))
                         .font(.title.weight(.medium))
@@ -57,7 +57,7 @@ struct NativeMissionEditor: View {
                         .background(VEKAIDTheme.surfaceRaised, in: Circle())
                         .accessibilityHidden(true)
                     Text(creating ? language.text(.newMission) : copy.text(.details))
-                        .font(.title2.weight(.semibold))
+                        .font(.largeTitle.weight(.bold))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }

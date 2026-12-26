@@ -127,8 +127,18 @@ struct AcademyView: View {
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
                 }
             }
+            VStack(alignment: .leading, spacing: 14) {
+                Text(shell.text(.academy)).font(.largeTitle.weight(.bold))
+                    .foregroundStyle(VEKAIDTheme.onPaper)
+                    .accessibilityAddTraits(.isHeader)
+                NativeEditorialPhoto(asset: "ApprovedStudent", height: 164)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(VEKAIDTheme.paper, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
             reviewSection(language)
-            NativeProductGrid {
+            VStack(alignment: .leading, spacing: 0) {
             NavigationLink {
                 AcademyCertificationView(index: index, language: language, progress: $progress,
                                          disabled: persistenceFailed, save: save) { lesson in
@@ -136,7 +146,7 @@ struct AcademyView: View {
                 }
                 .vekaidZoomDestination("academy-certifications", in: academyMotion)
             } label: {
-                NativeEditorialFeature(title: language.text("Parcours certifications"), asset: "ApprovedStudent", icon: "checkmark.seal", height: 136)
+                NativeProductRoute(title: language.text("Parcours certifications"), icon: "checkmark.seal")
                     .vekaidZoomSource("academy-certifications", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
@@ -145,7 +155,7 @@ struct AcademyView: View {
                 }
                 .vekaidZoomDestination("academy-careers", in: academyMotion)
             } label: {
-                NativeEditorialFeature(title: language.text("Parcours métiers"), asset: "ApprovedKeyboard", icon: "point.topleft.down.to.point.bottomright.curvepath", height: 136)
+                NativeProductRoute(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
                     .vekaidZoomSource("academy-careers", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-career-library")
             }
@@ -153,7 +163,7 @@ struct AcademyView: View {
                 AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
                     .vekaidZoomDestination("academy-roadmap", in: academyMotion)
             } label: {
-                NativeEditorialFeature(title: language.locale == "fr" ? "Programme · 12 semaines" : "12-week programme", asset: "ApprovedSpiral", icon: "calendar.badge.checkmark", height: 120)
+                NativeProductRoute(title: language.locale == "fr" ? "Programme · 12 semaines" : "12-week programme", icon: "calendar.badge.checkmark")
                     .vekaidZoomSource("academy-roadmap", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-roadmap")
             // A navigation row here spans the entire canvas, not an orphaned

@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/native-ux-interaction-2026
+      - fix/native-45-screen-review
     paths:
       - 'ios-native/**'
       - '.github/workflows/native-ux-review.yml'

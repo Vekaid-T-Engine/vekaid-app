@@ -382,7 +382,7 @@ struct VEKAIDSignatureForm<Content: View>: View {
     var body: some View {
         Form {
             Group { content }
-                .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast : VEKAIDSignature.rowFill)
+                .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast : Color.clear)
                 .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
         }
         // Force the underlying UIKit collection to rebuild only if its writing direction changes.
@@ -684,8 +684,6 @@ struct VEKAIDDock<ID: Hashable>: View {
     @State private var ignoreTapsUntil = Date.distantPast
     @GestureState private var touching = false
 
-    private let indicatorShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-    private let indicatorVerticalInset: CGFloat = 6
 
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
     private var highContrast: Bool { systemContrast == .increased || appContrast }
@@ -757,14 +755,10 @@ struct VEKAIDDock<ID: Hashable>: View {
     }
 
     private func indicator(height: CGFloat) -> some View {
-        indicatorShape
-            // The active capsule: soft white touched by titanium (white with Increase Contrast).
-            .fill(highContrast ? AnyShapeStyle(Color.white)
-                  : AnyShapeStyle(LinearGradient(colors: [VEKAIDTheme.paper, VEKAIDTheme.selectedSurface],
-                                                 startPoint: .top, endPoint: .bottom)))
-            .shadow(color: .black.opacity(0.33), radius: 6, y: 3)    // 0 3px 12px #0005
-            .frame(width: geometry.itemWidth, height: max(0, height - 2 * indicatorVerticalInset))
-            .position(x: indicatorX, y: height / 2)
+        Capsule()
+            .fill(highContrast ? Color.white : VEKAIDTheme.accessibleAccent)
+            .frame(width: max(0, min(32, geometry.itemWidth - 8)), height: 3)
+            .position(x: indicatorX, y: 4)
             .opacity(width > 0 ? 1 : 0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -819,20 +813,8 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         } label: {
             dockLabel(item, selected: selected)
-                .foregroundStyle(Color(white: highContrast ? 1 : 0.95))
-                .overlay {
-                    // Invert foreground only where the silver indicator actually passes beneath it.
-                    dockLabel(item, selected: selected)
-                        .foregroundStyle(VEKAIDTheme.onPaper)
-                        .mask {
-                            indicatorShape
-                                .frame(width: geometry.itemWidth,
-                                       height: VEKAIDSignature.dockHeight - 2 * indicatorVerticalInset)
-                                .offset(x: indicatorX - geometry.center(of: index))
-                        }
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
+                .foregroundStyle((previewIndex ?? selectedIndex) == index && !highContrast
+                                 ? VEKAIDTheme.accessibleAccent : Color(white: highContrast ? 1 : 0.95))
             .contentShape(Rectangle())
         }
         .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion) { pressed in
@@ -926,7 +908,7 @@ struct NativeProductCanvas<Content: View>: View {
             let width = min(viewport.size.width, 700)
             let inset = min(VEKAIDTheme.pageInset, width / 4)
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 16) {
                     content
                 }
                 // Give every child a finite proposal BEFORE padding, even when a
@@ -1049,8 +1031,11 @@ struct NativeUXRoute: View {
         .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(62, enlarged: enlarged), alignment: .leading)
         .background {
             let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-            shape.fill(prominent ? VEKAIDTheme.paper : VEKAIDTheme.surface)
+            shape.fill(prominent ? VEKAIDTheme.selectedSurface : (contrast ? VEKAIDTheme.surface : Color.clear))
             if contrast { shape.strokeBorder(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink, lineWidth: 1) }
+        }
+        .overlay(alignment: .bottom) {
+            if !prominent { Divider().allowsHitTesting(false) }
         }
         .contentShape(RoundedRectangle(cornerRadius: 20))
     }
@@ -1165,7 +1150,7 @@ struct NativeProductRoute: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
-        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
         .contentShape(Rectangle())
     }
 }

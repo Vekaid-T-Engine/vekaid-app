@@ -183,6 +183,7 @@ struct NativeEditorialFeature: View {
     var icon: String = "arrow.up.forward"
     var height: CGFloat = 128
     var showsArrow = true
+    var hero = false
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
@@ -210,7 +211,7 @@ struct NativeEditorialFeature: View {
                 .accessibilityHidden(true)
             }
             Text(title)
-                .font(.headline.weight(.semibold))
+                .font(hero ? .largeTitle.weight(.bold) : .headline.weight(.semibold))
                 .foregroundStyle(photographic ? Color.white : VEKAIDTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if let subtitle {
@@ -219,7 +220,7 @@ struct NativeEditorialFeature: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(14)
+        .padding(hero ? 22 : 14)
         .frame(minHeight: NativeTouchTargets.minimum(photographic ? height : 56, enlarged: enlarged), alignment: .bottom)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
@@ -227,13 +228,13 @@ struct NativeEditorialFeature: View {
                 VEKAIDTheme.surfaceRaised
                 if photographic {
                     NativeImmersiveImage(asset: asset, animates: false)
-                    LinearGradient(colors: [.black.opacity(0.38), .black.opacity(0.92)],
+                    LinearGradient(colors: [.black.opacity(hero ? 0.12 : 0.38), .black.opacity(0.92)],
                                    startPoint: .top, endPoint: .bottom)
                 }
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: hero ? 28 : 18, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: hero ? 28 : 18, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }

@@ -31,6 +31,8 @@ struct NativeIntelligenceHub: View {
                 VEKAIDHeadline(text: language.identifier == "fr" ? "Le monde de la tech." : language.text(.intel))
                  VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 9) {
+                        NativeEditorialPhoto(asset: "ApprovedCity", height: 190)
+                            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         Text(language.text(.dailyBriefing))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(VEKAIDTheme.metallicHighlight)
@@ -64,16 +66,16 @@ struct NativeIntelligenceHub: View {
                             NativeBriefingView()
                                 .vekaidZoomDestination("intel-briefing", in: intelMotion)
                         } label: {
-                            NativeEditorialFeature(title: language.text(.readBriefing), asset: "ApprovedCity", icon: "newspaper", height: 124)
+                            NativeUXRoute(title: language.text(.readBriefing), icon: "newspaper", prominent: true)
                                 .vekaidZoomSource("intel-briefing", in: intelMotion)
                         }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("intelligence-route-briefing")
                     }
                 }
-                .padding(16)
-                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 24))
-                NativeProductGrid {
-                    row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right", tile: true)
-                    row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right", tile: true)
+                .padding(.vertical, 4)
+                VStack(spacing: 0) {
+                    row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
+                    Divider()
+                    row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(systems)

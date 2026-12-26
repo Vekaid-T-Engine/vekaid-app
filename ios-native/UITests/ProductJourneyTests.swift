@@ -88,6 +88,7 @@ final class ProductJourneyTests: XCTestCase {
         let workspace = app.navigationBars["Workspace"]
         waitFor(workspace)
         waitFor(app.descendants(matching: .any)["native-workspace-import"].firstMatch)
+        capture(app, "13-Workspace")
         let back = workspace.buttons.firstMatch
         waitFor(back)
         back.tap()
@@ -96,6 +97,7 @@ final class ProductJourneyTests: XCTestCase {
         missionsButton.tap()
         let field = app.textFields["Titre"]
         waitFor(field)
+        capture(app, "02-Travail-Entree")
         let title = "Recette native " + String(UUID().uuidString.prefix(6))
         field.tap()
         field.typeWhenFocused(title)
@@ -109,6 +111,7 @@ final class ProductJourneyTests: XCTestCase {
         mission.tap()
         let outcomeField = app.descendants(matching: .any)["native-mission-outcome"].firstMatch
         waitFor(outcomeField)
+        capture(app, "12-Detail-Mission")
         outcomeField.tap()
         let outcome = "Verifier la publication " + String(UUID().uuidString.prefix(6))
         outcomeField.typeWhenFocused(outcome)
@@ -131,6 +134,8 @@ final class ProductJourneyTests: XCTestCase {
         capture(app, "03-Academie")
 
         openTab("Veille", in: app)
+        waitFor(app.descendants(matching: .any)["intelligence-route-briefing"].firstMatch)
+        capture(app, "04-Veille")
         openLiveFromIntelligence(app)
         waitFor(app.secureTextFields["Lien d’invitation privé"])
         XCTAssertFalse(app.buttons["Associer cet appareil"].isEnabled)

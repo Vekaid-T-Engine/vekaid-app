@@ -107,12 +107,13 @@ struct NativeSignInView: View {
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
             Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
-                .font(.largeTitle.weight(.semibold))
+                .font(.largeTitle.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("native-signin-title")
             Text(text(.signInSubtitle))
                 .font(.body)
                 .foregroundStyle(VEKAIDTheme.muted)
+            Divider()
         }
     }
 

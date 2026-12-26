@@ -103,9 +103,7 @@ struct NativeOnboardingView: View {
             }
             .opacity(revealed ? 1 : 0)
             .offset(y: revealed || reduceMotion ? 0 : 14)
-            values
-                .opacity(revealed || reduceMotion ? 1 : 0)
-            // Demonstrate value before requiring an identity. Account and guest routes remain available.
+            // Make the available entry routes directly visible; optional discovery follows.
             VStack(spacing: 4) {
                 Button { showGoals(true) } label: {
                     Label(copy(.choose), systemImage: "arrow.forward")
@@ -132,6 +130,8 @@ struct NativeOnboardingView: View {
             }
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
+            values
+                .opacity(revealed || reduceMotion ? 1 : 0)
             
         }
     }

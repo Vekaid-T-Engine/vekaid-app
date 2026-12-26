@@ -318,28 +318,27 @@ public struct RootView: View {
                               onProfile: { selection = .you }) {
                 EmptyView()
             }
-            nextMissionPanel
-            NativeProductGroup(language.text(.quickAccess)) {
-                NativeProductGrid {
-                    homeMissionsAction
-                    homeWorkspaceAction
-                }
-                NativeProductGrid {
-                    Button { selection = .academy } label: {
-                        NativeEditorialFeature(title: language.text(.openAcademy), asset: "ApprovedStudent", icon: "graduationcap", height: 114)
-                    }
-                    .buttonStyle(NativeEditorialPressStyle())
-                    .accessibilityIdentifier("native-home-open-academy")
-                    NavigationLink {
-                        NativeBriefingView()
-                            .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
-                    } label: {
-                        NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "ApprovedCity", icon: "newspaper", height: 114)
-                            .vekaidZoomSource("home-briefing-tile", in: homeMotion)
-                    }
-                    .buttonStyle(NativeEditorialPressStyle())
-                }
+            Button { selection = .academy } label: {
+                NativeEditorialFeature(title: NativeEditorialCopy.headline(language),
+                                       asset: "ApprovedSpiral", subtitle: language.text(.openAcademy),
+                                       icon: "graduationcap", height: 224, hero: true)
             }
+            .buttonStyle(NativeEditorialPressStyle())
+            .accessibilityIdentifier("native-home-open-academy")
+            NativeProductGrid {
+                homeMissionsAction
+                homeWorkspaceAction
+            }
+            nextMissionPanel
+            NavigationLink {
+                NativeBriefingView()
+                    .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
+            } label: {
+                NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "ApprovedCity",
+                                       icon: "newspaper", height: 156)
+                    .vekaidZoomSource("home-briefing-tile", in: homeMotion)
+            }
+            .buttonStyle(NativeEditorialPressStyle())
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""
@@ -396,7 +395,7 @@ public struct RootView: View {
             missionFilter = .all
             selection = .work
         } label: {
-            NativeEditorialFeature(title: language.text(.missions), asset: "ApprovedKeyboard", icon: "briefcase", height: 114)
+            NativeProductRoute(title: language.text(.missions), icon: "briefcase")
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-missions")
@@ -407,7 +406,7 @@ public struct RootView: View {
             NativeWorkspaceView(language: language)
                 .vekaidZoomDestination("home-workspace", in: homeMotion)
         } label: {
-            NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedSpiral", icon: "tray.full", height: 114)
+            NativeProductRoute(title: language.text(.openWorkspace), icon: "tray.full")
                 .vekaidZoomSource("home-workspace", in: homeMotion)
         }
         .buttonStyle(NativeEditorialPressStyle())
@@ -470,18 +469,9 @@ public struct RootView: View {
                     }.buttonStyle(NativeEditorialPressStyle())
                 }
         }
-        .padding(20)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(LinearGradient(colors: [VEKAIDTheme.accentSecondary.opacity(0.16), VEKAIDTheme.surfaceRaised],
-                                     startPoint: .topLeading, endPoint: .bottomTrailing))
-                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .strokeBorder(VEKAIDTheme.metallicHighlight.opacity(0.35), lineWidth: 1)
-                }
-        }
+        .overlay(alignment: .top) { Divider().allowsHitTesting(false) }
         .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84), value: missions.count)
     }
 
@@ -549,12 +539,13 @@ public struct RootView: View {
 
     private var work: some View {
         NativeProductCanvas {
+            VEKAIDHeadline(text: language.text(.work))
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""
                 withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84)) { missionFilter = filter }
             }
-            NativeUXPanel(title: language.text(.missionTitle), icon: "square.and.pencil", emphasized: true) {
+            NativeUXPanel(title: language.text(.missionTitle), emphasized: false) {
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
                                         language: language, creating: true) { draft in
@@ -753,7 +744,8 @@ public struct RootView: View {
             NavigationLink {
                 NativeWorkspaceView(language: language)
             } label: {
-                NativeUXRoute(title: language.text(.openWorkspace), icon: "tray.full")
+                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard",
+                                       icon: "tray.full", height: 148)
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
                 NativeWorkspaceView(language: language, notesOnly: true)
@@ -820,8 +812,8 @@ public struct RootView: View {
             }
             .buttonStyle(NativeEditorialPressStyle()).disabled(failed)
         }
-        .padding(10)
-        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 18))
+        .padding(.vertical, 4)
+        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
         .contextMenu {
             Button { toggleMission(mission) } label: {
                 Label(mission.completed ? language.text(.activeStatus) : language.text(.completedStatus),
@@ -888,7 +880,7 @@ public struct RootView: View {
     }
 
     private var settings: some View {
-        VEKAIDSignatureList() {
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 // Account, Premium, privacy and support (commercial rectification P0).
                 NavigationLink {
@@ -911,7 +903,10 @@ public struct RootView: View {
                             } else {
                                 Text(NativeCommerceCopy.text(.guestMode, language.identifier))
                                     .font(.subheadline)
-                                    .foregroundStyle(VEKAIDTheme.ink)
+                                    .foregroundStyle(VEKAIDTheme.muted)
+                                Text(NativeCommerceCopy.text(.signInAction, language.identifier))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(VEKAIDTheme.accessibleAccent)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -920,10 +915,9 @@ public struct RootView: View {
                             .font(.body.weight(.semibold))
                             .accessibilityHidden(true)
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
                     .foregroundStyle(VEKAIDTheme.ink)
-                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
                     .contentShape(Rectangle())
                     .vekaidZoomSource("profile-account", in: profileMotion)
                 }

@@ -19,7 +19,7 @@ struct NativeAccountCenterView: View {
     }
 
     var body: some View {
-        VEKAIDSignatureList() {
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 if let account = session.account {
                     accountSummary(account)
@@ -402,7 +402,7 @@ struct NativePrivacyView: View {
     private var policy: URL? { NativeCommerceLinks.publishedURL("VEKAIDPrivacyPolicyURL") }
 
     var body: some View {
-        VEKAIDSignatureList() {
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 if let policy {
                     Link(text(.privacyPolicy), destination: policy)
@@ -436,7 +436,7 @@ struct NativeSupportView: View {
     private var support: URL? { NativeCommerceLinks.publishedURL("VEKAIDSupportURL") }
 
     var body: some View {
-        VEKAIDSignatureList() {
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(text(.supportBody))
                 if let support {
