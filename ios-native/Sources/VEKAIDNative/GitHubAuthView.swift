@@ -15,16 +15,20 @@ final class GitHubAuthTransport: NSObject, URLSessionTaskDelegate {
         let data: Data
     }
 
-    func send(_ request: URLRequest, maxBytes: Int = GitHubAuthProtocol.maxBytes) async throws -> Result {
+    func send(_ request: URLRequest, maxBytes: Int = GitHubAuthProtocol.maxBytes,
+              resourceTimeout: TimeInterval = 15) async throws -> Result {
+        try Task.checkCancellation()
         guard (1...GitHubAuthorizedRepositories.maxBytes).contains(maxBytes) else { throw GitHubAuthError.invalidResponse }
+        guard resourceTimeout.isFinite, (0.001...15).contains(resourceTimeout) else { throw GitHubAuthError.network }
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.httpCookieStorage = nil
         config.urlCredentialStorage = nil
         config.httpShouldSetCookies = false
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
-        config.timeoutIntervalForRequest = 12
-        config.timeoutIntervalForResource = 15
+        config.timeoutIntervalForRequest = min(12, resourceTimeout)
+        config.timeoutIntervalForResource = resourceTimeout
+        config.waitsForConnectivity = false
         let session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         do {

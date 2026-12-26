@@ -13,6 +13,14 @@ final class GitHubAppAccessTests: XCTestCase {
 
     private func body(_ request: URLRequest) -> String { String(decoding: request.httpBody ?? Data(), as: UTF8.self) }
 
+    func testDiscoveryBudgetCapsEachRequestAndRejectsElapsedDeadline() throws {
+        XCTAssertEqual(GitHubApp.discoveryBudget, .seconds(60))
+        XCTAssertEqual(try GitHubApp.requestTimeout(remaining: .seconds(60)), 15)
+        XCTAssertEqual(try GitHubApp.requestTimeout(remaining: .milliseconds(2500)), 2.5, accuracy: 0.001)
+        XCTAssertThrowsError(try GitHubApp.requestTimeout(remaining: .zero))
+        XCTAssertThrowsError(try GitHubApp.requestTimeout(remaining: .seconds(-1)))
+    }
+
     func testConfigurationAcceptsOnlyPlausibleClientIDsAndSlugs() {
         XCTAssertNotNil(GitHubApp.Configuration(clientID: "Iv1.0123456789abcdef", slug: "vekaid"))
         XCTAssertNil(GitHubApp.Configuration(clientID: nil, slug: "vekaid"))

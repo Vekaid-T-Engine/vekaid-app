@@ -24,6 +24,17 @@ enum GitHubApp {
     static let maxBytes = 96 * 1024
     static let pageSize = 10
 
+    /// A finite budget for the complete multi-page repository discovery, including token refresh.
+    /// No new request starts after the deadline; the per-resource limit cannot exceed 15 seconds.
+    static let discoveryBudget: Duration = .seconds(60)
+
+    static func requestTimeout(remaining: Duration) throws -> TimeInterval {
+        let parts = remaining.components
+        let seconds = Double(parts.seconds) + Double(parts.attoseconds) / 1e18
+        guard seconds >= 0.001 else { throw GitHubAuthError.network }
+        return min(15, seconds)
+    }
+
     enum Failure: Error, Equatable {
         case notConfigured, invalidResponse, unauthorized, expired, writePermission, foreignInstallation
     }

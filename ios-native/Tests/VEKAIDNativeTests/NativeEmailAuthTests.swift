@@ -35,6 +35,15 @@ final class NativeEmailAuthTests: XCTestCase {
         return defaults
     }
 
+    func testAuthenticationTransportHasAnAbsoluteResourceTimeout() {
+        let config = NativeAuthHTTP.configuration()
+        XCTAssertEqual(config.timeoutIntervalForRequest, 20)
+        XCTAssertEqual(config.timeoutIntervalForResource, 30)
+        XCTAssertFalse(config.waitsForConnectivity)
+        let request = NativeEmailAuth(info: info)!.request("lookup", ["idToken": "fixture"])
+        XCTAssertEqual(request.timeoutInterval, 20)
+    }
+
     func testCredentialsAreNeverForwardedOnHTTPRedirect() throws {
         let endpoint = NativeEmailAuth.tokenEndpoint
         let response = try XCTUnwrap(HTTPURLResponse(url: endpoint, statusCode: 307, httpVersion: nil, headerFields: nil))

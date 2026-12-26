@@ -4,7 +4,19 @@ import Security
 /// Passwords, authorization codes and tokens must never follow an HTTP redirect.
 /// The user-facing Google authorization flow stays in the system browser.
 final class NativeAuthHTTP: NSObject, URLSessionTaskDelegate {
-    private static let session = URLSession(configuration: .ephemeral, delegate: NativeAuthHTTP(), delegateQueue: nil)
+    static let requestTimeout: TimeInterval = 20
+    static let resourceTimeout: TimeInterval = 30
+
+    static func configuration() -> URLSessionConfiguration {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = requestTimeout
+        // The inactivity timer can reset as bytes arrive; cap the entire resource transfer too.
+        config.timeoutIntervalForResource = resourceTimeout
+        config.waitsForConnectivity = false
+        return config
+    }
+
+    private static let session = URLSession(configuration: configuration(), delegate: NativeAuthHTTP(), delegateQueue: nil)
 
     static func send(_ request: URLRequest) async throws -> (Data, URLResponse) {
         try await session.data(for: request)
@@ -81,7 +93,7 @@ struct NativeEmailAuth {
         request.httpMethod = "POST"
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         request.setValue(bundleID, forHTTPHeaderField: "X-Ios-Bundle-Identifier")
-        request.timeoutInterval = 20
+        request.timeoutInterval = NativeAuthHTTP.requestTimeout
         return request
     }
 
