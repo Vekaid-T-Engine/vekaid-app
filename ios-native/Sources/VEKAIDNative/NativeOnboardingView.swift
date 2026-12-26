@@ -3,6 +3,14 @@ import SwiftUI
 struct NativeOnboardingView: View {
     let language: NativeShellLocale
     let finish: (NativeOnboarding.Goal?) -> Void
+    let guideOnly: Bool
+
+    init(language: NativeShellLocale, guideOnly: Bool = false,
+         finish: @escaping (NativeOnboarding.Goal?) -> Void) {
+        self.language = language
+        self.guideOnly = guideOnly
+        self.finish = finish
+    }
 
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -37,7 +45,9 @@ struct NativeOnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
                 Color.clear.frame(height: 0).id("onboarding-top").accessibilityHidden(true)
-                if choosingGoal {
+                if guideOnly {
+                    introductionGuide
+                } else if choosingGoal {
                     wordmark
                     goalPicker.transition(reduceMotion ? .identity : .move(edge: .trailing).combined(with: .opacity))
                 } else {
@@ -66,6 +76,18 @@ struct NativeOnboardingView: View {
                 revealed = true
             }
         }
+    }
+
+    private var introductionGuide: some View {
+        VStack(alignment: .leading, spacing: VEKAIDTheme.sectionGap) {
+            wordmark
+            heading(.headline, id: "native-guide-headline")
+            Text(copy(.description))
+                .font(.body)
+                .foregroundStyle(VEKAIDTheme.muted)
+            values
+        }
+        .accessibilityIdentifier("native-guide-content")
     }
 
     private var wordmark: some View {

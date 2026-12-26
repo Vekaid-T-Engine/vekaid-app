@@ -8,6 +8,8 @@ struct AcademyView: View {
     @Environment(\.locale) private var systemLocale
     @Namespace private var academyMotion
     @State private var catalogue: AcademyIndex?
+    @State private var practiceDomains: [AcademyPracticeDomain] = []
+    @State private var practiceDataFailed = false
     @State private var language: AcademyLanguage?
     @AppStorage(NativeShellLocale.preferenceKey) private var chosenLocale = ""
     @State private var query = ""
@@ -64,8 +66,8 @@ struct AcademyView: View {
             case .certifications:
                 if let catalogue, let language {
                     AcademyCertificationView(index: catalogue, language: language, progress: $progress,
-                                             disabled: persistenceFailed, save: save) { lesson in
-                        detail(lesson, language)
+                                             disabled: persistenceFailed, save: save) { lesson, lessons in
+                        detail(lesson, language, sequence: lessons)
                     }
                     .environment(\.locale, Locale(identifier: language.locale))
                     .environment(\.layoutDirection, language.locale == "ar" ? .rightToLeft : .leftToRight)
@@ -132,11 +134,12 @@ struct AcademyView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .accessibilityHidden(true)
             reviewSection(language)
+            practiceSection(language)
             VStack(alignment: .leading, spacing: 0) {
             NavigationLink {
                 AcademyCertificationView(index: index, language: language, progress: $progress,
-                                         disabled: persistenceFailed, save: save) { lesson in
-                    detail(lesson, language)
+                                         disabled: persistenceFailed, save: save) { lesson, lessons in
+                    detail(lesson, language, sequence: lessons)
                 }
                 .vekaidZoomDestination("academy-certifications", in: academyMotion)
             } label: {
@@ -144,8 +147,8 @@ struct AcademyView: View {
                     .vekaidZoomSource("academy-certifications", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
-                AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson in
-                    detail(lesson, language)
+                AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson, lessons in
+                    detail(lesson, language, sequence: lessons)
                 }
                 .vekaidZoomDestination("academy-careers", in: academyMotion)
             } label: {
@@ -212,7 +215,7 @@ struct AcademyView: View {
                 LazyVStack(spacing: 10) {
                 ForEach(hits) { lesson in
                     NavigationLink {
-                        detail(lesson, language)
+                        detail(lesson, language, sequence: hits)
                             .vekaidZoomDestination("lesson-" + String(lesson.id), in: academyMotion)
                     } label: {
                         HStack(alignment: .center, spacing: 12) {
@@ -256,6 +259,40 @@ struct AcademyView: View {
         .searchable(text: $query, prompt: Text(language.text("Rechercher une compétence")))
     }
 
+    @ViewBuilder private func practiceSection(_ language: AcademyLanguage) -> some View {
+        if !practiceDomains.isEmpty {
+            NativeProductGroup(AcademySessionCopy.text(.practice, locale: language.locale)) {
+                if language.locale != "fr" && language.locale != "en" {
+                    Text(language.text("Certaines fiches restent en français."))
+                        .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                }
+                ForEach(practiceDomains) { domain in
+                    let questions = domain.questions
+                    let correct = questions.filter { progress.reviews[$0.id]?.correct == true }.count
+                    let sequence = AcademySession.daily(lessons: questions, progress: progress)
+                    if let first = sequence.first {
+                        NavigationLink {
+                            detail(first, language, sequence: sequence)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 7) {
+                                NativeProductRoute(title: language.text(domain.labelKey), icon: "book.closed",
+                                    detail: AcademySessionCopy.text(.passed, locale: language.locale) +
+                                        " \(correct.formatted(.number.locale(Locale(identifier: language.locale)))) / \(questions.count.formatted(.number.locale(Locale(identifier: language.locale))))")
+                                ProgressView(value: Double(correct), total: Double(questions.count))
+                                    .tint(VEKAIDTheme.accessibleAccent)
+                            }
+                        }
+                        .buttonStyle(NativeEditorialPressStyle())
+                        .accessibilityIdentifier("academy-practice-\(domain.id)")
+                    }
+                }
+            }
+        } else if practiceDataFailed {
+            Button(language.text("Réessayer"), action: load)
+                .accessibilityLabel(language.text("Impossible de charger les données."))
+        }
+    }
+
     private func reviewSection(_ language: AcademyLanguage) -> some View {
         let due = progress.due(in: language.lessons)
         let studied = language.lessons.filter { progress.reviews[$0.id] != nil }.count
@@ -264,9 +301,14 @@ struct AcademyView: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
             AcademyReviewCard(due: due.count, studied: studied, total: language.lessons.count, language: language)
+            let successful = language.lessons.filter { progress.reviews[$0.id]?.correct == true }.count
+            LabeledContent(AcademySessionCopy.text(.passed, locale: language.locale),
+                           value: "\(successful.formatted(.number.locale(Locale(identifier: language.locale)))) / \(language.lessons.count.formatted(.number.locale(Locale(identifier: language.locale))))")
+                .font(.subheadline)
+                .accessibilityIdentifier("academy-successful-lessons")
             if let next = due.first ?? language.lessons.first {
                 NavigationLink {
-                    detail(next, language)
+                    detail(next, language, sequence: AcademySession.daily(lessons: language.lessons, progress: progress))
                         .vekaidZoomDestination("academy-review", in: academyMotion)
                 } label: {
                     NativeProductRoute(title: language.text("Commencer une révision"),
@@ -286,11 +328,13 @@ struct AcademyView: View {
         .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    private func detail(_ lesson: AcademyLesson, _ language: AcademyLanguage) -> some View {
-        AcademyLessonView(lesson: lesson, language: language, disabled: persistenceFailed) { isCorrect in
+    private func detail(_ lesson: AcademyLesson, _ language: AcademyLanguage,
+                        sequence: [AcademyLesson]) -> some View {
+        AcademySessionView(lessons: sequence, startingAt: lesson.id, language: language,
+                           disabled: persistenceFailed || storeURL == nil) { current, isCorrect in
             var next = progress
-            let review = AcademyReview.answer(correct: isCorrect, prior: next.reviews[lesson.id], now: Date())
-            next.reviews[lesson.id] = review
+            let review = AcademyReview.answer(correct: isCorrect, prior: next.reviews[current.id], now: Date())
+            next.reviews[current.id] = review
             return save(next) ? review : nil
         }
     }
@@ -304,6 +348,13 @@ struct AcademyView: View {
             catalogue = index
             language = pack
             dataFailed = false
+            do {
+                practiceDomains = try AcademyPracticeBank.domains(locale: code)
+                practiceDataFailed = false
+            } catch {
+                practiceDomains = []
+                practiceDataFailed = true
+            }
         } catch {
             if catalogue == nil { dataFailed = true }
         }
@@ -476,15 +527,22 @@ private struct AcademyPaperList<Content: View>: View {
     var body: some View {
         List {
             Group { content() }
-                .listRowBackground(Color.white)
+                .listRowBackground(Color.clear)
                 .listRowSeparatorTint(AcademyPaper.border)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(AcademyPaper.canvas)
+        .background {
+            ZStack {
+                AcademyPaper.canvas
+                VEKAIDSurfaceTexture(paper: true)
+            }
+        }
         .foregroundStyle(AcademyPaper.ink)
         .tint(AcademyPaper.accent)
         .environment(\.colorScheme, .light)
+        .toolbarColorScheme(.light, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
     }
 }
 
@@ -500,12 +558,87 @@ private struct AcademyPaperSection<Content: View>: View {
                 .accessibilityAddTraits(.isHeader)
             content()
         }
-        .padding(20)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .foregroundStyle(AcademyPaper.ink)
         .tint(AcademyPaper.accent)
         .environment(\.colorScheme, .light)
+    }
+}
+
+private struct AcademySessionView: View {
+    private let language: AcademyLanguage
+    private let disabled: Bool
+    private let submit: (AcademyLesson, Bool) -> AcademyReview?
+    @State private var session: AcademySession
+    @State private var originalLessons: [AcademyLesson]
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+
+    init(lessons: [AcademyLesson], startingAt: Int, language: AcademyLanguage,
+         disabled: Bool, submit: @escaping (AcademyLesson, Bool) -> AcademyReview?) {
+        self.language = language
+        self.disabled = disabled
+        self.submit = submit
+        let queue = AcademySession(lessons: lessons, startingAt: startingAt)
+        _session = State(initialValue: queue)
+        _originalLessons = State(initialValue: queue.lessons)
+    }
+
+    private func text(_ key: AcademySessionCopy.Key) -> String {
+        AcademySessionCopy.text(key, locale: language.locale)
+    }
+
+    private func advance() {
+        withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
+            session.advance()
+        }
+    }
+
+    var body: some View {
+        Group {
+            if let lesson = session.current {
+                AcademyLessonView(lesson: lesson, language: language, disabled: disabled,
+                                  position: session.position + 1, total: session.lessons.count,
+                                  nextTitle: text(session.position + 1 == session.lessons.count ? .finish : .next),
+                                  next: advance) { isCorrect in
+                    guard session.current?.id == lesson.id, !session.canAdvance,
+                          let review = submit(lesson, isCorrect) else { return nil }
+                    guard session.recordSavedAnswer(correct: isCorrect) else { return nil }
+                    return review
+                }
+                .id(lesson.id)
+                .transition(systemReduceMotion || appReduceMotion ? .identity : .opacity)
+            } else {
+                NativeProductCanvas {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(text(.summary)).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                        ProgressView(value: Double(session.correctCount), total: Double(max(1, session.lessons.count)))
+                            .tint(VEKAIDTheme.accessibleAccent)
+                        Text(text(.score)).font(.headline)
+                        Text("\(session.correctCount.formatted(.number.locale(Locale(identifier: language.locale)))) / \(session.answeredCount.formatted(.number.locale(Locale(identifier: language.locale))))")
+                            .font(.largeTitle.bold().monospacedDigit())
+                            .accessibilityIdentifier("academy-session-score")
+                        if !session.wrongIDs.isEmpty {
+                            Button(text(.retry)) {
+                                let wrong = session.lessons.filter { session.wrongIDs.contains($0.id) }
+                                session = AcademySession(lessons: wrong)
+                            }
+                            .vekaidSystemAction(emphasis: .primary)
+                            .accessibilityIdentifier("academy-session-retry")
+                        }
+                        Button(text(.restart)) { session = AcademySession(lessons: originalLessons) }
+                            .vekaidSystemAction(emphasis: .secondary)
+                            .accessibilityIdentifier("academy-session-restart")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .navigationTitle(text(.summary))
+                .navigationBarTitleDisplayMode(.inline)
+                .accessibilityIdentifier("academy-session-summary")
+            }
+        }
     }
 }
 
@@ -513,6 +646,10 @@ private struct AcademyLessonView: View {
     let lesson: AcademyLesson
     let language: AcademyLanguage
     let disabled: Bool
+    let position: Int
+    let total: Int
+    let nextTitle: String
+    let next: () -> Void
     let submit: (Bool) -> AcademyReview?
     @State private var correctFirst = Bool.random()
     @State private var review: AcademyReview?
@@ -525,103 +662,132 @@ private struct AcademyLessonView: View {
 
     var body: some View {
         NativeProductCanvas {
-            AcademyPaperSection(title: language.text("Comprendre"), icon: "book") {
-                Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
-                Text(lesson.explanation).font(.body).lineSpacing(6).textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(AcademySessionCopy.text(.question, locale: language.locale) +
+                     " \(position.formatted(.number.locale(Locale(identifier: language.locale)))) / \(total.formatted(.number.locale(Locale(identifier: language.locale))))")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityIdentifier("academy-question-progress")
+                ProgressView(value: Double(position - (review == nil ? 1 : 0)), total: Double(total))
+                    .tint(VEKAIDTheme.accessibleAccent)
             }
-            AcademyPaperSection(title: language.text("Vérifier"), icon: "questionmark.circle") {
-                Text(lesson.question).font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
-                    Button {
-                        guard review == nil, !disabled, !saveFailed else { return }
-                        let result = submit(correct)
-                        withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8)) {
-                            selectedAnswer = result == nil ? nil : correct
-                            review = result
-                            saveFailed = result == nil
+            VStack(alignment: .leading, spacing: 0) {
+                AcademyPaperSection(title: language.text("Comprendre"), icon: "book") {
+                    Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
+                    Text(lesson.explanation).font(.body).lineSpacing(6).textSelection(.enabled)
+                }
+                Divider().overlay(AcademyPaper.border)
+                AcademyPaperSection(title: language.text("Vérifier"), icon: "questionmark.circle") {
+                    Text(lesson.question).font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("academy-question-prompt")
+                    ForEach(correctFirst ? [true, false] : [false, true], id: \.self) { correct in
+                        Button {
+                            guard review == nil, !disabled, !saveFailed else { return }
+                            let result = submit(correct)
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.8)) {
+                                selectedAnswer = result == nil ? nil : correct
+                                review = result
+                                saveFailed = result == nil
+                            }
+                            resultFocused = true
+                        } label: {
+                            HStack(alignment: .center, spacing: 12) {
+                                Image(systemName: review == nil ? "circle" : (correct ? "checkmark.circle.fill" : (selectedAnswer == correct ? "xmark.circle.fill" : "circle")))
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(review == nil ? AcademyPaper.muted : (correct ? AcademyPaper.correct : (selectedAnswer == correct ? AcademyPaper.incorrect : AcademyPaper.muted)))
+                                    .accessibilityHidden(true)
+                                Text(correct ? lesson.correct : lesson.incorrect)
+                                    .font(.body.weight(.medium))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(14)
+                            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                            .foregroundStyle(AcademyPaper.ink)
+                            .background(selectedAnswer == correct ? AcademyPaper.selected : Color.white,
+                                        in: RoundedRectangle(cornerRadius: 15))
+                            .overlay {
+                                if review != nil && (correct || selectedAnswer == correct) {
+                                    RoundedRectangle(cornerRadius: 15)
+                                        .strokeBorder(correct ? AcademyPaper.correct : AcademyPaper.incorrect, lineWidth: 2)
+                                        .allowsHitTesting(false)
+                                }
+                            }
                         }
-                        resultFocused = true
-                    } label: {
-                        HStack(alignment: .center, spacing: 12) {
-                            Image(systemName: review == nil ? "circle" : (correct ? "checkmark.circle.fill" : (selectedAnswer == correct ? "xmark.circle.fill" : "circle")))
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(review == nil ? AcademyPaper.muted : (correct ? AcademyPaper.correct : (selectedAnswer == correct ? AcademyPaper.incorrect : AcademyPaper.muted)))
-                                .accessibilityHidden(true)
-                            Text(correct ? lesson.correct : lesson.incorrect)
-                                .font(.body.weight(.medium))
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
+                        .buttonStyle(NativeEditorialPressStyle(dimsDisabled: review == nil))
+                        .accessibilityLabel(correct ? lesson.correct : lesson.incorrect)
+                        .accessibilityIdentifier(correct ? "academy-answer-correct" : "academy-answer-incorrect")
+                        .accessibilityAddTraits(selectedAnswer == correct ? [.isSelected] : [])
+                        .disabled(review != nil || disabled || saveFailed)
+                    }
+                    if let review {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Label(review.correct ? lesson.correct : language.text("À revoir aujourd’hui."),
+                                  systemImage: review.correct ? "checkmark.circle" : "arrow.clockwise")
+                            if !review.correct { Text(lesson.correct) }
+                            if review.correct {
+                                let days = Int(review.due.timeIntervalSince(review.reviewedAt) / 86_400)
+                                let label = language.label("Correct. Prochaine révision dans {n} jour(s).", numbers: [days])
+                                // Native translations (lot 2c) cover this sentence: show it, not only a date.
+                                let sentenceKey = "Correct. Prochaine révision dans {n} jour(s)."
+                                let translated = language.text(sentenceKey) != sentenceKey
+                                if language.locale == "fr" || translated {
+                                    Text(label).foregroundStyle(.secondary)
+                                } else {
+                                    Label(review.due.formatted(.dateTime.day().month().year()
+                                        .locale(Locale(identifier: language.locale))), systemImage: "calendar.badge.clock")
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
                         }
                         .padding(14)
-                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-                        .foregroundStyle(AcademyPaper.ink)
-                        .background(selectedAnswer == correct ? AcademyPaper.selected : AcademyPaper.canvas,
-                                    in: RoundedRectangle(cornerRadius: 15))
-                        .overlay {
-                            if review != nil && (correct || selectedAnswer == correct) {
-                                RoundedRectangle(cornerRadius: 15)
-                                    .strokeBorder(correct ? AcademyPaper.correct : AcademyPaper.incorrect, lineWidth: 2)
-                                    .allowsHitTesting(false)
-                            }
-                        }
-                    }
-                    .buttonStyle(NativeEditorialPressStyle(dimsDisabled: review == nil))
-                    .accessibilityLabel(correct ? lesson.correct : lesson.incorrect)
-                    .accessibilityAddTraits(selectedAnswer == correct ? [.isSelected] : [])
-                    .disabled(review != nil || disabled || saveFailed)
-                }
-                if let review {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Label(review.correct ? lesson.correct : language.text("À revoir aujourd’hui."),
-                              systemImage: review.correct ? "checkmark.circle" : "arrow.clockwise")
-                        if !review.correct { Text(lesson.correct) }
-                        if review.correct {
-                            let days = Int(review.due.timeIntervalSince(review.reviewedAt) / 86_400)
-                            let label = language.label("Correct. Prochaine révision dans {n} jour(s).", numbers: [days])
-                            // Native translations (lot 2c) cover this sentence: show it, not only a date.
-                            let sentenceKey = "Correct. Prochaine révision dans {n} jour(s)."
-                            let translated = language.text(sentenceKey) != sentenceKey
-                            if language.locale == "fr" || translated {
-                                Text(label).foregroundStyle(.secondary)
-                            } else {
-                                Label(review.due.formatted(.dateTime.day().month().year()
-                                    .locale(Locale(identifier: language.locale))), systemImage: "calendar.badge.clock")
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AcademyPaper.canvas, in: RoundedRectangle(cornerRadius: 14))
-                    .foregroundStyle(review.correct ? AcademyPaper.correct : AcademyPaper.ink)
-                    .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
-                    .accessibilityElement(children: .combine)
-                    .accessibilityFocused($resultFocused)
-                }
-                if saveFailed || disabled {
-                    Text(language.text("Enregistrement impossible. Réessaie."))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(AcademyPaper.canvas, in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(review.correct ? AcademyPaper.correct : AcademyPaper.ink)
+                        .transition(reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity))
+                        .accessibilityElement(children: .combine)
                         .accessibilityFocused($resultFocused)
-                }
-            }
-            AcademyPaperSection(title: language.text("Pratiquer"), icon: "terminal") {
-                Text(lesson.practice).lineSpacing(5).textSelection(.enabled)
-            }
-            AcademyPaperSection(title: language.text("Source"), icon: "link") {
-                if let url = lesson.reference {
-                    Link(destination: url) {
-                        Label(url.host ?? url.absoluteString, systemImage: "arrow.up.right.square")
+                        Button(nextTitle, action: next)
+                            .vekaidSystemAction(emphasis: .primary)
+                            .accessibilityIdentifier("academy-session-next")
                     }
-                    Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
-                } else {
-                    Text(language.text("Source : référentiel universel VEKAID, 25/11/2026 ; exercices pédagogiques complémentaires."))
-                        .foregroundStyle(.secondary)
+                    if saveFailed || disabled {
+                        Text(language.text("Enregistrement impossible. Réessaie."))
+                            .accessibilityFocused($resultFocused)
+                    }
                 }
-                if lesson.source == "machine" {
-                    Text(language.text("Traduction automatique"))
-                        .font(.caption).foregroundStyle(.secondary)
+                Divider().overlay(AcademyPaper.border)
+                AcademyPaperSection(title: language.text("Pratiquer"), icon: "terminal") {
+                    Text(lesson.practice).lineSpacing(5).textSelection(.enabled)
                 }
-                if lesson.source == "fallback" { Text(language.text("Certaines fiches restent en français.")).foregroundStyle(.secondary) }
+                Divider().overlay(AcademyPaper.border)
+                AcademyPaperSection(title: language.text("Source"), icon: "link") {
+                    if let url = lesson.reference {
+                        Link(destination: url) {
+                            Label(url.host ?? url.absoluteString, systemImage: "arrow.up.right.square")
+                        }
+                        Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
+                    } else if lesson.source == "native-practice" {
+                        Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
+                    } else {
+                        Text(language.text("Source : référentiel universel VEKAID, 25/11/2026 ; exercices pédagogiques complémentaires."))
+                            .foregroundStyle(.secondary)
+                    }
+                    if lesson.source == "machine" {
+                        Text(language.text("Traduction automatique"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if lesson.source == "fallback" { Text(language.text("Certaines fiches restent en français.")).foregroundStyle(.secondary) }
+                }
             }
+            .background {
+                ZStack {
+                    AcademyPaper.canvas
+                    VEKAIDSurfaceTexture(paper: true)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .foregroundStyle(AcademyPaper.ink)
+            .environment(\.colorScheme, .light)
         }
         .navigationTitle(lesson.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -634,7 +800,7 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     let items: [AcademyCareer]
     let language: AcademyLanguage
     @Binding var progress: AcademyProgress
-    let destination: (AcademyLesson) -> LessonDestination
+    let destination: (AcademyLesson, [AcademyLesson]) -> LessonDestination
 
     var body: some View {
         AcademyPaperList {
@@ -668,7 +834,7 @@ private struct AcademyCareerView<LessonDestination: View>: View {
                 if lessons.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
                 ForEach(lessons) { lesson in
                     NavigationLink {
-                        destination(lesson)
+                        destination(lesson, lessons)
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(lesson.title).font(.headline)
@@ -716,7 +882,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     @Binding var progress: AcademyProgress
     let disabled: Bool
     let save: (AcademyProgress) -> Bool
-    let destination: (AcademyLesson) -> LessonDestination
+    let destination: (AcademyLesson, [AcademyLesson]) -> LessonDestination
     @State private var filter = Filter.all
     @State private var query = ""
     // Freeze the result list while editing so row changes cannot disrupt keyboard input.
@@ -842,7 +1008,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                     Section(language.text("Fiche pédagogique")) {
                         ForEach(related) { lesson in
                             NavigationLink {
-                                destination(lesson)
+                                destination(lesson, related)
                             } label: {
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(lesson.title).font(.headline)

@@ -250,6 +250,29 @@ final class ProductJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testProfileGuideReopensIntroductionWithoutResettingOnboarding() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vekaid.native.onboarding.v1.completed", "YES",
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        openTab("Profil", in: app)
+        let guide = app.descendants(matching: .any)["native-profile-guide"].firstMatch
+        app.reveal(guide, attempts: 4)
+        waitFor(guide)
+        guide.tap()
+        waitFor(app.descendants(matching: .any)["native-guide-headline"].firstMatch)
+        capture(app, "TARGET-GUIDE-Intro")
+        openTab("Accueil", in: app)
+        waitFor(app.staticTexts["native-product-home"])
+        XCTAssertFalse(app.buttons["native-onboarding-choose"].exists)
+    }
+
+    @MainActor
     func testNativeGlobalSearchOpensReleaseChecklist() {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -313,6 +336,7 @@ final class ProductJourneyTests: XCTestCase {
         app.reveal(review, attempts: 3)
         waitFor(review)
         review.tap()
+        capture(app, "TARGET-15-Certifications")
         let lesson = app.descendants(matching: .any)["academy-certification-lesson-5"].firstMatch
         waitFor(lesson)
         lesson.tap()
@@ -370,6 +394,7 @@ final class ProductJourneyTests: XCTestCase {
         let cloud = app.descendants(matching: .any)["academy-career-open-2"].firstMatch
         app.reveal(cloud, attempts: 4)
         waitFor(cloud)
+        capture(app, "TARGET-16-Parcours-metiers")
         cloud.tap()
         let lesson = app.descendants(matching: .any)["academy-career-lesson-8"].firstMatch
         app.reveal(lesson, attempts: 3)
@@ -399,6 +424,7 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(export)
         XCTAssertTrue(export.isEnabled)
         XCTAssertTrue(app.buttons["native-skills-evidence-import"].exists)
+        capture(app, "TARGET-20-Preuves")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "sans chiffrement")).firstMatch.exists)
         let git = app.staticTexts["Git"]
         waitFor(git)
@@ -449,11 +475,13 @@ final class ProductJourneyTests: XCTestCase {
         app.launch()
         openTab("Travail", in: app)
         let studio = app.descendants(matching: .any)["native-work-studio-open"].firstMatch
+        app.reveal(studio, attempts: 5)
         waitFor(studio)
-        XCTAssertTrue(studio.isHittable, "Studio est disponible avant de parcourir les missions.")
+        XCTAssertTrue(studio.isHittable, "Studio est accessible dans Travail.")
         XCTAssertTrue(app.descendants(matching: .any)["native-work-release-open"].firstMatch.isHittable)
         studio.tap()
         waitFor(app.navigationBars["Studio"])
+        capture(app, "TARGET-14-Studio")
         for kind in ["image", "video", "shortform", "voice"] {
             XCTAssertTrue(app.descendants(matching: .any)["native-studio-kind-\(kind)"].firstMatch.waitForExistence(timeout: 4),
                           "Carte Studio de l’utilisateur absente : \(kind)")
@@ -500,6 +528,7 @@ final class ProductJourneyTests: XCTestCase {
         capture(app, "11-Veille-Sources")
         briefing.tap()
         waitFor(app.buttons["Recharger"])
+        capture(app, "TARGET-21-Briefing")
         openTab("Profil", in: app)
         let network = app.descendants(matching: .any)["native-health-network"].firstMatch
         app.reveal(network, attempts: 4)
@@ -508,6 +537,7 @@ final class ProductJourneyTests: XCTestCase {
         let version = app.descendants(matching: .any)["native-app-version"].firstMatch
         app.reveal(version, attempts: 2)
         waitFor(version)
+        capture(app, "TARGET-33-Version")
     }
 
     @MainActor

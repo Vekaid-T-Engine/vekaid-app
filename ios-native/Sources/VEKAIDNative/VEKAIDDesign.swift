@@ -162,6 +162,57 @@ enum VEKAIDTheme {
     ], startPoint: .topLeading, endPoint: .bottomTrailing)
 }
 
+/// A restrained, deterministic material texture. No moving particles, network assets or timers.
+/// The same texture adapts to graphite and paper and disappears in accessibility reading modes.
+struct VEKAIDSurfaceTexture: View {
+    var paper = false
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
+
+    var body: some View {
+        if systemContrast != .increased && !appContrast && !reduceTransparency && !simplifiedReading {
+            Canvas(rendersAsynchronously: true) { context, size in
+                guard size.width > 0, size.height > 0,
+                      size.width.isFinite, size.height.isFinite else { return }
+                // A fixed-density, bounded field avoids a per-frame random number or animation.
+                let step = max(6.0, max(size.width, size.height) / 180)
+                let columns = max(1, Int(ceil(size.width / step)))
+                let rows = max(1, Int(ceil(size.height / step)))
+                let tone = paper ? Color.black : Color.white
+                var grain = Path()
+                var flecks = Path()
+                for row in 0..<rows {
+                    for column in 0..<columns {
+                        let seed = (row * 173 + column * 257 + row * column * 31) % 97
+                        let x = CGFloat(column) * step + CGFloat(seed % 7) * step / 7
+                        let y = CGFloat(row) * step + CGFloat(seed % 5) * step / 5
+                        let radius: CGFloat = seed % 9 == 0 ? 0.62 : 0.33
+                        let rect = CGRect(x: x, y: y, width: radius * 2, height: radius * 2)
+                        if seed % 9 == 0 { flecks.addEllipse(in: rect) }
+                        else { grain.addEllipse(in: rect) }
+                    }
+                }
+                context.fill(grain, with: .color(tone.opacity(paper ? 0.065 : 0.10)))
+                context.fill(flecks, with: .color(tone.opacity(paper ? 0.08 : 0.14)))
+                // Sparse, smooth brushed contours — decorative material, not interface grid lines.
+                var contours = Path()
+                let count = min(22, max(1, Int(ceil(size.height / 42))))
+                for index in 0..<count {
+                    let y = CGFloat(index) * 42 + 12
+                    contours.move(to: CGPoint(x: -10, y: y + 9))
+                    contours.addQuadCurve(to: CGPoint(x: size.width + 10, y: y - 22),
+                                          control: CGPoint(x: size.width * 0.55, y: y + 27))
+                }
+                context.stroke(contours, with: .color(tone.opacity(paper ? 0.018 : 0.038)), lineWidth: 0.45)
+            }
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+        }
+    }
+}
+
 struct VEKAIDAtmosphere: View {
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
@@ -184,6 +235,7 @@ struct VEKAIDAtmosphere: View {
                     RadialGradient(colors: [VEKAIDTheme.Palette.silver.color.opacity(0.075), .clear],
                                    center: .bottomLeading, startRadius: 0, endRadius: proxy.size.width * 0.9)
                 }
+                VEKAIDSurfaceTexture(paper: colorScheme == .light)
             }
         }
         .ignoresSafeArea()

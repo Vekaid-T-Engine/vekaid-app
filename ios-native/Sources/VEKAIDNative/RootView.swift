@@ -399,7 +399,7 @@ public struct RootView: View {
             missionFilter = .all
             selection = .work
         } label: {
-            NativeProductRoute(title: language.text(.missions), icon: "briefcase")
+            homeRouteLabel(language.text(.missions), icon: "briefcase")
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-missions")
@@ -410,11 +410,30 @@ public struct RootView: View {
             NativeWorkspaceView(language: language)
                 .vekaidZoomDestination("home-workspace", in: homeMotion)
         } label: {
-            NativeProductRoute(title: language.text(.openWorkspace), icon: "tray.full")
+            homeRouteLabel(language.text(.openWorkspace), icon: "tray.full")
                 .vekaidZoomSource("home-workspace", in: homeMotion)
         }
         .buttonStyle(NativeEditorialPressStyle())
         .accessibilityIdentifier("native-home-open-workspace")
+    }
+
+    private func homeRouteLabel(_ title: String, icon: String) -> some View {
+        Label {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: icon)
+                .font(.body.weight(.medium))
+                .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(VEKAIDTheme.ink)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(48, enlarged: largerTouchTargets), alignment: .leading)
+        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .contentShape(Rectangle())
     }
 
     private var nextMissionPanel: some View {
@@ -548,7 +567,7 @@ public struct RootView: View {
                 missionSearch = ""
                 withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84)) { missionFilter = filter }
             }
-            NativeUXPanel(title: language.text(.missionTitle), emphasized: false) {
+            VStack(alignment: .leading, spacing: 10) {
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
                                         language: language, creating: true) { draft in
@@ -956,6 +975,14 @@ public struct RootView: View {
                 }
                 NativeTodayEvidenceRow(language: language)
             }
+            NavigationLink {
+                NativeOnboardingView(language: language, guideOnly: true) { _ in }
+                    .navigationTitle(NativeOnboarding.guideTitle(language.identifier))
+                    .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                Label(NativeOnboarding.guideTitle(language.identifier), systemImage: "book.closed")
+            }
+            .accessibilityIdentifier("native-profile-guide")
             NativeLanguageSettings(selection: $preferredLanguage, language: language)
             VEKAIDSection(language.text(.accessibility)) {
                 Picker(NativeTextScale.text(.title, locale: language.identifier), selection: $textScale) {
