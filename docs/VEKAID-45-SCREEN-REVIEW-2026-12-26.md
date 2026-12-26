@@ -50,17 +50,17 @@ Release gate: **BLOCKED** until design review and native evidence exist for each
 | 32 | Note | WorkspaceEntryEditor | shared | missing |
 | 33 | Version | RootView.settings app-version row / NativeReleaseView (checklist is separate) | shared / exact target review | missing |
 | 34 | Profil local | NativeLocalProfileView | shared | missing |
-| 35 | GitHub | NativeGitHubSnapshotView / GitHubAuthView (distinct) | direct snapshot / auth needs review | missing |
+| 35 | GitHub | GitHubAuthView (sign-in, distinct from snapshot) | unresolved / auth screen-specific redesign | missing |
 | 36 | Gestion compte | NativeAccountCenterView | direct | missing |
 | 37 | Mises à jour | RootView.settings update-center route | shared / exact destination review | missing |
 | 38 | Assistance | NativeSupportView | direct | missing |
 | 39 | Guardian | GuardianAuditsView | direct / internal only | missing |
 | 40 | Écosystème | NativeEcosystemView | direct / internal only | missing |
-| 41 | Snapshot | NativeGitHubSnapshotView | direct / internal only | missing |
+| 41 | Snapshot | NativeIntelligenceHub sources + NativeGitHubSnapshotView; aggregate screen exact route not established | unresolved / internal only | missing |
 | 42 | Atelier | NativeLegacyWorkshopView | direct | missing |
-| 43 | Chargement | RootView.work / NativeBriefingView / AcademyView | shared / state-specific review | missing |
-| 44 | Erreur | NativeBriefingView / RootView / AcademyView | shared / state-specific review | missing |
-| 45 | Confirmation | RootView mission completion undo / NativeReleaseView | shared | UX-Mission-Reversible-Completion |
+| 43 | Chargement | NativeBriefingView refreshing / skeleton | shared / state-specific review | missing |
+| 44 | Erreur | NativeBriefingView failed refresh / empty edition | shared / state-specific review | missing |
+| 45 | Confirmation | NativeAccountCenterView confirmDeletion; no destructive test on real account | shared / exact modal not redesigned | missing |
 
 ## Safety and evidence
 The candidate is not the final 45-screen refactor. The 45 source maps cover the entire approved archive but not all individual refinements. No new build, native preview, performance, Figma completeness or physical-device acceptance is claimed solely from source changes. The test target can compile a simulator app; its screenshot/video output is a review artifact only. The existing physical iPhone IPA workflow push branches remain unchanged. No main-branch change. Do not copy fictional data or enable unavailable external features. Only publish a new IPA once the user sees the actual after-captures and remaining visual gaps are resolved.
