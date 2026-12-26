@@ -82,6 +82,21 @@ enum VEKAIDTheme {
         static let floating = RGB(0x292D33)              // floating windows
     }
 
+    /// Paper palette already used by Academy. Keep it separate from the owner-approved
+    /// graphite palette, and share the same semantic roles instead of duplicating values.
+    enum PaperPalette {
+        static let canvas = Palette.softWhite
+        static let surface = RGB(0xE6E8EB)
+        static let surfaceRaised = RGB(0xDDE0E4)
+        static let floating = RGB(0xFFFFFF)
+        static let ink = Palette.surface
+        static let muted = RGB(0x50545A)
+        static let accent = Palette.titaniumDeep
+        static let border = Palette.mutedText
+        static let correct = RGB(0x19634A)
+        static let incorrect = RGB(0x942F32)
+    }
+
     /// Dark-mode surface hierarchy (owner lesson, 13 December 2026): the higher a surface sits,
     /// the lighter it is, so depth reads without heavy borders or shadows. Every surface of the
     /// app takes one of these four levels; `VEKAIDColorTokenTests` checks the order and contrast.
@@ -99,59 +114,73 @@ enum VEKAIDTheme {
             case .floating: Palette.floating
             }
         }
-        var color: Color { rgb.color }
+        var color: Color {
+            let paper: RGB
+            switch self {
+            case .background: paper = PaperPalette.canvas
+            case .secondary: paper = PaperPalette.surface
+            case .primary: paper = PaperPalette.surfaceRaised
+            case .floating: paper = PaperPalette.floating
+            }
+            return VEKAIDTheme.editorialColor(dark: rgb, light: paper)
+        }
     }
 
     /// Dynamic semantic colors: only Academy opts into paper; the rest retains graphite.
     static func editorialColor(dark: Int, light: Int) -> Color {
+        editorialColor(dark: RGB(dark), light: RGB(light))
+    }
+
+    private static func editorialColor(dark: RGB, light: RGB) -> Color {
         #if canImport(UIKit)
         return Color(uiColor: UIColor { traits in
-            let rgb = RGB(traits.userInterfaceStyle == .light ? light : dark)
+            let rgb = traits.userInterfaceStyle == .light ? light : dark
             return UIColor(red: CGFloat(rgb.red) / 255, green: CGFloat(rgb.green) / 255,
                            blue: CGFloat(rgb.blue) / 255, alpha: 1)
         })
         #else
-        return RGB(dark).color
+        return dark.color
         #endif
     }
 
     // Surfaces and text (previous roles keep their names, so every screen follows).
-    static let backdrop = editorialColor(dark: 0x08090B, light: 0xEDEFF2)
-    static let surface = editorialColor(dark: 0x171A1F, light: 0xE6E8EB)
-    static let surfaceRaised = editorialColor(dark: 0x20242A, light: 0xDDE0E4)
-    static let floating = editorialColor(dark: 0x292D33, light: 0xFFFFFF)
-    static let ink = editorialColor(dark: 0xEDEFF2, light: 0x171A1F)
-    static let muted = editorialColor(dark: 0xC5C9CE, light: 0x50545A)     // 0.72 grey failed the contrast audit (9 Dec); this one is lighter
+    static let backdrop = editorialColor(dark: Palette.graphite, light: PaperPalette.canvas)
+    static let surface = editorialColor(dark: Palette.surface, light: PaperPalette.surface)
+    static let surfaceRaised = editorialColor(dark: Palette.surfaceRaised, light: PaperPalette.surfaceRaised)
+    static let floating = editorialColor(dark: Palette.floating, light: PaperPalette.floating)
+    static let ink = editorialColor(dark: Palette.softWhite, light: PaperPalette.ink)
+    static let muted = editorialColor(dark: Palette.mutedText, light: PaperPalette.muted)     // 0.72 grey failed the contrast audit (9 Dec); this one is lighter
     static let paper = Palette.softWhite.color
     static let onPaper = Palette.graphite.color
 
     // Semantic roles.
-    static let accent = editorialColor(dark: 0xA9AFB7, light: 0x353F4B)                       // main accent: progress, tint, links
-    static let accentSecondary = editorialColor(dark: 0xEDEFF2, light: 0x353F4B)        // secondary accent, small accented text
+    static let accent = editorialColor(dark: Palette.silver, light: PaperPalette.accent)                       // main accent: progress, tint, links
+    static let accentSecondary = editorialColor(dark: Palette.softWhite, light: PaperPalette.accent)        // secondary accent, small accented text
     static let selected = Palette.titaniumBright.color               // selected marks on graphite
     static let selectedSurface = Palette.selectedSurface.color       // a selected element drawn as a light surface
     static let selectedFill = Palette.titaniumDeep.color             // a selected segment behind light text
     static let pressed = Palette.titaniumDeep.color                  // pressed outline
     // Primary controls sit on graphite; titanium identifies the action, not the whole block.
-    static let primaryAction = Palette.floating.color
+    static let primaryAction = editorialColor(dark: Palette.floating, light: PaperPalette.surfaceRaised)
     static let focus = Palette.titaniumInteractive.color             // focus ring and strongest interactive cue
-    static let metallicHighlight = editorialColor(dark: 0xA9AFB7, light: 0x50545A)              // metallic reflection
+    static let metallicHighlight = editorialColor(dark: Palette.silver, light: PaperPalette.muted)              // metallic reflection
     static let glassTint = Palette.silver.color.opacity(0.04)      // tint of Liquid Glass surfaces
-    static let progress = editorialColor(dark: 0xEDEFF2, light: 0x353F4B)                     // progress indicators
-    static let interactiveSurface = Palette.surface.color            // a tappable card's fill
-    static let accessibleAccent = editorialColor(dark: 0xEDEFF2, light: 0x353F4B)       // accent for text, high-contrast safe
+    static let progress = editorialColor(dark: Palette.softWhite, light: PaperPalette.accent)                     // progress indicators
+    static let interactiveSurface = surface            // a tappable card's fill
+    static let accessibleAccent = editorialColor(dark: Palette.softWhite, light: PaperPalette.accent)       // accent for text, high-contrast safe
     /// The app-wide control tint: desaturated silver on dark, titanium on paper.
-    static let tint = editorialColor(dark: 0xA9AFB7, light: 0x353F4B)
+    static let tint = editorialColor(dark: Palette.silver, light: PaperPalette.accent)
 
     // Neutral paper, fixed rather than system appearance dependent; only reading views opt in.
-    static let readingCanvas = RGB(0xEDEFF2).color
-    static let readingInk = RGB(0x171A1F).color
-    static let readingMuted = RGB(0x50545A).color
-    static let readingAccent = RGB(0x353F4B).color
-    static let readingBorder = RGB(0xC5C9CE).color
-    static let readingSelected = RGB(0xDDE0E4).color
-    static let readingCorrect = RGB(0x19634A).color
-    static let readingIncorrect = RGB(0x942F32).color
+    static let readingCanvas = PaperPalette.canvas.color
+    static let readingInk = PaperPalette.ink.color
+    static let readingMuted = PaperPalette.muted.color
+    static let readingAccent = PaperPalette.accent.color
+    static let readingBorder = PaperPalette.border.color
+    static let readingSelected = PaperPalette.surfaceRaised.color
+    static let readingAnswerSurface = PaperPalette.floating.color
+    static let readingCorrect = PaperPalette.correct.color
+    static let readingIncorrect = PaperPalette.incorrect.color
 
     /// The silver V and its metallic sheen, with a titanium reflection at the far end: felt
     /// rather than seen. The V's geometry never changes.
@@ -449,7 +478,7 @@ struct VEKAIDActionStyle: ButtonStyle {
                     shape.strokeBorder(configuration.isPressed && isEnabled
                                        ? AnyShapeStyle(primary && highContrast ? VEKAIDTheme.onPaper : VEKAIDTheme.accent)
                                        : AnyShapeStyle(primary ? (highContrast ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent).opacity(highContrast ? 0.8 : 0.65)
-                                                              : Color.white.opacity(highContrast ? 0.72 : 0.16)),
+                                                              : VEKAIDTheme.ink.opacity(highContrast ? 0.72 : 0.16)),
                                        lineWidth: configuration.isPressed ? 1.5 : 1)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)

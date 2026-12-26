@@ -66,6 +66,18 @@ final class VEKAIDColorTokenTests: XCTestCase {
         }
     }
 
+    /// Paper contexts (Academy) have a separate, centrally defined palette.
+    func testPaperTextAndFeedbackContrast() {
+        typealias L = VEKAIDTheme.PaperPalette
+        for background in [L.canvas, L.surface, L.surfaceRaised, L.floating] {
+            XCTAssertGreaterThanOrEqual(L.ink.contrast(with: background), 7)
+            for foreground in [L.muted, L.accent, L.correct, L.incorrect] {
+                XCTAssertGreaterThanOrEqual(foreground.contrast(with: background), 4.5)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(L.ink.contrast(with: L.surfaceRaised), 7, "primary action")
+    }
+
     // The accents are the owner's exact values (testOfficialPaletteValues). No saturation ceiling
     // is asserted: none is normative, and "desaturated" is judged on the screenshots.
 

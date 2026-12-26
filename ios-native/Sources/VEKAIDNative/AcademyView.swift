@@ -528,6 +528,7 @@ private enum AcademyPaper {
     static let accent = VEKAIDTheme.readingAccent
     static let border = VEKAIDTheme.readingBorder
     static let selected = VEKAIDTheme.readingSelected
+    static let answerSurface = VEKAIDTheme.readingAnswerSurface
     static let correct = VEKAIDTheme.readingCorrect
     static let incorrect = VEKAIDTheme.readingIncorrect
 }
@@ -722,7 +723,7 @@ private struct AcademyLessonView: View {
                                 .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
                                 .foregroundStyle(AcademyPaper.ink)
                                 .vekaidConcentricSurface(
-                                    selectedAnswer == correct ? AcademyPaper.selected : Color.white,
+                                    selectedAnswer == correct ? AcademyPaper.selected : AcademyPaper.answerSurface,
                                     fallbackRadius: 15,
                                     border: review != nil && (correct || selectedAnswer == correct)
                                         ? (correct ? AcademyPaper.correct : AcademyPaper.incorrect) : nil
