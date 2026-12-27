@@ -3,6 +3,24 @@ import XCTest
 @testable import VEKAIDNative
 
 final class NativeCodeIntelligenceTests: XCTestCase {
+    func testContextualGuidanceCoversEverySupportedLocale() throws {
+        let table = NativeCodeRuleBook.guidanceCopy
+        XCTAssertEqual(Set(table.keys), Set(NativeShellLocale.supported))
+        let french = try XCTUnwrap(table["fr"])
+        let english = try XCTUnwrap(table["en"])
+        XCTAssertEqual(french.count, 44)
+        XCTAssertEqual(english.count, french.count)
+        XCTAssertEqual(Set(french).count, french.count)
+        for (locale, row) in table {
+            XCTAssertEqual(row.count, french.count, locale)
+            for (index, value) in row.enumerated() {
+                XCTAssertFalse(value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                guard french.indices.contains(index), english.indices.contains(index) else { continue }
+                XCTAssertEqual(NativeCodeRuleBook.text(french[index], english[index], locale: locale), value)
+            }
+        }
+    }
+
     func testRealWebRuleAndLocaleTablesWereFullyPreserved() {
         XCTAssertEqual(NativeCodeIntelligence.validRuleCount, 25)
         XCTAssertEqual(NativeCodeIntelligence.validWarningCount, 5)
