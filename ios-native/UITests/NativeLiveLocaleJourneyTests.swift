@@ -27,6 +27,10 @@ final class NativeLiveLocaleJourneyTests: XCTestCase {
         XCTAssertFalse(pair.isEnabled)
         XCTAssertEqual(pair.label, "配对此设备")
         XCTAssertEqual(app.buttons["native-live-camera"].label, "用相机扫描二维码")
+        let other = app.descendants(matching: .any)["native-live-other-pairing"].firstMatch
+        app.reveal(other, attempts: 4)
+        XCTAssertTrue(other.exists)
+        other.tap()
         XCTAssertTrue(app.buttons["从照片读取二维码"].exists)
         let offline = app.descendants(matching: .any)["live-local-report"].firstMatch
         app.reveal(offline, attempts: 4)

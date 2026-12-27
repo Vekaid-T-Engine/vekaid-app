@@ -4,32 +4,43 @@ struct NativeWindowsConnectionGuide: View {
     let language: NativeShellLocale
     private var fr: Bool { language.identifier == "fr" }
     private func tr(_ french: String, _ english: String) -> String { fr ? french : english }
-    private let download = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/archive/refs/heads/fix/native-guided-learning.zip")!
+    private let download = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/raw/refs/heads/fix/native-guided-learning/downloads/VEKAID-Connect.zip")!
+    private let help = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/blob/fix/native-guided-learning/docs/CONNECT-WINDOWS.md")!
 
     var body: some View {
-        NativeProductCanvas {
-            Text(tr("Connecte ton ordinateur Windows à ton iPhone pour consulter ses statistiques en lecture seule. Aucun compte GitHub ni commande PowerShell n’est nécessaire.", "Connect your Windows computer to your iPhone to read its statistics. No GitHub account or PowerShell commands are needed."))
+        NativeProductCanvas(ambientMotion: true) {
+            NativeEditorialFeature(title: tr("Ton PC, sur ton iPhone", "Your PC, on your iPhone"),
+                                   asset: "ApprovedServers", icon: "desktopcomputer", height: 156)
+            Text(tr("Consulte l’activité de ton ordinateur en privé : mémoire, processeur, stockage et température. VEKAID ne contrôle pas ton PC.", "Privately view your computer’s memory, CPU, storage and temperature. VEKAID cannot control your PC."))
                 .foregroundStyle(.secondary)
-            NativeProductGroup(tr("1. Télécharger sur le PC", "1. Download on your PC")) {
-                Text(tr("Ouvre ce lien sur ton ordinateur Windows, pas sur l’iPhone. Télécharge l’archive publique, vérifie sa provenance VEKAID, extrais-la avec l’Explorateur puis ouvre le dossier extrait.", "Open this link on your Windows computer, not the iPhone. Download the public archive, verify its VEKAID origin, extract it with File Explorer and open the extracted folder."))
+            NativeUXPanel(title: tr("1. Installer sur le PC", "1. Install on your PC"), icon: "arrow.down.circle", emphasized: true) {
+                Text(tr("Envoie le lien à ton PC, ouvre-le sur Windows et télécharge la petite archive VEKAID Connect. Aucun dépôt GitHub à cloner.", "Send the link to your PC, open it on Windows and download the small VEKAID Connect archive. No GitHub repository to clone."))
                 ShareLink(item: download) {
-                    Label(tr("Envoyer le lien au PC", "Share download link to PC"), systemImage: "square.and.arrow.up")
+                    Label(tr("Envoyer le téléchargement au PC", "Send download to PC"), systemImage: "square.and.arrow.up")
+                        .font(.headline)
                 }
-                Link(tr("Voir le téléchargement", "Open download"), destination: download)
-                Text(tr("Ouvre VEKAID-Connect.cmd. Si Windows affiche « not digitally signed », le script téléchargé est bloqué avant le lancement. Le bouton d’aide sur le PC explique comment vérifier le fichier et la stratégie, sans désactiver les protections.", "Open VEKAID-Connect.cmd. If Windows says “not digitally signed”, the downloaded script was blocked before launch. The PC help explains how to verify the file and policy without disabling protection.")).font(.footnote)
+                Link(tr("Télécharger VEKAID Connect", "Download VEKAID Connect"), destination: download)
+                Text(tr("Dans Téléchargements : clic droit sur le ZIP → Extraire tout → ouvrir le dossier → double-cliquer sur VEKAID-Connect.cmd. Cette version d’essai n’est pas signée ; si Windows bloque un fichier, utilise le guide de vérification ci-dessous. Ne désactive jamais les protections.", "In Downloads: right-click the ZIP → Extract All → open the folder → double-click VEKAID-Connect.cmd. This trial is unsigned; if Windows blocks a file, use the verification guide below. Never disable protection."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
-            NativeProductGroup(tr("2. Préparer le réseau privé", "2. Prepare the private network")) {
-                Text(tr("Installe Python 3 et Tailscale si l’assistant Windows le demande. Connecte Tailscale sur le PC et l’iPhone au même réseau privé autorisé. VEKAID n’utilise pas d’adresse publique.", "Install Python 3 and Tailscale if the Windows assistant requests them. Sign in to Tailscale on the PC and iPhone on the same authorized private network. VEKAID does not use a public endpoint."))
-                Link("Tailscale", destination: URL(string: "https://tailscale.com/download")!)
-                Link("Python", destination: URL(string: "https://www.python.org/downloads/windows/")!)
+            NativeUXPanel(title: tr("2. Connecter mon iPhone", "2. Connect my iPhone"), icon: "lock.shield", emphasized: false) {
+                Text(tr("Dans VEKAID Connect, clique sur le grand bouton Connecter mon iPhone. L’assistant vérifie Python et Tailscale, lance le service et prépare le QR. Autorise uniquement les demandes que tu comprends.", "In VEKAID Connect select the large Connect my iPhone button. It checks Python and Tailscale, starts the service and prepares the QR. Approve only requests you understand."))
+                Text(tr("Si nécessaire, installe Python et Tailscale depuis leurs sites officiels. Connecte Tailscale sur les deux appareils au même réseau privé autorisé. Laisse la fenêtre du service ouverte.", "If needed, install Python and Tailscale from their official sites. Sign in to the same authorized private network on both devices. Keep the service window open."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Link(tr("Installer Tailscale sur l’iPhone", "Install Tailscale on iPhone"), destination: URL(string: "https://tailscale.com/download")!)
             }
-            NativeProductGroup(tr("3. Générer un QR privé", "3. Generate a private QR")) {
-                Text(tr("Dans VEKAID Connect sur Windows : vérifier les prérequis, démarrer le service, activer HTTPS privé si nécessaire, puis générer l’invitation. L’assistant indique si le composant QR gratuit manque. Le lien reste utilisable sans QR.", "In VEKAID Connect on Windows: check prerequisites, start the service, enable private HTTPS if needed, then generate an invitation. The assistant indicates if the free QR component is missing. The link still works without a QR."))
-                Text(tr("L’invitation est valable cinq minutes, pour un seul appareil. Ne la partage pas.", "An invitation lasts five minutes and is single-use. Do not share it.")).font(.footnote)
+            NativeUXPanel(title: tr("3. Scanner et associer", "3. Scan and pair"), icon: "qrcode.viewfinder", emphasized: false) {
+                Text(tr("Reviens à Live Intelligence, touche Scanner un QR, vise le code affiché sur ton PC et confirme Associer cet appareil. Si la caméra est indisponible, colle le lien privé dans VEKAID.", "Return to Live Intelligence, tap Scan a QR, point at the code on your PC and confirm Pair this device. If the camera is unavailable, paste the private link in VEKAID."))
+                Text(tr("Invitation à usage unique, valable cinq minutes. Ne l’envoie à personne. Les statistiques s’actualisent quand Live Intelligence est ouvert et le PC accessible.", "Single-use invitation, valid for five minutes. Do not send it to anyone. Statistics refresh while Live Intelligence is open and the PC is reachable."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
-            NativeProductGroup(tr("4. Associer l’iPhone", "4. Pair your iPhone")) {
-                Text(tr("Reviens à Live Intelligence. Choisis Scanner un QR, vise le PC, puis touche Associer cet appareil. Tu peux aussi coller le lien privé. Accepte l’accès réseau local si iOS le demande.", "Return to Live Intelligence. Choose Scan a QR, point at the PC, then tap Pair this device. You can also paste the private link. Allow local network access if iOS requests it."))
-                Text(tr("Si rien ne s’affiche : vérifie que Tailscale est connecté sur les deux appareils, que le service Windows est démarré et regénère une invitation expirée. Aucune statistique n’est inventée.", "If nothing appears: check Tailscale on both devices, ensure the Windows service is running, and regenerate an expired invitation. No statistics are fabricated.")).foregroundStyle(.secondary)
+            NativeProductGroup(tr("Besoin d’aide ?", "Need help?")) {
+                Link(destination: help) {
+                    NativeUXRoute(title: tr("Guide Windows et dépannage", "Windows guide and troubleshooting"), icon: "questionmark.circle",
+                                  detail: tr("Fichier bloqué, prérequis, QR expiré ou connexion perdue.", "Blocked files, prerequisites, expired QR or lost connection."))
+                }.buttonStyle(.plain)
+                Text(tr("Aucune statistique n’est inventée. Le rapport hors ligne reste accessible sans association.", "Statistics are never fabricated. The offline report is available without pairing."))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .navigationTitle(tr("Connecter Windows", "Connect Windows"))

@@ -142,6 +142,8 @@ struct NativeLiveView: View {
     @State private var qrStatus: Bool?
     @State private var photo: PhotosPickerItem?
     @State private var showCameraScanner = false
+    @State private var showManualPairing = false
+    @State private var showReplacement = false
     @AppStorage(NativeShellLocale.preferenceKey) private var languageSelection = ""
     @Environment(\.locale) private var locale
     private var language: NativeShellLocale { NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier) }
@@ -207,10 +209,13 @@ struct NativeLiveView: View {
                 }
                 if let c = device.credential {
                     Text(c.host.host ?? "").font(.caption).privacySensitive()
+                    Text(language.identifier == "fr" ? "Actualisation automatique tant que cet écran est ouvert et le PC accessible." : "Automatic updates while this screen is open and the PC is reachable.")
+                        .font(.footnote).foregroundStyle(.secondary)
                     Button(copy(.refresh)) { Task { await device.refresh() } }.disabled(!device.canRefresh)
-                    Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
+                    Button(copy(.disconnect), role: .destructive) { device.disconnect(); showReplacement = false }.disabled(device.busy)
+                    Button(language.identifier == "fr" ? "Associer un autre PC" : "Pair another PC") { showReplacement.toggle() }.disabled(device.busy)
                 }
-                if device.credential == nil {
+                if device.credential == nil || showReplacement {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(language.identifier == "fr" ? "Connecter ton PC, étape par étape" : "Connect your PC step by step").font(.headline)
                         Text(language.identifier == "fr" ? "Affiche l’activité réelle de ton propre ordinateur : processeur, mémoire et espace disque. VEKAID ne peut pas piloter le PC." : "View real activity from your own computer: CPU, memory and storage. VEKAID cannot control the PC.")
@@ -218,7 +223,7 @@ struct NativeLiveView: View {
                         NavigationLink {
                             NativeWindowsConnectionGuide(language: language)
                         } label: {
-                            NativeProductRoute(title: language.identifier == "fr" ? "Installer et connecter un PC Windows" : "Set up and connect a Windows PC", icon: "desktopcomputer")
+                            NativeUXRoute(title: language.identifier == "fr" ? "Installer et connecter un PC Windows" : "Set up and connect a Windows PC", icon: "desktopcomputer", detail: language.identifier == "fr" ? "Téléchargement, connexion et QR en trois étapes." : "Download, connect and scan in three steps.", prominent: true)
                         }.buttonStyle(NativeEditorialPressStyle())
                             .accessibilityIdentifier("native-live-setup-guide")
                         Text(language.identifier == "fr" ? "Déjà connecté au réseau privé ? Génère un QR sur le PC, scanne-le puis touche Associer cet appareil." : "Already on the private network? Generate a QR on the PC, scan it, then tap Pair this device.")
@@ -228,38 +233,45 @@ struct NativeLiveView: View {
                     }
                     .accessibilityIdentifier("native-live-connection-help")
                 }
-                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
-                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
-                    .disabled(device.busy || photo != nil)
-                    .accessibilityIdentifier("native-live-invitation")
-                Button { showCameraScanner = true } label: {
-                    NativeEditorialFeature(title: copy(.scanCamera), asset: "ApprovedServers",
-                                           icon: "qrcode.viewfinder", height: 108)
-                }
+                if device.credential == nil || showReplacement {
+                    Button { showCameraScanner = true } label: {
+                        NativeEditorialFeature(title: copy(.scanCamera), asset: "ApprovedServers",
+                                               icon: "qrcode.viewfinder", height: 108)
+                    }
                     .buttonStyle(NativeEditorialPressStyle())
                     .disabled(device.busy || photo != nil)
                     .accessibilityIdentifier("native-live-camera")
-                PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)
-                    .disabled(device.busy || photo != nil)
-                    .accessibilityIdentifier("native-live-photo")
-
-                if let qrStatus {
-                    Text(qrStatus ? copy(.found)
-                                  : copy(.invalidQR))
-                        .font(.footnote).foregroundStyle(.secondary)
+                    if let qrStatus {
+                        Text(qrStatus ? copy(.found) : copy(.invalidQR))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Button(copy(.pair)) {
+                        let value = invitation
+                        invitation = ""
+                        qrStatus = nil
+                        Task { await device.pair(value) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(NativeInvitationCandidate.accepted(invitation) == nil || device.busy || photo != nil)
+                    .accessibilityIdentifier("native-live-pair")
+                    DisclosureGroup(language.identifier == "fr" ? "Autres méthodes de connexion" : "Other pairing methods", isExpanded: $showManualPairing) {
+                        SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
+                            .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
+                            .disabled(device.busy || photo != nil)
+                            .accessibilityIdentifier("native-live-invitation")
+                        PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)
+                            .disabled(device.busy || photo != nil)
+                            .accessibilityIdentifier("native-live-photo")
+                    }
+                    .accessibilityIdentifier("native-live-other-pairing")
                 }
-                Button(copy(.pair)) {
-                    let value = invitation
-                    invitation = ""
-                    qrStatus = nil
-                    Task { await device.pair(value) }
-                }
-                .disabled(NativeInvitationCandidate.accepted(invitation) == nil || device.busy || photo != nil)
-                .accessibilityIdentifier("native-live-pair")
             }
             Section {
                 NavigationLink { NativeLocalLiveReportView() } label: {
-                    Label(copy(.offline), systemImage: "doc.badge.clock")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(copy(.offline), systemImage: "doc.badge.clock")
+                        Text(language.identifier == "fr" ? "Importer un fichier, sans connexion en direct." : "Import a file, without a live connection.").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 .accessibilityIdentifier("live-local-report")
             }
@@ -273,8 +285,10 @@ struct NativeLiveView: View {
                     let stale = device.reading?.isStale(at: context.date) ?? true
                     VStack(alignment: .leading, spacing: 12) {
                         if let date = device.reading?.observedAt {
-                            Text(date.formatted()).font(.caption)
-                            if stale { Text(copy(.stale)).foregroundStyle(.secondary) }
+                            Label(date.formatted(), systemImage: stale ? "clock.badge.exclamationmark" : "clock")
+                                .font(.caption)
+                            Text(stale ? copy(.stale) : (language.identifier == "fr" ? "Dernier relevé reçu du PC" : "Latest reading received from PC"))
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
                         NativeAnchoredFilterBar(items: [nil as String?] + NativeLocalLiveReport.metrics.map { Optional($0) },
                                                 selection: $metricFocus) { key in
@@ -335,6 +349,9 @@ struct NativeLiveView: View {
                 qrStatus = true
                 showCameraScanner = false
             }
+        }
+        .onChange(of: device.credential != nil) { connected in
+            if connected { showReplacement = false; showManualPairing = false }
         }
         .onChange(of: photo) { item in
             guard let item else { return }
