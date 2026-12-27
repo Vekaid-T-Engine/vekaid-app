@@ -158,7 +158,7 @@ struct AcademyView: View {
                     .vekaidZoomSource("academy-certifications", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
-                AcademyCareerView(items: index.careers, language: language, progress: $progress) { lesson, lessons in
+                AcademyCareerView(items: index.careers, language: language, progress: $progress, practiceDomains: practiceDomains) { lesson, lessons in
                     detail(lesson, language, sequence: lessons)
                 }
                 .vekaidZoomDestination("academy-careers", in: academyMotion)
@@ -287,21 +287,25 @@ struct AcademyView: View {
                     Text(language.text("Certaines fiches restent en français."))
                         .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                 }
-                ForEach(practiceDomains) { domain in
+                NavigationLink {
+                    AcademyPracticeBrowser(language: language, domains: practiceDomains, progress: $progress) { lesson, lessons in
+                        detail(lesson, language, sequence: lessons)
+                    }
+                } label: {
+                    NativeProductRoute(title: guide("Tous les domaines et quiz mixtes", "All domains and mixed quizzes", language),
+                                       icon: "square.grid.2x2", detail: "\(practiceDomains.count) " + guide("domaines · choisir et pratiquer", "domains · choose and practice", language))
+                }
+                .buttonStyle(NativeEditorialPressStyle())
+                .accessibilityIdentifier("academy-practice-browser")
+                // Preserve the familiar first route; all other courses are in the searchable catalog.
+                ForEach(practiceDomains.prefix(1)) { domain in
                     let questions = domain.questions
                     let correct = questions.filter { progress.reviews[$0.id]?.correct == true }.count
                     let sequence = AcademySession.daily(lessons: questions, progress: progress)
                     if let first = sequence.first {
-                        NavigationLink {
-                            detail(first, language, sequence: sequence)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 7) {
-                                NativeProductRoute(title: domain.title(language), icon: "book.closed",
-                                    detail: AcademySessionCopy.text(.passed, locale: language.locale) +
-                                        " \(correct.formatted(.number.locale(Locale(identifier: language.locale)))) / \(questions.count.formatted(.number.locale(Locale(identifier: language.locale))))")
-                                ProgressView(value: Double(correct), total: Double(questions.count))
-                                    .tint(VEKAIDTheme.accessibleAccent)
-                            }
+                        NavigationLink { detail(first, language, sequence: sequence) } label: {
+                            NativeProductRoute(title: domain.title(language), icon: "book.closed",
+                                               detail: "\(correct) / \(questions.count) " + guide("correctes", "correct", language))
                         }
                         .buttonStyle(NativeEditorialPressStyle())
                         .accessibilityIdentifier("academy-practice-\(domain.id)")
@@ -891,6 +895,7 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     let items: [AcademyCareer]
     let language: AcademyLanguage
     @Binding var progress: AcademyProgress
+    var practiceDomains: [AcademyPracticeDomain] = []
     let destination: (AcademyLesson, [AcademyLesson]) -> LessonDestination
 
     var body: some View {
@@ -921,7 +926,14 @@ private struct AcademyCareerView<LessonDestination: View>: View {
                 Text(language.text(item.practice))
             }
             Section(language.text("Explorer les cours")) {
-                let lessons = AcademyCareerCurriculum.lessons(for: item, in: language)
+                let ids = AcademyPracticeBank.careerDomains(item.id)
+                let lessons = AcademyCareerCurriculum.lessons(for: item, in: language) + practiceDomains.filter { ids.contains($0.id) }.flatMap(\.questions)
+                let mix = AcademyPracticeBank.mixed(lessons: lessons, progress: progress, limit: 20)
+                if let first = mix.first {
+                    NavigationLink { destination(first, mix) } label: {
+                        Label(language.locale == "fr" ? "Entraînement mixte · 20 questions maximum" : "Mixed practice · up to 20 questions", systemImage: "play.fill")
+                    }
+                }
                 if lessons.isEmpty { Text(language.text("Aucun résultat")).foregroundStyle(.secondary) }
                 ForEach(lessons) { lesson in
                     NavigationLink {
@@ -1101,7 +1113,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
 
     // A real list-row navigation link, separate from the card's progress picker and share link.
     @ViewBuilder private func revisionRow(_ item: AcademyCertification) -> some View {
-        let domainIDs = AcademyPracticeBank.relatedDomains(query: item.query)
+        let domainIDs = AcademyPracticeBank.relatedDomains(for: item)
         let related = AcademyCertificationPractice.lessons(for: item, in: language) +
             practiceDomains.filter { domainIDs.contains($0.id) }.flatMap(\.questions)
         if related.isEmpty {
@@ -1115,7 +1127,14 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
                     Section {
                         Text(item.name).font(.headline)
                         Text(language.text("Questions originales non officielles.")).foregroundStyle(.secondary)
-                        Text(language.locale == "fr" ? "Ces fiches complètent les bases du domaine, mais ne remplacent pas le programme officiel de l’examen." : "These cards complement domain fundamentals, but do not replace the official exam objectives.").font(.footnote)
+                        Text(language.locale == "fr" ? "Ces fiches complètent les bases du domaine, mais ne remplacent pas le programme officiel de l’examen. Les questions ne sont ni officielles ni issues d’un examen réel." : "These cards complement domain fundamentals, but do not replace the official exam objectives. Questions are neither official nor taken from a real exam.").font(.footnote)
+                        let mix = AcademyPracticeBank.mixed(lessons: related, progress: progress, limit: 20)
+                        if let first = mix.first {
+                            NavigationLink { destination(first, mix) } label: {
+                                Label(language.locale == "fr" ? "Quiz mixte · jusqu’à 20 questions" : "Mixed quiz · up to 20 questions", systemImage: "play.fill")
+                            }
+                            .accessibilityIdentifier("academy-certification-mixed-\(item.id)")
+                        }
                     }
                     Section(language.text("Fiche pédagogique")) {
                         ForEach(related) { lesson in

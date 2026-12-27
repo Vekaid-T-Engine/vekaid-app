@@ -37,11 +37,11 @@ final class AcademyGuidedLearningTests: XCTestCase {
     func testExpandedCorpusIsBilingualAndKeepsExistingIDs() throws {
         let fr = try AcademyPracticeBank.domains(locale: "fr")
         let en = try AcademyPracticeBank.domains(locale: "en")
-        XCTAssertEqual(fr.count, 9)
-        XCTAssertEqual(fr.flatMap(\.questions).count, 113)
+        XCTAssertEqual(fr.count, 39)
+        XCTAssertEqual(fr.flatMap(\.questions).count, 443)
         XCTAssertEqual(fr.flatMap(\.questions).map(\.id), en.flatMap(\.questions).map(\.id))
         XCTAssertEqual(fr.first?.questions.map(\.id), Array(1000..<1049))
-        XCTAssertEqual(Set(fr.flatMap(\.questions).map(\.id)).count, 113)
+        XCTAssertEqual(Set(fr.flatMap(\.questions).map(\.id)).count, 443)
         XCTAssertTrue(AcademyPracticeBank.relatedDomains(query: "Linux").contains("linux"))
     }
 }

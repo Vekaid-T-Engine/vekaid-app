@@ -33,17 +33,120 @@ enum AcademyPracticeBank {
         }
     }
 
+    /// Educational topic recommendations, not an official exam blueprint.
+    static func relatedDomains(for item: AcademyCertification) -> Set<String> {
+        let routes: [String: Set<String>] = [
+            "dp700": ["data", "database", "data-engineering", "cloud", "azure"],
+            "ad": ["support", "windows-server", "identity", "networking"],
+            "oci": ["cloud", "oci", "identity"],
+            "oci-architect": ["oci", "cloud", "net-advanced", "virtual", "sre", "cloud-security"],
+            "oci-ai": ["oci", "ai", "ml", "agents"],
+            "oci-agent": ["oci", "ai", "agents", "security-engineering"],
+            "cisco-intro": ["security", "networking", "identity", "grc"],
+            "cisco-net": ["networking", "net-advanced"],
+            "cisco-packet": ["networking", "net-advanced"],
+            "cisco-defense": ["security", "security-ops", "security-engineering", "networking"],
+            "cisco-devices": ["support", "hardware", "endpoint", "mobile"],
+            "ibm-cyber": ["security", "security-ops", "identity", "grc"],
+            "ibm-ai": ["ai", "ml", "agents"],
+            "claude101": ["ai", "agents", "security-engineering"],
+            "claudecode101": ["ai", "agents", "programming", "devops", "cicd"],
+            "claudeaction": ["agents", "programming", "devops", "cicd", "software-design"],
+            "claudeplatform": ["ai", "agents", "web", "security-engineering"],
+            "aifluency": ["ai", "agents", "grc"],
+            "mcp": ["agents", "python", "web", "security-engineering"],
+            "claudeapi": ["ai", "agents", "python", "web"],
+            "kaggle": ["python", "ml", "data", "data-engineering"],
+            "anssi": ["security", "identity", "grc", "security-ops"],
+            "fortinet": ["security", "networking", "net-advanced", "security-ops"],
+            "github": ["devops", "cicd", "software-design"],
+            "thm": ["security", "security-ops", "linux", "networking", "web"],
+            "gandalf": ["ai", "agents", "security-engineering"],
+            "stanford": ["programming", "python", "software-design"],
+            "openclassrooms": ["security", "identity", "grc", "security-ops"],
+            "aws": ["cloud", "aws", "identity", "cloud-security", "sre"],
+            "az900": ["cloud", "azure", "cloud-security", "identity"],
+            "sc900": ["security", "identity", "cloud-security", "grc"],
+            "ccst": ["networking", "net-advanced", "support", "hardware"],
+            "lfcs": ["linux", "linux-advanced", "automation", "networking", "virtual"],
+            "isc2": ["security", "security-ops", "identity", "grc", "networking"],
+            "azure-network": ["azure", "networking", "net-advanced", "cloud-security"],
+            "fcc-web": ["web", "accessibility", "programming"],
+            "cisco-network-security": ["networking", "net-advanced", "security", "security-ops"],
+            "windows-server": ["support", "windows-server", "identity", "virtual", "automation"],
+            "az802-training": ["support", "windows-server", "identity", "virtual", "azure", "automation"]
+        ]
+        return routes[item.id] ?? relatedDomains(query: item.query)
+    }
+
+    static func careerDomains(_ id: Int) -> Set<String> {
+        switch id {
+        case 0: return ["support", "hardware", "itsm", "endpoint", "networking", "windows-server"]
+        case 1: return ["networking", "net-advanced", "windows-server", "linux", "linux-advanced", "virtual", "automation"]
+        case 2: return ["cloud", "aws", "azure", "oci", "devops", "containers", "cicd", "sre", "automation"]
+        case 3: return ["cloud-security", "identity", "security-engineering", "containers", "cicd", "grc"]
+        case 4: return ["security", "security-ops", "security-engineering", "identity", "grc", "net-advanced"]
+        default: return []
+        }
+    }
+
+    /// Interleave topics; prioritize unseen material, then due reviews, then older reviews.
+    /// No duplicate IDs, no external requests, and a deterministic rotation as new work is saved.
+    static func mixed(lessons: [AcademyLesson], progress: AcademyProgress, limit: Int,
+                      now: Date = Date()) -> [AcademyLesson] {
+        guard limit > 0 else { return [] }
+        var seen = Set<Int>()
+        let unique = lessons.filter { seen.insert($0.id).inserted }
+        var topicSeen = Set<String>()
+        let topics = unique.map(\.topic).filter { topicSeen.insert($0).inserted }
+        guard !topics.isEmpty else { return [] }
+        let offset = progress.reviews.count % topics.count
+        let rotated = Array(topics[offset...]) + Array(topics[..<offset])
+        func rank(_ lesson: AcademyLesson) -> Int {
+            guard let review = progress.reviews[lesson.id] else { return 0 }
+            return review.due <= now ? 1 : 2
+        }
+        var result: [AcademyLesson] = []
+        for priority in 0...2 {
+            let grouped = Dictionary(grouping: unique.filter { rank($0) == priority }, by: \.topic)
+            let buckets = rotated.map { topic in
+                (grouped[topic] ?? []).sorted {
+                    let a = progress.reviews[$0.id]?.reviewedAt ?? .distantPast
+                    let b = progress.reviews[$1.id]?.reviewedAt ?? .distantPast
+                    return a == b ? $0.id < $1.id : a < b
+                }
+            }
+            let longest = buckets.map(\.count).max() ?? 0
+            for row in 0..<longest {
+                for bucket in buckets where row < bucket.count {
+                    result.append(bucket[row])
+                    if result.count == limit { return result }
+                }
+            }
+        }
+        return result
+    }
+
     static func domains(locale: String) throws -> [AcademyPracticeDomain] {
         guard let url = Bundle.module.url(forResource: "Academy-practice-v1", withExtension: "json") else {
             throw AcademyDataError.missingResource
         }
         let pack = try JSONDecoder().decode(Pack.self, from: Data(contentsOf: url))
-        guard pack.schema == 1, let french = pack.languages["fr"], !french.isEmpty,
-              let english = pack.languages["en"] else { throw AcademyDataError.unexpectedSchema }
+        guard let expansionURL = Bundle.module.url(forResource: "Academy-practice-v2", withExtension: "json") else {
+            throw AcademyDataError.missingResource
+        }
+        let expansion = try JSONDecoder().decode(Pack.self, from: Data(contentsOf: expansionURL))
+        guard pack.schema == 1, expansion.schema == 1,
+              let originalFR = pack.languages["fr"], let originalEN = pack.languages["en"],
+              let extraFR = expansion.languages["fr"], let extraEN = expansion.languages["en"],
+              !originalFR.isEmpty, !extraFR.isEmpty else { throw AcademyDataError.unexpectedSchema }
+        let french = originalFR + extraFR
+        let english = originalEN + extraEN
         for domains in [french, english] {
             let ids = domains.flatMap { $0.questions.map(\.id) }
             guard Set(domains.map(\.id)).count == domains.count,
                   Set(ids).count == ids.count, ids.count <= 951,
+                  Set(domains.flatMap(\.questions).map { $0.question.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }).count == ids.count,
                   domains.allSatisfy({ domain in
                       !domain.id.isEmpty && !domain.labelKey.isEmpty && domain.questions.count >= 8 &&
                       Set(domain.questions.map { $0.question.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }).count == domain.questions.count &&
