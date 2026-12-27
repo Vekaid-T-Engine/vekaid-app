@@ -3,9 +3,9 @@
 //   node scripts/briefing-engine.cjs research <previous.json> <candidates.json>   fetch primary sources
 //   node scripts/briefing-engine.cjs verify   <candidates.json> <edition.json>    check links, select, write
 // Sources (primary, free): CISA Known Exploited Vulnerabilities catalogue (cisa.gov, official GitHub mirror as
-// fallback) and the GitHub Advisory Database (reviewed advisories, via the workflow's GITHUB_TOKEN).
-// Every sentence of an item is built from a field of the source record or from the CWE glossary entry the
-// source itself lists; nothing is inferred or invented. When nothing new is verified, no edition is written.
+// fallback), GitHub Advisory Database (reviewed advisories), and an allowlist of first-party stable releases.
+// Source-specific facts come from source fields; definitions and professional exercises are clearly general guidance.
+// When nothing new is verified, no edition is written.
 'use strict';
 const fs=require('node:fs');
 const {CWE,TERMS}=require('./briefing-glossary.cjs');
@@ -15,6 +15,13 @@ const KEV_PAGE='https://www.cisa.gov/known-exploited-vulnerabilities-catalog';
 const GHSA_API='https://api.github.com/advisories';
 // Bounded edition, not a required article quota. Never fill with invented or unverified items.
 const MAX_ITEMS=15,MAX_PER_DOMAIN=4;
+// First-party stable release metadata only; no arbitrary feeds or release-body instructions.
+const RELEASE_PROJECTS=[
+  {repo:'ollama/ollama',label:'Ollama',domain:'Technologies IA'},
+  {repo:'huggingface/transformers',label:'Hugging Face Transformers',domain:'Technologies IA'},
+  {repo:'microsoft/vscode',label:'Visual Studio Code',domain:'Développement'},
+  {repo:'kubernetes/kubernetes',label:'Kubernetes',domain:'Plateformes cloud'}
+];
 
 const DOMAINS=[
   ['IA',/\b(torch|pytorch|tensorflow|keras|transformers|langchain|llama|vllm|openai|anthropic|onnx|diffusers|gradio|mlflow|huggingface|litellm|ollama|comfyui|sentence-transformers|nvidia triton|mcp|jupyter|llm)\b|mcp-server/i],
@@ -68,9 +75,37 @@ function fromGhsa(list,now,windowHours){
   });
 }
 
+function fromReleases(repo,list,now,windowHours){
+  const project=RELEASE_PROJECTS.find(p=>p.repo===repo);
+  if(!project||!Array.isArray(list))return [];
+  const since=now-windowHours*3600e3;
+  return list.flatMap(r=>{
+    const published=Date.parse(r?.published_at),tag=r?.tag_name;
+    if(!r||r.draft!==false||r.prerelease!==false||!Number.isSafeInteger(r.id)||r.id<=0||
+       !(published>=since&&published<=now)||typeof tag!=='string'||!/^[a-zA-Z0-9][a-zA-Z0-9._+-]{0,79}$/.test(tag))return [];
+    const expected='https://github.com/'+repo+'/releases/tag/'+tag;
+    if(httpsUrl(r.html_url)!==expected)return [];
+    return [{kind:'release',repo,label:project.label,domain:project.domain,tag,date:iso(published),
+      ids:['release:'+repo+':'+r.id],source:project.label+' · GitHub Releases',urls:[expected],priority:4}];
+  });
+}
+function releaseItem(c){
+  const version=c.label+' '+c.tag;
+  return {title:cut(version+' : version stable publiée',140),category:c.domain,source:c.source,date:c.date,
+    summary:version+' a été publiée le '+c.date+' dans le dépôt officiel '+c.repo+'. La source donne accès aux notes de version ; aucune fonctionnalité ou amélioration de sécurité n’est déduite du numéro.',
+    url:c.url,ids:c.ids,sections:[
+      {heading:'Contexte et fonctionnement',body:'La page de version officielle identifie '+version+' comme une publication non marquée brouillon ni préversion. La date provient du champ de publication GitHub.'},
+      {heading:'Termes techniques expliqués',body:'Une version est un état identifié d’un logiciel. Un tag est un repère de version dans le dépôt ; il ne signifie pas à lui seul que le logiciel a été audité.'},
+      {heading:'Impact mondial et en entreprise',body:'Les équipes qui utilisent '+c.label+' peuvent examiner cette publication. Son impact fonctionnel, ses exigences et ses éventuelles corrections ne sont pas établis par les seules métadonnées.'},
+      {heading:'Exemple professionnel',body:'Dans un environnement de test, relève la version installée, compare-la à '+c.tag+' et consigne les différences documentées par le projet.'},
+      {heading:'Prévention et actions',body:'Lire les notes officielles, vérifier la compatibilité et l’intégrité des artefacts. Ne pas mettre automatiquement à jour une production sur la seule annonce.'},
+      {heading:'À retenir',body:version+' : publication officielle datée du '+c.date+'. Le lien source permet de vérifier ses changements réels.'}]};
+}
+
 // ---------- writing (facts only) ----------
 function cweTerms(cwes){const known=cwes.filter(c=>CWE[c]);return known.slice(0,3).map(c=>c+' — '+CWE[c].name+' : '+CWE[c].def)}
 function buildItem(c){
+  if(c.kind==='release')return releaseItem(c);
   const first=c.cwes.find(x=>CWE[x]);const g=first?CWE[first]:null;
   const ids=c.ids.join(', ');
   if(c.kind==='kev'){
@@ -104,7 +139,13 @@ async function verifyLinks(candidates,check){
 }
 function select(candidates,previousIds,previousUrls){
   const seenIds=new Set(previousIds),seenUrls=new Set(previousUrls),perDomain={},picked=[],dropped=[];
-  for(const c of [...candidates].sort((a,b)=>a.priority-b.priority||b.date.localeCompare(a.date))){
+  const sorted=[...candidates].sort((a,b)=>a.priority-b.priority||b.date.localeCompare(a.date));
+  const urgent=sorted.filter(c=>c.kind!=='release'&&c.priority<=2);
+  const routine=sorted.filter(c=>c.kind!=='release'&&c.priority>2);
+  const releases=sorted.filter(c=>c.kind==='release');
+  // Never displace confirmed exploitation or critical advisories for general product releases.
+  // Reserve up to three early opportunities for technology news, then fill from verified candidates.
+  for(const c of [...urgent,...releases.slice(0,3),...routine,...releases.slice(3)]){
     if(c.ids.some(i=>seenIds.has(i))){dropped.push([c.ids[0],'already published']);continue}
     if(seenUrls.has(c.url)){dropped.push([c.ids[0],'source URL already used']);continue}
     if((perDomain[c.domain]||0)>=MAX_PER_DOMAIN){dropped.push([c.ids[0],'domain balance']);continue}
@@ -122,7 +163,7 @@ function buildEdition(picked,now,meta,carried=[]){
   if(!picked.length)return null;
   const fresh=picked.map(buildItem),ids=new Set(fresh.flatMap(i=>i.ids)),urls=new Set(fresh.map(i=>i.url));
   const kept=carried.filter(i=>!i.ids.some(x=>ids.has(x))&&!urls.has(i.url)).slice(0,Math.max(0,MAX_ITEMS-fresh.length));
-  return {version:1,generatedAt:new Date(now).toISOString(),items:[...fresh,...kept],engine:{mode:'on-demand',sources:[KEV_PAGE,'https://github.com/advisories'],newItems:fresh.length,carriedItems:kept.length,...meta}};
+  return {version:1,generatedAt:new Date(now).toISOString(),items:[...fresh,...kept],engine:{mode:'on-demand',sources:[KEV_PAGE,'https://github.com/advisories',...new Set(picked.filter(c=>c.kind==='release').map(c=>'https://github.com/'+c.repo+'/releases'))],newItems:fresh.length,carriedItems:kept.length,...meta}};
 }
 function validEdition(d,now){
   if(!d||d.version!==1||!Array.isArray(d.items)||!d.items.length||d.items.length>MAX_ITEMS)return 'structure';
@@ -148,7 +189,13 @@ async function main(){
     let kev=null,kevFrom=null;for(const u of KEV_URLS){try{kev=await getJson(u);kevFrom=u;break}catch(e){console.log('::warning::KEV source unavailable: '+e.message)}}
     let ghsa=[];try{ghsa=await getJson(GHSA_API+'?type=reviewed&per_page=100&sort=published&direction=desc',process.env.GITHUB_TOKEN?{Authorization:'Bearer '+process.env.GITHUB_TOKEN,'X-GitHub-Api-Version':'2022-11-28'}:{})}catch(e){console.log('::warning::GitHub Advisory Database unavailable: '+e.message)}
     if(!kev&&!ghsa.length)throw Error('No primary source reachable: nothing published, last valid edition kept');
-    const candidates=[...fromKev(kev,now,windowHours),...fromGhsa(ghsa,now,windowHours)];
+    const releaseGroups=await Promise.all(RELEASE_PROJECTS.map(async p=>{
+      try{
+        const list=await getJson('https://api.github.com/repos/'+p.repo+'/releases?per_page=5',process.env.GITHUB_TOKEN?{Authorization:'Bearer '+process.env.GITHUB_TOKEN,'X-GitHub-Api-Version':'2022-11-28'}:{});
+        return fromReleases(p.repo,list,now,windowHours);
+      }catch{console.log('::warning::Official release source unavailable: '+p.repo);return []}
+    }));
+    const candidates=[...fromKev(kev,now,windowHours),...fromGhsa(ghsa,now,windowHours),...releaseGroups.flat()];
     fs.writeFileSync(b,JSON.stringify({researchedAt:new Date(now).toISOString(),windowHours,kevFrom,ghsaCount:ghsa.length,previous:previousKeys(prev),carried:carryForward(prev,now,windowHours),candidates},null,1));
     console.log(`research: ${candidates.length} candidate(s) from ${kevFrom?'CISA KEV':'no KEV'} and ${ghsa.length} GitHub advisories (window ${windowHours} h)`);
   }else if(cmd==='verify'){
@@ -164,4 +211,4 @@ async function main(){
   }else{console.error('usage: briefing-engine.cjs research|verify <in> <out>');process.exitCode=2}
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={fromKev,fromGhsa,buildItem,verifyLinks,select,previousKeys,carryForward,buildEdition,validEdition,domainOf};
+module.exports={fromKev,fromGhsa,fromReleases,buildItem,verifyLinks,select,previousKeys,carryForward,buildEdition,validEdition,domainOf};
