@@ -61,17 +61,28 @@ $script:reasons = @{
         'QR generation failed' = (T 'Le QR n''a pas été généré. Vérifie le lien privé.' 'QR was not generated. Check the private link.')
 }
 # WinForms delegates may execute outside the file's PowerShell script scope.
-# They only enqueue a captured action; all helper calls happen in the script's main loop.
+# They enqueue only an action ID; all helpers are dispatched by name in the script's main loop.
 $script:pendingActions = New-Object System.Collections.Queue
-function Invoke-CompanionAction([scriptblock]$task) {
+function Invoke-CompanionAction([string]$actionID) {
     try {
-        & $task
+        switch ($actionID) {
+            'check' { Invoke-CheckPrerequisites; break }
+            'python' { Start-Process 'https://www.python.org/downloads/windows/'; break }
+            'tailscale' { Start-Process 'https://tailscale.com/download'; break }
+            'start' { Invoke-StartLocalService; break }
+            'https' { Invoke-PrivateHTTPS; break }
+            'installqr' { Invoke-InstallQR; break }
+            'pair' { Invoke-GenerateInvitation; break }
+            default { throw 'Unknown companion action' }
+        }
     } catch {
         $reason = $_.Exception.Message
         if($script:reasons.ContainsKey($reason)){
             Set-Status ($script:reasons[$reason])
         } elseif($_.Exception -is [System.Management.Automation.CommandNotFoundException]){
-            Set-Status (T 'Une commande du compagnon est introuvable. Vérifie la version du fichier.' 'A companion command is unavailable. Check the script version.')
+            $missing = [string]$_.Exception.CommandName
+            if($missing -notmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$'){$missing = 'unknown'}
+            Set-Status ((T 'Commande introuvable : ' 'Missing command: ') + $missing + (' | action: ' + $actionID))
         } elseif($_.Exception -is [System.Management.Automation.PSSecurityException]){
             Set-Status (T 'Un fichier est bloqué par Windows. Vérifie sa provenance et sa stratégie.' 'Windows blocked a file. Verify its origin and policy.')
         } else {
@@ -79,10 +90,10 @@ function Invoke-CompanionAction([scriptblock]$task) {
         }
     }
 }
-function Add-Button($title,$action,[switch]$Secondary,[switch]$Primary) {
+function Add-Button($title,[string]$actionID,[switch]$Secondary,[switch]$Primary) {
     $button = New-Object Windows.Forms.Button
     $button.Text = $title
-    $button.Tag = $action
+    $button.Tag = $actionID
     $button.Size = New-Object Drawing.Size(610,46)
     $button.Margin = New-Object Windows.Forms.Padding(0,0,0,8)
     $button.FlatStyle = [Windows.Forms.FlatStyle]::Flat
@@ -107,7 +118,7 @@ function Add-Button($title,$action,[switch]$Secondary,[switch]$Primary) {
         $button.Font = New-Object Drawing.Font('Segoe UI',11,[Drawing.FontStyle]::Bold)
     }
     $queue = $script:pendingActions
-    $pendingTask = $action
+    $pendingTask = $actionID
     $button.Add_Click({
         if($queue.Count -eq 0){$queue.Enqueue($pendingTask)}
     }.GetNewClosure())
@@ -181,16 +192,17 @@ function Test-PrivateServe($config,$address) {
     $route = $entry.Value.Handlers.PSObject.Properties['/']
     return $route -and $route.Value.Proxy -in @('http://127.0.0.1:8765','http://127.0.0.1:8765/')
 }
-Add-Button (T '1. Vérifier Python et Tailscale' '1. Check Python and Tailscale') {
+function Invoke-CheckPrerequisites {
     $p = Get-Python
     & $p -3 -c 'import sys' 2>$null
     if($LASTEXITCODE -ne 0){throw 'Python 3 absent'}
     $address = Get-PrivateAddress
     Set-Status (T 'Python et Tailscale sont prêts. Tu peux démarrer le service local (étape 2).' 'Python and Tailscale are ready. Start the local service (step 2).')
 }
-Add-Button (T 'Installer Python si nécessaire (site officiel)' 'Download Python if needed (official site)') { Start-Process 'https://www.python.org/downloads/windows/' } -Secondary
-Add-Button (T 'Installer Tailscale si nécessaire (site officiel)' 'Download Tailscale if needed (official site)') { Start-Process 'https://tailscale.com/download' } -Secondary
-Add-Button (T '2. Démarrer le service local' '2. Start local service') {
+Add-Button (T '1. Vérifier Python et Tailscale' '1. Check Python and Tailscale') 'check'
+Add-Button (T 'Installer Python si nécessaire (site officiel)' 'Download Python if needed (official site)') 'python' -Secondary
+Add-Button (T 'Installer Tailscale si nécessaire (site officiel)' 'Download Tailscale if needed (official site)') 'tailscale' -Secondary
+function Invoke-StartLocalService {
     if(Test-LocalPort){
         if(Test-Bridge){Set-Status (T 'Service VEKAID déjà joignable. Aucun doublon.' 'VEKAID service already reachable. No duplicate started.')}
         else{Set-Status (T 'Port 8765 occupé par un service non reconnu. Aucun service lancé.' 'Port 8765 occupied by an unrecognized service. Nothing started.')}
@@ -203,7 +215,8 @@ Add-Button (T '2. Démarrer le service local' '2. Start local service') {
     $script:serviceProcess = Start-Process (Join-Path $PSHOME 'powershell.exe') -ArgumentList ('-NoProfile -File "' + $scriptPath + '"') -PassThru
     Set-Status (T 'Service lancé dans une fenêtre séparée. Garde-la ouverte pendant l''utilisation. Ferme-la pour arrêter le service.' 'Service launched in a separate window. Keep it open while using VEKAID. Close it to stop the service.')
 }
-Add-Button (T '3. Activer HTTPS privé (Tailscale Serve)' '3. Enable private HTTPS (Tailscale Serve)') {
+Add-Button (T '2. Démarrer le service local' '2. Start local service') 'start'
+function Invoke-PrivateHTTPS {
     if(!(Test-Bridge)){Set-Status (T 'Démarre d''abord le service local.' 'Start the local service first.');return}
     $address = Get-PrivateAddress
     $config = Get-ServeConfig
@@ -218,7 +231,8 @@ Add-Button (T '3. Activer HTTPS privé (Tailscale Serve)' '3. Enable private HTT
     if($LASTEXITCODE -ne 0 -or !(Test-PrivateServe (Get-ServeConfig) $address)){throw 'Serve unavailable'}
     Set-Status (T 'HTTPS privé vérifié.' 'Private HTTPS verified.')
 }
-Add-Button (T 'Installer le composant QR gratuit (facultatif)' 'Install the free QR component (optional)') {
+Add-Button (T '3. Activer HTTPS privé (Tailscale Serve)' '3. Enable private HTTPS (Tailscale Serve)') 'https'
+function Invoke-InstallQR {
     $p = Get-Python
     & $p -3 -c 'import qrcode' 2>$null
     if($LASTEXITCODE -eq 0){Set-Status (T 'Composant QR déjà présent.' 'QR component already installed.');return}
@@ -226,7 +240,8 @@ Add-Button (T 'Installer le composant QR gratuit (facultatif)' 'Install the free
     $proc = Start-Process $p -ArgumentList '-3 -m pip install --user qrcode' -Wait -PassThru
     if($proc.ExitCode -ne 0){throw 'QR dependency failed'}
     Set-Status (T 'Composant QR installé. Tu peux générer une invitation.' 'QR component installed. You can generate an invitation.')
-} -Secondary
+}
+Add-Button (T 'Installer le composant QR gratuit (facultatif)' 'Install the free QR component (optional)') 'installqr' -Secondary
 function Clear-Invitation {
     if($picture -and !$picture.IsDisposed){
         if($picture.Image){$picture.Image.Dispose();$picture.Image=$null}
@@ -236,7 +251,7 @@ function Clear-Invitation {
     $script:invite=$null
     $script:expires=[DateTime]::MinValue
 }
-Add-Button (T '4. Générer mon QR / lien privé' '4. Generate my private QR / link') {
+function Invoke-GenerateInvitation {
     $address = Get-PrivateAddress
     if(!(Test-Bridge) -or !(Test-PrivateServe (Get-ServeConfig) $address)){
         Set-Status (T 'Le service local ou HTTPS privé n''est pas prêt.' 'The local service or private HTTPS is not ready.');return
@@ -266,7 +281,8 @@ Add-Button (T '4. Générer mon QR / lien privé' '4. Generate my private QR / l
     $picture.Image = $bitmap
     $picture.Visible = $true
     Set-Status (T 'Scanne le QR dans Live Intelligence puis touche Associer cet appareil. Invitation à usage unique, valable 5 min.' 'Scan the QR in Live Intelligence then tap Pair this device. Single-use invitation, valid 5 min.')
-} -Primary
+}
+Add-Button (T '4. Générer mon QR / lien privé' '4. Generate my private QR / link') 'pair' -Primary
 $picture = New-Object Windows.Forms.PictureBox
 $picture.Size = New-Object Drawing.Size(268,268)
 $picture.SizeMode = 'CenterImage'
@@ -280,6 +296,8 @@ $script:panel.Add_Resize({
     }
 }.GetNewClosure())
 try {
+    # Read-only prerequisite check on launch; no network configuration or service start.
+    Invoke-CompanionAction 'check'
     $form.Show()
     while(!$form.IsDisposed -and $form.Visible){
         [Windows.Forms.Application]::DoEvents()
