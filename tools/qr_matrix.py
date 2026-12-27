@@ -2,7 +2,8 @@
 import sys
 import qrcode
 
-value = sys.stdin.read(2048).strip()
+# Windows PowerShell may prefix piped UTF-8 input with a BOM.
+value = sys.stdin.buffer.read(2048).decode("utf-8-sig").strip()
 if not value.startswith("https://vekaid-t-engine.github.io/vekaid-app/#pair="):
     raise SystemExit("Invalid invitation")
 qr = qrcode.QRCode(border=4, error_correction=qrcode.constants.ERROR_CORRECT_M)
