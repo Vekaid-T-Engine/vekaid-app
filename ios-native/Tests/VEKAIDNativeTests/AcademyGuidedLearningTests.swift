@@ -38,10 +38,11 @@ final class AcademyGuidedLearningTests: XCTestCase {
         let fr = try AcademyPracticeBank.domains(locale: "fr")
         let en = try AcademyPracticeBank.domains(locale: "en")
         XCTAssertEqual(fr.count, 39)
-        XCTAssertEqual(fr.flatMap(\.questions).count, 443)
+        XCTAssertEqual(fr.flatMap(\.questions).count, 505)
         XCTAssertEqual(fr.flatMap(\.questions).map(\.id), en.flatMap(\.questions).map(\.id))
         XCTAssertEqual(fr.first?.questions.map(\.id), Array(1000..<1049))
-        XCTAssertEqual(Set(fr.flatMap(\.questions).map(\.id)).count, 443)
+        XCTAssertEqual(Set(fr.flatMap(\.questions).map(\.id)).count, 505)
+        XCTAssertTrue(Set(6100...6120).isSubset(of: Set(fr.flatMap(\.questions).map(\.id))))
         XCTAssertTrue(AcademyPracticeBank.relatedDomains(query: "Linux").contains("linux"))
     }
 }

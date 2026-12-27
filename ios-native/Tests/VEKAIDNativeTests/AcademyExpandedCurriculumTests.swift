@@ -26,7 +26,7 @@ final class AcademyExpandedCurriculumTests: XCTestCase {
         let index = try AcademyCatalog.index()
         let core = try AcademyCatalog.language("fr", index: index).lessons
         let all = core + (try AcademyPracticeBank.domains(locale: "fr")).flatMap(\.questions)
-        XCTAssertEqual(all.count, 492)
+        XCTAssertEqual(all.count, 554)
         let now = Date()
         let reviewed = AcademyReview.answer(correct: false, prior: nil, now: now)
         let progress = AcademyProgress(reviews: [all[0].id: reviewed])
@@ -36,7 +36,7 @@ final class AcademyExpandedCurriculumTests: XCTestCase {
         XCTAssertFalse(first.contains { $0.id == all[0].id })
         XCTAssertGreaterThan(Set(first.map(\.topic)).count, 10)
         let allMixed = AcademyPracticeBank.mixed(lessons: all, progress: progress, limit: 1_000, now: now)
-        XCTAssertEqual(allMixed.count, 492)
+        XCTAssertEqual(allMixed.count, 554)
         XCTAssertEqual(Set(allMixed.map(\.id)), Set(all.map(\.id)))
         XCTAssertEqual(allMixed.last?.id, all[0].id)
         XCTAssertTrue(AcademyPracticeBank.mixed(lessons: all, progress: progress, limit: 0).isEmpty)

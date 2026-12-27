@@ -137,6 +137,22 @@ final class NativeBriefingTests: XCTestCase {
         XCTAssertFalse(try NativeBriefingEdition.decode(l, source: .live, now: referenceNow).items.isEmpty)
     }
 
+    func testExpandedLiveEditionKeepsBoundedValidation() throws {
+        func edition(_ count: Int) throws -> Data {
+            let articles: [[String: Any]] = (0..<count).map { index in
+                ["title": "Synthetic test \(index)", "category": "Tests", "source": "Fixture",
+                 "summary": "Test snapshot.", "date": "2026-12-02",
+                 "url": "https://github.com/advisories/fixture-\(index)", "ids": ["fixture-\(index)"],
+                 "sections": (0..<6).map { ["heading": "Section \($0)", "body": "Fixture only."] }]
+            }
+            return try JSONSerialization.data(withJSONObject: [
+                "version": 1, "generatedAt": "2026-12-02T10:00:00Z", "items": articles
+            ])
+        }
+        XCTAssertEqual(try NativeBriefingEdition.decode(edition(15), source: .live, now: now).items.count, 15)
+        XCTAssertThrowsError(try NativeBriefingEdition.decode(edition(16), source: .live, now: now))
+    }
+
     private func fixture(title: String = "Sample", date: String = "2026-12-02T10:00:00Z",
                          link: String = "https://www.cisa.gov/news-events") throws -> Data {
         try JSONSerialization.data(withJSONObject: [
