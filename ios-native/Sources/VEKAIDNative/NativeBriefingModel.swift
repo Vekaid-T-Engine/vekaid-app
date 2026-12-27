@@ -160,7 +160,7 @@ struct NativeBriefingEdition: Decodable, Sendable {
         let result: NativeBriefingEdition
         do { result = try decoder.decode(NativeBriefingEdition.self, from: raw) }
         catch { throw NativeBriefingFailure.malformed }
-        guard result.version == 1, (1...(source == .live ? 5 : 50)).contains(result.items.count),
+        guard result.version == 1, (1...(source == .live ? 15 : 50)).contains(result.items.count),
               result.generatedAt.timeIntervalSince(now) <= 300,
               result.items.allSatisfy({ item in
                   [item.title, item.category, item.source].allSatisfy { validText($0, max: 2_048) } &&
@@ -223,3 +223,4 @@ struct NativeBriefingEdition: Decodable, Sendable {
         return dc.year == parts[0] && dc.month == parts[1] && dc.day == parts[2]
     }
 }
+

@@ -1639,6 +1639,51 @@
               "Packages",
               "Linux et systèmes"
             ]
+          },
+          {
+            "id": 6100,
+            "topic": "Linux et systèmes",
+            "title": "Inodes",
+            "question": "Un disque affiche de l’espace libre mais refuse de créer des fichiers. Quel compteur vérifier ?",
+            "correct": "Le nombre d’inodes libres.",
+            "incorrect": "Uniquement les octets libres.",
+            "explanation": "Un système de fichiers peut épuiser ses inodes avant ses blocs de données.",
+            "practice": "Compare df -h et df -i dans une VM.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Inodes"
+            ]
+          },
+          {
+            "id": 6101,
+            "topic": "Linux et systèmes",
+            "title": "File descriptors",
+            "question": "Un processus atteint la limite de fichiers ouverts. Quelle observation aide à confirmer la cause ?",
+            "correct": "Le nombre de descripteurs ouverts et la limite du processus.",
+            "incorrect": "Le nombre de comptes Unix.",
+            "explanation": "Les sockets, fichiers et pipes consomment des descripteurs ; une fuite peut épuiser la limite.",
+            "practice": "Inspecte /proc/self/fd et ulimit -n.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "File descriptors"
+            ]
+          },
+          {
+            "id": 6102,
+            "topic": "Linux et systèmes",
+            "title": "Liens physiques",
+            "question": "Deux chemins ont le même inode. Supprimer l’un efface-t-il l’autre ?",
+            "correct": "Non, tant qu’un lien physique subsiste.",
+            "incorrect": "Oui, immédiatement.",
+            "explanation": "Un lien physique associe un nom à un inode ; les données subsistent tant que des références existent.",
+            "practice": "Crée deux liens dans un dossier temporaire et compare ls -li.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Liens physiques / Hard links"
+            ]
           }
         ]
       },
@@ -1780,6 +1825,51 @@
               "Segmentation",
               "Segmentation",
               "Cybersécurité"
+            ]
+          },
+          {
+            "id": 6103,
+            "topic": "Cybersécurité",
+            "title": "Rotation de secrets",
+            "question": "Une clé API a été exposée. La supprimer du dépôt suffit-il ?",
+            "correct": "Non, il faut la révoquer ou la remplacer côté fournisseur.",
+            "incorrect": "Oui, supprimer le dernier commit la rend inutilisable.",
+            "explanation": "Une copie peut déjà exister. La révocation invalide la clé ; l’historique doit également être traité.",
+            "practice": "Décris un plan de rotation pour une clé de laboratoire.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Rotation de secrets / Secret rotation"
+            ]
+          },
+          {
+            "id": 6104,
+            "topic": "Cybersécurité",
+            "title": "Personnalisation des droits",
+            "question": "Un salarié change de service. Que faut-il faire de ses anciens droits ?",
+            "correct": "Les réévaluer et retirer ceux devenus inutiles.",
+            "incorrect": "Les conserver systématiquement.",
+            "explanation": "Le moindre privilège s’applique aussi aux changements de rôle ; les droits doivent suivre les besoins.",
+            "practice": "Rédige une grille d’accès pour deux rôles fictifs.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Personnalisation des droits / Access review"
+            ]
+          },
+          {
+            "id": 6105,
+            "topic": "Cybersécurité",
+            "title": "Authenticité des sauvegardes",
+            "question": "Une sauvegarde est disponible après un incident. Peut-on considérer la reprise garantie ?",
+            "correct": "Non, il faut vérifier l’intégrité et tester la restauration.",
+            "incorrect": "Oui, la présence du fichier suffit.",
+            "explanation": "La restauration contrôlée confirme que les données et dépendances sont réellement récupérables.",
+            "practice": "Restaure un fichier de test et compare son empreinte.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Authenticité des sauvegardes / Backup integrity"
             ]
           }
         ]
@@ -1923,6 +2013,51 @@
               "RPO RTO",
               "Cloud et infrastructure"
             ]
+          },
+          {
+            "id": 6106,
+            "topic": "Cloud et infrastructure",
+            "title": "Identité de workload",
+            "question": "Un service cloud doit lire un stockage objet. Quel choix évite une clé permanente intégrée au code ?",
+            "correct": "Une identité de service avec jetons temporaires et droits ciblés.",
+            "incorrect": "Un compte administrateur partagé.",
+            "explanation": "Les identités de charge de travail permettent des identifiants courts et des autorisations limitées.",
+            "practice": "Dessine le flux identité, jeton, autorisation, stockage.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Identité de workload / Workload identity"
+            ]
+          },
+          {
+            "id": 6107,
+            "topic": "Cloud et infrastructure",
+            "title": "Egress",
+            "question": "Un stockage cloud est peu coûteux mais l’application télécharge beaucoup. Quel coût faut-il surveiller ?",
+            "correct": "Les transferts sortants (egress).",
+            "incorrect": "Uniquement le nombre de régions.",
+            "explanation": "Les prix peuvent distinguer capacité, opérations et transfert réseau sortant.",
+            "practice": "Construis un tableau de volume et coût symbolique sans déployer.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Egress"
+            ]
+          },
+          {
+            "id": 6108,
+            "topic": "Cloud et infrastructure",
+            "title": "Responsabilité partagée",
+            "question": "Une base managée est fournie par le cloud. Qui doit encore gérer les droits d’accès aux données ?",
+            "correct": "Le client, selon son périmètre de responsabilité.",
+            "incorrect": "Uniquement le fournisseur.",
+            "explanation": "Même en service managé, la configuration des identités et l’usage des données restent des responsabilités client.",
+            "practice": "Sépare les responsabilités client et fournisseur d’une base fictive.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Responsabilité partagée / Shared responsibility"
+            ]
           }
         ]
       },
@@ -2064,6 +2199,51 @@
               "Observabilité",
               "Observability",
               "DevOps et conteneurs"
+            ]
+          },
+          {
+            "id": 6109,
+            "topic": "DevOps et conteneurs",
+            "title": "Immutable artifact",
+            "question": "Une image a passé la qualification. Que doit-on déployer ?",
+            "correct": "Le même artefact identifié par son digest.",
+            "incorrect": "Une recompilation non vérifiée du même tag.",
+            "explanation": "Un tag peut changer ; un digest identifie le contenu exact qualifié.",
+            "practice": "Compare les notions de tag et digest avec une image locale de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Immutable artifact"
+            ]
+          },
+          {
+            "id": 6110,
+            "topic": "DevOps et conteneurs",
+            "title": "Canary release",
+            "question": "Comment limiter l’impact d’une version à risque en production ?",
+            "correct": "La déployer sur une fraction du trafic et observer les signaux.",
+            "incorrect": "Basculer tous les utilisateurs sans mesure.",
+            "explanation": "Un canary réduit le périmètre initial et permet une décision de poursuite ou de retour arrière.",
+            "practice": "Décris trois signaux et un seuil de retour pour un service fictif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Canary release"
+            ]
+          },
+          {
+            "id": 6111,
+            "topic": "DevOps et conteneurs",
+            "title": "Idempotence IaC",
+            "question": "Une configuration IaC est appliquée une deuxième fois sans changement. Quel résultat est souhaitable ?",
+            "correct": "Aucune modification de ressources.",
+            "incorrect": "Créer un deuxième exemplaire de toutes les ressources.",
+            "explanation": "L’état désiré doit converger sans duplication à chaque application.",
+            "practice": "Écris un pseudo-plan initial puis un plan sans changement.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Idempotence IaC / IaC idempotence"
             ]
           }
         ]
@@ -2207,6 +2387,51 @@
               "Personal data",
               "Données et SQL"
             ]
+          },
+          {
+            "id": 6112,
+            "topic": "Données et SQL",
+            "title": "Null SQL",
+            "question": "Une colonne contient NULL. Comment tester cette absence de valeur en SQL ?",
+            "correct": "Avec IS NULL.",
+            "incorrect": "Avec = NULL.",
+            "explanation": "SQL utilise une logique à trois valeurs ; une comparaison directe à NULL n’est pas vraie.",
+            "practice": "Crée une table SQLite de test avec une valeur NULL.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Null SQL"
+            ]
+          },
+          {
+            "id": 6113,
+            "topic": "Données et SQL",
+            "title": "Contrainte unique",
+            "question": "Deux écritures concurrentes cherchent à créer le même identifiant métier. Quel mécanisme protège la règle ?",
+            "correct": "Une contrainte UNIQUE dans la base.",
+            "incorrect": "Une vérification côté interface uniquement.",
+            "explanation": "La contrainte est contrôlée par le moteur de données même lors d’écritures concurrentes.",
+            "practice": "Crée une contrainte UNIQUE dans SQLite et tente un doublon.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Contrainte unique / Unique constraint"
+            ]
+          },
+          {
+            "id": 6114,
+            "topic": "Données et SQL",
+            "title": "Dérive de schéma",
+            "question": "Une source ETL change le type d’une colonne. Quel contrôle évite une corruption silencieuse ?",
+            "correct": "Valider le schéma et isoler les données non conformes.",
+            "incorrect": "Convertir toutes les valeurs en texte sans alerte.",
+            "explanation": "Un contrat de schéma détecte les changements et permet de décider comment les traiter.",
+            "practice": "Définis un schéma attendu et trois exemples invalides.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Dérive de schéma / Schema drift"
+            ]
           }
         ]
       },
@@ -2349,6 +2574,51 @@
               "Asynchrony",
               "Programmation et API"
             ]
+          },
+          {
+            "id": 6115,
+            "topic": "Programmation et API",
+            "title": "Complexité",
+            "question": "Deux boucles imbriquées parcourent chacune n éléments sans sortie anticipée. Quelle complexité temporelle ?",
+            "correct": "O(n²).",
+            "incorrect": "O(n).",
+            "explanation": "Le corps interne s’exécute n fois pour chacune des n itérations externes.",
+            "practice": "Compte les opérations pour n = 3 et n = 6.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Complexité / Complexity"
+            ]
+          },
+          {
+            "id": 6116,
+            "topic": "Programmation et API",
+            "title": "Contrat API",
+            "question": "Une API change le sens d’un champ existant sans modifier son nom. Quel risque apparaît ?",
+            "correct": "Les clients existants peuvent interpréter le résultat de façon incorrecte.",
+            "incorrect": "Aucun, puisque le nom est identique.",
+            "explanation": "La compatibilité porte sur le comportement et la sémantique, pas seulement la forme.",
+            "practice": "Décris une migration versionnée pour un champ fictif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Contrat API / API contract"
+            ]
+          },
+          {
+            "id": 6117,
+            "topic": "Programmation et API",
+            "title": "Race condition",
+            "question": "Deux tâches lisent le même compteur puis l’incrémentent chacune. Quel risque sans synchronisation ?",
+            "correct": "Une mise à jour peut être perdue.",
+            "incorrect": "Le compteur augmente toujours de deux.",
+            "explanation": "Lire, modifier et écrire ne forment pas nécessairement une opération atomique.",
+            "practice": "Dessine un entrelacement de deux tâches qui perd un incrément.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Race condition"
+            ]
           }
         ]
       },
@@ -2490,6 +2760,51 @@
               "Automatisation fiable",
               "Reliable automation",
               "IA et automatisation"
+            ]
+          },
+          {
+            "id": 6118,
+            "topic": "IA et automatisation",
+            "title": "Données d’évaluation",
+            "question": "Un modèle est ajusté en consultant systématiquement son jeu de test. Quel biais peut apparaître ?",
+            "correct": "Une estimation trop optimiste sur des données réellement nouvelles.",
+            "incorrect": "Une garantie de généralisation.",
+            "explanation": "Les choix s’adaptent indirectement au test ; un jeu indépendant est nécessaire.",
+            "practice": "Sépare un petit corpus fictif en entraînement, validation et test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Données d’évaluation / Evaluation data"
+            ]
+          },
+          {
+            "id": 6119,
+            "topic": "IA et automatisation",
+            "title": "Grounded answer",
+            "question": "Un assistant répond avec une citation. Quel contrôle confirme l’appui de la source ?",
+            "correct": "Vérifier que le passage cité soutient réellement la réponse.",
+            "incorrect": "Compter le nombre de citations.",
+            "explanation": "Une URL ou une citation peut être pertinente en apparence sans justifier l’affirmation.",
+            "practice": "Prends deux textes publics et distingue affirmation soutenue et extrapolation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Grounded answer"
+            ]
+          },
+          {
+            "id": 6120,
+            "topic": "IA et automatisation",
+            "title": "Rejet d’une action",
+            "question": "Un agent ne possède pas l’autorisation requise pour une action. Quelle sortie est appropriée ?",
+            "correct": "Signaler le blocage et demander une autorisation adaptée.",
+            "incorrect": "Prétendre que l’action a réussi.",
+            "explanation": "L’incertitude et les limites de permissions doivent rester visibles ; un résultat simulé ne constitue pas une preuve.",
+            "practice": "Écris un exemple de réponse de blocage pour une action fictive.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Rejet d’une action / Tool abstention"
             ]
           }
         ]
@@ -4133,6 +4448,51 @@
               "Packages",
               "Linux and systems"
             ]
+          },
+          {
+            "id": 6100,
+            "topic": "Linux and systems",
+            "title": "Inodes",
+            "question": "A disk has free space but cannot create files. Which counter should you check?",
+            "correct": "Free inodes.",
+            "incorrect": "Only free bytes.",
+            "explanation": "A filesystem can exhaust inodes before data blocks.",
+            "practice": "Compare df -h and df -i in a VM.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Inodes"
+            ]
+          },
+          {
+            "id": 6101,
+            "topic": "Linux and systems",
+            "title": "File descriptors",
+            "question": "A process hits its open-file limit. What helps confirm the cause?",
+            "correct": "Its open descriptor count and process limit.",
+            "incorrect": "The number of Unix accounts.",
+            "explanation": "Sockets, files and pipes consume descriptors; leaks can exhaust the limit.",
+            "practice": "Inspect /proc/self/fd and ulimit -n.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "File descriptors"
+            ]
+          },
+          {
+            "id": 6102,
+            "topic": "Linux and systems",
+            "title": "Hard links",
+            "question": "Two paths share an inode. Does deleting one delete the other?",
+            "correct": "No, while another hard link exists.",
+            "incorrect": "Yes, immediately.",
+            "explanation": "A hard link associates a name with an inode; data remains while references exist.",
+            "practice": "Create two links in a temporary directory and compare ls -li.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Liens physiques / Hard links"
+            ]
           }
         ]
       },
@@ -4274,6 +4634,51 @@
               "Segmentation",
               "Segmentation",
               "Cybersecurity"
+            ]
+          },
+          {
+            "id": 6103,
+            "topic": "Cybersecurity",
+            "title": "Secret rotation",
+            "question": "An API key was exposed. Is deleting it from the repository enough?",
+            "correct": "No, revoke or replace it at the provider.",
+            "incorrect": "Yes, deleting the latest commit makes it unusable.",
+            "explanation": "Copies may already exist. Revocation invalidates the key; history also needs handling.",
+            "practice": "Outline a rotation plan for a lab key.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Rotation de secrets / Secret rotation"
+            ]
+          },
+          {
+            "id": 6104,
+            "topic": "Cybersecurity",
+            "title": "Access review",
+            "question": "An employee changes departments. What should happen to previous privileges?",
+            "correct": "Review and remove privileges no longer needed.",
+            "incorrect": "Always keep them.",
+            "explanation": "Least privilege also applies to role changes; permissions should follow legitimate needs.",
+            "practice": "Draft an access matrix for two fictional roles.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Personnalisation des droits / Access review"
+            ]
+          },
+          {
+            "id": 6105,
+            "topic": "Cybersecurity",
+            "title": "Backup integrity",
+            "question": "A backup exists after an incident. Is recovery guaranteed?",
+            "correct": "No, check integrity and test restoration.",
+            "incorrect": "Yes, the file existing is enough.",
+            "explanation": "A controlled restore confirms that data and dependencies are recoverable.",
+            "practice": "Restore a test file and compare its checksum.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Authenticité des sauvegardes / Backup integrity"
             ]
           }
         ]
@@ -4417,6 +4822,51 @@
               "RPO RTO",
               "Cloud and infrastructure"
             ]
+          },
+          {
+            "id": 6106,
+            "topic": "Cloud and infrastructure",
+            "title": "Workload identity",
+            "question": "A cloud service needs object storage access. What avoids embedding a permanent key?",
+            "correct": "A service identity with temporary tokens and scoped permissions.",
+            "incorrect": "A shared administrator account.",
+            "explanation": "Workload identities enable short-lived credentials and limited permissions.",
+            "practice": "Draw the identity, token, authorization and storage flow.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Identité de workload / Workload identity"
+            ]
+          },
+          {
+            "id": 6107,
+            "topic": "Cloud and infrastructure",
+            "title": "Egress",
+            "question": "Cloud storage is cheap but the app downloads a lot. What cost should you monitor?",
+            "correct": "Outbound data transfer (egress).",
+            "incorrect": "Only the number of regions.",
+            "explanation": "Pricing may distinguish capacity, operations and outbound network transfer.",
+            "practice": "Build a symbolic volume and cost table without deploying.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Egress"
+            ]
+          },
+          {
+            "id": 6108,
+            "topic": "Cloud and infrastructure",
+            "title": "Shared responsibility",
+            "question": "A managed database is provided by the cloud. Who still manages data access permissions?",
+            "correct": "The customer, within its responsibility scope.",
+            "incorrect": "Only the provider.",
+            "explanation": "Even with managed services, identity configuration and data use remain customer responsibilities.",
+            "practice": "Separate customer and provider responsibilities for a fictional database.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Responsabilité partagée / Shared responsibility"
+            ]
           }
         ]
       },
@@ -4558,6 +5008,51 @@
               "Observabilité",
               "Observability",
               "DevOps and containers"
+            ]
+          },
+          {
+            "id": 6109,
+            "topic": "DevOps and containers",
+            "title": "Immutable artifact",
+            "question": "An image passed qualification. What should be deployed?",
+            "correct": "The same artifact identified by its digest.",
+            "incorrect": "An unverified rebuild of the same tag.",
+            "explanation": "A tag can move; a digest identifies the exact qualified content.",
+            "practice": "Compare tags and digests using a local test image.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Immutable artifact"
+            ]
+          },
+          {
+            "id": 6110,
+            "topic": "DevOps and containers",
+            "title": "Canary release",
+            "question": "How can you limit the impact of a risky production version?",
+            "correct": "Deploy to a fraction of traffic and observe signals.",
+            "incorrect": "Switch all users without measurement.",
+            "explanation": "A canary limits initial exposure and supports a continue or rollback decision.",
+            "practice": "Describe three signals and a rollback threshold for a fictional service.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Canary release"
+            ]
+          },
+          {
+            "id": 6111,
+            "topic": "DevOps and containers",
+            "title": "IaC idempotence",
+            "question": "An IaC configuration is applied again without changes. What is desirable?",
+            "correct": "No resource changes.",
+            "incorrect": "Create a second copy of every resource.",
+            "explanation": "Desired state should converge without duplication on each apply.",
+            "practice": "Write an initial mock plan followed by a no-change plan.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Idempotence IaC / IaC idempotence"
             ]
           }
         ]
@@ -4701,6 +5196,51 @@
               "Personal data",
               "Data and SQL"
             ]
+          },
+          {
+            "id": 6112,
+            "topic": "Data and SQL",
+            "title": "Null SQL",
+            "question": "A column contains NULL. How do you test for missing values in SQL?",
+            "correct": "Use IS NULL.",
+            "incorrect": "Use = NULL.",
+            "explanation": "SQL uses three-valued logic; direct comparison with NULL is not true.",
+            "practice": "Create a test SQLite table with a NULL value.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Null SQL"
+            ]
+          },
+          {
+            "id": 6113,
+            "topic": "Data and SQL",
+            "title": "Unique constraint",
+            "question": "Two concurrent writes try to create the same business identifier. What enforces the rule?",
+            "correct": "A database UNIQUE constraint.",
+            "incorrect": "A UI-only validation.",
+            "explanation": "The data engine enforces the constraint even during concurrent writes.",
+            "practice": "Create a UNIQUE constraint in SQLite and try a duplicate.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Contrainte unique / Unique constraint"
+            ]
+          },
+          {
+            "id": 6114,
+            "topic": "Data and SQL",
+            "title": "Schema drift",
+            "question": "An ETL source changes a column type. What prevents silent corruption?",
+            "correct": "Validate the schema and quarantine invalid data.",
+            "incorrect": "Convert all values to text without alerts.",
+            "explanation": "A schema contract detects changes and supports deliberate handling.",
+            "practice": "Define an expected schema and three invalid examples.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Dérive de schéma / Schema drift"
+            ]
           }
         ]
       },
@@ -4843,6 +5383,51 @@
               "Asynchrony",
               "Programming and APIs"
             ]
+          },
+          {
+            "id": 6115,
+            "topic": "Programming and APIs",
+            "title": "Complexity",
+            "question": "Two nested loops each traverse n elements without early exit. What time complexity?",
+            "correct": "O(n²).",
+            "incorrect": "O(n).",
+            "explanation": "The inner body executes n times for each of n outer iterations.",
+            "practice": "Count operations for n = 3 and n = 6.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Complexité / Complexity"
+            ]
+          },
+          {
+            "id": 6116,
+            "topic": "Programming and APIs",
+            "title": "API contract",
+            "question": "An API changes the meaning of an existing field without renaming it. What risk arises?",
+            "correct": "Existing clients may interpret results incorrectly.",
+            "incorrect": "None, because the name is unchanged.",
+            "explanation": "Compatibility concerns behavior and semantics, not just shape.",
+            "practice": "Describe a versioned migration for a fictional field.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Contrat API / API contract"
+            ]
+          },
+          {
+            "id": 6117,
+            "topic": "Programming and APIs",
+            "title": "Race condition",
+            "question": "Two tasks read the same counter then increment it. What can happen without synchronization?",
+            "correct": "An update may be lost.",
+            "incorrect": "The counter always increases by two.",
+            "explanation": "Read, modify and write are not necessarily atomic together.",
+            "practice": "Draw an interleaving of two tasks that loses an increment.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Race condition"
+            ]
           }
         ]
       },
@@ -4984,6 +5569,51 @@
               "Automatisation fiable",
               "Reliable automation",
               "AI and automation"
+            ]
+          },
+          {
+            "id": 6118,
+            "topic": "AI and automation",
+            "title": "Evaluation data",
+            "question": "A model is tuned while repeatedly consulting its test set. What bias can result?",
+            "correct": "An overly optimistic estimate on genuinely new data.",
+            "incorrect": "Guaranteed generalization.",
+            "explanation": "Choices adapt indirectly to the test set; an independent holdout is needed.",
+            "practice": "Split a small fictional corpus into train, validation and test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Données d’évaluation / Evaluation data"
+            ]
+          },
+          {
+            "id": 6119,
+            "topic": "AI and automation",
+            "title": "Grounded answer",
+            "question": "An assistant answers with a citation. What confirms source support?",
+            "correct": "Check that the cited passage actually supports the answer.",
+            "incorrect": "Count the citations.",
+            "explanation": "A URL or citation can look relevant without supporting the claim.",
+            "practice": "Use two public texts to distinguish supported claims from extrapolation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Grounded answer"
+            ]
+          },
+          {
+            "id": 6120,
+            "topic": "AI and automation",
+            "title": "Tool abstention",
+            "question": "An agent lacks the required permission for an action. What is appropriate?",
+            "correct": "Report the blocker and request suitable authorization.",
+            "incorrect": "Claim the action succeeded.",
+            "explanation": "Uncertainty and permission limits must remain visible; a simulated result is not proof.",
+            "practice": "Write a blocked-response example for a fictional action.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Rejet d’une action / Tool abstention"
             ]
           }
         ]

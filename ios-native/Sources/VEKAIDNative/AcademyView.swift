@@ -138,6 +138,14 @@ struct AcademyView: View {
                 .accessibilityHidden(true)
             Text(NativeCodeRuleBook.text("Commence par la révision du jour : lis l’explication, réponds, puis essaie l’exercice. Les questions étudiées et les réponses correctes sont deux indicateurs différents.", "Start with today’s review: read the explanation, answer, then try the exercise. Studied questions and correct answers are different measures.", locale: language.locale))
                 .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+            NavigationLink {
+                AcademyPersonalPlan(language: language, domains: practiceDomains, certifications: index.certifications, progress: $progress) { lesson, lessons in
+                    detail(lesson, language, sequence: lessons)
+                }
+            } label: {
+                NativeProductRoute(title: guide("Créer mon propre parcours", "Build my own learning plan", language),
+                                   icon: "scope", detail: guide("Objectif, domaine et temps disponible", "Goal, topic and available time", language))
+            }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-personal-plan")
             TimelineView(.periodic(from: .now, by: 60)) { _ in
                 reviewSection(language, now: Date())
             }
@@ -938,6 +946,80 @@ private struct AcademyLessonView: View {
         .navigationBarTitleDisplayMode(.inline)
         // The answer is felt as well as read: success when right, a gentle warning to review.
         .vekaidAnswerFeedback(correct: review?.correct)
+    }
+}
+
+/// An optional local plan for any domain, without replacing career templates or past progress.
+private struct AcademyPersonalPlan<LessonDestination: View>: View {
+    let language: AcademyLanguage
+    let domains: [AcademyPracticeDomain]
+    let certifications: [AcademyCertification]
+    @Binding var progress: AcademyProgress
+    let destination: (AcademyLesson, [AcademyLesson]) -> LessonDestination
+    @AppStorage private var goal: String
+    @AppStorage private var domainID: String
+    @AppStorage private var minutes: Int
+
+    init(language: AcademyLanguage, domains: [AcademyPracticeDomain], certifications: [AcademyCertification], progress: Binding<AcademyProgress>, @ViewBuilder destination: @escaping (AcademyLesson, [AcademyLesson]) -> LessonDestination) {
+        self.language = language
+        self.domains = domains
+        self.certifications = certifications
+        self._progress = progress
+        self.destination = destination
+        _goal = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeAccounts.personalPlanGoalKey))
+        _domainID = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeAccounts.personalPlanDomainKey))
+        _minutes = AppStorage(wrappedValue: 15, NativeAccounts.storageKey(NativeAccounts.personalPlanMinutesKey))
+    }
+
+    private func tr(_ fr: String, _ en: String) -> String { language.locale == "fr" ? fr : en }
+    private var selected: AcademyPracticeDomain? { domains.first { $0.id == domainID } }
+    private var size: Int { minutes == 5 ? 2 : minutes == 30 ? 10 : 5 }
+
+    var body: some View {
+        AcademyPaperList {
+            Section(tr("Ton objectif", "Your goal")) {
+                TextField(tr("Ex. devenir développeur iOS", "E.g. become an iOS developer"), text: Binding(get: { goal }, set: { goal = String($0.prefix(160)) }))
+                    .accessibilityIdentifier("academy-personal-goal")
+                Picker(tr("Domaine à travailler", "Topic to study"), selection: $domainID) {
+                    Text(tr("Choisir", "Choose")).tag("")
+                    ForEach(domains) { domain in Text(domain.title(language)).tag(domain.id) }
+                }
+                Picker(tr("Temps disponible", "Available time"), selection: $minutes) {
+                    ForEach([5, 15, 30], id: \.self) { value in Text("\(value) min").tag(value) }
+                }
+                Text(tr("Ce parcours est enregistré dans ton espace. Le domaine sélectionné détermine les ressources ; le texte de l’objectif est ton repère personnel, pas une recherche web automatique.", "This plan is saved in your space. The selected topic determines resources; your goal text is a personal reminder, not an automatic web search."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if let domain = selected {
+                let session = AcademyPracticeBank.mixed(lessons: domain.questions, progress: progress, limit: size)
+                Section(tr("Ta prochaine session", "Your next session")) {
+                    let studied = domain.questions.filter { progress.reviews[$0.id] != nil }.count
+                    LabeledContent(tr("Fiches étudiées", "Cards studied"), value: "\(studied)/\(domain.questions.count)")
+                    if let first = session.first {
+                        NavigationLink { destination(first, session) } label: {
+                            Label(tr("Commencer la session", "Start session") + " · \(session.count)", systemImage: "play.fill")
+                        }
+                        Text(tr("Exercice concret", "Practical exercise")).font(.headline)
+                        Text(first.practice).textSelection(.enabled)
+                        Text(tr("Conserve une preuve de ce que tu as réalisé dans Travail ou dans ton portfolio.", "Keep evidence of what you accomplish in Work or in your portfolio.")).font(.footnote)
+                    }
+                }
+                Section(tr("Ressources officielles du catalogue", "Official catalogue resources")) {
+                    let matches = certifications.filter { AcademyPracticeBank.relatedDomains(for: $0).contains(domain.id) }
+                    if matches.isEmpty {
+                        Text(tr("Aucune ressource associée à ce domaine pour le moment.", "No linked resource for this topic yet."))
+                    }
+                    ForEach(matches) { resource in
+                        Link(destination: resource.preparationURL ?? resource.url) {
+                            Label(resource.name, systemImage: "arrow.up.right.square")
+                        }
+                    }
+                    Text(tr("Vérifie les conditions et le prix sur le site officiel. Aucun achat dans ce parcours.", "Check requirements and pricing on the official site. No purchase is made by this plan."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .navigationTitle(tr("Mon parcours", "My learning plan"))
     }
 }
 

@@ -143,8 +143,11 @@ enum NativeAccounts {
     /// internal-space setting, and the public briefing cache.
     /// The `UserDefaults` keys that belong to a person:
     static let careerGoalKey = "vekaid.native.careerGoal.v1"
+    static let personalPlanGoalKey = "vekaid.native.personalPlan.goal.v1"
+    static let personalPlanDomainKey = "vekaid.native.personalPlan.domain.v1"
+    static let personalPlanMinutesKey = "vekaid.native.personalPlan.minutes.v1"
     static let personalKeys = ["vekaid.native.missions.v1", "vekaid.native.missions.backup.v1",
-                               "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey, careerGoalKey]
+                               "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey, careerGoalKey, personalPlanGoalKey, personalPlanDomainKey, personalPlanMinutesKey]
 
     struct CopyReport: Equatable { let copied: [String]; let skippedEmpty: [String] }
 

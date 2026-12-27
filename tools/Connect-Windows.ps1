@@ -2,9 +2,11 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
+try {
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 $fr = (Get-Culture).TwoLetterISOLanguageName -eq 'fr'
 function T($a,$b) { if($fr){$a}else{$b} }
+$script:companionRoot = $PSScriptRoot
 $script:invite = $null
 $script:expires = [DateTime]::MinValue
 $script:serviceProcess = $null
@@ -35,8 +37,23 @@ function Add-Button($title,$action) {
     $button.Size = New-Object Drawing.Size(610,38)
     $failureText = T 'Action impossible. Vérifie les prérequis, le réseau et les autorisations Windows.' 'Action failed. Check prerequisites, network and Windows permissions.'
     $statusLabel = $status
+    # Display only an allowlisted diagnosis, never an exception containing a secret or invitation.
+    $reasons = @{
+        'Python launcher missing' = (T 'Python est absent. Utilise le bouton Installer Python.' 'Python is missing. Use Download Python.')
+        'Python 3 absent' = (T 'Python 3 est indisponible.' 'Python 3 is unavailable.')
+        'Tailscale missing' = (T 'Tailscale est absent. Installe-le puis connecte-toi.' 'Tailscale is missing. Install it and sign in.')
+        'Tailscale not running' = (T 'Ouvre Tailscale et connecte-toi au réseau privé.' 'Open Tailscale and sign in to the private network.')
+        'Private DNS not available' = (T 'Le DNS privé Tailscale est indisponible.' 'Tailscale private DNS is unavailable.')
+        'Companion files missing' = (T 'Archive incomplète. Extrais tous les fichiers VEKAID.' 'Incomplete archive. Extract all VEKAID files.')
+        'Serve unavailable' = (T 'HTTPS privé non disponible. Vérifie Tailscale Serve.' 'Private HTTPS unavailable. Check Tailscale Serve.')
+        'QR dependency failed' = (T 'Le composant QR ne s’est pas installé. Le lien reste utilisable.' 'QR component installation failed. The link still works.')
+        'QR generation failed' = (T 'Le QR n’a pas été généré. Vérifie le lien privé.' 'QR was not generated. Check the private link.')
+    }
     $button.Add_Click({
-        try { & $action } catch { $statusLabel.Text = $failureText }
+        try { & $action } catch {
+            $reason = $_.Exception.Message
+            $statusLabel.Text = if($reasons.ContainsKey($reason)) { $reasons[$reason] } else { $failureText }
+        }
     }.GetNewClosure())
     $panel.Controls.Add($button)
 }
@@ -121,7 +138,8 @@ Add-Button (T '2. Démarrer le service local' '2. Start local service') {
     }
     if($script:serviceProcess -and !$script:serviceProcess.HasExited){Set-Status (T 'Service en démarrage. Attends quelques secondes.' 'Service starting. Wait a few seconds.');return}
     $null = Get-Python
-    $scriptPath = Join-Path $PSScriptRoot 'Start-LiveSession.ps1'
+    $scriptPath = Join-Path $script:companionRoot 'Start-LiveSession.ps1'
+    if(!(Test-Path -LiteralPath $scriptPath -PathType Leaf)){throw 'Companion files missing'}
     $script:serviceProcess = Start-Process (Join-Path $PSHOME 'powershell.exe') -ArgumentList ('-NoProfile -File "' + $scriptPath + '"') -PassThru
     Set-Status (T 'Service lancé dans une fenêtre séparée. Garde-la ouverte pendant l’utilisation. Ferme-la pour arrêter le service.' 'Service launched in a separate window. Keep it open while using VEKAID. Close it to stop the service.')
 }
@@ -161,13 +179,13 @@ Add-Button (T '4. Générer mon QR / lien privé' '4. Generate my private QR / l
         Set-Status (T 'Le service local ou HTTPS privé n’est pas prêt.' 'The local service or private HTTPS is not ready.');return
     }
     Clear-Invitation
-    & (Join-Path $PSScriptRoot 'New-DeviceInvitation.ps1') -Address $address | Out-Null
+    & (Join-Path $script:companionRoot 'New-DeviceInvitation.ps1') -Address $address | Out-Null
     $script:invite = Get-Clipboard -Raw
     $script:expires = [DateTime]::Now.AddMinutes(5)
     $p = Get-Python
     & $p -3 -c 'import qrcode' 2>$null
     if($LASTEXITCODE -ne 0){Set-Status (T 'Lien privé copié (5 min). Installe le composant QR facultatif pour afficher un QR.' 'Private link copied (5 min). Install the optional QR component to display a QR.');return}
-    $rows = @($script:invite | & $p -3 (Join-Path $PSScriptRoot 'qr_matrix.py'))
+    $rows = @($script:invite | & $p -3 (Join-Path $script:companionRoot 'qr_matrix.py'))
     if($LASTEXITCODE -ne 0 -or $rows.Count -lt 21 -or $rows.Count -gt 185){throw 'QR generation failed'}
     $n = $rows.Count
     if(@($rows | Where-Object { $_ -notmatch '^[01]+$' -or $_.Length -ne $n }).Count -ne 0){throw 'Invalid matrix'}
@@ -201,3 +219,10 @@ $form.Add_FormClosed({ $timer.Stop(); Clear-Invitation })
 $timer.Start()
 [void]$form.ShowDialog()
 $timer.Dispose()
+} catch {
+    # A startup failure must stay visible; do not dump exception text or any pairing token.
+    $message = 'VEKAID Connect could not open. Extract the complete archive, verify Windows PowerShell and the file policy. No protection has been changed. / Impossible d ouvrir VEKAID Connect : extrais l archive complète et vérifie PowerShell et la stratégie Windows.'
+    try { [void][Windows.Forms.MessageBox]::Show($message,'VEKAID Connect') } catch { Write-Host $message }
+    exit 1
+}
+
