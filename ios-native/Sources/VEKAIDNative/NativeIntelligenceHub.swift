@@ -74,9 +74,9 @@ struct NativeIntelligenceHub: View {
                 }
                 .padding(.vertical, 4)
                 VStack(spacing: 0) {
-                    row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right")
+                    row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right", subtitle: language.identifier == "fr" ? "Suivre les ressources de ton ordinateur en direct" : "Monitor your computer resources live")
                     Divider()
-                    row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right")
+                    row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right", subtitle: language.identifier == "fr" ? "Comprendre et analyser ton code localement" : "Understand and analyze your code locally")
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(systems)

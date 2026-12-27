@@ -1,0 +1,7 @@
+# Guided learning and Windows setup — 27 December 2026
+
+Candidate starts from build 55; no prior content removed. Daily progress is a local-day counter, restartable without deleting reviews or certification status. Active quiz restart resets the queue, not saved learning. Reference library combines 49 core lessons and 113 practice cards; 64 are new original FR/EN cards across eight domains, other locales fall back as before. Certification revision adds related domain fundamentals (not official exam questions). Studio documents planning, external tools and project workflow; no media-generation claim.
+
+Windows: download candidate archive, extract, run VEKAID-Connect.cmd as current user. Setup checks Python/Tailscale, starts existing supervisor without duplicate port, configures private Serve only with confirmation and refuses existing conflicting configurations. QR uses optional local Python qrcode; invitation expires after five minutes, no QR image uploaded or saved. The app links the candidate archive; switch to a stable versioned distribution before public release. Python and Tailscale may require installation/sign-in; enterprise execution policy and HTTPS permissions must be respected. No new paid service.
+
+Pending: compile native candidate, run only new checks, validate on real Windows/iPhone; translations beyond French/English and complete product-wide audit remain. Reuse existing CI evidence; no old tests rerun.

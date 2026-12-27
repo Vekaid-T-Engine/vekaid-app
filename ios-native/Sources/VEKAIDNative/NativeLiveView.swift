@@ -211,10 +211,18 @@ struct NativeLiveView: View {
                     Button(copy(.disconnect), role: .destructive) { device.disconnect() }.disabled(device.busy)
                 }
                 if device.credential == nil {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(NativeCodeRuleBook.text("Connecter ton PC, étape par étape", "Connect your PC step by step", locale: language.identifier)).font(.headline)
-                        Text(NativeCodeRuleBook.text("Sur ton propre PC, démarre le pont local VEKAID et génère une invitation privée depuis ce pont. Le téléphone doit pouvoir joindre son adresse réseau locale. Scanne son QR ou colle le lien fourni. Sans pont configuré, ouvre le rapport Windows hors ligne ci-dessous ; aucune connexion n’est nécessaire pour le consulter.", "On your own PC, start the VEKAID local bridge and generate a private invitation there. Your phone must be able to reach its local network address. Scan its QR or paste the supplied link. Without a configured bridge, open the offline Windows report below; no pairing is required to view it.", locale: language.identifier))
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(language.identifier == "fr" ? "Connecter ton PC, étape par étape" : "Connect your PC step by step").font(.headline)
+                        Text(language.identifier == "fr" ? "Affiche l’activité réelle de ton propre ordinateur : processeur, mémoire et espace disque. VEKAID ne peut pas piloter le PC." : "View real activity from your own computer: CPU, memory and storage. VEKAID cannot control the PC.")
                             .font(.subheadline).foregroundStyle(.secondary)
+                        NavigationLink {
+                            NativeWindowsConnectionGuide(language: language)
+                        } label: {
+                            NativeProductRoute(title: language.identifier == "fr" ? "Installer et connecter un PC Windows" : "Set up and connect a Windows PC", icon: "desktopcomputer")
+                        }.buttonStyle(NativeEditorialPressStyle())
+                            .accessibilityIdentifier("native-live-setup-guide")
+                        Text(language.identifier == "fr" ? "Déjà connecté au réseau privé ? Génère un QR sur le PC, scanne-le puis touche Associer cet appareil." : "Already on the private network? Generate a QR on the PC, scan it, then tap Pair this device.")
+                            .font(.footnote).foregroundStyle(.secondary)
                         Text(NativeCodeRuleBook.text("Ne partage jamais le QR ou le lien privé. Les statistiques restent indisponibles jusqu’à la réception de données réelles.", "Never share the QR or private link. Statistics stay unavailable until real data is received.", locale: language.identifier))
                             .font(.footnote).foregroundStyle(.secondary)
                     }

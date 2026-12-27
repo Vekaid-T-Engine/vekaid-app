@@ -829,14 +829,14 @@ public struct RootView: View {
                         NativeStudioView(language: language, store: studioStore)
                             .vekaidZoomDestination("studio", in: workMotion)
                     } label: {
-                        NativeEditorialFeature(title: "Studio", asset: "ApprovedMetal", icon: "film", height: 124)
+                        NativeEditorialFeature(title: "Studio", asset: "ApprovedMetal", subtitle: language.identifier == "fr" ? "Organiser des projets créatifs" : "Plan creative projects", icon: "film", height: 124)
                             .vekaidZoomSource("studio", in: workMotion)
                     }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-studio-open")
                     NavigationLink {
                         NativeReleaseView(language: language)
                             .vekaidZoomDestination("release", in: workMotion)
                     } label: {
-                        NativeEditorialFeature(title: "Release & Discover", asset: "ApprovedSilver", icon: "checklist", height: 124)
+                        NativeEditorialFeature(title: "Release & Discover", asset: "ApprovedSilver", subtitle: language.identifier == "fr" ? "Préparer une publication" : "Prepare a release", icon: "checklist", height: 124)
                             .vekaidZoomSource("release", in: workMotion)
                     }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-release-open")
                 }
@@ -850,7 +850,7 @@ public struct RootView: View {
             NavigationLink {
                 NativeWorkspaceView(language: language, notesOnly: true)
             } label: {
-                NativeProductRoute(title: "Second Brain", icon: "book")
+                NativeProductRoute(title: "Second Brain", icon: "book", detail: language.identifier == "fr" ? "Tes notes et connaissances personnelles" : "Your personal notes and knowledge")
             }.buttonStyle(.plain)
         }
         .scrollContentBackground(.hidden)

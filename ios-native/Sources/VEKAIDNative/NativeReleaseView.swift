@@ -328,6 +328,10 @@ struct NativeStudioView: View {
                     .foregroundStyle(VEKAIDTheme.ink)
                 NativeEditorialPhoto(asset: "ApprovedMetal", height: 164)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                if !NativeInternalSpace.isAvailable {
+                    Text(language.identifier == "fr" ? "Organise tes projets créatifs : choisis un type, définis ton objectif et suis le travail. La création des médias se fait dans tes outils externes." : "Organize creative projects: choose a type, define your goal and track work. Media creation happens in your external tools.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
                 // Internal app: the original cards, on the owner's project catalogue (perimeter C).
                 if NativeInternalSpace.isAvailable {
                 ForEach(routes.indices, id: \.self) { index in

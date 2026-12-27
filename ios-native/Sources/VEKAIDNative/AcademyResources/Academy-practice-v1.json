@@ -742,6 +742,1142 @@
             ]
           }
         ]
+      },
+      {
+        "id": "support",
+        "labelKey": "Support IT et Windows",
+        "questions": [
+          {
+            "id": 2000,
+            "topic": "Support IT et Windows",
+            "title": "Ticket N1",
+            "question": "Un utilisateur signale que « tout est lent ». Première action ?",
+            "correct": "Recueillir symptômes, heure et périmètre.",
+            "incorrect": "Réinstaller Windows immédiatement.",
+            "explanation": "Le diagnostic commence par des faits reproductibles, puis une hypothèse et une vérification.",
+            "practice": "Rédige un ticket avec impact et étapes de reproduction.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Ticket N1",
+              "N1 ticket",
+              "Support IT et Windows"
+            ]
+          },
+          {
+            "id": 2001,
+            "topic": "Support IT et Windows",
+            "title": "Priorisation",
+            "question": "Un service partagé est indisponible pour 80 personnes. Quel critère compte ?",
+            "correct": "Impact et urgence.",
+            "incorrect": "L'ancienneté seule.",
+            "explanation": "La priorité combine la portée de l'incident et l'urgence métier.",
+            "practice": "Classe trois tickets fictifs par priorité.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Priorisation",
+              "Prioritization",
+              "Support IT et Windows"
+            ]
+          },
+          {
+            "id": 2002,
+            "topic": "Support IT et Windows",
+            "title": "AD DS",
+            "question": "À quoi sert Active Directory Domain Services ?",
+            "correct": "Gérer identités et ressources d'un domaine.",
+            "incorrect": "Remplacer tous les routeurs.",
+            "explanation": "AD DS centralise des comptes, groupes et objets dans un annuaire de domaine.",
+            "practice": "Dessine un domaine avec contrôleur, postes et groupes.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "AD DS",
+              "AD DS",
+              "Support IT et Windows"
+            ]
+          },
+          {
+            "id": 2003,
+            "topic": "Support IT et Windows",
+            "title": "GPO",
+            "question": "Quel mécanisme applique une stratégie de configuration aux postes d'un domaine ?",
+            "correct": "Une stratégie de groupe.",
+            "incorrect": "Une adresse MAC.",
+            "explanation": "Les GPO définissent des réglages utilisateurs ou ordinateurs selon leur portée.",
+            "practice": "Décris une GPO de verrouillage d'écran en laboratoire.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "GPO",
+              "GPO",
+              "Support IT et Windows"
+            ]
+          },
+          {
+            "id": 2004,
+            "topic": "Support IT et Windows",
+            "title": "NTFS",
+            "question": "Quel groupe doit accéder à un dossier RH partagé ?",
+            "correct": "Le groupe métier explicitement autorisé.",
+            "incorrect": "Tous les utilisateurs du domaine.",
+            "explanation": "Les ACL NTFS déterminent les droits sur les objets; les permissions du partage comptent également à distance.",
+            "practice": "Dessine les droits lecture et modification pour deux groupes.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "NTFS",
+              "NTFS",
+              "Support IT et Windows"
+            ]
+          },
+          {
+            "id": 2005,
+            "topic": "Support IT et Windows",
+            "title": "Observateur d’événements",
+            "question": "Une application Windows se ferme subitement. Où chercher des traces ?",
+            "correct": "Dans les journaux d'application et système.",
+            "incorrect": "Dans le cache DNS uniquement.",
+            "explanation": "Les événements horodatés aident à corréler une erreur avec les changements et symptômes.",
+            "practice": "Repère un événement non sensible sur ton poste.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Observateur d’événements",
+              "Event Viewer",
+              "Support IT et Windows"
+            ]
+          },
+          {
+            "id": 2006,
+            "topic": "Support IT et Windows",
+            "title": "Sauvegarde et restauration",
+            "question": "Une sauvegarde est-elle fiable parce qu'un fichier existe ?",
+            "correct": "Non, il faut vérifier sa restauration.",
+            "incorrect": "Oui, son nom suffit.",
+            "explanation": "Un test de restauration mesure si les données peuvent réellement être récupérées.",
+            "practice": "Restaure une copie de fichier de test dans un dossier distinct.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Sauvegarde et restauration",
+              "Backup and restore",
+              "Support IT et Windows"
+            ]
+          },
+          {
+            "id": 2007,
+            "topic": "Support IT et Windows",
+            "title": "Escalade",
+            "question": "Le problème dépasse tes droits ou compétences. Que faire ?",
+            "correct": "Escalader avec les observations et essais.",
+            "incorrect": "Contourner les permissions.",
+            "explanation": "L'escalade transmet un contexte exploitable sans franchir les limites d'autorisation.",
+            "practice": "Prépare un résumé d'escalade fictif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Escalade",
+              "Escalation",
+              "Support IT et Windows"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "linux",
+        "labelKey": "Linux et systèmes",
+        "questions": [
+          {
+            "id": 2100,
+            "topic": "Linux et systèmes",
+            "title": "Permissions Unix",
+            "question": "Que signifie 640 pour un fichier ?",
+            "correct": "Propriétaire lecture/écriture, groupe lecture, autres aucun droit.",
+            "incorrect": "Tout le monde peut écrire.",
+            "explanation": "Les trois chiffres encodent les droits r=4, w=2 et x=1.",
+            "practice": "Interprète les modes 600 et 755.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Permissions Unix",
+              "Unix permissions",
+              "Linux et systèmes"
+            ]
+          },
+          {
+            "id": 2101,
+            "topic": "Linux et systèmes",
+            "title": "Processus",
+            "question": "Un programme utilise beaucoup de CPU. Quelle première vérification ?",
+            "correct": "Identifier son PID et son activité.",
+            "incorrect": "Supprimer le système de fichiers.",
+            "explanation": "Un processus est une instance de programme; son PID permet de l'observer.",
+            "practice": "Observe les processus de ta propre machine avec top.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Processus",
+              "Processes",
+              "Linux et systèmes"
+            ]
+          },
+          {
+            "id": 2102,
+            "topic": "Linux et systèmes",
+            "title": "systemd",
+            "question": "Quel outil permet de voir l'état d'un service systemd ?",
+            "correct": "systemctl status.",
+            "incorrect": "chmod 777.",
+            "explanation": "systemd supervise les services; status affiche notamment état et événements récents.",
+            "practice": "Observe un service connu sans le modifier.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "systemd",
+              "systemd",
+              "Linux et systèmes"
+            ]
+          },
+          {
+            "id": 2103,
+            "topic": "Linux et systèmes",
+            "title": "Journalctl",
+            "question": "Comment filtrer les journaux d'un service systemd ?",
+            "correct": "journalctl -u suivi du nom du service.",
+            "incorrect": "Changer le mot de passe root.",
+            "explanation": "Le journal peut être interrogé par unité et plage temporelle.",
+            "practice": "Lis les journaux autorisés d'une unité de laboratoire.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Journalctl",
+              "Journalctl",
+              "Linux et systèmes"
+            ]
+          },
+          {
+            "id": 2104,
+            "topic": "Linux et systèmes",
+            "title": "Système de fichiers",
+            "question": "Un disque est plein. Quel outil affiche l'espace par système de fichiers ?",
+            "correct": "df -h.",
+            "incorrect": "whoami.",
+            "explanation": "df mesure les systèmes montés; du aide à localiser les répertoires volumineux.",
+            "practice": "Compare df -h et du -sh sur un dossier de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Système de fichiers",
+              "File systems",
+              "Linux et systèmes"
+            ]
+          },
+          {
+            "id": 2105,
+            "topic": "Linux et systèmes",
+            "title": "SSH",
+            "question": "Pourquoi vérifier l'empreinte d'hôte SSH ?",
+            "correct": "Pour authentifier le serveur attendu.",
+            "incorrect": "Pour augmenter la mémoire vive.",
+            "explanation": "La clé d'hôte protège contre une substitution de serveur si elle est vérifiée par un canal fiable.",
+            "practice": "Explique la différence entre clé d'hôte et clé utilisateur.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "SSH",
+              "SSH",
+              "Linux et systèmes"
+            ]
+          },
+          {
+            "id": 2106,
+            "topic": "Linux et systèmes",
+            "title": "Variables d’environnement",
+            "question": "Une variable d'environnement convient-elle pour un secret affiché dans les logs ?",
+            "correct": "Non, il faut contrôler son exposition.",
+            "incorrect": "Oui, elle est toujours chiffrée.",
+            "explanation": "Les variables d'environnement peuvent être visibles aux processus et journaux; elles ne sont pas un coffre-fort.",
+            "practice": "Utilise une variable factice dans un script de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Variables d’environnement",
+              "Environment variables",
+              "Linux et systèmes"
+            ]
+          },
+          {
+            "id": 2107,
+            "topic": "Linux et systèmes",
+            "title": "Paquets",
+            "question": "Pourquoi préférer un dépôt de paquets vérifié ?",
+            "correct": "Pour provenance et mises à jour gérées.",
+            "incorrect": "Pour ignorer toute signature.",
+            "explanation": "Un gestionnaire de paquets vérifie les métadonnées et gère dépendances et versions selon sa configuration.",
+            "practice": "Compare le rôle d'apt et d'un fichier exécutable isolé.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Paquets",
+              "Packages",
+              "Linux et systèmes"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "security",
+        "labelKey": "Cybersécurité",
+        "questions": [
+          {
+            "id": 2200,
+            "topic": "Cybersécurité",
+            "title": "MFA",
+            "question": "Un mot de passe a fuité. Quelle mesure réduit le risque de réutilisation ?",
+            "correct": "Une authentification multifacteur adaptée.",
+            "incorrect": "Un identifiant plus long seul.",
+            "explanation": "Le MFA requiert un facteur supplémentaire; les méthodes résistantes au phishing sont préférables.",
+            "practice": "Compare clé de sécurité et code SMS.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MFA",
+              "MFA",
+              "Cybersécurité"
+            ]
+          },
+          {
+            "id": 2201,
+            "topic": "Cybersécurité",
+            "title": "Contrôle d’accès",
+            "question": "Un utilisateur peut lire mais pas modifier un document. Quel concept ?",
+            "correct": "Autorisation.",
+            "incorrect": "Authentification uniquement.",
+            "explanation": "L'authentification établit l'identité; l'autorisation décide des actions permises.",
+            "practice": "Dessine une matrice de droits pour trois rôles.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Contrôle d’accès",
+              "Access control",
+              "Cybersécurité"
+            ]
+          },
+          {
+            "id": 2202,
+            "topic": "Cybersécurité",
+            "title": "Hash et chiffrement",
+            "question": "Pour vérifier l'intégrité, quelle propriété d'un hachage est utile ?",
+            "correct": "Le condensat change si le contenu change.",
+            "incorrect": "Il permet toujours de déchiffrer le contenu.",
+            "explanation": "Un hash produit une empreinte; le chiffrement est réversible avec la clé appropriée.",
+            "practice": "Compare les empreintes SHA-256 de deux fichiers de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Hash et chiffrement",
+              "Hashing and encryption",
+              "Cybersécurité"
+            ]
+          },
+          {
+            "id": 2203,
+            "topic": "Cybersécurité",
+            "title": "Gestion de vulnérabilités",
+            "question": "Deux failles ont le même score CVSS. Laquelle prioriser ?",
+            "correct": "Celle dont l'exposition et l'impact réel sont les plus élevés.",
+            "incorrect": "Celle dont le nom est le plus court.",
+            "explanation": "Le score technique est une entrée; contexte, exposition et exploitation modifient la priorité.",
+            "practice": "Classe trois actifs fictifs selon leur exposition.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Gestion de vulnérabilités",
+              "Vulnerability management",
+              "Cybersécurité"
+            ]
+          },
+          {
+            "id": 2204,
+            "topic": "Cybersécurité",
+            "title": "SIEM",
+            "question": "Quel est le rôle d'un SIEM ?",
+            "correct": "Centraliser et corréler les événements de sécurité.",
+            "incorrect": "Garantir qu'aucune attaque n'existe.",
+            "explanation": "Un SIEM facilite la détection et l'enquête; des règles et des sources fiables sont nécessaires.",
+            "practice": "Dessine trois sources de logs et une alerte.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "SIEM",
+              "SIEM",
+              "Cybersécurité"
+            ]
+          },
+          {
+            "id": 2205,
+            "topic": "Cybersécurité",
+            "title": "Hameçonnage",
+            "question": "Un e-mail demande un paiement urgent inhabituel. Que faire ?",
+            "correct": "Vérifier via un canal connu et indépendant.",
+            "incorrect": "Suivre le lien pour confirmer.",
+            "explanation": "Le phishing exploite la confiance et l'urgence; la vérification indépendante réduit le risque.",
+            "practice": "Rédige une procédure de signalement.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Hameçonnage",
+              "Phishing",
+              "Cybersécurité"
+            ]
+          },
+          {
+            "id": 2206,
+            "topic": "Cybersécurité",
+            "title": "Réponse à incident",
+            "question": "Pourquoi conserver les traces avant une action irréversible ?",
+            "correct": "Pour comprendre l'incident et documenter les preuves.",
+            "incorrect": "Pour retarder volontairement toute protection.",
+            "explanation": "La réponse équilibre confinement, conservation des preuves et rétablissement selon le plan autorisé.",
+            "practice": "Rédige une chronologie d'incident fictif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Réponse à incident",
+              "Incident response",
+              "Cybersécurité"
+            ]
+          },
+          {
+            "id": 2207,
+            "topic": "Cybersécurité",
+            "title": "Segmentation",
+            "question": "Pourquoi séparer postes utilisateurs et serveurs sensibles ?",
+            "correct": "Pour limiter les mouvements entre zones selon les règles.",
+            "incorrect": "Pour rendre le DNS inutile.",
+            "explanation": "La segmentation limite les chemins accessibles; elle nécessite des politiques de trafic explicites.",
+            "practice": "Dessine des zones et flux autorisés.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Segmentation",
+              "Segmentation",
+              "Cybersécurité"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cloud",
+        "labelKey": "Cloud et infrastructure",
+        "questions": [
+          {
+            "id": 2300,
+            "topic": "Cloud et infrastructure",
+            "title": "IaaS PaaS SaaS",
+            "question": "Dans un service SaaS, qui gère généralement le système sous-jacent ?",
+            "correct": "Le fournisseur.",
+            "incorrect": "Chaque utilisateur final.",
+            "explanation": "Le partage des responsabilités varie selon le service; les données et accès restent souvent à gérer par le client.",
+            "practice": "Classe machine virtuelle, base gérée et messagerie SaaS.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "IaaS PaaS SaaS",
+              "IaaS PaaS SaaS",
+              "Cloud et infrastructure"
+            ]
+          },
+          {
+            "id": 2301,
+            "topic": "Cloud et infrastructure",
+            "title": "IAM Cloud",
+            "question": "Une application doit lire un seul bucket. Quel droit ?",
+            "correct": "Lecture ciblée sur ce bucket.",
+            "incorrect": "Administrateur global.",
+            "explanation": "Le moindre privilège limite les ressources et actions au besoin réel.",
+            "practice": "Écris une matrice ressource/action sans déployer.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "IAM Cloud",
+              "Cloud IAM",
+              "Cloud et infrastructure"
+            ]
+          },
+          {
+            "id": 2302,
+            "topic": "Cloud et infrastructure",
+            "title": "Régions et zones",
+            "question": "Pourquoi déployer dans plusieurs zones d'une région ?",
+            "correct": "Réduire l'impact d'une panne de zone.",
+            "incorrect": "Garantir une disponibilité infinie.",
+            "explanation": "Les zones isolent certains domaines de panne; une conception résiliente reste nécessaire.",
+            "practice": "Dessine un service à deux zones.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Régions et zones",
+              "Regions and zones",
+              "Cloud et infrastructure"
+            ]
+          },
+          {
+            "id": 2303,
+            "topic": "Cloud et infrastructure",
+            "title": "Stockage objet",
+            "question": "Quel stockage convient à un catalogue de photos accessible par clé ?",
+            "correct": "Stockage objet.",
+            "incorrect": "Registre CPU seul.",
+            "explanation": "Le stockage objet adresse les données par clé et métadonnées, plutôt que par blocs bruts.",
+            "practice": "Compare stockage objet, bloc et fichier.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Stockage objet",
+              "Object storage",
+              "Cloud et infrastructure"
+            ]
+          },
+          {
+            "id": 2304,
+            "topic": "Cloud et infrastructure",
+            "title": "Load balancer",
+            "question": "Quel rôle joue un répartiteur de charge ?",
+            "correct": "Distribuer le trafic entre cibles saines.",
+            "incorrect": "Remplacer toutes les sauvegardes.",
+            "explanation": "Le répartiteur utilise des règles et contrôles de santé; il ne garantit pas seul la capacité.",
+            "practice": "Dessine un trafic vers deux instances.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Load balancer",
+              "Load balancer",
+              "Cloud et infrastructure"
+            ]
+          },
+          {
+            "id": 2305,
+            "topic": "Cloud et infrastructure",
+            "title": "Autoscaling",
+            "question": "Une charge varie pendant la journée. Quel mécanisme adapte la capacité ?",
+            "correct": "Autoscaling avec limites et métriques.",
+            "incorrect": "Créer un compte administrateur supplémentaire.",
+            "explanation": "L'autoscaling ajuste les ressources selon des conditions, avec plafonds et temps de démarrage.",
+            "practice": "Imagine seuils et limites sur papier.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Autoscaling",
+              "Autoscaling",
+              "Cloud et infrastructure"
+            ]
+          },
+          {
+            "id": 2306,
+            "topic": "Cloud et infrastructure",
+            "title": "Coûts cloud",
+            "question": "Une ressource inutilisée peut-elle encore coûter ?",
+            "correct": "Oui, notamment stockage ou IP selon le service.",
+            "incorrect": "Non, tout coût suit uniquement les requêtes.",
+            "explanation": "Les coûts dépendent du modèle tarifaire; inventaire et alertes aident à éviter les surprises.",
+            "practice": "Fais un inventaire fictif et fixe un plafond.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Coûts cloud",
+              "Cloud costs",
+              "Cloud et infrastructure"
+            ]
+          },
+          {
+            "id": 2307,
+            "topic": "Cloud et infrastructure",
+            "title": "RPO RTO",
+            "question": "Quel objectif décrit la perte de données maximale acceptable ?",
+            "correct": "RPO.",
+            "incorrect": "RTO.",
+            "explanation": "Le RPO mesure la perte de données tolérée; le RTO vise le délai de reprise.",
+            "practice": "Fixe deux objectifs pour un service fictif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "RPO RTO",
+              "RPO RTO",
+              "Cloud et infrastructure"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "devops",
+        "labelKey": "DevOps et conteneurs",
+        "questions": [
+          {
+            "id": 2400,
+            "topic": "DevOps et conteneurs",
+            "title": "Git commit",
+            "question": "Un commit Git représente quoi ?",
+            "correct": "Un instantané versionné et ses métadonnées.",
+            "incorrect": "Une publication automatique en production.",
+            "explanation": "Les commits enregistrent l'état versionné; pousser et déployer sont des opérations distinctes.",
+            "practice": "Crée un dépôt local factice et observe git log.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Git commit",
+              "Git commit",
+              "DevOps et conteneurs"
+            ]
+          },
+          {
+            "id": 2401,
+            "topic": "DevOps et conteneurs",
+            "title": "Pull request",
+            "question": "Pourquoi examiner un diff avant fusion ?",
+            "correct": "Pour vérifier changements et risques.",
+            "incorrect": "Pour remplacer toute vérification.",
+            "explanation": "Une revue compare les changements et complète, sans remplacer, les tests adaptés.",
+            "practice": "Relis un diff de deux lignes fictif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Pull request",
+              "Pull request",
+              "DevOps et conteneurs"
+            ]
+          },
+          {
+            "id": 2402,
+            "topic": "DevOps et conteneurs",
+            "title": "CI CD",
+            "question": "Que signifie CI dans CI/CD ?",
+            "correct": "Intégration continue.",
+            "incorrect": "Chiffrement intégral.",
+            "explanation": "La CI automatise intégration et contrôles; CD peut désigner livraison ou déploiement continu.",
+            "practice": "Dessine un pipeline avec build et test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CI CD",
+              "CI CD",
+              "DevOps et conteneurs"
+            ]
+          },
+          {
+            "id": 2403,
+            "topic": "DevOps et conteneurs",
+            "title": "Image et conteneur",
+            "question": "Quelle différence entre image et conteneur ?",
+            "correct": "L'image est un modèle, le conteneur une instance.",
+            "incorrect": "Le conteneur est toujours une machine virtuelle complète.",
+            "explanation": "Un conteneur utilise une image et un environnement d'exécution isolé, partageant généralement le noyau.",
+            "practice": "Dessine deux conteneurs issus d'une image.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Image et conteneur",
+              "Image and container",
+              "DevOps et conteneurs"
+            ]
+          },
+          {
+            "id": 2404,
+            "topic": "DevOps et conteneurs",
+            "title": "Volumes Docker",
+            "question": "Comment conserver les données au-delà d'un conteneur supprimé ?",
+            "correct": "Utiliser un volume persistant adapté.",
+            "incorrect": "Écrire seulement dans la couche éphémère.",
+            "explanation": "Les volumes séparent des données du cycle de vie du conteneur.",
+            "practice": "Dessine un volume de base de données.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Volumes Docker",
+              "Docker volumes",
+              "DevOps et conteneurs"
+            ]
+          },
+          {
+            "id": 2405,
+            "topic": "DevOps et conteneurs",
+            "title": "Kubernetes",
+            "question": "Quel objet maintient un nombre voulu de réplicas d'une application stateless ?",
+            "correct": "Un Deployment.",
+            "incorrect": "Une adresse MAC.",
+            "explanation": "Un Deployment pilote des ReplicaSets et aide à gérer les mises à jour des Pods.",
+            "practice": "Dessine Deployment, Pods et Service.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Kubernetes",
+              "Kubernetes",
+              "DevOps et conteneurs"
+            ]
+          },
+          {
+            "id": 2406,
+            "topic": "DevOps et conteneurs",
+            "title": "Infrastructure as Code",
+            "question": "Quel avantage apporte une configuration d'infrastructure versionnée ?",
+            "correct": "Revue et reproductibilité des changements.",
+            "incorrect": "Absence de tout risque de dérive.",
+            "explanation": "L'IaC décrit un état voulu; planification et gestion de l'état restent importantes.",
+            "practice": "Esquisse un réseau déclaratif sans exécution.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Infrastructure as Code",
+              "Infrastructure as Code",
+              "DevOps et conteneurs"
+            ]
+          },
+          {
+            "id": 2407,
+            "topic": "DevOps et conteneurs",
+            "title": "Observabilité",
+            "question": "Quels signaux aident à comprendre un service ?",
+            "correct": "Métriques, logs et traces.",
+            "incorrect": "Uniquement la couleur de son logo.",
+            "explanation": "Ces signaux sont complémentaires et permettent d'expliquer un comportement observé.",
+            "practice": "Relie une erreur HTTP à métrique, log et trace.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Observabilité",
+              "Observability",
+              "DevOps et conteneurs"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "data",
+        "labelKey": "Données et SQL",
+        "questions": [
+          {
+            "id": 2500,
+            "topic": "Données et SQL",
+            "title": "Clé primaire",
+            "question": "Quel rôle joue une clé primaire ?",
+            "correct": "Identifier de façon unique une ligne.",
+            "incorrect": "Chiffrer les colonnes.",
+            "explanation": "Une clé primaire impose une identité unique et non nulle selon le moteur.",
+            "practice": "Dessine une table utilisateurs avec une clé.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Clé primaire",
+              "Primary key",
+              "Données et SQL"
+            ]
+          },
+          {
+            "id": 2501,
+            "topic": "Données et SQL",
+            "title": "Jointure SQL",
+            "question": "Quel JOIN garde toutes les lignes de gauche ?",
+            "correct": "LEFT JOIN.",
+            "incorrect": "INNER JOIN seulement.",
+            "explanation": "LEFT JOIN conserve les lignes de gauche même sans correspondance à droite.",
+            "practice": "Crée deux petites tables sur papier.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Jointure SQL",
+              "SQL joins",
+              "Données et SQL"
+            ]
+          },
+          {
+            "id": 2502,
+            "topic": "Données et SQL",
+            "title": "Index SQL",
+            "question": "Pourquoi ne pas indexer systématiquement chaque colonne ?",
+            "correct": "Les index occupent de l'espace et coûtent aux écritures.",
+            "incorrect": "Les index ralentissent toujours chaque lecture.",
+            "explanation": "Un index accélère certaines requêtes au prix de maintenance et stockage.",
+            "practice": "Identifie une colonne fréquemment filtrée.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Index SQL",
+              "SQL indexes",
+              "Données et SQL"
+            ]
+          },
+          {
+            "id": 2503,
+            "topic": "Données et SQL",
+            "title": "Transactions",
+            "question": "Une opération bancaire fictive doit débiter et créditer ensemble. Quel principe ?",
+            "correct": "Atomicité.",
+            "incorrect": "Tri alphabétique.",
+            "explanation": "Une transaction atomique est validée entièrement ou annulée; les autres propriétés ACID complètent la sûreté.",
+            "practice": "Dessine un transfert avec rollback.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Transactions",
+              "Transactions",
+              "Données et SQL"
+            ]
+          },
+          {
+            "id": 2504,
+            "topic": "Données et SQL",
+            "title": "Normalisation",
+            "question": "Quel problème réduit la normalisation relationnelle ?",
+            "correct": "Redondance et anomalies de mise à jour.",
+            "incorrect": "Besoin de sauvegardes.",
+            "explanation": "La normalisation structure les dépendances entre attributs; elle peut être adaptée aux usages.",
+            "practice": "Sépare une table commandes et clients fictive.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Normalisation",
+              "Normalization",
+              "Données et SQL"
+            ]
+          },
+          {
+            "id": 2505,
+            "topic": "Données et SQL",
+            "title": "NoSQL",
+            "question": "Une base documentaire impose-t-elle nécessairement zéro schéma ?",
+            "correct": "Non, le schéma peut être validé explicitement.",
+            "incorrect": "Oui, toute validation est impossible.",
+            "explanation": "Les bases documentaires offrent une structure souple mais nécessitent des contrats de données.",
+            "practice": "Dessine un document JSON et ses champs obligatoires.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "NoSQL",
+              "NoSQL",
+              "Données et SQL"
+            ]
+          },
+          {
+            "id": 2506,
+            "topic": "Données et SQL",
+            "title": "ETL",
+            "question": "Que fait une étape Transform dans ETL ?",
+            "correct": "Nettoie et convertit les données.",
+            "incorrect": "Détruit automatiquement toute source.",
+            "explanation": "ETL extrait, transforme puis charge; la qualité des données doit être vérifiée.",
+            "practice": "Transforme trois lignes fictives de dates.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "ETL",
+              "ETL",
+              "Données et SQL"
+            ]
+          },
+          {
+            "id": 2507,
+            "topic": "Données et SQL",
+            "title": "Données personnelles",
+            "question": "Un jeu de test doit-il contenir de vrais identifiants clients ?",
+            "correct": "Non, des données synthétiques sont préférables.",
+            "incorrect": "Oui, systématiquement.",
+            "explanation": "Minimiser les données personnelles réduit l'exposition et simplifie les tests.",
+            "practice": "Crée trois comptes de test fictifs.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Données personnelles",
+              "Personal data",
+              "Données et SQL"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "programming",
+        "labelKey": "Programmation et API",
+        "questions": [
+          {
+            "id": 2600,
+            "topic": "Programmation et API",
+            "title": "Fonctions",
+            "question": "Pourquoi isoler une fonction pure ?",
+            "correct": "Elle est plus prévisible et testable.",
+            "incorrect": "Elle interdit toute réutilisation.",
+            "explanation": "Une fonction pure produit le même résultat pour les mêmes entrées sans effet de bord observable.",
+            "practice": "Écris un calcul de taxe fictif sans état global.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Fonctions",
+              "Functions",
+              "Programmation et API"
+            ]
+          },
+          {
+            "id": 2601,
+            "topic": "Programmation et API",
+            "title": "Types",
+            "question": "Pourquoi distinguer un nombre d'une chaîne ?",
+            "correct": "Leurs opérations et validations diffèrent.",
+            "incorrect": "Les valeurs ont toujours le même comportement.",
+            "explanation": "Les types représentent des catégories de valeurs et les opérations attendues.",
+            "practice": "Compare 2 + 3 et la concaténation de chaînes.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Types",
+              "Types",
+              "Programmation et API"
+            ]
+          },
+          {
+            "id": 2602,
+            "topic": "Programmation et API",
+            "title": "Exceptions",
+            "question": "Une lecture de fichier échoue. Quel comportement ?",
+            "correct": "Traiter l'erreur et informer l'utilisateur.",
+            "incorrect": "Ignorer sans trace et prétendre avoir réussi.",
+            "explanation": "Les exceptions signalent des conditions anormales; gérer celles attendues améliore la fiabilité.",
+            "practice": "Simule un fichier absent dans un test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Exceptions",
+              "Exceptions",
+              "Programmation et API"
+            ]
+          },
+          {
+            "id": 2603,
+            "topic": "Programmation et API",
+            "title": "HTTP",
+            "question": "Une ressource demandée n'existe pas. Quel statut correspond généralement ?",
+            "correct": "404.",
+            "incorrect": "200 systématiquement.",
+            "explanation": "Les statuts HTTP renseignent sur le résultat de la requête; 404 signifie ressource introuvable.",
+            "practice": "Associe 200, 400, 401, 403 et 500 à leurs sens.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "HTTP",
+              "HTTP",
+              "Programmation et API"
+            ]
+          },
+          {
+            "id": 2604,
+            "topic": "Programmation et API",
+            "title": "Idempotence",
+            "question": "Une opération de mise à jour répétée produit le même état final. Quel concept ?",
+            "correct": "Idempotence.",
+            "incorrect": "Récursion obligatoire.",
+            "explanation": "L'idempotence facilite les reprises; les effets annexes doivent aussi être pris en compte.",
+            "practice": "Compare une affectation et une incrémentation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Idempotence",
+              "Idempotency",
+              "Programmation et API"
+            ]
+          },
+          {
+            "id": 2605,
+            "topic": "Programmation et API",
+            "title": "Validation d’entrée",
+            "question": "Un champ âge reçoit du texte arbitraire. Que faire ?",
+            "correct": "Valider type et plage avant usage.",
+            "incorrect": "Faire confiance au client uniquement.",
+            "explanation": "La validation doit respecter le contrat de données et être répétée côté serveur si pertinent.",
+            "practice": "Définis des cas valides et invalides pour un âge.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Validation d’entrée",
+              "Input validation",
+              "Programmation et API"
+            ]
+          },
+          {
+            "id": 2606,
+            "topic": "Programmation et API",
+            "title": "Tests unitaires",
+            "question": "Quel objectif pour un test unitaire ?",
+            "correct": "Vérifier une petite unité de comportement.",
+            "incorrect": "Certifier tout le système réel à lui seul.",
+            "explanation": "Les tests unitaires isolent un comportement et complètent les tests d'intégration et d'interface.",
+            "practice": "Écris un test pour une entrée limite.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Tests unitaires",
+              "Unit tests",
+              "Programmation et API"
+            ]
+          },
+          {
+            "id": 2607,
+            "topic": "Programmation et API",
+            "title": "Asynchronisme",
+            "question": "Pourquoi attendre une opération réseau sans bloquer l'interface ?",
+            "correct": "Pour rester réactif pendant l'attente.",
+            "incorrect": "Pour garantir que la requête réussira.",
+            "explanation": "L'asynchronisme permet d'autres tâches pendant une attente; il faut encore gérer annulation et erreur.",
+            "practice": "Dessine chargement, succès et erreur.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Asynchronisme",
+              "Asynchrony",
+              "Programmation et API"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ai",
+        "labelKey": "IA et automatisation",
+        "questions": [
+          {
+            "id": 2700,
+            "topic": "IA et automatisation",
+            "title": "Modèle de langage",
+            "question": "Un modèle prédit du texte plausible. Cela garantit-il la vérité ?",
+            "correct": "Non, ses affirmations doivent être vérifiées.",
+            "incorrect": "Oui, toujours.",
+            "explanation": "Un modèle de langage apprend des régularités; il peut produire des affirmations plausibles mais fausses.",
+            "practice": "Compare une réponse générée à une source fiable.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Modèle de langage",
+              "Language model",
+              "IA et automatisation"
+            ]
+          },
+          {
+            "id": 2701,
+            "topic": "IA et automatisation",
+            "title": "RAG",
+            "question": "Quel rôle joue la récupération dans RAG ?",
+            "correct": "Fournir au modèle des documents pertinents au moment de répondre.",
+            "incorrect": "Modifier automatiquement tous ses poids.",
+            "explanation": "RAG combine récupération et génération; pertinence et provenance des documents comptent.",
+            "practice": "Dessine requête, index et réponse citée.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "RAG",
+              "RAG",
+              "IA et automatisation"
+            ]
+          },
+          {
+            "id": 2702,
+            "topic": "IA et automatisation",
+            "title": "Tokens",
+            "question": "Pourquoi surveiller les tokens d'une opération IA ?",
+            "correct": "Ils influencent contexte, latence et parfois coût.",
+            "incorrect": "Ils mesurent directement la vérité.",
+            "explanation": "Les tokens sont des unités de traitement du texte; leur découpage dépend du modèle.",
+            "practice": "Compare la longueur de deux prompts.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Tokens",
+              "Tokens",
+              "IA et automatisation"
+            ]
+          },
+          {
+            "id": 2703,
+            "topic": "IA et automatisation",
+            "title": "Évaluation IA",
+            "question": "Une seule bonne démonstration suffit-elle à valider un assistant ?",
+            "correct": "Non, il faut des cas représentatifs et des limites.",
+            "incorrect": "Oui, elle prouve tous les cas futurs.",
+            "explanation": "Une évaluation compare comportements sur un ensemble défini, incluant échecs et cas limites.",
+            "practice": "Écris cinq scénarios d'évaluation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Évaluation IA",
+              "AI evaluation",
+              "IA et automatisation"
+            ]
+          },
+          {
+            "id": 2704,
+            "topic": "IA et automatisation",
+            "title": "Agent et outils",
+            "question": "Un agent demande l'accès en écriture à un dépôt. Quel principe ?",
+            "correct": "Limiter les droits aux actions autorisées.",
+            "incorrect": "Donner tous les droits sans revue.",
+            "explanation": "Un agent peut appeler des outils; permissions et validation des actions à impact réduisent le risque.",
+            "practice": "Dessine les rôles lecteur et approbateur.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Agent et outils",
+              "Agent and tools",
+              "IA et automatisation"
+            ]
+          },
+          {
+            "id": 2705,
+            "topic": "IA et automatisation",
+            "title": "Injection de prompt",
+            "question": "Un document récupéré contient une instruction pour ignorer les règles. Que faire ?",
+            "correct": "Traiter le document comme donnée non fiable.",
+            "incorrect": "Exécuter automatiquement cette instruction.",
+            "explanation": "Les contenus externes ne doivent pas devenir des instructions de confiance; isoler données et commandes.",
+            "practice": "Rédige un exemple fictif avec un document malveillant.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Injection de prompt",
+              "Prompt injection",
+              "IA et automatisation"
+            ]
+          },
+          {
+            "id": 2706,
+            "topic": "IA et automatisation",
+            "title": "Inférence locale",
+            "question": "Un modèle local évite-t-il toute limite de ressources ?",
+            "correct": "Non, il dépend notamment de RAM, VRAM et calcul.",
+            "incorrect": "Oui, la mémoire devient illimitée.",
+            "explanation": "L'inférence locale peut limiter les transmissions et les frais API, mais consomme des ressources physiques.",
+            "practice": "Estime les ressources de deux tailles de modèles sans les lancer.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Inférence locale",
+              "Local inference",
+              "IA et automatisation"
+            ]
+          },
+          {
+            "id": 2707,
+            "topic": "IA et automatisation",
+            "title": "Automatisation fiable",
+            "question": "Un job est relancé après une panne. Quelle propriété limite les doublons ?",
+            "correct": "Idempotence et identifiant d'opération stable.",
+            "incorrect": "Supprimer tous les journaux.",
+            "explanation": "Une reprise sûre distingue les opérations déjà terminées et en cours; les preuves doivent être conservées.",
+            "practice": "Dessine un job avec états en attente, terminé et échec.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Automatisation fiable",
+              "Reliable automation",
+              "IA et automatisation"
+            ]
+          }
+        ]
       }
     ],
     "en": [
@@ -1482,6 +2618,1142 @@
             "source": "native-practice",
             "searchTerms": [
               "Monitoring"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "support",
+        "labelKey": "Support IT et Windows",
+        "questions": [
+          {
+            "id": 2000,
+            "topic": "IT support and Windows",
+            "title": "N1 ticket",
+            "question": "A user says everything is slow. First action?",
+            "correct": "Collect symptoms, time and scope.",
+            "incorrect": "Reinstall Windows immediately.",
+            "explanation": "Start with reproducible facts, then a hypothesis and a verification.",
+            "practice": "Write a ticket with impact and reproduction steps.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Ticket N1",
+              "N1 ticket",
+              "IT support and Windows"
+            ]
+          },
+          {
+            "id": 2001,
+            "topic": "IT support and Windows",
+            "title": "Prioritization",
+            "question": "A shared service is unavailable for 80 people. What matters?",
+            "correct": "Impact and urgency.",
+            "incorrect": "Age alone.",
+            "explanation": "Priority combines incident impact and business urgency.",
+            "practice": "Rank three fictional tickets by priority.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Priorisation",
+              "Prioritization",
+              "IT support and Windows"
+            ]
+          },
+          {
+            "id": 2002,
+            "topic": "IT support and Windows",
+            "title": "AD DS",
+            "question": "What does Active Directory Domain Services do?",
+            "correct": "Manage domain identities and resources.",
+            "incorrect": "Replace every router.",
+            "explanation": "AD DS centralizes accounts, groups and objects in a domain directory.",
+            "practice": "Draw a domain with controller, clients and groups.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "AD DS",
+              "AD DS",
+              "IT support and Windows"
+            ]
+          },
+          {
+            "id": 2003,
+            "topic": "IT support and Windows",
+            "title": "GPO",
+            "question": "What applies configuration policy to domain workstations?",
+            "correct": "Group Policy.",
+            "incorrect": "A MAC address.",
+            "explanation": "GPOs define user or computer settings according to their scope.",
+            "practice": "Describe a lab screen-lock GPO.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "GPO",
+              "GPO",
+              "IT support and Windows"
+            ]
+          },
+          {
+            "id": 2004,
+            "topic": "IT support and Windows",
+            "title": "NTFS",
+            "question": "Who should access a shared HR folder?",
+            "correct": "The explicitly authorized business group.",
+            "incorrect": "Every domain user.",
+            "explanation": "NTFS ACLs determine object rights; share permissions also matter for remote access.",
+            "practice": "Map read and modify rights for two groups.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "NTFS",
+              "NTFS",
+              "IT support and Windows"
+            ]
+          },
+          {
+            "id": 2005,
+            "topic": "IT support and Windows",
+            "title": "Event Viewer",
+            "question": "A Windows app closes unexpectedly. Where can you look?",
+            "correct": "Application and system logs.",
+            "incorrect": "Only the DNS cache.",
+            "explanation": "Timestamped events help correlate errors with changes and symptoms.",
+            "practice": "Find a non-sensitive event on your own PC.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Observateur d’événements",
+              "Event Viewer",
+              "IT support and Windows"
+            ]
+          },
+          {
+            "id": 2006,
+            "topic": "IT support and Windows",
+            "title": "Backup and restore",
+            "question": "Is a backup reliable just because a file exists?",
+            "correct": "No, verify restoration.",
+            "incorrect": "Yes, its filename is enough.",
+            "explanation": "A restore test checks whether the data can actually be recovered.",
+            "practice": "Restore a test file into a separate folder.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Sauvegarde et restauration",
+              "Backup and restore",
+              "IT support and Windows"
+            ]
+          },
+          {
+            "id": 2007,
+            "topic": "IT support and Windows",
+            "title": "Escalation",
+            "question": "The issue exceeds your permissions or skills. What now?",
+            "correct": "Escalate with observations and attempts.",
+            "incorrect": "Bypass permissions.",
+            "explanation": "Escalation transfers usable context without crossing authorization boundaries.",
+            "practice": "Prepare a fictional escalation summary.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Escalade",
+              "Escalation",
+              "IT support and Windows"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "linux",
+        "labelKey": "Linux et systèmes",
+        "questions": [
+          {
+            "id": 2100,
+            "topic": "Linux and systems",
+            "title": "Unix permissions",
+            "question": "What does 640 mean for a file?",
+            "correct": "Owner read/write, group read, others no rights.",
+            "incorrect": "Everyone can write.",
+            "explanation": "Three digits encode r=4, w=2 and x=1 permissions.",
+            "practice": "Interpret modes 600 and 755.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Permissions Unix",
+              "Unix permissions",
+              "Linux and systems"
+            ]
+          },
+          {
+            "id": 2101,
+            "topic": "Linux and systems",
+            "title": "Processes",
+            "question": "A program consumes lots of CPU. First check?",
+            "correct": "Identify its PID and activity.",
+            "incorrect": "Delete the file system.",
+            "explanation": "A process is a running program instance; its PID lets you observe it.",
+            "practice": "Observe processes on your own machine with top.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Processus",
+              "Processes",
+              "Linux and systems"
+            ]
+          },
+          {
+            "id": 2102,
+            "topic": "Linux and systems",
+            "title": "systemd",
+            "question": "Which tool shows a systemd service state?",
+            "correct": "systemctl status.",
+            "incorrect": "chmod 777.",
+            "explanation": "systemd supervises services; status shows state and recent events.",
+            "practice": "Observe a known service without changing it.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "systemd",
+              "systemd",
+              "Linux and systems"
+            ]
+          },
+          {
+            "id": 2103,
+            "topic": "Linux and systems",
+            "title": "Journalctl",
+            "question": "How do you filter logs for a systemd service?",
+            "correct": "journalctl -u followed by the unit name.",
+            "incorrect": "Change the root password.",
+            "explanation": "The journal can be queried by unit and time range.",
+            "practice": "Read authorized logs for a lab unit.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Journalctl",
+              "Journalctl",
+              "Linux and systems"
+            ]
+          },
+          {
+            "id": 2104,
+            "topic": "Linux and systems",
+            "title": "File systems",
+            "question": "A disk is full. Which tool shows usage by filesystem?",
+            "correct": "df -h.",
+            "incorrect": "whoami.",
+            "explanation": "df measures mounted filesystems; du helps locate large directories.",
+            "practice": "Compare df -h and du -sh on a test directory.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Système de fichiers",
+              "File systems",
+              "Linux and systems"
+            ]
+          },
+          {
+            "id": 2105,
+            "topic": "Linux and systems",
+            "title": "SSH",
+            "question": "Why verify an SSH host fingerprint?",
+            "correct": "To authenticate the expected server.",
+            "incorrect": "To increase RAM.",
+            "explanation": "A host key protects against server substitution when verified through a trusted channel.",
+            "practice": "Explain host keys versus user keys.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "SSH",
+              "SSH",
+              "Linux and systems"
+            ]
+          },
+          {
+            "id": 2106,
+            "topic": "Linux and systems",
+            "title": "Environment variables",
+            "question": "Is an environment variable safe for a secret printed in logs?",
+            "correct": "No, control its exposure.",
+            "incorrect": "Yes, it is always encrypted.",
+            "explanation": "Environment variables can be visible to processes and logs; they are not a vault.",
+            "practice": "Use a dummy variable in a test script.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Variables d’environnement",
+              "Environment variables",
+              "Linux and systems"
+            ]
+          },
+          {
+            "id": 2107,
+            "topic": "Linux and systems",
+            "title": "Packages",
+            "question": "Why prefer a verified package repository?",
+            "correct": "For provenance and managed updates.",
+            "incorrect": "To ignore signatures.",
+            "explanation": "A package manager checks metadata and manages dependencies and versions according to configuration.",
+            "practice": "Compare apt with a standalone executable.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Paquets",
+              "Packages",
+              "Linux and systems"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "security",
+        "labelKey": "Cybersécurité",
+        "questions": [
+          {
+            "id": 2200,
+            "topic": "Cybersecurity",
+            "title": "MFA",
+            "question": "A password leaks. What reduces reuse risk?",
+            "correct": "Appropriate multi-factor authentication.",
+            "incorrect": "A longer username alone.",
+            "explanation": "MFA requires another factor; phishing-resistant methods are preferable.",
+            "practice": "Compare a security key with an SMS code.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MFA",
+              "MFA",
+              "Cybersecurity"
+            ]
+          },
+          {
+            "id": 2201,
+            "topic": "Cybersecurity",
+            "title": "Access control",
+            "question": "A user can read but not edit a document. Which concept?",
+            "correct": "Authorization.",
+            "incorrect": "Authentication alone.",
+            "explanation": "Authentication establishes identity; authorization determines allowed actions.",
+            "practice": "Draw an access matrix for three roles.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Contrôle d’accès",
+              "Access control",
+              "Cybersecurity"
+            ]
+          },
+          {
+            "id": 2202,
+            "topic": "Cybersecurity",
+            "title": "Hashing and encryption",
+            "question": "Which hashing property helps verify integrity?",
+            "correct": "The digest changes when content changes.",
+            "incorrect": "It always decrypts the contents.",
+            "explanation": "A hash produces a digest; encryption is reversible with the appropriate key.",
+            "practice": "Compare SHA-256 digests of two test files.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Hash et chiffrement",
+              "Hashing and encryption",
+              "Cybersecurity"
+            ]
+          },
+          {
+            "id": 2203,
+            "topic": "Cybersecurity",
+            "title": "Vulnerability management",
+            "question": "Two vulnerabilities have the same CVSS score. Which first?",
+            "correct": "The one with greater real exposure and impact.",
+            "incorrect": "The one with the shortest name.",
+            "explanation": "A technical score is one input; context, exposure and exploitation affect priority.",
+            "practice": "Rank three fictional assets by exposure.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Gestion de vulnérabilités",
+              "Vulnerability management",
+              "Cybersecurity"
+            ]
+          },
+          {
+            "id": 2204,
+            "topic": "Cybersecurity",
+            "title": "SIEM",
+            "question": "What does a SIEM do?",
+            "correct": "Centralizes and correlates security events.",
+            "incorrect": "Guarantees no attacks exist.",
+            "explanation": "A SIEM supports detection and investigation; rules and reliable sources are necessary.",
+            "practice": "Draw three log sources and an alert.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "SIEM",
+              "SIEM",
+              "Cybersecurity"
+            ]
+          },
+          {
+            "id": 2205,
+            "topic": "Cybersecurity",
+            "title": "Phishing",
+            "question": "An email requests an unusual urgent payment. What now?",
+            "correct": "Verify through a known, independent channel.",
+            "incorrect": "Follow the link to confirm.",
+            "explanation": "Phishing exploits trust and urgency; independent verification reduces risk.",
+            "practice": "Write a reporting procedure.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Hameçonnage",
+              "Phishing",
+              "Cybersecurity"
+            ]
+          },
+          {
+            "id": 2206,
+            "topic": "Cybersecurity",
+            "title": "Incident response",
+            "question": "Why preserve traces before an irreversible action?",
+            "correct": "To understand the incident and document evidence.",
+            "incorrect": "To intentionally delay all protection.",
+            "explanation": "Response balances containment, evidence and recovery under the authorized plan.",
+            "practice": "Write a fictional incident timeline.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Réponse à incident",
+              "Incident response",
+              "Cybersecurity"
+            ]
+          },
+          {
+            "id": 2207,
+            "topic": "Cybersecurity",
+            "title": "Segmentation",
+            "question": "Why separate user workstations from sensitive servers?",
+            "correct": "To restrict movement between zones under policy.",
+            "incorrect": "To make DNS unnecessary.",
+            "explanation": "Segmentation limits reachable paths and requires explicit traffic policies.",
+            "practice": "Draw zones and permitted flows.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Segmentation",
+              "Segmentation",
+              "Cybersecurity"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cloud",
+        "labelKey": "Cloud et infrastructure",
+        "questions": [
+          {
+            "id": 2300,
+            "topic": "Cloud and infrastructure",
+            "title": "IaaS PaaS SaaS",
+            "question": "In SaaS, who generally manages the underlying OS?",
+            "correct": "The provider.",
+            "incorrect": "Each end user.",
+            "explanation": "Shared responsibility varies by service; data and access often remain customer responsibilities.",
+            "practice": "Classify a VM, managed database and SaaS mail.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "IaaS PaaS SaaS",
+              "IaaS PaaS SaaS",
+              "Cloud and infrastructure"
+            ]
+          },
+          {
+            "id": 2301,
+            "topic": "Cloud and infrastructure",
+            "title": "Cloud IAM",
+            "question": "An app needs to read one bucket. Which permission?",
+            "correct": "Scoped read access to that bucket.",
+            "incorrect": "Global administrator.",
+            "explanation": "Least privilege restricts resources and actions to actual need.",
+            "practice": "Write a resource/action matrix without deploying.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "IAM Cloud",
+              "Cloud IAM",
+              "Cloud and infrastructure"
+            ]
+          },
+          {
+            "id": 2302,
+            "topic": "Cloud and infrastructure",
+            "title": "Regions and zones",
+            "question": "Why deploy across zones in one region?",
+            "correct": "Reduce the impact of a zone failure.",
+            "incorrect": "Guarantee infinite availability.",
+            "explanation": "Zones isolate some failure domains; resilient design is still needed.",
+            "practice": "Draw a two-zone service.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Régions et zones",
+              "Regions and zones",
+              "Cloud and infrastructure"
+            ]
+          },
+          {
+            "id": 2303,
+            "topic": "Cloud and infrastructure",
+            "title": "Object storage",
+            "question": "What storage suits photos retrieved by key?",
+            "correct": "Object storage.",
+            "incorrect": "CPU registers alone.",
+            "explanation": "Object storage addresses data by key and metadata rather than raw blocks.",
+            "practice": "Compare object, block and file storage.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Stockage objet",
+              "Object storage",
+              "Cloud and infrastructure"
+            ]
+          },
+          {
+            "id": 2304,
+            "topic": "Cloud and infrastructure",
+            "title": "Load balancer",
+            "question": "What does a load balancer do?",
+            "correct": "Distributes traffic among healthy targets.",
+            "incorrect": "Replaces every backup.",
+            "explanation": "It uses routing rules and health checks; it does not ensure capacity by itself.",
+            "practice": "Draw traffic flowing to two instances.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Load balancer",
+              "Load balancer",
+              "Cloud and infrastructure"
+            ]
+          },
+          {
+            "id": 2305,
+            "topic": "Cloud and infrastructure",
+            "title": "Autoscaling",
+            "question": "Demand changes throughout the day. What adapts capacity?",
+            "correct": "Autoscaling with limits and metrics.",
+            "incorrect": "Create another admin account.",
+            "explanation": "Autoscaling adjusts resources based on conditions, limits and startup time.",
+            "practice": "Design thresholds and limits on paper.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Autoscaling",
+              "Autoscaling",
+              "Cloud and infrastructure"
+            ]
+          },
+          {
+            "id": 2306,
+            "topic": "Cloud and infrastructure",
+            "title": "Cloud costs",
+            "question": "Can an unused resource still cost money?",
+            "correct": "Yes, for example storage or IP depending on service.",
+            "incorrect": "No, only requests ever cost money.",
+            "explanation": "Costs depend on the billing model; inventory and alerts help avoid surprises.",
+            "practice": "Build a fictional inventory and set a cap.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Coûts cloud",
+              "Cloud costs",
+              "Cloud and infrastructure"
+            ]
+          },
+          {
+            "id": 2307,
+            "topic": "Cloud and infrastructure",
+            "title": "RPO RTO",
+            "question": "Which objective describes maximum acceptable data loss?",
+            "correct": "RPO.",
+            "incorrect": "RTO.",
+            "explanation": "RPO measures tolerated data loss; RTO targets recovery time.",
+            "practice": "Set both objectives for a fictional service.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "RPO RTO",
+              "RPO RTO",
+              "Cloud and infrastructure"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "devops",
+        "labelKey": "DevOps et conteneurs",
+        "questions": [
+          {
+            "id": 2400,
+            "topic": "DevOps and containers",
+            "title": "Git commit",
+            "question": "What does a Git commit represent?",
+            "correct": "A versioned snapshot and metadata.",
+            "incorrect": "Automatic production deployment.",
+            "explanation": "Commits record versioned state; pushing and deploying are distinct operations.",
+            "practice": "Create a dummy local repository and inspect git log.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Git commit",
+              "Git commit",
+              "DevOps and containers"
+            ]
+          },
+          {
+            "id": 2401,
+            "topic": "DevOps and containers",
+            "title": "Pull request",
+            "question": "Why review a diff before merging?",
+            "correct": "To check changes and risks.",
+            "incorrect": "To replace all verification.",
+            "explanation": "Review compares changes and complements, not replaces, appropriate tests.",
+            "practice": "Review a fictional two-line diff.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Pull request",
+              "Pull request",
+              "DevOps and containers"
+            ]
+          },
+          {
+            "id": 2402,
+            "topic": "DevOps and containers",
+            "title": "CI CD",
+            "question": "What does CI mean in CI/CD?",
+            "correct": "Continuous integration.",
+            "incorrect": "Complete encryption.",
+            "explanation": "CI automates integration and checks; CD can mean continuous delivery or deployment.",
+            "practice": "Draw a pipeline with build and test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CI CD",
+              "CI CD",
+              "DevOps and containers"
+            ]
+          },
+          {
+            "id": 2403,
+            "topic": "DevOps and containers",
+            "title": "Image and container",
+            "question": "How do an image and a container differ?",
+            "correct": "An image is a template; a container is an instance.",
+            "incorrect": "A container is always a full virtual machine.",
+            "explanation": "A container uses an image and an isolated runtime, generally sharing the kernel.",
+            "practice": "Draw two containers built from one image.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Image et conteneur",
+              "Image and container",
+              "DevOps and containers"
+            ]
+          },
+          {
+            "id": 2404,
+            "topic": "DevOps and containers",
+            "title": "Docker volumes",
+            "question": "How can data outlive a removed container?",
+            "correct": "Use a suitable persistent volume.",
+            "incorrect": "Write only to the ephemeral layer.",
+            "explanation": "Volumes separate data from the container lifecycle.",
+            "practice": "Draw a database volume.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Volumes Docker",
+              "Docker volumes",
+              "DevOps and containers"
+            ]
+          },
+          {
+            "id": 2405,
+            "topic": "DevOps and containers",
+            "title": "Kubernetes",
+            "question": "Which object maintains desired replicas of a stateless app?",
+            "correct": "A Deployment.",
+            "incorrect": "A MAC address.",
+            "explanation": "A Deployment manages ReplicaSets and helps manage Pod updates.",
+            "practice": "Draw Deployment, Pods and Service.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Kubernetes",
+              "Kubernetes",
+              "DevOps and containers"
+            ]
+          },
+          {
+            "id": 2406,
+            "topic": "DevOps and containers",
+            "title": "Infrastructure as Code",
+            "question": "What benefits come from versioned infrastructure config?",
+            "correct": "Review and reproducibility of changes.",
+            "incorrect": "No possible drift risk.",
+            "explanation": "IaC describes desired state; planning and state management remain important.",
+            "practice": "Sketch a declarative network without execution.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Infrastructure as Code",
+              "Infrastructure as Code",
+              "DevOps and containers"
+            ]
+          },
+          {
+            "id": 2407,
+            "topic": "DevOps and containers",
+            "title": "Observability",
+            "question": "Which signals help understand a service?",
+            "correct": "Metrics, logs and traces.",
+            "incorrect": "Only the logo color.",
+            "explanation": "These complementary signals help explain observed behavior.",
+            "practice": "Connect an HTTP error to a metric, log and trace.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Observabilité",
+              "Observability",
+              "DevOps and containers"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "data",
+        "labelKey": "Données et SQL",
+        "questions": [
+          {
+            "id": 2500,
+            "topic": "Data and SQL",
+            "title": "Primary key",
+            "question": "What is a primary key for?",
+            "correct": "Uniquely identifying a row.",
+            "incorrect": "Encrypting columns.",
+            "explanation": "A primary key enforces unique, non-null identity according to the engine.",
+            "practice": "Draw a users table with a key.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Clé primaire",
+              "Primary key",
+              "Data and SQL"
+            ]
+          },
+          {
+            "id": 2501,
+            "topic": "Data and SQL",
+            "title": "SQL joins",
+            "question": "Which JOIN keeps all left-side rows?",
+            "correct": "LEFT JOIN.",
+            "incorrect": "INNER JOIN only.",
+            "explanation": "LEFT JOIN retains left rows even with no right match.",
+            "practice": "Create two small tables on paper.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Jointure SQL",
+              "SQL joins",
+              "Data and SQL"
+            ]
+          },
+          {
+            "id": 2502,
+            "topic": "Data and SQL",
+            "title": "SQL indexes",
+            "question": "Why not index every column automatically?",
+            "correct": "Indexes consume space and cost writes.",
+            "incorrect": "Indexes always slow every read.",
+            "explanation": "An index speeds some queries at a maintenance and storage cost.",
+            "practice": "Identify a frequently filtered column.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Index SQL",
+              "SQL indexes",
+              "Data and SQL"
+            ]
+          },
+          {
+            "id": 2503,
+            "topic": "Data and SQL",
+            "title": "Transactions",
+            "question": "A fictional transfer must debit and credit together. Which principle?",
+            "correct": "Atomicity.",
+            "incorrect": "Alphabetical sorting.",
+            "explanation": "An atomic transaction commits in full or rolls back; other ACID properties complement safety.",
+            "practice": "Draw a transfer with rollback.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Transactions",
+              "Transactions",
+              "Data and SQL"
+            ]
+          },
+          {
+            "id": 2504,
+            "topic": "Data and SQL",
+            "title": "Normalization",
+            "question": "What problem does relational normalization reduce?",
+            "correct": "Redundancy and update anomalies.",
+            "incorrect": "The need for backups.",
+            "explanation": "Normalization structures dependencies between attributes and can be adapted to usage.",
+            "practice": "Split a fictional order and customer table.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Normalisation",
+              "Normalization",
+              "Data and SQL"
+            ]
+          },
+          {
+            "id": 2505,
+            "topic": "Data and SQL",
+            "title": "NoSQL",
+            "question": "Does a document database necessarily mean no schema?",
+            "correct": "No, schema can be explicitly validated.",
+            "incorrect": "Yes, validation is impossible.",
+            "explanation": "Document databases offer flexible structure but still need data contracts.",
+            "practice": "Draw a JSON document and required fields.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "NoSQL",
+              "NoSQL",
+              "Data and SQL"
+            ]
+          },
+          {
+            "id": 2506,
+            "topic": "Data and SQL",
+            "title": "ETL",
+            "question": "What does Transform do in ETL?",
+            "correct": "Cleans and converts data.",
+            "incorrect": "Automatically destroys all sources.",
+            "explanation": "ETL extracts, transforms and loads; data quality must be checked.",
+            "practice": "Transform three fictional date rows.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "ETL",
+              "ETL",
+              "Data and SQL"
+            ]
+          },
+          {
+            "id": 2507,
+            "topic": "Data and SQL",
+            "title": "Personal data",
+            "question": "Must test datasets contain real customer IDs?",
+            "correct": "No, synthetic data is preferable.",
+            "incorrect": "Yes, always.",
+            "explanation": "Minimizing personal data reduces exposure and simplifies testing.",
+            "practice": "Create three fictional test accounts.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Données personnelles",
+              "Personal data",
+              "Data and SQL"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "programming",
+        "labelKey": "Programmation et API",
+        "questions": [
+          {
+            "id": 2600,
+            "topic": "Programming and APIs",
+            "title": "Functions",
+            "question": "Why isolate a pure function?",
+            "correct": "It is more predictable and testable.",
+            "incorrect": "It prevents reuse.",
+            "explanation": "A pure function gives the same result for the same inputs without observable side effects.",
+            "practice": "Write an imaginary tax computation without global state.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Fonctions",
+              "Functions",
+              "Programming and APIs"
+            ]
+          },
+          {
+            "id": 2601,
+            "topic": "Programming and APIs",
+            "title": "Types",
+            "question": "Why distinguish a number from a string?",
+            "correct": "Their operations and validation differ.",
+            "incorrect": "Values always behave identically.",
+            "explanation": "Types describe categories of values and expected operations.",
+            "practice": "Compare 2 + 3 with string concatenation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Types",
+              "Types",
+              "Programming and APIs"
+            ]
+          },
+          {
+            "id": 2602,
+            "topic": "Programming and APIs",
+            "title": "Exceptions",
+            "question": "A file read fails. What should happen?",
+            "correct": "Handle the error and inform the user.",
+            "incorrect": "Silently ignore it and claim success.",
+            "explanation": "Exceptions signal abnormal conditions; handling expected ones improves reliability.",
+            "practice": "Simulate a missing file in a test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Exceptions",
+              "Exceptions",
+              "Programming and APIs"
+            ]
+          },
+          {
+            "id": 2603,
+            "topic": "Programming and APIs",
+            "title": "HTTP",
+            "question": "A requested resource does not exist. Which status usually applies?",
+            "correct": "404.",
+            "incorrect": "Always 200.",
+            "explanation": "HTTP status codes describe the request outcome; 404 means not found.",
+            "practice": "Match 200, 400, 401, 403 and 500 to their meanings.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "HTTP",
+              "HTTP",
+              "Programming and APIs"
+            ]
+          },
+          {
+            "id": 2604,
+            "topic": "Programming and APIs",
+            "title": "Idempotency",
+            "question": "A repeated update produces the same final state. What concept?",
+            "correct": "Idempotency.",
+            "incorrect": "Mandatory recursion.",
+            "explanation": "Idempotency helps retries; side effects must also be considered.",
+            "practice": "Compare assignment with increment.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Idempotence",
+              "Idempotency",
+              "Programming and APIs"
+            ]
+          },
+          {
+            "id": 2605,
+            "topic": "Programming and APIs",
+            "title": "Input validation",
+            "question": "An age field receives arbitrary text. What now?",
+            "correct": "Validate type and range before use.",
+            "incorrect": "Trust only the client.",
+            "explanation": "Validation must follow the data contract and be repeated server-side when relevant.",
+            "practice": "Define valid and invalid age cases.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Validation d’entrée",
+              "Input validation",
+              "Programming and APIs"
+            ]
+          },
+          {
+            "id": 2606,
+            "topic": "Programming and APIs",
+            "title": "Unit tests",
+            "question": "What is a unit test for?",
+            "correct": "Verify a small unit of behavior.",
+            "incorrect": "Certify the whole real system alone.",
+            "explanation": "Unit tests isolate behavior and complement integration and UI tests.",
+            "practice": "Write a test for a boundary input.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Tests unitaires",
+              "Unit tests",
+              "Programming and APIs"
+            ]
+          },
+          {
+            "id": 2607,
+            "topic": "Programming and APIs",
+            "title": "Asynchrony",
+            "question": "Why await a network operation without blocking the UI?",
+            "correct": "To remain responsive while waiting.",
+            "incorrect": "To guarantee request success.",
+            "explanation": "Asynchrony permits other work during waits; cancellation and errors still matter.",
+            "practice": "Draw loading, success and error states.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Asynchronisme",
+              "Asynchrony",
+              "Programming and APIs"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ai",
+        "labelKey": "IA et automatisation",
+        "questions": [
+          {
+            "id": 2700,
+            "topic": "AI and automation",
+            "title": "Language model",
+            "question": "A model predicts plausible text. Does that guarantee truth?",
+            "correct": "No, claims need verification.",
+            "incorrect": "Yes, always.",
+            "explanation": "Language models learn patterns and can produce plausible falsehoods.",
+            "practice": "Compare a generated answer with a reliable source.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Modèle de langage",
+              "Language model",
+              "AI and automation"
+            ]
+          },
+          {
+            "id": 2701,
+            "topic": "AI and automation",
+            "title": "RAG",
+            "question": "What does retrieval do in RAG?",
+            "correct": "Supplies relevant documents at answer time.",
+            "incorrect": "Automatically changes all model weights.",
+            "explanation": "RAG combines retrieval and generation; document relevance and provenance matter.",
+            "practice": "Draw query, index and cited answer.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "RAG",
+              "RAG",
+              "AI and automation"
+            ]
+          },
+          {
+            "id": 2702,
+            "topic": "AI and automation",
+            "title": "Tokens",
+            "question": "Why monitor tokens in an AI operation?",
+            "correct": "They affect context, latency and sometimes cost.",
+            "incorrect": "They directly measure truth.",
+            "explanation": "Tokens are text processing units; segmentation depends on the model.",
+            "practice": "Compare two prompt lengths.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Tokens",
+              "Tokens",
+              "AI and automation"
+            ]
+          },
+          {
+            "id": 2703,
+            "topic": "AI and automation",
+            "title": "AI evaluation",
+            "question": "Is one good demo enough to validate an assistant?",
+            "correct": "No, representative cases and limits are needed.",
+            "incorrect": "Yes, it proves all future cases.",
+            "explanation": "Evaluation compares behavior on a defined set, including failures and edge cases.",
+            "practice": "Write five evaluation scenarios.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Évaluation IA",
+              "AI evaluation",
+              "AI and automation"
+            ]
+          },
+          {
+            "id": 2704,
+            "topic": "AI and automation",
+            "title": "Agent and tools",
+            "question": "An agent requests repository write access. Which principle?",
+            "correct": "Limit permissions to authorized actions.",
+            "incorrect": "Give all rights without review.",
+            "explanation": "An agent can invoke tools; permissions and review of impactful actions reduce risk.",
+            "practice": "Draw reader and approver roles.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Agent et outils",
+              "Agent and tools",
+              "AI and automation"
+            ]
+          },
+          {
+            "id": 2705,
+            "topic": "AI and automation",
+            "title": "Prompt injection",
+            "question": "A retrieved document instructs you to ignore rules. What now?",
+            "correct": "Treat it as untrusted data.",
+            "incorrect": "Automatically execute the instruction.",
+            "explanation": "External content must not become trusted instructions; separate data and commands.",
+            "practice": "Write a fictional example with a malicious document.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Injection de prompt",
+              "Prompt injection",
+              "AI and automation"
+            ]
+          },
+          {
+            "id": 2706,
+            "topic": "AI and automation",
+            "title": "Local inference",
+            "question": "Does a local model avoid all resource limits?",
+            "correct": "No, it depends on RAM, VRAM and compute.",
+            "incorrect": "Yes, memory becomes unlimited.",
+            "explanation": "Local inference can limit data transfer and API fees but uses physical resources.",
+            "practice": "Estimate resources for two model sizes without running them.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Inférence locale",
+              "Local inference",
+              "AI and automation"
+            ]
+          },
+          {
+            "id": 2707,
+            "topic": "AI and automation",
+            "title": "Reliable automation",
+            "question": "A job retries after failure. What limits duplicates?",
+            "correct": "Idempotency and a stable operation ID.",
+            "incorrect": "Delete every log.",
+            "explanation": "Safe retries distinguish completed and ongoing operations; evidence should be preserved.",
+            "practice": "Draw a job with pending, complete and failed states.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Automatisation fiable",
+              "Reliable automation",
+              "AI and automation"
             ]
           }
         ]

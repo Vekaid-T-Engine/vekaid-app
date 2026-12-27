@@ -35,6 +35,16 @@ enum NativeStudioKind: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    func workflow(_ language: NativeShellLocale) -> [String] {
+        let fr = language.identifier == "fr"
+        switch self {
+        case .image: return fr ? ["Décris l’image, son public, son format et ses contraintes.", "Crée l’image avec ton outil autorisé (ex. GIMP ou Krita).", "Note le chemin du fichier, vérifie les droits et conserve la preuve."] : ["Describe the image, audience, format and constraints.", "Create the image in your authorized tool (e.g. GIMP or Krita).", "Record its file path, check rights and keep evidence."]
+        case .video: return fr ? ["Écris un scénario court et découpe-le en plans.", "Filme ou crée tes plans puis monte-les avec un outil externe, par exemple Blender ou Shotcut.", "Vérifie son, sous-titres, droits et export final."] : ["Write a short script and split it into shots.", "Film or create shots, then edit in an external tool such as Blender or Shotcut.", "Check sound, captions, rights and final export."]
+        case .shortform: return fr ? ["Définis le sujet, l’accroche et une durée cible.", "Prépare le montage vertical, les sous-titres et l’appel à l’action.", "Vérifie la lisibilité et le rendu sur téléphone avant publication."] : ["Choose a topic, hook and target duration.", "Prepare vertical editing, captions and call to action.", "Check readability and phone playback before publishing."]
+        case .voice: return fr ? ["Écris le texte et précise le ton, la langue et la durée.", "Enregistre une voix autorisée dans un outil externe, par exemple Audacity.", "Nettoie et écoute le fichier final; conserve les autorisations."] : ["Write the script and specify tone, language and duration.", "Record an authorized voice in an external tool such as Audacity.", "Clean and listen to the result; retain permissions."]
+        }
+    }
+
     /// The user's missions of this kind, in their stored order.
     func missions(in all: [Mission]) -> [Mission] {
         all.filter { $0.studio == rawValue }
@@ -70,6 +80,15 @@ struct NativeClientStudioView: View {
                     Text(kind.detail(language)).foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 8)
+                DisclosureGroup(language.identifier == "fr" ? "Comment utiliser ce Studio" : "How to use this Studio") {
+                    Text(language.identifier == "fr" ? "VEKAID prépare et organise tes projets. Il ne génère ni image, ni vidéo, ni voix directement dans cette version." : "VEKAID plans and organizes your projects. This version does not directly generate images, video or voice.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    ForEach(Array(kind.workflow(language).enumerated()), id: \.offset) { step in
+                        Text("\(step.offset + 1). \(step.element)").font(.subheadline)
+                    }
+                    Text(language.identifier == "fr" ? "Touche Nouvelle mission, enregistre ton objectif puis retrouve ton projet ici." : "Tap New mission, save your goal and find your project here.").font(.footnote)
+                }
+                .accessibilityIdentifier("native-studio-guide-\(kind.rawValue)")
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: draftID, title: "", studio: kind.rawValue),
                                         language: language, creating: true) { draft in

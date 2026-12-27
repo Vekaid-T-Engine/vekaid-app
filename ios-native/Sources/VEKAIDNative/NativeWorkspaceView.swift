@@ -32,6 +32,12 @@ struct NativeWorkspaceView: View {
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
+            Section {
+                Text(notesOnly
+                     ? (language.identifier == "fr" ? "Garde tes notes techniques, commandes expliquées et idées à retrouver plus tard. Touche Ajouter, donne un titre, écris la note puis enregistre." : "Keep technical notes, explained commands and ideas for later. Tap Add, enter a title, write and save.")
+                     : (language.identifier == "fr" ? "Organise tes notes et éléments de travail. Choisis une catégorie, touche Ajouter, puis enregistre. Tu peux rechercher ou exporter tes données locales." : "Organize notes and work items. Choose a category, tap Add and save. You can search or export your local data."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
             if !notesOnly {
                 VEKAIDSection(tr(.local)) {
                     Text(tr(.migration))

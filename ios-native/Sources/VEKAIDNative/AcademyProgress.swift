@@ -30,17 +30,44 @@ struct AcademyProgress: Codable, Equatable {
     let schema: Int
     var reviews: [Int: AcademyReview]
     var certifications: [String: AcademyCertificationStatus]
+    // A restart resets the daily counter, not spaced-repetition or certification history.
+    var dailyResetAt: Date?
 
     init(schema: Int = 1, reviews: [Int: AcademyReview] = [:],
          certifications: [String: AcademyCertificationStatus] = [:]) {
         self.schema = schema
         self.reviews = reviews
         self.certifications = certifications
+        self.dailyResetAt = nil
     }
 
     func due(in lessons: [AcademyLesson], now: Date = Date()) -> [AcademyLesson] {
         lessons.filter { (reviews[$0.id]?.due ?? .distantPast) <= now }
     }
+
+    func dailyStart(now: Date, calendar: Calendar = .current) -> Date {
+        let start = calendar.startOfDay(for: now)
+        guard let reset = dailyResetAt, reset >= start, reset <= now else { return start }
+        return reset
+    }
+
+    func studiedToday(in lessons: [AcademyLesson], now: Date, calendar: Calendar = .current) -> [AcademyLesson] {
+        let start = dailyStart(now: now, calendar: calendar)
+        return lessons.filter {
+            guard let date = reviews[$0.id]?.reviewedAt else { return false }
+            return date >= start && date <= now
+        }
+    }
+
+    func dailyQueue(in lessons: [AcademyLesson], now: Date, calendar: Calendar = .current) -> [AcademyLesson] {
+        let done = Set(studiedToday(in: lessons, now: now, calendar: calendar).map(\.id))
+        let remaining = lessons.filter { !done.contains($0.id) }
+        if let reset = dailyResetAt, reset >= calendar.startOfDay(for: now), reset <= now { return remaining }
+        let due = due(in: remaining, now: now)
+        return due.isEmpty ? remaining : due
+    }
+
+    mutating func restartDaily(now: Date) { dailyResetAt = now }
 
     static func url() throws -> URL {
         try NativeAccounts.personalFolder("VEKAIDAcademy")
@@ -88,7 +115,7 @@ struct AcademyProgress: Codable, Equatable {
     }
 
     private func validate() throws {
-        guard schema == 1, reviews.count <= 1_000, certifications.count <= 1_000,
+        guard schema == 1, dailyResetAt?.timeIntervalSinceReferenceDate.isFinite != false, reviews.count <= 1_000, certifications.count <= 1_000,
               reviews.allSatisfy({ (0..<10_000).contains($0.key) && (0...1_000).contains($0.value.streak)
                   && $0.value.reviewedAt.timeIntervalSinceReferenceDate.isFinite
                   && $0.value.due.timeIntervalSinceReferenceDate.isFinite && $0.value.due >= $0.value.reviewedAt }),
