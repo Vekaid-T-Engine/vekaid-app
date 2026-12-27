@@ -80,7 +80,7 @@ struct NativeBriefingView: View {
                                             .accessibilityHidden(true)
                                     }
                                     Text(verbatim: content.title)
-                                        .font(position == lead ? .largeTitle.weight(.bold) : .headline)
+                                        .font(position == lead ? .title2.weight(.bold) : .headline)
                                         .foregroundStyle(VEKAIDTheme.ink)
                                         .fixedSize(horizontal: false, vertical: true)
                                     if position == lead {
@@ -144,11 +144,18 @@ struct NativeBriefingView: View {
         VStack(alignment: .leading, spacing: 8) {
             if let reading {
                 TimelineView(.periodic(from: .now, by: 60)) { context in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: reading.edition.isCurrent(now: context.date) ? "checkmark.circle" : "clock")
-                            .accessibilityHidden(true)
-                        Text(text(reading.edition.isCurrent(now: context.date) ? freshness(reading.location) : "Édition ancienne"))
-                            .font(.headline)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Image(systemName: reading.edition.isCurrent(now: context.date) ? "checkmark.circle" : "clock")
+                                .accessibilityHidden(true)
+                            Text(text(reading.edition.isCurrent(now: context.date) ? freshness(reading.location) : "Édition ancienne"))
+                                .font(.headline)
+                        }
+                        if !reading.edition.isCurrent(now: context.date) {
+                            Text(NativeCodeRuleBook.text("Cette édition est conservée pour la lecture hors ligne. Recharger recherche une édition publiée plus récente ; cela ne force pas sa production.", "This edition is retained for offline reading. Reload checks for a newer published edition; it does not force its production.", locale: language))
+                                .font(.footnote).foregroundStyle(.secondary)
+                                .accessibilityIdentifier("native-briefing-stale-help")
+                        }
                     }
                 }
                 Text(reading.edition.generatedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))

@@ -24,6 +24,9 @@ struct NativeSkillEvidenceView: View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(copy(.introduction))
+                Text(NativeCodeRuleBook.text("Une révision Academy mesure ton apprentissage ; une preuve décrit un résultat que tu as réellement obtenu. Exemple : exercice Git terminé, commandes utilisées et résultat vérifié. Une preuve n’est pas une certification.", "An Academy review measures learning; evidence describes an outcome you actually achieved. Example: a completed Git exercise, commands used and the verified result. Evidence is not a certification.", locale: language.identifier))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("native-evidence-example")
                 Button(backupCopy(.importBackup)) { choosing = true }
                     .accessibilityIdentifier("native-skills-evidence-import")
                     .disabled(store == nil || reading || exporting)
@@ -181,12 +184,17 @@ private struct SkillEvidenceDetail: View {
                         Text(NativeSkillEvidenceCopy.kindTitle(item, language)).tag(item)
                     }
                 }
+                Text(NativeCodeRuleBook.text("Décris ce que tu as fait, le résultat et comment tu l’as vérifié. Ajoute si possible une référence non confidentielle. Exemple : « J’ai créé un environnement de test, lancé les vérifications et obtenu 3 tests réussis. » Ne consigne pas de secret ni de résultat inventé.", "Describe what you did, the result and how you checked it. Optionally add a non-sensitive reference. Example: ‘I set up a test environment, ran checks and got 3 passing tests.’ Do not record secrets or invented results.", locale: language.identifier))
+                    .font(.subheadline).foregroundStyle(.secondary)
                 NativeLabeledField(label: copy(.proofPrompt), text: $proof, axis: .vertical, lines: 2...5)
                 NativeLabeledField(label: copy(.referencePrompt), text: $reference)
                 Button(copy(.save), action: commit)
                     .disabled(proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                               proof.utf16.count > NativeEvidenceRegister.maxProof ||
                               reference.utf16.count > NativeEvidenceRegister.maxReference)
+                if proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text(NativeCodeRuleBook.text("Décris d’abord un résultat pour activer l’enregistrement.", "Describe an outcome first to enable saving.", locale: language.identifier)).font(.footnote).foregroundStyle(.secondary)
+                }
                 if let notice { Text(notice).foregroundStyle(.secondary) }
             }
             VEKAIDSection(copy(.history)) {

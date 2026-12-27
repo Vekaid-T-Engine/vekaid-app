@@ -28,7 +28,8 @@ struct NativeIntelligenceHub: View {
 
     var body: some View {
         NativeProductCanvas {
-                VEKAIDHeadline(text: language.identifier == "fr" ? "Le monde de la tech." : language.text(.intel))
+                Text(NativeCodeRuleBook.text("Comprends l’actualité et le code, puis explore les sources techniques à ton rythme.", "Understand tech news and code, then explore technical sources at your own pace.", locale: language.identifier))
+                    .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                  VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 9) {
                         NativeEditorialPhoto(asset: "ApprovedCity", height: 190)

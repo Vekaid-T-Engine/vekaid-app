@@ -32,7 +32,7 @@ final class NativeCodeIntelligenceTests: XCTestCase {
     }
 
     func testRecordedPythonAssignmentsHaveLocalizedExplanations() throws {
-        XCTAssertEqual(NativeCodeIntelligence.validPythonRuleCount, 2)
+        XCTAssertEqual(NativeCodeIntelligence.validPythonRuleCount, 7)
         XCTAssertEqual(Set(NativeCodeRuleBook.pythonCopy.keys), Set(NativeShellLocale.supported))
         for values in NativeCodeRuleBook.pythonCopy.values { XCTAssertEqual(values.count, 3) }
         let snippet = "def move():\n    char_count[s[start_index]] += 1\n    target_chars_remaining += 1\n    start_index += 1\n    char_count[s[start_index]] = 0"
@@ -47,6 +47,27 @@ final class NativeCodeIntelligenceTests: XCTestCase {
         XCTAssertEqual(comment.recognized, 0)
         let comparison = try NativeCodeIntelligence.analysis("values[i] == 1", selection: .python, locale: "en")
         XCTAssertEqual(comparison.recognized, 0)
+    }
+
+    func testPythonStructureAndConservativeCopyWarnings() throws {
+        let snippet = "class Solution:\n    def run(self, items):\n        for i, value in enumerate(items):\n            if i = 3:\n                break\n        return None"
+        let report = try NativeCodeIntelligence.analysis(snippet, selection: .python, locale: "en")
+        XCTAssertEqual(report.structure.count, 6)
+        XCTAssertEqual(report.syntaxNotes.count, 1)
+        XCTAssertTrue(report.syntaxNotes[0].hasPrefix("4:"))
+        let valid = try NativeCodeIntelligence.analysis("if i == 3:\n    break\nwhile (n := 2):\n    break\n# if i = 3:", selection: .python, locale: "en")
+        XCTAssertTrue(valid.syntaxNotes.isEmpty)
+        let other = try NativeCodeIntelligence.analysis(snippet, selection: .javascript, locale: "en")
+        XCTAssertTrue(other.structure.isEmpty)
+        XCTAssertTrue(other.syntaxNotes.isEmpty)
+    }
+
+    func testGlossaryExplainsOnlyTermsPresent() {
+        let glossary = NativeCodeIntelligence.learningGlossary("PWA and OAuth", locale: "en") ?? ""
+        XCTAssertTrue(glossary.contains("PWA:"))
+        XCTAssertTrue(glossary.contains("OAuth:"))
+        XCTAssertFalse(glossary.contains("IAM:"))
+        XCTAssertNil(NativeCodeIntelligence.learningGlossary("basic task", locale: "fr"))
     }
 
     func testUnknownAndMixedRemainUnverifiedAndInputIsBounded() throws {

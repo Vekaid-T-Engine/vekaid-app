@@ -133,6 +133,8 @@ struct AcademyView: View {
             NativeEditorialPhoto(asset: "ApprovedStudent", height: 146)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .accessibilityHidden(true)
+            Text(NativeCodeRuleBook.text("Commence par la révision du jour : lis l’explication, réponds, puis essaie l’exercice. Les questions étudiées et les réponses correctes sont deux indicateurs différents.", "Start with today’s review: read the explanation, answer, then try the exercise. Studied questions and correct answers are different measures.", locale: language.locale))
+                .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
             reviewSection(language)
             practiceSection(language)
             VStack(alignment: .leading, spacing: 0) {
@@ -692,6 +694,11 @@ private struct AcademyLessonView: View {
                 AcademyPaperSection(title: language.text("Comprendre"), icon: "book") {
                     Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                     Text(lesson.explanation).font(.body).lineSpacing(6).textSelection(.enabled)
+                    if let glossary = NativeCodeIntelligence.learningGlossary(lesson.explanation + " " + lesson.question, locale: language.locale) {
+                        DisclosureGroup(NativeCodeRuleBook.text("Termes à connaître", "Terms to know", locale: language.locale)) {
+                            Text(glossary).font(.subheadline).textSelection(.enabled)
+                        }
+                    }
                 }
                 Divider().overlay(AcademyPaper.border)
                 AcademyPaperSection(title: language.text("Vérifier"), icon: "questionmark.circle") {

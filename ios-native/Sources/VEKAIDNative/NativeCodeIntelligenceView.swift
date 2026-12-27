@@ -23,6 +23,8 @@ struct NativeCodeIntelligenceView: View {
                 Text(tr("Analyse locale par règles, sans IA ni exécution. Les résultats sont partiels et ne prouvent pas que le code est sûr.",
                         "Local rule-based analysis, no AI or execution. Results are partial and do not prove code is safe."))
                     .foregroundStyle(.secondary)
+                Text(tr("Colle le texte d’un exercice ou d’une capture. Vérifie les caractères copiés (indentation, =, ==), sélectionne le langage si nécessaire, puis analyse. Ton code reste local.", "Paste text from an exercise or screenshot. Check copied characters (indentation, =, ==), select the language if needed, then analyze. Your code stays local."))
+                    .font(.subheadline).foregroundStyle(.secondary)
                 if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Button(tr("Essayer un exemple", "Try an example")) {
                         input = "for number in range(3):\n    print(number)"
@@ -67,6 +69,20 @@ struct NativeCodeIntelligenceView: View {
                 Text(codeLabel)
             }
             if let result {
+                Section {
+                    Text(tr("Ces indices montrent la structure possible du programme, pas son objectif garanti ni sa validité. Pour comprendre un algorithme, compare ses entrées, ses étapes et son résultat attendu.",
+                            "These clues show the possible program structure, not its guaranteed purpose or validity. To understand an algorithm, compare its inputs, steps and expected result."))
+                    if result.structure.isEmpty {
+                        Text(tr("La structure ne peut pas être déduite avec les règles actuelles.", "Structure cannot be inferred with the current rules.")).foregroundStyle(.secondary)
+                    }
+                    ForEach(result.structure, id: \.self) { Text($0) }
+                    ForEach(result.syntaxNotes, id: \.self) {
+                        Label($0, systemImage: "exclamationmark.triangle")
+                    }
+                    Text(tr("Vérifie les lignes inconnues ou incomplètes ; les règles ne remplacent pas un analyseur syntaxique.", "Check unknown or incomplete lines; the rules do not replace a parser.")).font(.footnote).foregroundStyle(.secondary)
+                } header: {
+                    Text(tr("Comprendre le programme", "Understand the program"))
+                }
                 Section {
                     Text(tr("Langage : ", "Language: ") + (result.language?.rawValue
                           ?? tr("Indéterminé ou mixte", "Unknown or mixed")))

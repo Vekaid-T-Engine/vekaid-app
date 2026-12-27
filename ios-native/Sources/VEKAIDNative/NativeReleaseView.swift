@@ -72,12 +72,14 @@ struct NativeReleaseView: View {
                                         .foregroundStyle(VEKAIDTheme.muted)
                                     Text(item.title).font(.headline)
                                     Text(item.detail).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                                    Text(NativeCodeRuleBook.text("Effectue la vérification dans ton projet avant de la cocher ; VEKAID ne l’effectue pas automatiquement.", "Perform the check in your project before marking it; VEKAID does not perform it automatically.", locale: language.identifier))
+                                        .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                                     Button {
                                         withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.85)) {
                                             status(next).wrappedValue = true
                                         }
                                     } label: {
-                                        NativeUXRoute(title: language.text(.completedStatus), icon: "checkmark", prominent: true)
+                                        NativeUXRoute(title: NativeCodeRuleBook.text("Marquer comme vérifié", "Mark as checked", locale: language.identifier), icon: "checkmark", prominent: true)
                                     }.buttonStyle(NativeEditorialPressStyle())
                                     .accessibilityIdentifier("release-next-complete")
                                 }
@@ -110,6 +112,8 @@ struct NativeReleaseView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
+                    Text(NativeCodeRuleBook.text("Importe une checklist JSON exportée de VEKAID Web, ou ta sauvegarde native, puis vérifie l’aperçu. Exporte ta progression pour conserver une copie locale.", "Import a JSON checklist exported from VEKAID Web or your native backup, then review the preview. Export your progress to keep a local copy.", locale: language.identifier))
+                        .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                     Button { choose(.web) } label: {
                         Label(tr(.importWeb), systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity, alignment: .leading)

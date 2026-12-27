@@ -628,6 +628,19 @@ public struct RootView: View {
                 withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84)) { missionFilter = filter }
             }
             VStack(alignment: .leading, spacing: 10) {
+                if missions.isEmpty && loaded && !failed {
+                    Text(NativeCodeRuleBook.text("Crée un objectif concret, ajoute les étapes et vérifie le résultat avant de le terminer. Essaie une mission : résoudre un incident de connexion.", "Create a concrete goal, add steps and check the result before completing it. Try a mission: troubleshoot a connection issue.", locale: language.identifier))
+                        .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                    Button {
+                        title = NativeCodeRuleBook.text("Diagnostiquer une connexion réseau", "Troubleshoot a network connection", locale: language.identifier)
+                        workTitleFocused = true
+                    } label: {
+                        Label(NativeCodeRuleBook.text("Préremplir un exemple", "Fill in an example", locale: language.identifier), systemImage: "lightbulb")
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canCreateMission || !title.isEmpty)
+                    .accessibilityIdentifier("native-work-example")
+                }
                 NavigationLink {
                     NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
                                         language: language, creating: true) { draft in

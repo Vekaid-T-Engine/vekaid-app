@@ -445,6 +445,17 @@ struct NativeSupportView: View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(text(.supportBody))
+                DisclosureGroup(NativeCodeRuleBook.text("Comment utiliser VEKAID ?", "How do I use VEKAID?", locale: language.identifier)) {
+                    ForEach(NativeProductGuideDestination.allCases, id: \.rawValue) { destination in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(destination.title(language)).font(.headline)
+                            Text(NativeProductGuideCopy.instruction(destination, language.identifier))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    Text(NativeCodeRuleBook.text("Tes missions restent sur cet appareil. Pour les transférer, exporte une sauvegarde et importe-la sur l’autre appareil ; l’identification seule n’active pas la synchronisation.", "Your missions remain on this device. To transfer them, export a backup and import it on the other device; sign-in alone does not enable synchronization.", locale: language.identifier)).font(.footnote)
+                }
+                .accessibilityIdentifier("native-support-product-help")
                 if let support {
                     Link(text(.supportContact), destination: support)
                         .accessibilityIdentifier("native-support-link")

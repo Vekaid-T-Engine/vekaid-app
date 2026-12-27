@@ -34,6 +34,11 @@ enum NativeCodeRuleBook {
     ]
     // Python-specific assignment forms; intentionally bounded to a single line and selected/detected Python.
     static let pythonRules: [Rule] = [
+        .init(expression: #"^\s*class\s+[A-Za-z_]\w*"#, fr: "Définit une classe qui regroupe données et comportements.", en: "Defines a class grouping data and behavior."),
+        .init(expression: #"^\s*break\b"#, fr: "Sort de la boucle la plus proche.", en: "Exits the nearest loop."),
+        .init(expression: #"^\s*continue\b"#, fr: "Passe à l’itération suivante de la boucle.", en: "Moves to the next loop iteration."),
+        .init(expression: #"^(?!\s*#).*\benumerate\s*\("#, fr: "Associe un indice à chaque élément parcouru.", en: "Pairs each iterated item with an index."),
+        .init(expression: #"^(?!\s*#).*\bdefaultdict\s*\("#, fr: "Dictionnaire qui fournit une valeur initiale aux clés manquantes.", en: "A dictionary supplying an initial value for missing keys."),
         .init(expression: #"^\s*[A-Za-z_]\w*(?:\[[^\n]+\])?\s*(?:\+=|-=|\*=|/=|//=|%=|\*\*=)\s*[^\s#]"#, fr: "Met à jour la valeur existante avec l’opérateur indiqué ; += ajoute par exemple la valeur de droite.", en: "Updates the existing value using the indicated operator; += for example adds the right-hand value."),
         .init(expression: #"^\s*[A-Za-z_]\w*\[[^\n]+\]\s*=(?!=)\s*[^\s#]"#, fr: "Affecte une valeur à un élément de collection à l’index ou à la clé indiquée.", en: "Assigns a value to a collection element at the given index or key."),
     ]

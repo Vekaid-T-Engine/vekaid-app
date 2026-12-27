@@ -936,7 +936,8 @@ struct NativeProductCanvas<Content: View>: View {
                 // localized label or an image has a very large intrinsic width.
                 .frame(width: max(0, width - inset * 2), alignment: .leading)
                 .padding(.horizontal, inset)
-                .padding(.vertical, 12)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
                 .frame(width: viewport.size.width, alignment: .center)
             }
             .frame(width: viewport.size.width, height: viewport.size.height)
