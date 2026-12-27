@@ -29,7 +29,7 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == '1beeafdcf99fd6a301298485575d8a2dd6ad4a7c' && github.run_number == '57' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd9a184b5c35369450bcba73cde272009c7e9ebde' && github.run_number == '58' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
     # One reviewed guided-learning push only. Check the entire candidate before building.
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
@@ -65,15 +65,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_RUN_NUMBER:$GITHUB_RUN_ATTEMPT" = "57:1"
-          test "$(git cat-file -p HEAD | sed '/^$/q' | grep '^parent ')" = "parent 1beeafdcf99fd6a301298485575d8a2dd6ad4a7c"
+          test "$GITHUB_RUN_NUMBER:$GITHUB_RUN_ATTEMPT" = "58:1"
+          test "$(git cat-file -p HEAD | sed '/^$/q' | grep '^parent ')" = "parent d9a184b5c35369450bcba73cde272009c7e9ebde"
           # Normalize only this workflow to its pre-authorization blob in a temporary index.
           work=$(mktemp -d)
           trap 'rm -f -- "$work/index" "$work/index.lock"; rmdir "$work"' EXIT
           export GIT_INDEX_FILE="$work/index"
           git read-tree HEAD
-          git update-index --add --cacheinfo 100644,17bcf0cca88704ff177a215b481550a61d0de962,.github/workflows/native-iphone-ipa.yml
-          test "$(git write-tree --missing-ok)" = "0c80d8ae55bc6e1fd03ca966c1c2e13783282cc7"
+          git update-index --add --cacheinfo 100644,8370a1e75631b889642b38def586bff3624a2d0a,.github/workflows/native-iphone-ipa.yml
+          test "$(git write-tree --missing-ok)" = "77c303b6dd96bc2504370fc7d6bca5dca784e6be"
       - name: Check GitHub identity configuration before build
         run: python3 Tests/configure-ipa-github-auth.py check
       - name: Verify source icon appearances
@@ -108,7 +108,7 @@ jobs:
           xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release \
             -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
             -derivedDataPath simulator57 -resultBundlePath Build57.xcresult \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -test-iterations 1 "${filters[@]}" test
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- "${filters[@]}" test
           xcrun xcresulttool get test-results tests --path Build57.xcresult > tests57.json
           python3 - "${tests[@]}" <<'PY'
           import json,sys
@@ -133,7 +133,10 @@ jobs:
           PY
       - name: Build unsigned physical iPhone app
         run: |
-          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" build
+          # Run 57 stopped before compilation. Keep the requested device build number.
+          device_version="$GITHUB_RUN_NUMBER"
+          if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then device_version=57; fi
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 CURRENT_PROJECT_VERSION="$device_version" build
       - name: Verify and package
         run: |
           set -euo pipefail
@@ -178,7 +181,9 @@ jobs:
           else
             python3 -I Tests/device_auth.py ordinary VEKAID.ipa
           fi
-          python3 Tests/check-ipa-brand.py VEKAID.ipa "$GITHUB_RUN_NUMBER" | tee brand-verification.txt
+          expected_version="$GITHUB_RUN_NUMBER"
+          if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then expected_version=57; fi
+          python3 Tests/check-ipa-brand.py VEKAID.ipa "$expected_version" | tee brand-verification.txt
           xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256
           git rev-parse HEAD > source-commit.txt
@@ -188,6 +193,7 @@ jobs:
           info = plistlib.load(open(os.path.join(app, "Info.plist"), "rb"))
           ipa = open("VEKAID.ipa", "rb").read()
           print(json.dumps({
+              "workflow_run_number": os.environ["GITHUB_RUN_NUMBER"],
               "source_commit": open("source-commit.txt").read().strip(),
               "xcode": open("xcode-version.txt").read().split(),
               "macho_sdk": macho_sdk, "dt_sdk_name": dtsdk, "dt_xcode": info.get("DTXcode"),
