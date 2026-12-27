@@ -882,6 +882,621 @@
               "Escalation",
               "Support IT et Windows"
             ]
+          },
+          {
+            "id": 2008,
+            "topic": "Support IT et Windows",
+            "title": "DNS local",
+            "question": "Un poste atteint une adresse IP mais pas le nom du serveur. Que vérifier ?",
+            "correct": "Le résolveur configuré et la résolution du nom.",
+            "incorrect": "La batterie du poste.",
+            "explanation": "Une résolution défaillante peut isoler les noms sans couper IP.",
+            "practice": "Compare nslookup du nom et ping de l'adresse dans un lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "DNS local"
+            ]
+          },
+          {
+            "id": 2009,
+            "topic": "Support IT et Windows",
+            "title": "Adresse APIPA",
+            "question": "Un poste reçoit 169.254.x.x sans configuration statique. Quelle piste ?",
+            "correct": "Vérifier l'obtention du bail DHCP.",
+            "incorrect": "Changer le mot de passe utilisateur.",
+            "explanation": "Windows peut auto-attribuer une adresse locale quand DHCP échoue.",
+            "practice": "Observe ipconfig /all dans un réseau de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Adresse APIPA"
+            ]
+          },
+          {
+            "id": 2010,
+            "topic": "Support IT et Windows",
+            "title": "Passerelle",
+            "question": "Un poste atteint son LAN mais pas un réseau distant. Quel paramètre vérifier ?",
+            "correct": "La passerelle par défaut et la route.",
+            "incorrect": "Le fond d'écran.",
+            "explanation": "La passerelle achemine les paquets hors du sous-réseau local.",
+            "practice": "Lis la route par défaut et compare avec la configuration attendue.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Passerelle"
+            ]
+          },
+          {
+            "id": 2011,
+            "topic": "Support IT et Windows",
+            "title": "Bail DHCP",
+            "question": "Deux postes semblent utiliser la même IP. Quelle vérification initiale ?",
+            "correct": "Comparer baux DHCP et configurations statiques.",
+            "incorrect": "Désactiver tous les pare-feu.",
+            "explanation": "Un conflit peut provenir d'une adresse statique dans une plage dynamique.",
+            "practice": "Sur un lab, relève les baux et les adresses réservées.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Bail DHCP"
+            ]
+          },
+          {
+            "id": 2012,
+            "topic": "Support IT et Windows",
+            "title": "Compte verrouillé",
+            "question": "Un compte de domaine est verrouillé plusieurs fois. Quelle action adaptée ?",
+            "correct": "Chercher les échecs et appareils utilisant d'anciens identifiants.",
+            "incorrect": "Déverrouiller en boucle sans analyse.",
+            "explanation": "Des services ou appareils peuvent répéter une authentification obsolète.",
+            "practice": "Rédige une procédure d'investigation sans enregistrer de mot de passe.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Compte verrouillé"
+            ]
+          },
+          {
+            "id": 2013,
+            "topic": "Support IT et Windows",
+            "title": "Réinitialisation",
+            "question": "Un appelant demande une réinitialisation de mot de passe. Quelle première étape ?",
+            "correct": "Vérifier son identité selon la procédure autorisée.",
+            "incorrect": "Demander son mot de passe actuel.",
+            "explanation": "La vérification limite l'usurpation et évite la collecte de secrets.",
+            "practice": "Rédige une checklist de réinitialisation conforme à une politique fictive.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Réinitialisation"
+            ]
+          },
+          {
+            "id": 2014,
+            "topic": "Support IT et Windows",
+            "title": "MFA",
+            "question": "Un utilisateur reçoit des demandes MFA inattendues. Que conseiller ?",
+            "correct": "Refuser et signaler selon le processus de sécurité.",
+            "incorrect": "Accepter pour faire disparaître les notifications.",
+            "explanation": "Une demande non initiée peut indiquer une tentative de connexion.",
+            "practice": "Décris les étapes de signalement sans demander de code.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MFA"
+            ]
+          },
+          {
+            "id": 2015,
+            "topic": "Support IT et Windows",
+            "title": "Session utilisateur",
+            "question": "Un collègue veut dépanner sur une session ouverte. Quelle pratique ?",
+            "correct": "Utiliser son propre compte autorisé et obtenir l'accord requis.",
+            "incorrect": "Partager les identifiants d'administration.",
+            "explanation": "Les comptes nominatifs assurent traçabilité et moindre privilège.",
+            "practice": "Écris une procédure de prise en main avec consentement.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Session utilisateur"
+            ]
+          },
+          {
+            "id": 2016,
+            "topic": "Support IT et Windows",
+            "title": "Partage SMB",
+            "question": "Un dossier réseau fonctionne pour certains groupes seulement. Que comparer ?",
+            "correct": "Autorisations du partage et NTFS effectives.",
+            "incorrect": "Le thème sombre du poste.",
+            "explanation": "Les deux couches d'accès contribuent aux droits effectifs.",
+            "practice": "Crée une matrice fictive de groupes et permissions.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Partage SMB"
+            ]
+          },
+          {
+            "id": 2017,
+            "topic": "Support IT et Windows",
+            "title": "Imprimante",
+            "question": "Un document reste dans la file alors que les autres postes impriment. Première piste ?",
+            "correct": "Examiner la file locale, l'état et le pilote.",
+            "incorrect": "Remplacer le serveur d'impression.",
+            "explanation": "Le périmètre local oriente le diagnostic avant toute action globale.",
+            "practice": "Inspecte une file d'impression de test et note son état.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Imprimante"
+            ]
+          },
+          {
+            "id": 2018,
+            "topic": "Support IT et Windows",
+            "title": "Pilote",
+            "question": "Un périphérique cesse de fonctionner après une mise à jour. Que consulter ?",
+            "correct": "Gestionnaire de périphériques et historique du pilote.",
+            "incorrect": "Supprimer tous les pilotes système.",
+            "explanation": "L'état et la version du pilote aident à isoler la régression.",
+            "practice": "Sur une VM, relève l'identifiant et la version d'un périphérique.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Pilote"
+            ]
+          },
+          {
+            "id": 2019,
+            "topic": "Support IT et Windows",
+            "title": "Disque saturé",
+            "question": "Le volume système est presque plein. Quelle méthode ?",
+            "correct": "Identifier les dossiers volumineux et appliquer le nettoyage approuvé.",
+            "incorrect": "Supprimer le dossier Windows.",
+            "explanation": "Le nettoyage doit respecter données utilisateur et fichiers système.",
+            "practice": "Utilise les paramètres de stockage d'une VM pour relever les catégories.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Disque saturé"
+            ]
+          },
+          {
+            "id": 2020,
+            "topic": "Support IT et Windows",
+            "title": "Mémoire",
+            "question": "Un poste ralentit lorsque plusieurs programmes sont ouverts. Quel indicateur regarder ?",
+            "correct": "Utilisation mémoire et pagination au moment du symptôme.",
+            "incorrect": "Uniquement la capacité du disque.",
+            "explanation": "La pression mémoire peut provoquer des accès de pagination lents.",
+            "practice": "Observe les métriques du Gestionnaire des tâches pendant un exercice.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Mémoire"
+            ]
+          },
+          {
+            "id": 2021,
+            "topic": "Support IT et Windows",
+            "title": "CPU",
+            "question": "Un processus consomme beaucoup de CPU. Que relever avant de l'arrêter ?",
+            "correct": "Nom, durée, contexte et impact sur le service.",
+            "incorrect": "Son nom de fichier suffit pour le déclarer malveillant.",
+            "explanation": "Une forte utilisation peut être légitime ou anormale selon le contexte.",
+            "practice": "Observe un processus connu et compare charge au repos et en activité.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CPU"
+            ]
+          },
+          {
+            "id": 2022,
+            "topic": "Support IT et Windows",
+            "title": "Démarrage",
+            "question": "Un poste met longtemps à ouvrir une session. Quelle analyse ?",
+            "correct": "Comparer applications de démarrage, journaux et chronologie.",
+            "incorrect": "Désactiver tous les services Windows.",
+            "explanation": "La chronologie identifie les composants réellement impliqués.",
+            "practice": "Inspecte la liste des démarrages sur une VM sans la modifier.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Démarrage"
+            ]
+          },
+          {
+            "id": 2023,
+            "topic": "Support IT et Windows",
+            "title": "Windows Update",
+            "question": "Une mise à jour est en échec. Que relever ?",
+            "correct": "Code erreur, KB, espace disponible et historique.",
+            "incorrect": "Forcer plusieurs redémarrages sans diagnostic.",
+            "explanation": "Les informations exactes permettent de choisir une correction pertinente.",
+            "practice": "Simule un ticket de mise à jour avec identifiant KB fictif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Windows Update"
+            ]
+          },
+          {
+            "id": 2024,
+            "topic": "Support IT et Windows",
+            "title": "Redémarrage planifié",
+            "question": "Une correction impose un redémarrage. Que faire ?",
+            "correct": "Prévenir l'utilisateur, sauvegarder et convenir d'un créneau.",
+            "incorrect": "Redémarrer sans prévenir.",
+            "explanation": "Un redémarrage peut interrompre des travaux et services.",
+            "practice": "Rédige un message de maintenance avec impact et horaire.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Redémarrage planifié"
+            ]
+          },
+          {
+            "id": 2025,
+            "topic": "Support IT et Windows",
+            "title": "BitLocker",
+            "question": "Un poste demande une clé de récupération BitLocker. Quelle procédure ?",
+            "correct": "Vérifier identité et équipement via le canal autorisé.",
+            "incorrect": "Publier la clé dans un ticket public.",
+            "explanation": "La clé donne accès au volume et doit rester protégée.",
+            "practice": "Décris une procédure de récupération sans inclure aucune clé.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "BitLocker"
+            ]
+          },
+          {
+            "id": 2026,
+            "topic": "Support IT et Windows",
+            "title": "VPN",
+            "question": "Une application interne fonctionne au bureau mais pas à domicile. Que vérifier ?",
+            "correct": "État du VPN, routes et DNS internes autorisés.",
+            "incorrect": "Exposer l'application sur Internet.",
+            "explanation": "L'accès distant doit passer par les mécanismes prévus.",
+            "practice": "Dessine le chemin réseau d'un poste distant vers un service privé.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "VPN"
+            ]
+          },
+          {
+            "id": 2027,
+            "topic": "Support IT et Windows",
+            "title": "Proxy",
+            "question": "Un navigateur ne rejoint pas un site alors que le réseau répond. Quelle piste ?",
+            "correct": "Paramètres proxy, message HTTP et politique réseau.",
+            "incorrect": "Désactiver toute sécurité navigateur.",
+            "explanation": "Le transport IP ne garantit pas l'accès HTTP selon la politique.",
+            "practice": "Compare les paramètres proxy d'un poste de lab et le message reçu.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Proxy"
+            ]
+          },
+          {
+            "id": 2028,
+            "topic": "Support IT et Windows",
+            "title": "Certificat TLS",
+            "question": "Le navigateur signale un certificat non valide. Quelle réaction ?",
+            "correct": "Vérifier date, nom et chaîne puis signaler l'erreur.",
+            "incorrect": "Ignorer systématiquement l'avertissement.",
+            "explanation": "L'alerte peut indiquer une mauvaise configuration ou une interception.",
+            "practice": "Observe les détails d'un certificat de lab sans contourner l'alerte.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Certificat TLS"
+            ]
+          },
+          {
+            "id": 2029,
+            "topic": "Support IT et Windows",
+            "title": "Heure système",
+            "question": "Un poste ne s'authentifie plus après un décalage d'heure. Que vérifier ?",
+            "correct": "Date, fuseau et synchronisation de temps approuvée.",
+            "incorrect": "Changer la résolution écran.",
+            "explanation": "Certains protocoles d'authentification imposent une cohérence temporelle.",
+            "practice": "Compare heure locale et référence autorisée sur une VM.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Heure système"
+            ]
+          },
+          {
+            "id": 2030,
+            "topic": "Support IT et Windows",
+            "title": "Profil Windows",
+            "question": "Une session se charge avec un profil temporaire. Quelle approche ?",
+            "correct": "Protéger les données puis analyser événements et espace disque.",
+            "incorrect": "Supprimer le profil original sans sauvegarde.",
+            "explanation": "Un profil temporaire ne signifie pas que les données d'origine sont perdues.",
+            "practice": "Rédige un plan de sauvegarde et diagnostic pour un lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Profil Windows"
+            ]
+          },
+          {
+            "id": 2031,
+            "topic": "Support IT et Windows",
+            "title": "App par défaut",
+            "question": "Un fichier s'ouvre dans le mauvais logiciel. Quelle correction ?",
+            "correct": "Modifier l'association de type de fichier autorisée.",
+            "incorrect": "Réinstaller le système.",
+            "explanation": "Windows associe extensions et applications par défaut.",
+            "practice": "Change puis restaure une association bénigne dans une VM.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "App par défaut"
+            ]
+          },
+          {
+            "id": 2032,
+            "topic": "Support IT et Windows",
+            "title": "Service arrêté",
+            "question": "Une application dépend d'un service Windows arrêté. Quelle étape ?",
+            "correct": "Identifier les dépendances, le mode de démarrage et les erreurs.",
+            "incorrect": "Démarrer tous les services désactivés.",
+            "explanation": "Les services peuvent être désactivés volontairement ou échouer sur dépendance.",
+            "practice": "Consulte la configuration et les logs d'un service de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Service arrêté"
+            ]
+          },
+          {
+            "id": 2033,
+            "topic": "Support IT et Windows",
+            "title": "Inventaire",
+            "question": "Avant d'intervenir à distance, quelle donnée d'inventaire est essentielle ?",
+            "correct": "Identifier précisément le poste et son propriétaire autorisé.",
+            "incorrect": "Choisir un nom de machine au hasard.",
+            "explanation": "L'identification évite d'agir sur le mauvais équipement.",
+            "practice": "Crée une fiche d'actif fictif avec identifiant, OS et responsable.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Inventaire"
+            ]
+          },
+          {
+            "id": 2034,
+            "topic": "Support IT et Windows",
+            "title": "Sortie de parc",
+            "question": "Un poste doit être rendu ou réaffecté. Que prévoir ?",
+            "correct": "Procédure d'effacement approuvée et traçabilité de l'actif.",
+            "incorrect": "Se contenter de supprimer les icônes du bureau.",
+            "explanation": "Les données et accès doivent être traités par le processus de sortie.",
+            "practice": "Décris les étapes d'une réaffectation fictive sans effacer un vrai poste.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Sortie de parc"
+            ]
+          },
+          {
+            "id": 2035,
+            "topic": "Support IT et Windows",
+            "title": "Téléassistance",
+            "question": "Un utilisateur ne voit pas la session de contrôle à distance. Que faire ?",
+            "correct": "Expliquer l'outil, obtenir son accord et confirmer le périmètre.",
+            "incorrect": "Lancer un outil furtif.",
+            "explanation": "La transparence protège l'utilisateur et la traçabilité.",
+            "practice": "Rédige un message de demande de téléassistance.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Téléassistance"
+            ]
+          },
+          {
+            "id": 2036,
+            "topic": "Support IT et Windows",
+            "title": "Incidents multiples",
+            "question": "Plusieurs tickets décrivent la même panne. Quelle bonne pratique ?",
+            "correct": "Les relier à un incident commun et maintenir les communications.",
+            "incorrect": "Fermer les tickets sans vérifier.",
+            "explanation": "Le regroupement réduit les doublons sans perdre les utilisateurs impactés.",
+            "practice": "Réalise un exemple de ticket parent et tickets liés.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Incidents multiples"
+            ]
+          },
+          {
+            "id": 2037,
+            "topic": "Support IT et Windows",
+            "title": "Changement",
+            "question": "Une configuration résout un incident en lab. Que faire avant production ?",
+            "correct": "Documenter impact, approbation, sauvegarde et retour arrière.",
+            "incorrect": "Appliquer immédiatement sur tous les postes.",
+            "explanation": "Un résultat de lab ne garantit pas la sécurité en production.",
+            "practice": "Écris une fiche de changement avec critère de rollback.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Changement"
+            ]
+          },
+          {
+            "id": 2038,
+            "topic": "Support IT et Windows",
+            "title": "Preuves de résolution",
+            "question": "Le symptôme disparaît après une action. Quand clôturer ?",
+            "correct": "Après vérification reproductible et confirmation selon procédure.",
+            "incorrect": "Immédiatement sans test.",
+            "explanation": "La disparition temporaire ne prouve pas une résolution durable.",
+            "practice": "Note test avant/après et critères d'acceptation d'un incident fictif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Preuves de résolution"
+            ]
+          },
+          {
+            "id": 2039,
+            "topic": "Support IT et Windows",
+            "title": "OneDrive",
+            "question": "Un fichier local n'est pas encore synchronisé. Que vérifier ?",
+            "correct": "Statut de synchronisation, espace et erreurs de compte.",
+            "incorrect": "Supprimer le fichier original.",
+            "explanation": "Un fichier local peut être la seule copie disponible.",
+            "practice": "Observe les icônes d'état sur un dossier de démonstration.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "OneDrive"
+            ]
+          },
+          {
+            "id": 2040,
+            "topic": "Support IT et Windows",
+            "title": "Courrier Outlook",
+            "question": "Un nouveau message n'arrive pas dans le client lourd. Quel test est utile ?",
+            "correct": "Comparer la boîte web et la synchronisation du client.",
+            "incorrect": "Supprimer la boîte distante.",
+            "explanation": "La comparaison sépare problème client et serveur.",
+            "practice": "Rédige un arbre de diagnostic d'une boîte de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Courrier Outlook"
+            ]
+          },
+          {
+            "id": 2041,
+            "topic": "Support IT et Windows",
+            "title": "Permissions Teams",
+            "question": "Un collaborateur ne peut pas ouvrir un canal privé. Que vérifier ?",
+            "correct": "Son appartenance et les droits de ce canal.",
+            "incorrect": "Rendre toutes les équipes publiques.",
+            "explanation": "Les canaux privés limitent l'accès indépendamment des autres espaces.",
+            "practice": "Dessine une matrice fictive équipe/canal/membre.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Permissions Teams"
+            ]
+          },
+          {
+            "id": 2042,
+            "topic": "Support IT et Windows",
+            "title": "Entra ID",
+            "question": "Un accès cloud est refusé avec un compte valide. Quelle piste ?",
+            "correct": "Journaux de connexion, politiques d'accès et consentements requis.",
+            "incorrect": "Attribuer administrateur global.",
+            "explanation": "Une identité valide n'implique pas que la politique autorise la demande.",
+            "practice": "Étudie un événement de connexion fictif et propose une escalade.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Entra ID"
+            ]
+          },
+          {
+            "id": 2043,
+            "topic": "Support IT et Windows",
+            "title": "MDM",
+            "question": "Un poste géré est signalé non conforme. Quelle action ?",
+            "correct": "Identifier la règle de conformité en échec et le processus de remédiation.",
+            "incorrect": "Retirer l'appareil de la gestion sans autorisation.",
+            "explanation": "La conformité reflète des exigences définies par l'organisation.",
+            "practice": "Crée un scénario de conformité fictif et une remédiation documentée.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MDM"
+            ]
+          },
+          {
+            "id": 2044,
+            "topic": "Support IT et Windows",
+            "title": "Applications d'entreprise",
+            "question": "Un utilisateur demande un logiciel inconnu. Que vérifier ?",
+            "correct": "Catalogue approuvé, besoin, licence et compatibilité.",
+            "incorrect": "Télécharger le premier installateur trouvé.",
+            "explanation": "Le catalogue limite les risques et les problèmes de licence.",
+            "practice": "Rédige une demande d'installation avec critères d'approbation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Applications d'entreprise"
+            ]
+          },
+          {
+            "id": 2045,
+            "topic": "Support IT et Windows",
+            "title": "Phishing",
+            "question": "Un utilisateur signale un e-mail suspect. Quelle action support ?",
+            "correct": "Suivre le canal de signalement et préserver les éléments nécessaires.",
+            "incorrect": "Ouvrir les liens sur son poste pour tester.",
+            "explanation": "Le signalement doit éviter d'exécuter un contenu potentiellement dangereux.",
+            "practice": "Rédige un modèle de ticket sans contenu sensible ni lien actif.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Phishing"
+            ]
+          },
+          {
+            "id": 2046,
+            "topic": "Support IT et Windows",
+            "title": "Périphérique USB",
+            "question": "Un périphérique inconnu est trouvé près d'un poste. Que faire ?",
+            "correct": "Ne pas le connecter et appliquer la procédure de signalement.",
+            "incorrect": "Le brancher pour identifier son contenu.",
+            "explanation": "Un périphérique inconnu peut présenter un risque physique ou logiciel.",
+            "practice": "Prépare une procédure de prise en charge d'un support inconnu.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Périphérique USB"
+            ]
+          },
+          {
+            "id": 2047,
+            "topic": "Support IT et Windows",
+            "title": "Accessibilité support",
+            "question": "Un utilisateur a besoin d'un affichage plus lisible. Quelle réponse ?",
+            "correct": "Proposer les réglages d'accessibilité et tester avec lui.",
+            "incorrect": "Imposer une résolution unique.",
+            "explanation": "La solution doit correspondre aux besoins réels de la personne.",
+            "practice": "Teste les options de taille de texte et contraste sur une VM.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Accessibilité support"
+            ]
+          },
+          {
+            "id": 2048,
+            "topic": "Support IT et Windows",
+            "title": "Documentation",
+            "question": "Un incident récurrent possède une résolution validée. Comment capitaliser ?",
+            "correct": "Documenter symptômes, prérequis, étapes et preuve, sans secrets.",
+            "incorrect": "Copier les identifiants du client dans la base de connaissances.",
+            "explanation": "Une procédure réutilisable doit être vérifiable et protéger les données.",
+            "practice": "Rédige une fiche de connaissance sur un incident de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Documentation"
+            ]
           }
         ]
       },
@@ -2760,6 +3375,621 @@
               "Escalade",
               "Escalation",
               "IT support and Windows"
+            ]
+          },
+          {
+            "id": 2008,
+            "topic": "IT support and Windows",
+            "title": "Local DNS",
+            "question": "A workstation reaches an IP but not the server name. What should you check?",
+            "correct": "Configured resolver and name resolution.",
+            "incorrect": "The workstation battery.",
+            "explanation": "Name resolution can fail while IP connectivity works.",
+            "practice": "Compare nslookup of the name and ping of its IP in a lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Local DNS"
+            ]
+          },
+          {
+            "id": 2009,
+            "topic": "IT support and Windows",
+            "title": "APIPA address",
+            "question": "A workstation receives 169.254.x.x without static configuration. What is likely?",
+            "correct": "Check DHCP lease acquisition.",
+            "incorrect": "Change the user's password.",
+            "explanation": "Windows may self-assign a link-local address if DHCP fails.",
+            "practice": "Observe ipconfig /all on a test network.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "APIPA address"
+            ]
+          },
+          {
+            "id": 2010,
+            "topic": "IT support and Windows",
+            "title": "Gateway",
+            "question": "A PC reaches its LAN but not a remote network. What setting should you check?",
+            "correct": "Default gateway and route.",
+            "incorrect": "Desktop wallpaper.",
+            "explanation": "The gateway forwards packets outside the local subnet.",
+            "practice": "Read the default route and compare it with expected configuration.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Gateway"
+            ]
+          },
+          {
+            "id": 2011,
+            "topic": "IT support and Windows",
+            "title": "DHCP lease",
+            "question": "Two PCs appear to use the same IP. What should be checked first?",
+            "correct": "Compare DHCP leases and static configurations.",
+            "incorrect": "Disable every firewall.",
+            "explanation": "A static address inside a dynamic range can create a conflict.",
+            "practice": "In a lab, inspect leases and reservations.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "DHCP lease"
+            ]
+          },
+          {
+            "id": 2012,
+            "topic": "IT support and Windows",
+            "title": "Account lockout",
+            "question": "A domain account repeatedly locks out. What is appropriate?",
+            "correct": "Find failures and devices using stale credentials.",
+            "incorrect": "Repeatedly unlock without investigation.",
+            "explanation": "Services or devices may keep retrying stale credentials.",
+            "practice": "Write an investigation procedure without recording passwords.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Account lockout"
+            ]
+          },
+          {
+            "id": 2013,
+            "topic": "IT support and Windows",
+            "title": "Password reset",
+            "question": "A caller requests a password reset. What comes first?",
+            "correct": "Verify identity using the authorized procedure.",
+            "incorrect": "Ask for their current password.",
+            "explanation": "Verification limits impersonation and avoids collecting secrets.",
+            "practice": "Write a reset checklist for a fictional policy.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Password reset"
+            ]
+          },
+          {
+            "id": 2014,
+            "topic": "IT support and Windows",
+            "title": "MFA",
+            "question": "A user receives unexpected MFA prompts. What should they do?",
+            "correct": "Reject and report through the security process.",
+            "incorrect": "Accept to dismiss the notifications.",
+            "explanation": "An unsolicited prompt can indicate a login attempt.",
+            "practice": "Describe reporting steps without requesting a code.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MFA"
+            ]
+          },
+          {
+            "id": 2015,
+            "topic": "IT support and Windows",
+            "title": "User session",
+            "question": "A colleague needs to troubleshoot an open session. Which practice is appropriate?",
+            "correct": "Use their authorized identity and obtain required consent.",
+            "incorrect": "Share administrator credentials.",
+            "explanation": "Individual accounts support accountability and least privilege.",
+            "practice": "Write a consent-based remote support procedure.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "User session"
+            ]
+          },
+          {
+            "id": 2016,
+            "topic": "IT support and Windows",
+            "title": "SMB share",
+            "question": "A shared folder works only for certain groups. What should you compare?",
+            "correct": "Effective share and NTFS permissions.",
+            "incorrect": "The workstation dark theme.",
+            "explanation": "Both access layers contribute to effective permissions.",
+            "practice": "Create a fictional group and permission matrix.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "SMB share"
+            ]
+          },
+          {
+            "id": 2017,
+            "topic": "IT support and Windows",
+            "title": "Printer",
+            "question": "A document remains queued while other PCs print. What first?",
+            "correct": "Inspect local queue, status and driver.",
+            "incorrect": "Replace the print server.",
+            "explanation": "The local scope guides diagnosis before global changes.",
+            "practice": "Inspect a test print queue and record its state.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Printer"
+            ]
+          },
+          {
+            "id": 2018,
+            "topic": "IT support and Windows",
+            "title": "Driver",
+            "question": "A device stops working after an update. What should you inspect?",
+            "correct": "Device Manager and driver history.",
+            "incorrect": "Delete every system driver.",
+            "explanation": "Status and driver version help isolate the regression.",
+            "practice": "On a VM, record a device identifier and driver version.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Driver"
+            ]
+          },
+          {
+            "id": 2019,
+            "topic": "IT support and Windows",
+            "title": "Full disk",
+            "question": "The system volume is almost full. What approach?",
+            "correct": "Identify large folders and use approved cleanup.",
+            "incorrect": "Delete the Windows folder.",
+            "explanation": "Cleanup must preserve user and system files.",
+            "practice": "Use storage settings in a VM to inspect categories.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Full disk"
+            ]
+          },
+          {
+            "id": 2020,
+            "topic": "IT support and Windows",
+            "title": "Memory",
+            "question": "A PC slows with several programs open. Which indicator is useful?",
+            "correct": "Memory usage and paging during the symptom.",
+            "incorrect": "Only disk capacity.",
+            "explanation": "Memory pressure can cause slow paging activity.",
+            "practice": "Observe Task Manager metrics during an exercise.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Memory"
+            ]
+          },
+          {
+            "id": 2021,
+            "topic": "IT support and Windows",
+            "title": "CPU",
+            "question": "A process uses high CPU. What should be recorded before stopping it?",
+            "correct": "Name, duration, context and service impact.",
+            "incorrect": "Its filename alone proves malware.",
+            "explanation": "High use can be legitimate or abnormal depending on context.",
+            "practice": "Observe a known process at idle and under load.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CPU"
+            ]
+          },
+          {
+            "id": 2022,
+            "topic": "IT support and Windows",
+            "title": "Startup",
+            "question": "A PC takes a long time to sign in. What analysis helps?",
+            "correct": "Compare startup apps, logs and timing.",
+            "incorrect": "Disable all Windows services.",
+            "explanation": "Timing identifies the components actually involved.",
+            "practice": "Inspect startup entries on a VM without changing them.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Startup"
+            ]
+          },
+          {
+            "id": 2023,
+            "topic": "IT support and Windows",
+            "title": "Windows Update",
+            "question": "An update fails. What should be recorded?",
+            "correct": "Error code, KB, free space and update history.",
+            "incorrect": "Force repeated restarts without diagnosis.",
+            "explanation": "Exact information supports a relevant fix.",
+            "practice": "Simulate an update ticket with a fictional KB identifier.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Windows Update"
+            ]
+          },
+          {
+            "id": 2024,
+            "topic": "IT support and Windows",
+            "title": "Planned restart",
+            "question": "A fix requires a restart. What should you do?",
+            "correct": "Notify the user, save work and agree on a window.",
+            "incorrect": "Restart without warning.",
+            "explanation": "Restarting may interrupt work and services.",
+            "practice": "Write a maintenance message with impact and time.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Planned restart"
+            ]
+          },
+          {
+            "id": 2025,
+            "topic": "IT support and Windows",
+            "title": "BitLocker",
+            "question": "A PC asks for a BitLocker recovery key. What procedure?",
+            "correct": "Verify identity and device through an authorized channel.",
+            "incorrect": "Post the key in a public ticket.",
+            "explanation": "The key grants volume access and must remain protected.",
+            "practice": "Describe recovery without including any key.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "BitLocker"
+            ]
+          },
+          {
+            "id": 2026,
+            "topic": "IT support and Windows",
+            "title": "VPN",
+            "question": "An internal app works in office but not at home. What should be checked?",
+            "correct": "VPN status, authorized routes and internal DNS.",
+            "incorrect": "Expose the app to the Internet.",
+            "explanation": "Remote access should use approved mechanisms.",
+            "practice": "Diagram a remote PC's network path to a private service.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "VPN"
+            ]
+          },
+          {
+            "id": 2027,
+            "topic": "IT support and Windows",
+            "title": "Proxy",
+            "question": "A browser cannot reach a site although the network responds. What next?",
+            "correct": "Proxy settings, HTTP message and network policy.",
+            "incorrect": "Disable all browser security.",
+            "explanation": "IP transport does not guarantee HTTP access under policy.",
+            "practice": "Compare lab proxy settings and the received message.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Proxy"
+            ]
+          },
+          {
+            "id": 2028,
+            "topic": "IT support and Windows",
+            "title": "TLS certificate",
+            "question": "A browser reports an invalid certificate. What response?",
+            "correct": "Check date, name and chain, then report the error.",
+            "incorrect": "Always ignore the warning.",
+            "explanation": "The alert can indicate misconfiguration or interception.",
+            "practice": "Inspect a lab certificate without bypassing the alert.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "TLS certificate"
+            ]
+          },
+          {
+            "id": 2029,
+            "topic": "IT support and Windows",
+            "title": "System clock",
+            "question": "A PC cannot authenticate after clock drift. What should you check?",
+            "correct": "Date, time zone and approved time synchronization.",
+            "incorrect": "Change screen resolution.",
+            "explanation": "Some authentication protocols require consistent time.",
+            "practice": "Compare local time and approved reference on a VM.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "System clock"
+            ]
+          },
+          {
+            "id": 2030,
+            "topic": "IT support and Windows",
+            "title": "Windows profile",
+            "question": "A session loads a temporary profile. What approach?",
+            "correct": "Protect data, then inspect events and disk space.",
+            "incorrect": "Delete the original profile without backup.",
+            "explanation": "A temporary profile does not mean original data is lost.",
+            "practice": "Write a lab backup and diagnosis plan.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Windows profile"
+            ]
+          },
+          {
+            "id": 2031,
+            "topic": "IT support and Windows",
+            "title": "Default app",
+            "question": "A file opens in the wrong application. What fix?",
+            "correct": "Change the approved file-type association.",
+            "incorrect": "Reinstall the operating system.",
+            "explanation": "Windows associates file extensions with default applications.",
+            "practice": "Change and restore a harmless association on a VM.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Default app"
+            ]
+          },
+          {
+            "id": 2032,
+            "topic": "IT support and Windows",
+            "title": "Stopped service",
+            "question": "An app depends on a stopped Windows service. What next?",
+            "correct": "Identify dependencies, startup mode and errors.",
+            "incorrect": "Start every disabled service.",
+            "explanation": "Services may be intentionally disabled or fail on dependencies.",
+            "practice": "Inspect a test service configuration and logs.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Stopped service"
+            ]
+          },
+          {
+            "id": 2033,
+            "topic": "IT support and Windows",
+            "title": "Inventory",
+            "question": "Before remote work, what inventory data is essential?",
+            "correct": "Precisely identify the device and authorized owner.",
+            "incorrect": "Pick a random computer name.",
+            "explanation": "Identification prevents actions on the wrong asset.",
+            "practice": "Create a fictional asset record with ID, OS and owner.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Inventory"
+            ]
+          },
+          {
+            "id": 2034,
+            "topic": "IT support and Windows",
+            "title": "Device retirement",
+            "question": "A device must be returned or reassigned. What is required?",
+            "correct": "Approved data sanitization procedure and asset tracking.",
+            "incorrect": "Only delete desktop icons.",
+            "explanation": "Data and access must be handled through the retirement process.",
+            "practice": "Describe fictional reassignment steps without wiping a real device.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Device retirement"
+            ]
+          },
+          {
+            "id": 2035,
+            "topic": "IT support and Windows",
+            "title": "Remote assistance",
+            "question": "A user cannot see the remote control session. What should you do?",
+            "correct": "Explain the tool, obtain agreement and confirm scope.",
+            "incorrect": "Launch a stealth tool.",
+            "explanation": "Transparency protects the user and accountability.",
+            "practice": "Write a remote assistance consent message.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Remote assistance"
+            ]
+          },
+          {
+            "id": 2036,
+            "topic": "IT support and Windows",
+            "title": "Multiple incidents",
+            "question": "Several tickets describe the same outage. What is good practice?",
+            "correct": "Link them to a common incident and maintain communications.",
+            "incorrect": "Close tickets without checking.",
+            "explanation": "Grouping reduces duplicates without losing affected users.",
+            "practice": "Create a sample parent incident and linked tickets.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Multiple incidents"
+            ]
+          },
+          {
+            "id": 2037,
+            "topic": "IT support and Windows",
+            "title": "Change management",
+            "question": "A lab configuration fixes an incident. What before production?",
+            "correct": "Document impact, approval, backup and rollback.",
+            "incorrect": "Immediately apply to all PCs.",
+            "explanation": "A lab result does not guarantee production safety.",
+            "practice": "Write a change record with rollback criteria.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Change management"
+            ]
+          },
+          {
+            "id": 2038,
+            "topic": "IT support and Windows",
+            "title": "Resolution evidence",
+            "question": "A symptom disappears after an action. When should the ticket close?",
+            "correct": "After reproducible validation and confirmation per procedure.",
+            "incorrect": "Immediately without a test.",
+            "explanation": "Temporary disappearance does not prove a lasting fix.",
+            "practice": "Document before/after tests and acceptance criteria for a fictional incident.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Resolution evidence"
+            ]
+          },
+          {
+            "id": 2039,
+            "topic": "IT support and Windows",
+            "title": "OneDrive",
+            "question": "A local file has not synced yet. What should you check?",
+            "correct": "Sync status, capacity and account errors.",
+            "incorrect": "Delete the original file.",
+            "explanation": "A local file may be the only available copy.",
+            "practice": "Observe sync status icons in a demonstration folder.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "OneDrive"
+            ]
+          },
+          {
+            "id": 2040,
+            "topic": "IT support and Windows",
+            "title": "Outlook mail",
+            "question": "New mail does not arrive in the desktop client. What test helps?",
+            "correct": "Compare web mailbox and client synchronization.",
+            "incorrect": "Delete the remote mailbox.",
+            "explanation": "Comparison separates client and server problems.",
+            "practice": "Write a diagnostic tree for a test mailbox.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Outlook mail"
+            ]
+          },
+          {
+            "id": 2041,
+            "topic": "IT support and Windows",
+            "title": "Teams permissions",
+            "question": "A colleague cannot open a private channel. What should you check?",
+            "correct": "Membership and rights for that channel.",
+            "incorrect": "Make every team public.",
+            "explanation": "Private channels restrict access independently of other spaces.",
+            "practice": "Draw a fictional team/channel/member matrix.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Teams permissions"
+            ]
+          },
+          {
+            "id": 2042,
+            "topic": "IT support and Windows",
+            "title": "Entra ID",
+            "question": "Cloud access is denied for a valid account. What should be checked?",
+            "correct": "Sign-in logs, access policies and required consent.",
+            "incorrect": "Assign global admin.",
+            "explanation": "A valid identity does not imply the policy allows the request.",
+            "practice": "Study a fictional sign-in event and propose escalation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Entra ID"
+            ]
+          },
+          {
+            "id": 2043,
+            "topic": "IT support and Windows",
+            "title": "MDM",
+            "question": "A managed PC is reported noncompliant. What action?",
+            "correct": "Identify the failed compliance rule and remediation process.",
+            "incorrect": "Remove device management without approval.",
+            "explanation": "Compliance reflects organization-defined requirements.",
+            "practice": "Create a fictional compliance scenario and documented remediation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MDM"
+            ]
+          },
+          {
+            "id": 2044,
+            "topic": "IT support and Windows",
+            "title": "Enterprise applications",
+            "question": "A user requests unknown software. What should be checked?",
+            "correct": "Approved catalogue, need, license and compatibility.",
+            "incorrect": "Download the first installer found.",
+            "explanation": "The catalogue limits risk and licensing issues.",
+            "practice": "Write an installation request with approval criteria.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Enterprise applications"
+            ]
+          },
+          {
+            "id": 2045,
+            "topic": "IT support and Windows",
+            "title": "Phishing",
+            "question": "A user reports a suspicious email. What support action?",
+            "correct": "Follow reporting procedures and preserve required evidence.",
+            "incorrect": "Open the links on the workstation to test.",
+            "explanation": "Reporting should avoid executing potentially dangerous content.",
+            "practice": "Write a ticket template without sensitive content or active links.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Phishing"
+            ]
+          },
+          {
+            "id": 2046,
+            "topic": "IT support and Windows",
+            "title": "USB device",
+            "question": "An unknown USB device is found near a workstation. What should you do?",
+            "correct": "Do not connect it; follow reporting procedures.",
+            "incorrect": "Plug it in to identify the contents.",
+            "explanation": "An unknown device may pose physical or software risks.",
+            "practice": "Prepare a handling procedure for unknown media.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "USB device"
+            ]
+          },
+          {
+            "id": 2047,
+            "topic": "IT support and Windows",
+            "title": "Support accessibility",
+            "question": "A user needs a more readable display. Which response?",
+            "correct": "Offer accessibility settings and test with them.",
+            "incorrect": "Force one resolution for everyone.",
+            "explanation": "The solution should match the user's actual needs.",
+            "practice": "Test text size and contrast options in a VM.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Support accessibility"
+            ]
+          },
+          {
+            "id": 2048,
+            "topic": "IT support and Windows",
+            "title": "Documentation",
+            "question": "A recurring incident has a validated resolution. How should it be reused?",
+            "correct": "Document symptoms, prerequisites, steps and evidence, without secrets.",
+            "incorrect": "Copy customer credentials into the knowledge base.",
+            "explanation": "Reusable procedures must be verifiable and protect data.",
+            "practice": "Write a knowledge article about a lab incident.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Documentation"
             ]
           }
         ]

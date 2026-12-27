@@ -142,8 +142,9 @@ enum NativeAccounts {
     /// Device settings stay global: language, accessibility, reduced motion, onboarding seen,
     /// internal-space setting, and the public briefing cache.
     /// The `UserDefaults` keys that belong to a person:
+    static let careerGoalKey = "vekaid.native.careerGoal.v1"
     static let personalKeys = ["vekaid.native.missions.v1", "vekaid.native.missions.backup.v1",
-                               "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey]
+                               "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey, careerGoalKey]
 
     struct CopyReport: Equatable { let copied: [String]; let skippedEmpty: [String] }
 

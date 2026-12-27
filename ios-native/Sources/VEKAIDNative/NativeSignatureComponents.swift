@@ -976,7 +976,11 @@ enum VEKAIDNavigationAppearance {
 // MARK: - Product surfaces (19 Dec: purpose-specific compositions, not a reskinned List)
 struct NativeProductCanvas<Content: View>: View {
     private let content: Content
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    private let ambientMotion: Bool
+    init(ambientMotion: Bool = false, @ViewBuilder content: () -> Content) {
+        self.ambientMotion = ambientMotion
+        self.content = content()
+    }
 
     var body: some View {
         GeometryReader { viewport in
@@ -998,7 +1002,7 @@ struct NativeProductCanvas<Content: View>: View {
             .clipped()
             .scrollDismissesKeyboard(.interactively)
         }
-        .background { VEKAIDAtmosphere() }
+        .background { VEKAIDAtmosphere(animated: ambientMotion) }
     }
 }
 

@@ -51,6 +51,15 @@ struct NativeCodeIntelligenceView: View {
                         result = nil
                         notice = nil
                     }
+                if editingCode {
+                    Button {
+                        editingCode = false
+                    } label: {
+                        Label(tr("Masquer le clavier", "Hide keyboard"), systemImage: "keyboard.chevron.compact.down")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityIdentifier("native-code-dismiss-keyboard-inline")
+                }
                 Picker(tr("Langage", "Language"), selection: $selection) {
                     ForEach(NativeCodeIntelligence.Language.allCases) { item in
                         Text(item == .auto ? tr("Automatique", "Automatic") : item.rawValue).tag(item)
@@ -132,6 +141,17 @@ struct NativeCodeIntelligenceView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Code Intelligence")
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button {
+                    editingCode = false
+                } label: {
+                    Label(tr("Terminé", "Done"), systemImage: "keyboard.chevron.compact.down")
+                }
+                .accessibilityIdentifier("native-code-dismiss-keyboard")
+            }
+        }
         .confirmationDialog(tr("Copier une demande pour ChatGPT", "Copy request for ChatGPT"),
                             isPresented: $confirmCopy, titleVisibility: .visible) {
             Button(tr("Copier une demande pour ChatGPT", "Copy request for ChatGPT")) { copyPrompt() }

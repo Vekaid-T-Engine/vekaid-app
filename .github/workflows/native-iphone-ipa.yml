@@ -29,7 +29,7 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd4492335f205a792d222b69d71b185235e8d8891' && github.run_number == '59' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == '0fbe3542e7473b42e47c2fe08d3550e44674f664' && github.run_number == '60' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
     # One reviewed guided-learning push only. Check the entire candidate before building.
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
@@ -60,20 +60,20 @@ jobs:
           persist-credentials: false
       - name: Verify checked out revision
         run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Require reviewed build 57 tree and sole parent
+      - name: Require reviewed build 58 tree and sole parent
         if: github.ref == 'refs/heads/fix/native-guided-learning'
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_RUN_NUMBER:$GITHUB_RUN_ATTEMPT" = "59:1"
-          test "$(git cat-file -p HEAD | sed '/^$/q' | grep '^parent ')" = "parent d4492335f205a792d222b69d71b185235e8d8891"
+          test "$GITHUB_RUN_NUMBER:$GITHUB_RUN_ATTEMPT" = "60:1"
+          test "$(git cat-file -p HEAD | sed '/^$/q' | grep '^parent ')" = "parent 0fbe3542e7473b42e47c2fe08d3550e44674f664"
           # Normalize only this workflow to its pre-authorization blob in a temporary index.
           work=$(mktemp -d)
           trap 'rm -f -- "$work/index" "$work/index.lock"; rmdir "$work"' EXIT
           export GIT_INDEX_FILE="$work/index"
           git read-tree HEAD
-          git update-index --add --cacheinfo 100644,e975241ea3883e45870afc0bb65f5b46b79f6fa5,.github/workflows/native-iphone-ipa.yml
-          test "$(git write-tree --missing-ok)" = "99b74985c653f441b031d700af94c581176ecbd9"
+          git update-index --add --cacheinfo 100644,727354edf185cf0c836e2d8bf230db70803c2aea,.github/workflows/native-iphone-ipa.yml
+          test "$(git write-tree --missing-ok)" = "ec613403724a0f48128b0e2927ff66a5f5c1cf2b"
       - name: Check GitHub identity configuration before build
         run: python3 Tests/configure-ipa-github-auth.py check
       - name: Verify source icon appearances
@@ -93,9 +93,9 @@ jobs:
       # Device-only acceptance requested by owner. No simulator verdict or production approval.
       - name: Build unsigned physical iPhone app
         run: |
-          # Runs 57 and 58 produced no IPA. Keep the requested device build number.
+          # Run 59 delivered build 57. Keep the next requested device build number.
           device_version="$GITHUB_RUN_NUMBER"
-          if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then device_version=57; fi
+          if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then device_version=58; fi
           xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 CURRENT_PROJECT_VERSION="$device_version" build
       - name: Verify and package
         run: |
@@ -142,7 +142,7 @@ jobs:
             python3 -I Tests/device_auth.py ordinary VEKAID.ipa
           fi
           expected_version="$GITHUB_RUN_NUMBER"
-          if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then expected_version=57; fi
+          if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then expected_version=58; fi
           python3 Tests/check-ipa-brand.py VEKAID.ipa "$expected_version" | tee brand-verification.txt
           xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256

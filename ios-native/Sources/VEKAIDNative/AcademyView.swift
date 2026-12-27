@@ -26,9 +26,11 @@ struct AcademyView: View {
     @State private var importedCount: Int?
     @State private var focusCybersecurity: Bool
     @State private var confirmDailyRestart = false
+    @AppStorage private var preferredCareerID: Int
 
     init(preselectingCybersecurity: Bool = false) {
         _focusCybersecurity = State(initialValue: preselectingCybersecurity)
+        _preferredCareerID = AppStorage(wrappedValue: -1, NativeAccounts.storageKey(NativeAccounts.careerGoalKey))
     }
 
     private var shell: NativeShellLocale {
@@ -158,22 +160,28 @@ struct AcademyView: View {
                     .vekaidZoomSource("academy-certifications", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
-                AcademyCareerView(items: index.careers, language: language, progress: $progress, practiceDomains: practiceDomains) { lesson, lessons in
+                AcademyCareerView(items: index.careers, language: language, progress: $progress, preferredCareerID: $preferredCareerID, certifications: index.certifications, practiceDomains: practiceDomains) { lesson, lessons in
                     detail(lesson, language, sequence: lessons)
                 }
                 .vekaidZoomDestination("academy-careers", in: academyMotion)
             } label: {
-                NativeProductRoute(title: language.text("Parcours métiers"), icon: "point.topleft.down.to.point.bottomright.curvepath")
+                NativeProductRoute(title: guide("Mon parcours professionnel", "My career path", language),
+                                   icon: "point.topleft.down.to.point.bottomright.curvepath",
+                                   detail: index.careers.first(where: { $0.id == preferredCareerID }).map { language.text($0.name) } ?? guide("Choisir un objectif", "Choose a goal", language))
                     .vekaidZoomSource("academy-careers", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-career-library")
             }
-            NavigationLink {
-                AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
-                    .vekaidZoomDestination("academy-roadmap", in: academyMotion)
-            } label: {
-                NativeProductRoute(title: language.locale == "fr" ? "Programme · 12 semaines" : "12-week programme", icon: "calendar.badge.checkmark")
-                    .vekaidZoomSource("academy-roadmap", in: academyMotion)
-            }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-roadmap")
+            DisclosureGroup(guide("Modèles de programmes", "Example programmes", language)) {
+                Text(guide("Ce programme historique est un exemple, pas un parcours imposé. Sa progression reste disponible.", "This legacy programme is an example, not a required path. Its progress remains available.", language))
+                    .font(.footnote).foregroundStyle(.secondary)
+                NavigationLink {
+                    AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
+                        .vekaidZoomDestination("academy-roadmap", in: academyMotion)
+                } label: {
+                    NativeProductRoute(title: guide("Support IT · modèle 12 semaines", "IT support · 12-week template", language), icon: "calendar.badge.checkmark")
+                        .vekaidZoomSource("academy-roadmap", in: academyMotion)
+                }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-roadmap")
+            }
             // A navigation row here spans the entire canvas, not an orphaned
             // third tile with a narrow, hyphenated label.
             let evidenceShell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
@@ -384,7 +392,13 @@ struct AcademyView: View {
     private func detail(_ lesson: AcademyLesson, _ language: AcademyLanguage,
                         sequence: [AcademyLesson]) -> some View {
         AcademySessionView(lessons: sequence, startingAt: lesson.id, language: language,
-                           disabled: persistenceFailed || storeURL == nil) { current, isCorrect in
+                           disabled: persistenceFailed || storeURL == nil,
+                           hasReview: { progress.reviews[$0] != nil },
+                           forget: { id in
+                               var next = progress
+                               next.reviews.removeValue(forKey: id)
+                               return save(next)
+                           }) { current, isCorrect in
             var next = progress
             let review = AcademyReview.answer(correct: isCorrect, prior: next.reviews[current.id], now: Date())
             next.reviews[current.id] = review
@@ -596,6 +610,7 @@ private struct AcademyPaperList<Content: View>: View {
         .tint(AcademyPaper.accent)
         .environment(\.colorScheme, .light)
         .toolbarColorScheme(.light, for: .navigationBar)
+        .toolbarBackground(AcademyPaper.canvas, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
     }
 }
@@ -625,6 +640,12 @@ private struct AcademySessionView: View {
     private let language: AcademyLanguage
     private let disabled: Bool
     private let submit: (AcademyLesson, Bool) -> AcademyReview?
+    private let hasReview: (Int) -> Bool
+    private let forget: (Int) -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var forgetID: Int?
+    @State private var confirmForget = false
+    @State private var forgetFailed = false
     @State private var session: AcademySession
     @State private var originalLessons: [AcademyLesson]
     @State private var sessionRevision = UUID()
@@ -633,10 +654,13 @@ private struct AcademySessionView: View {
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     init(lessons: [AcademyLesson], startingAt: Int, language: AcademyLanguage,
-         disabled: Bool, submit: @escaping (AcademyLesson, Bool) -> AcademyReview?) {
+         disabled: Bool, hasReview: @escaping (Int) -> Bool,
+         forget: @escaping (Int) -> Bool, submit: @escaping (AcademyLesson, Bool) -> AcademyReview?) {
         self.language = language
         self.disabled = disabled
         self.submit = submit
+        self.hasReview = hasReview
+        self.forget = forget
         let queue = AcademySession(lessons: lessons, startingAt: startingAt)
         _session = State(initialValue: queue)
         _originalLessons = State(initialValue: queue.lessons)
@@ -710,7 +734,32 @@ private struct AcademySessionView: View {
                         .accessibilityLabel(text(.restart))
                         .accessibilityIdentifier("academy-session-restart-active")
                 }
+                if let current = session.current, hasReview(current.id) {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { forgetID = current.id; confirmForget = true } label: {
+                            Image(systemName: "eraser")
+                        }
+                        .accessibilityLabel(language.locale == "fr" ? "Marquer non étudiée" : "Mark not studied")
+                        .accessibilityIdentifier("academy-forget-current")
+                        .disabled(disabled)
+                    }
+                }
             }
+        }
+        .confirmationDialog(language.locale == "fr" ? "Marquer cette fiche non étudiée ?" : "Mark this card not studied?",
+                            isPresented: $confirmForget,
+                            titleVisibility: .visible) {
+            Button(language.locale == "fr" ? "Effacer cette réponse" : "Clear this answer", role: .destructive) {
+                guard let id = forgetID else { return }
+                forgetID = nil
+                if forget(id) { dismiss() } else { forgetFailed = true }
+            }
+            Button(language.locale == "fr" ? "Annuler" : "Cancel", role: .cancel) { forgetID = nil }
+        } message: {
+            Text(language.locale == "fr" ? "Seule cette fiche sera remise à zéro. Les autres réponses et certifications seront conservées." : "Only this card is reset. Other answers and certifications are preserved.")
+        }
+        .alert(language.locale == "fr" ? "Enregistrement impossible" : "Could not save", isPresented: $forgetFailed) {
+            Button("OK", role: .cancel) {}
         }
         .alert(text(.restart), isPresented: $confirmRestart) {
             Button(text(.restart)) { restart() }
@@ -843,6 +892,7 @@ private struct AcademyLessonView: View {
                         .accessibilityFocused($resultFocused)
                         Button(nextTitle, action: next)
                             .vekaidSystemAction(emphasis: .primary)
+                            .environment(\.colorScheme, .dark)
                             .accessibilityIdentifier("academy-session-next")
                     }
                     if saveFailed || disabled {
@@ -895,14 +945,30 @@ private struct AcademyCareerView<LessonDestination: View>: View {
     let items: [AcademyCareer]
     let language: AcademyLanguage
     @Binding var progress: AcademyProgress
+    @Binding var preferredCareerID: Int
+    let certifications: [AcademyCertification]
     var practiceDomains: [AcademyPracticeDomain] = []
     let destination: (AcademyLesson, [AcademyLesson]) -> LessonDestination
+
+    private var fr: Bool { language.locale == "fr" }
+    private var ordered: [AcademyCareer] {
+        items.filter { $0.id == preferredCareerID } + items.filter { $0.id != preferredCareerID }
+    }
 
     var body: some View {
         AcademyPaperList {
             Section(language.text("Choisir un objectif professionnel")) {
-                ForEach(items) { item in
+                ForEach(ordered) { item in
                     VStack(alignment: .leading, spacing: 8) {
+                        Button {
+                            preferredCareerID = preferredCareerID == item.id ? -1 : item.id
+                        } label: {
+                            Label(preferredCareerID == item.id ? (fr ? "Mon objectif actuel" : "My current goal") : (fr ? "Choisir cet objectif" : "Choose this goal"),
+                                  systemImage: preferredCareerID == item.id ? "checkmark.circle.fill" : "circle")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("academy-career-select-\(item.id)")
                         Text(language.text(item.name)).font(.headline)
                         Text(language.text(item.skills)).font(.subheadline).foregroundStyle(.secondary)
                         Text(language.text(item.practice))
@@ -924,6 +990,18 @@ private struct AcademyCareerView<LessonDestination: View>: View {
         AcademyPaperList {
             Section(language.text("Pratiquer")) {
                 Text(language.text(item.practice))
+            }
+            Section(fr ? "Ressources liées à cet objectif" : "Resources for this goal") {
+                let ids = AcademyPracticeBank.careerDomains(item.id)
+                let matches = certifications.filter { !ids.isDisjoint(with: AcademyPracticeBank.relatedDomains(for: $0)) }
+                Text(fr ? "Sélection à partir du catalogue existant. Vérifie les conditions et le prix sur le site officiel." : "Selected from the existing catalogue. Check the official website for terms and price.")
+                    .font(.footnote).foregroundStyle(.secondary)
+                if matches.isEmpty { Text(fr ? "Aucune ressource associée pour le moment." : "No linked resources yet.") }
+                ForEach(matches) { resource in
+                    Link(destination: resource.preparationURL ?? resource.url) {
+                        Label(resource.name, systemImage: "arrow.up.right.square")
+                    }
+                }
             }
             Section(language.text("Explorer les cours")) {
                 let ids = AcademyPracticeBank.careerDomains(item.id)

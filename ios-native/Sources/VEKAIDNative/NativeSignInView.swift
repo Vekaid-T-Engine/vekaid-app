@@ -14,11 +14,13 @@ struct NativeSignInView: View {
     /// "Create account" and "Sign in" open the same honest screen with its own title and the
     /// email form in the matching mode.
     var mode: Mode = .signIn
+    var startup = false
+    var changeMode: ((Mode) -> Void)? = nil
     /// True when an account was opened; false when the user went on as a guest or closed.
     let done: (Bool) -> Void
 
     @StateObject private var session = NativeAccountSession()
-    @State private var attachGuestData = true
+    @State private var attachGuestData = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @State private var appeared = false
@@ -52,6 +54,16 @@ struct NativeSignInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
+                    if startup {
+                        Button {
+                            changeMode?(mode == .signIn ? .createAccount : .signIn)
+                        } label: {
+                            Text(mode == .signIn ? text(.createAccount) : text(.signInAction))
+                                .font(.subheadline.weight(.semibold))
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityIdentifier("native-entry-switch-mode")
+                    }
                     if primaryProvider == nil {
                         guestButton.padding(.bottom, 8)
                     }
@@ -84,7 +96,12 @@ struct NativeSignInView: View {
                             .font(.footnote)
                             .foregroundStyle(VEKAIDTheme.muted)
                     }
-                    inactiveProviders
+                    if orderedProviders.count < 4 {
+                        DisclosureGroup(language.identifier == "fr" ? "Autres options de connexion" : "Other sign-in options") {
+                            inactiveProviders
+                        }
+                        .tint(VEKAIDTheme.muted)
+                    }
                 }
                 .padding(VEKAIDTheme.pageInset)
                 .padding(.vertical, 8)
@@ -95,11 +112,13 @@ struct NativeSignInView: View {
             }
             // A sheet floats above the app: the top elevation, opaque, so the system's
             // Reduce Transparency setting changes nothing here.
-            .background { VEKAIDTheme.backdrop.ignoresSafeArea() }
+            .background { VEKAIDAtmosphere(animated: true) }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(text(.cancel)) { done(false) }
-                        .accessibilityIdentifier("native-signin-close")
+                if !startup {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(text(.cancel)) { done(false) }
+                            .accessibilityIdentifier("native-signin-close")
+                    }
                 }
             }
         }
@@ -112,10 +131,17 @@ struct NativeSignInView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VEKAIDMark()
-                .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 44 * 18 / 160, lineCap: .round, lineJoin: .round))
-                .frame(width: 44, height: 44)
-                .accessibilityHidden(true)
+            HStack(alignment: .center, spacing: 16) {
+                VEKAIDMark()
+                    .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 52 * 18 / 160, lineCap: .round, lineJoin: .round))
+                    .frame(width: 52, height: 52)
+                    .accessibilityHidden(true)
+                Text("VEKAID")
+                    .font(.headline.monospaced().weight(.semibold))
+                    .tracking(4)
+                    .foregroundStyle(VEKAIDTheme.muted)
+            }
+            .padding(.vertical, 16)
             Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
                 .font(.largeTitle.weight(.bold))
                 .accessibilityAddTraits(.isHeader)

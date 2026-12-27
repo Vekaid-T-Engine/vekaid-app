@@ -33,11 +33,13 @@ struct AcademyPracticeBrowser<Destination: View>: View {
                 if filtered.isEmpty { Text(fr ? "Aucun domaine trouvé." : "No topics found.") }
                 ForEach(filtered) { domain in
                     let done = domain.questions.filter { progress.reviews[$0.id]?.correct == true }.count
+                    let studied = domain.questions.filter { progress.reviews[$0.id] != nil }.count
                     let queue = AcademySession.daily(lessons: domain.questions, progress: progress)
                     if let first = queue.first {
                         NavigationLink { destination(first, queue) } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(domain.title(language)).font(.headline)
+                                Text("\(studied) / \(domain.questions.count) " + (fr ? "étudiées" : "studied")).font(.caption).foregroundStyle(.secondary)
                                 Text("\(done) / \(domain.questions.count) " + (fr ? "correctes à la dernière réponse" : "correct on last answer")).font(.caption).foregroundStyle(.secondary)
                                 ProgressView(value: Double(done), total: Double(domain.questions.count))
                                     .tint(VEKAIDTheme.accessibleAccent)

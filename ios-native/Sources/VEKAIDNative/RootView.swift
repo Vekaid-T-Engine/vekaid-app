@@ -52,6 +52,8 @@ public struct RootView: View {
     @State private var academyRoutes: [AcademyRoute] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
     @AppStorage(NativeOnboarding.completedKey) private var onboardingCompleted = false
+    @AppStorage("vekaid.native.entryChoice.v1") private var entryChoiceMade = false
+    @State private var entryMode: NativeSignInView.Mode = .signIn
     @AppStorage(NativeHomeWalkthrough.preferenceKey) private var homeWalkthrough: NativeHomeWalkthrough = .inactive
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
     // React immediately even if a defaults domain overrides the saved value during this launch.
@@ -79,11 +81,7 @@ public struct RootView: View {
 
     public var body: some View {
         Group {
-            if onboardingCompleted || enteredAppDuringThisLaunch {
-                mainTabs
-            } else {
-                NativeOnboardingView(language: language, finish: finishOnboarding)
-            }
+            entryContent
         }
         // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
         // articles stayed in French under another interface language (build 26 physical review).
@@ -146,6 +144,19 @@ public struct RootView: View {
             guard !stored.isEmpty else { return }
             do { missions = try JSONDecoder().decode([Mission].self, from: stored) }
             catch { failed = true }
+        }
+    }
+
+    @ViewBuilder private var entryContent: some View {
+        if !entryChoiceMade && NativeAccountRegistry.active() == nil {
+            NativeSignInView(language: language, mode: entryMode, startup: true,
+                             changeMode: { entryMode = $0 }) { _ in
+                entryChoiceMade = true
+            }
+        } else if onboardingCompleted || enteredAppDuringThisLaunch {
+            mainTabs
+        } else {
+            NativeOnboardingView(language: language, finish: finishOnboarding)
         }
     }
 
@@ -330,7 +341,7 @@ public struct RootView: View {
     }
 
     private var home: some View {
-        NativeProductCanvas {
+        NativeProductCanvas(ambientMotion: selection == .home && homeCommands.isEmpty) {
             NativeMissionHero(title: NativeEditorialCopy.headline(language),
                               context: language.text(.today),
                               searchLabel: NativeCommandCopy(language).title,
@@ -628,7 +639,7 @@ public struct RootView: View {
     private var work: some View {
         // Keep section metadata bounded: deeply nested SwiftUI types caused a stack
         // guard fault on the main thread while constructing Work before the first frame.
-        NativeProductCanvas {
+        NativeProductCanvas(ambientMotion: selection == .work) {
             workIntroduction
             workTodaySummary
             workCreateMission

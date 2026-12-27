@@ -16,7 +16,7 @@ struct NativeWindowsConnectionGuide: View {
                     Label(tr("Envoyer le lien au PC", "Share download link to PC"), systemImage: "square.and.arrow.up")
                 }
                 Link(tr("Voir le téléchargement", "Open download"), destination: download)
-                Text(tr("Ouvre le fichier VEKAID-Connect.cmd. Si Windows bloque les scripts, ne désactive pas ses protections : demande de l’aide à l’administrateur de ton PC.", "Open VEKAID-Connect.cmd. If Windows blocks scripts, do not disable its protections: ask your PC administrator for help.")).font(.footnote)
+                Text(tr("Ouvre VEKAID-Connect.cmd. Si Windows affiche « not digitally signed », le script téléchargé est bloqué avant le lancement. Le bouton d’aide sur le PC explique comment vérifier le fichier et la stratégie, sans désactiver les protections.", "Open VEKAID-Connect.cmd. If Windows says “not digitally signed”, the downloaded script was blocked before launch. The PC help explains how to verify the file and policy without disabling protection.")).font(.footnote)
             }
             NativeProductGroup(tr("2. Préparer le réseau privé", "2. Prepare the private network")) {
                 Text(tr("Installe Python 3 et Tailscale si l’assistant Windows le demande. Connecte Tailscale sur le PC et l’iPhone au même réseau privé autorisé. VEKAID n’utilise pas d’adresse publique.", "Install Python 3 and Tailscale if the Windows assistant requests them. Sign in to Tailscale on the PC and iPhone on the same authorized private network. VEKAID does not use a public endpoint."))

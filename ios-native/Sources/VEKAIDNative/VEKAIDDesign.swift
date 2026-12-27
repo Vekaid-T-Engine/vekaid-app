@@ -243,6 +243,10 @@ struct VEKAIDSurfaceTexture: View {
 }
 
 struct VEKAIDAtmosphere: View {
+    var animated = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     private var highContrast: Bool { systemContrast == .increased || appContrast }
@@ -264,10 +268,64 @@ struct VEKAIDAtmosphere: View {
                     RadialGradient(colors: [VEKAIDTheme.Palette.silver.color.opacity(0.075), .clear],
                                    center: .bottomLeading, startRadius: 0, endRadius: proxy.size.width * 0.9)
                 }
+                if animated && !highContrast && !reduceTransparency && colorScheme == .dark {
+                    VEKAIDLiquidSilverAtmosphere(
+                        moving: !systemReduceMotion && !appReduceMotion && scenePhase == .active
+                    )
+                }
                 VEKAIDSurfaceTexture(paper: colorScheme == .light)
             }
         }
         .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
+/// Original graphite/silver light ribbons. One lightweight decorative canvas per active surface,
+/// with a fixed pose for reduced motion and no animation outside the active scene.
+private struct VEKAIDLiquidSilverAtmosphere: View {
+    let moving: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: !moving)) { context in
+            let phase = moving
+                ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 28) * 2 * Double.pi / 28
+                : 0
+            Canvas { graphics, size in
+                let w = size.width
+                let h = size.height
+                guard w > 0, h > 0 else { return }
+                let drift = CGFloat(sin(phase))
+                let counter = CGFloat(cos(phase))
+                let center = CGPoint(x: w * (0.55 + 0.25 * drift), y: h * (0.28 + 0.08 * counter))
+                graphics.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
+                    Gradient(colors: [VEKAIDTheme.Palette.silver.color.opacity(0.13), .clear]),
+                    center: center, startRadius: 0, endRadius: max(w, h) * 0.57))
+                let edge = Gradient(stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: VEKAIDTheme.Palette.silver.color.opacity(0.24), location: 0.40),
+                    .init(color: VEKAIDTheme.Palette.softWhite.color.opacity(0.12), location: 0.65),
+                    .init(color: .clear, location: 1)
+                ])
+                for index in 0..<3 {
+                    let offset = CGFloat(index) * h * 0.034
+                    let y = h * 0.31 + offset
+                    var ribbon = Path()
+                    ribbon.move(to: CGPoint(x: -w * 0.12, y: y + h * 0.08 * counter))
+                    ribbon.addCurve(
+                        to: CGPoint(x: w * 1.12, y: y - h * 0.11 * drift),
+                        control1: CGPoint(x: w * 0.30, y: y + h * (0.18 + 0.03 * drift)),
+                        control2: CGPoint(x: w * 0.65, y: y - h * (0.20 + 0.03 * counter))
+                    )
+                    graphics.stroke(ribbon, with: .color(VEKAIDTheme.Palette.silver.color.opacity(0.025)),
+                                    style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                    graphics.stroke(ribbon, with: .linearGradient(edge, startPoint: .zero,
+                                    endPoint: CGPoint(x: w, y: h * 0.4)),
+                                    style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
+                }
+            }
+        }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
     }
@@ -313,6 +371,14 @@ struct VEKAIDPanel<Content: View>: View {
                 shape.strokeBorder(VEKAIDTheme.ink.opacity(solid ? 0.54 : (tier == .raised ? 0.12 : 0.06)), lineWidth: 1)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+                if !solid && tier == .raised {
+                    shape.strokeBorder(LinearGradient(
+                        colors: [VEKAIDTheme.Palette.silver.color.opacity(0.22), .clear, .clear],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ), lineWidth: 1)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
             }
     }
 }

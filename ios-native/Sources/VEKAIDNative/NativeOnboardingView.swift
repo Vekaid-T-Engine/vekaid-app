@@ -65,7 +65,7 @@ struct NativeOnboardingView: View {
         }
         .clipped()
         }
-        .background { VEKAIDAtmosphere() }
+        .background { VEKAIDAtmosphere(animated: !guideOnly && signInRequest == nil) }
         .sheet(item: $signInRequest) { mode in
             NativeSignInView(language: language, mode: mode) { signedIn in
                 signInRequest = nil
