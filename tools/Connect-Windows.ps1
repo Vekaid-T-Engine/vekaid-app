@@ -46,8 +46,8 @@ function Add-Button($title,$action) {
         'Private DNS not available' = (T 'Le DNS privé Tailscale est indisponible.' 'Tailscale private DNS is unavailable.')
         'Companion files missing' = (T 'Archive incomplète. Extrais tous les fichiers VEKAID.' 'Incomplete archive. Extract all VEKAID files.')
         'Serve unavailable' = (T 'HTTPS privé non disponible. Vérifie Tailscale Serve.' 'Private HTTPS unavailable. Check Tailscale Serve.')
-        'QR dependency failed' = (T 'Le composant QR ne s’est pas installé. Le lien reste utilisable.' 'QR component installation failed. The link still works.')
-        'QR generation failed' = (T 'Le QR n’a pas été généré. Vérifie le lien privé.' 'QR was not generated. Check the private link.')
+        'QR dependency failed' = (T 'Le composant QR ne s''est pas installé. Le lien reste utilisable.' 'QR component installation failed. The link still works.')
+        'QR generation failed' = (T 'Le QR n''a pas été généré. Vérifie le lien privé.' 'QR was not generated. Check the private link.')
     }
     $button.Add_Click({
         try { & $action } catch {
@@ -141,10 +141,10 @@ Add-Button (T '2. Démarrer le service local' '2. Start local service') {
     $scriptPath = Join-Path $script:companionRoot 'Start-LiveSession.ps1'
     if(!(Test-Path -LiteralPath $scriptPath -PathType Leaf)){throw 'Companion files missing'}
     $script:serviceProcess = Start-Process (Join-Path $PSHOME 'powershell.exe') -ArgumentList ('-NoProfile -File "' + $scriptPath + '"') -PassThru
-    Set-Status (T 'Service lancé dans une fenêtre séparée. Garde-la ouverte pendant l’utilisation. Ferme-la pour arrêter le service.' 'Service launched in a separate window. Keep it open while using VEKAID. Close it to stop the service.')
+    Set-Status (T 'Service lancé dans une fenêtre séparée. Garde-la ouverte pendant l''utilisation. Ferme-la pour arrêter le service.' 'Service launched in a separate window. Keep it open while using VEKAID. Close it to stop the service.')
 }
 Add-Button (T '3. Activer HTTPS privé (Tailscale Serve)' '3. Enable private HTTPS (Tailscale Serve)') {
-    if(!(Test-Bridge)){Set-Status (T 'Démarre d’abord le service local.' 'Start the local service first.');return}
+    if(!(Test-Bridge)){Set-Status (T 'Démarre d''abord le service local.' 'Start the local service first.');return}
     $address = Get-PrivateAddress
     $config = Get-ServeConfig
     if(Test-PrivateServe $config $address){Set-Status (T 'HTTPS privé déjà configuré.' 'Private HTTPS already set up.');return}
@@ -176,7 +176,7 @@ function Clear-Invitation {
 Add-Button (T '4. Générer mon QR / lien privé' '4. Generate my private QR / link') {
     $address = Get-PrivateAddress
     if(!(Test-Bridge) -or !(Test-PrivateServe (Get-ServeConfig) $address)){
-        Set-Status (T 'Le service local ou HTTPS privé n’est pas prêt.' 'The local service or private HTTPS is not ready.');return
+        Set-Status (T 'Le service local ou HTTPS privé n''est pas prêt.' 'The local service or private HTTPS is not ready.');return
     }
     Clear-Invitation
     & (Join-Path $script:companionRoot 'New-DeviceInvitation.ps1') -Address $address | Out-Null
