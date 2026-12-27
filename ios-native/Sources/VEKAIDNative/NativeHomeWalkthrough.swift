@@ -177,6 +177,8 @@ struct NativeProductGuide: View {
                 Text(NativeProductGuideCopy.purpose(language.identifier))
                     .font(.headline)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("native-guide-headline")
                 ForEach(NativeProductGuideDestination.allCases, id: \.self) { destination in
                     Button { open(destination) } label: {
                         HStack(alignment: .top, spacing: 12) {

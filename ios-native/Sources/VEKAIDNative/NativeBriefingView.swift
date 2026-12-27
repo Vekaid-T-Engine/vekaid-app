@@ -38,6 +38,7 @@ struct NativeBriefingView: View {
                 }
                 .vekaidSystemAction(emphasis: .quiet)
                 .disabled(refreshing)
+                .accessibilityIdentifier("native-briefing-reload")
             }
             .padding(.bottom, 4)
             if let reading {

@@ -15,6 +15,7 @@ struct NativeOnboardingView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @State private var choosingGoal = false
+    @State private var showValues = false
     /// The sheet is driven by the requested mode itself, so it always opens in that mode
     /// (with a separate flag it opened in the previous mode: run 49425274214, Arabic journey).
     @State private var signInRequest: NativeSignInView.Mode?
@@ -161,8 +162,10 @@ struct NativeOnboardingView: View {
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
             // The original photo-led pages remain available, but are no longer the default lesson.
-            DisclosureGroup(NativeOnboarding.guideTitle(language.identifier)) {
+            DisclosureGroup(isExpanded: $showValues) {
                 values
+            } label: {
+                Text(NativeOnboarding.guideTitle(language.identifier))
             }
             .accessibilityIdentifier("native-onboarding-optional-overview")
             .opacity(revealed || reduceMotion ? 1 : 0)

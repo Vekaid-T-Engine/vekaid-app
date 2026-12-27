@@ -220,6 +220,10 @@ struct NativeLiveView: View {
                     }
                     .accessibilityIdentifier("native-live-connection-help")
                 }
+                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
+                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
+                    .disabled(device.busy || photo != nil)
+                    .accessibilityIdentifier("native-live-invitation")
                 Button { showCameraScanner = true } label: {
                     NativeEditorialFeature(title: copy(.scanCamera), asset: "ApprovedServers",
                                            icon: "qrcode.viewfinder", height: 108)
@@ -230,9 +234,7 @@ struct NativeLiveView: View {
                 PhotosPicker(copy(.scanPhoto), selection: $photo, matching: .images)
                     .disabled(device.busy || photo != nil)
                     .accessibilityIdentifier("native-live-photo")
-                SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
-                    .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
-                    .disabled(device.busy || photo != nil)
+
                 if let qrStatus {
                     Text(qrStatus ? copy(.found)
                                   : copy(.invalidQR))

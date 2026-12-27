@@ -94,11 +94,25 @@ struct NativeProductMetricsView: View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(text(.detail)).foregroundStyle(.secondary)
+                #if os(iOS)
+                HStack(spacing: 12) {
+                    Text(text(.enable))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                    NativePreferenceSwitch(isOn: Binding(get: { enabled }, set: { value in
+                        metrics.setEnabled(value)
+                        refresh()
+                    }), title: text(.enable), identifier: "native-product-metrics-opt-in")
+                    .frame(width: 62, height: 44)
+                }
+                #else
                 Toggle(text(.enable), isOn: Binding(get: { enabled }, set: { value in
                     metrics.setEnabled(value)
                     refresh()
                 }))
                 .accessibilityIdentifier("native-product-metrics-opt-in")
+                #endif
             }
             if enabled {
                 Section {

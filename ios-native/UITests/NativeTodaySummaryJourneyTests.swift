@@ -73,6 +73,8 @@ final class NativeTodaySummaryJourneyTests: XCTestCase {
         after.name = "UX-mission-completed"
         after.lifetime = .keepAlways
         self.add(after)
+        app.reveal(status, attempts: 6)
+        XCTAssertTrue(status.isHittable)
         status.tap()
         XCTAssertFalse(status.isSelected)
         app.terminate()

@@ -10,7 +10,17 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         let app = launch(onboardingDone: false)
         let welcome = app.staticTexts["native-onboarding-welcome"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 12))
-        XCTAssertTrue(app.descendants(matching: .any)["native-onboarding-values"].firstMatch.exists)
+        let overview = app.descendants(matching: .any)["native-onboarding-optional-overview"].firstMatch
+        app.reveal(overview, attempts: 6)
+        XCTAssertTrue(overview.isHittable)
+        overview.tap()
+        let values = app.descendants(matching: .any)["native-onboarding-values"].firstMatch
+        app.reveal(values, attempts: 6)
+        XCTAssertTrue(values.waitForExistence(timeout: 8))
+        app.reveal(overview, attempts: 6)
+        XCTAssertTrue(overview.isHittable)
+        overview.tap()
+        XCTAssertFalse(values.exists)
         let choose = app.buttons["native-onboarding-choose"]
         let exploreChoice = app.buttons["native-onboarding-explore"]
         app.reveal(choose, attempts: 4)

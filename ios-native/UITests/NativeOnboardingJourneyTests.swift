@@ -70,7 +70,11 @@ final class NativeOnboardingJourneyTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Code Intelligence"].waitForExistence(timeout: 8))
         tap(app.buttons["native-code-example"], in: app)
         tap(app.buttons["native-code-analyze"], in: app)
-        XCTAssertTrue(app.staticTexts["Explication ligne par ligne"].waitForExistence(timeout: 8))
+        let result = app.staticTexts["native-code-results"]
+        app.reveal(result, attempts: 6)
+        XCTAssertTrue(result.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.isClearOfDock(result))
+        XCTAssertTrue(app.staticTexts["native-code-result-line-1"].waitForExistence(timeout: 8))
     }
 
     @MainActor

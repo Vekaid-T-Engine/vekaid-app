@@ -97,8 +97,14 @@ final class NativeRefinementEvidenceTests: XCTestCase {
         intel.tapDock()
         let briefing = app.descendants(matching: .any)["intelligence-route-briefing"].firstMatch
         XCTAssertTrue(briefing.waitForExistence(timeout: 12))
+        app.reveal(briefing, attempts: 6)
+        XCTAssertTrue(briefing.isHittable)
         briefing.tap()
-        XCTAssertTrue(app.buttons["Reload"].waitForExistence(timeout: 12) || app.navigationBars.firstMatch.exists)
+        let reload = app.buttons["native-briefing-reload"].firstMatch
+        XCTAssertTrue(reload.waitForExistence(timeout: 12))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: reload)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed)
+        XCTAssertTrue(reload.label.localizedStandardContains("Reload"))
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         capture(app, "30-Veille-Anglais")
     }

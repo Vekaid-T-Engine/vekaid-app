@@ -45,6 +45,7 @@ public struct RootView: View {
     @State private var identBackgroundedAt: TimeInterval?
     @State private var commandSearch = false
     @State private var productGuide = false
+    @State private var pendingGuideDestination: NativeProductGuideDestination?
     @State private var pendingCommand: NativeCommand?
     @State private var importedGitHubSnapshot: NativeGitHubSnapshot?
     @State private var homeCommands: [NativeCommand] = []
@@ -95,10 +96,14 @@ public struct RootView: View {
                 commandSearch = false
             }
         }
-        .sheet(isPresented: $productGuide) {
+        .sheet(isPresented: $productGuide, onDismiss: {
+            guard let destination = pendingGuideDestination else { return }
+            pendingGuideDestination = nil
+            openProductGuide(destination)
+        }) {
             NativeProductGuide(language: language) { destination in
+                pendingGuideDestination = destination
                 productGuide = false
-                openProductGuide(destination)
             }
         }
         .nativeShellLocale(language)
@@ -337,7 +342,7 @@ public struct RootView: View {
                               onProfile: { selection = .you }) {
                 EmptyView()
             }
-            NativeProductStartCard(language: language) { productGuide = true }
+            NativeProductStartCard(language: language) { pendingGuideDestination = nil; productGuide = true }
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
                 NativeHomeWalkthroughTip(step: .academy, language: language) {
                     homeWalkthrough = .finished
@@ -780,25 +785,8 @@ public struct RootView: View {
                     }
                     .padding(.vertical, 8)
                 }
-                if let previous = lastMissionChange {
-                    HStack(alignment: .center, spacing: 12) {
-                        Image(systemName: previous.completed ? "arrow.uturn.backward.circle.fill" : "checkmark.circle.fill")
-                            .foregroundStyle(VEKAIDTheme.accessibleAccent)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(previous.completed ? language.text(.activeStatus) : language.text(.completedStatus))
-                                .font(.caption.weight(.semibold)).foregroundStyle(VEKAIDTheme.accessibleAccent)
-                            Text(verbatim: previous.title).font(.subheadline.weight(.medium))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 0)
-                        Button(NativeUXText.undo(language.identifier)) { undoMission(previous) }
-                            .vekaidSystemAction(emphasis: .quiet)
-                            .accessibilityIdentifier("native-mission-undo")
-                    }
-                    .padding(12)
-                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
-                    .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
+                if let previous = lastMissionChange, !results.contains(where: { $0.id == previous.id }) {
+                    missionUndoBanner(previous)
                 }
                 if missionStatusSaveFailed {
                     Label(language.text(.storageProtected), systemImage: "exclamationmark.triangle")
@@ -806,8 +794,13 @@ public struct RootView: View {
                 }
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(results) { mission in
-                        missionRow(mission)
-                            .transition(reduceMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity), removal: .opacity))
+                        VStack(alignment: .leading, spacing: 8) {
+                            missionRow(mission)
+                            if let previous = lastMissionChange, previous.id == mission.id {
+                                missionUndoBanner(previous)
+                            }
+                        }
+                        .transition(reduceMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity), removal: .opacity))
                     }
                 }
                 .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84), value: results.map(\.id))
@@ -865,6 +858,28 @@ public struct RootView: View {
 
         .searchable(text: $missionSearch, prompt: Text(language.text(.searchMission)))
         .navigationTitle(language.text(.work))
+    }
+
+    private func missionUndoBanner(_ previous: Mission) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            Image(systemName: previous.completed ? "arrow.uturn.backward.circle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(previous.completed ? language.text(.activeStatus) : language.text(.completedStatus))
+                    .font(.caption.weight(.semibold)).foregroundStyle(VEKAIDTheme.accessibleAccent)
+                Text(verbatim: previous.title).font(.subheadline.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Button(NativeUXText.undo(language.identifier)) { undoMission(previous) }
+                .vekaidSystemAction(emphasis: .quiet)
+                .accessibilityIdentifier("native-mission-undo")
+        }
+        .padding(12)
+        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
+        .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
+
     }
 
     private func missionRow(_ mission: Mission) -> some View {
@@ -1051,7 +1066,7 @@ public struct RootView: View {
                 }
                 NativeTodayEvidenceRow(language: language)
             }
-            Button { productGuide = true } label: {
+            Button { pendingGuideDestination = nil; productGuide = true } label: {
                 Label(NativeOnboarding.guideTitle(language.identifier), systemImage: "book.closed")
             }
             .accessibilityIdentifier("native-profile-guide")
@@ -1269,7 +1284,7 @@ private struct NativeMissionFilterHighlight: Shape {
 // Put the localized name on the UIKit switch itself. SwiftUI's List can
 // otherwise expose a full-width accessibility switch even when the Toggle is
 // placed in an intrinsically sized frame; that frame does not match hit testing.
-private struct NativePreferenceSwitch: UIViewRepresentable {
+struct NativePreferenceSwitch: UIViewRepresentable {
     @Binding var isOn: Bool
     let title: String
     let identifier: String

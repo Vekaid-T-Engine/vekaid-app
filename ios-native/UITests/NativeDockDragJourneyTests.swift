@@ -61,7 +61,11 @@ final class NativeDockDragJourneyTests: XCTestCase {
         // Simple taps remain the accessible alternative.
         home.tapDock()
         waitSelected(home, "Le toucher simple reste disponible")
-        XCTAssertTrue(app.staticTexts["Contrôle des missions"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 8))
+        let summary = app.staticTexts["native-today-local-summary"].firstMatch
+        app.reveal(summary, attempts: 8)
+        XCTAssertTrue(summary.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.isClearOfDock(summary))
     }
 
     @MainActor

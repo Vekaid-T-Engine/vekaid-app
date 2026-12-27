@@ -137,8 +137,14 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(app.descendants(matching: .any)["intelligence-route-briefing"].firstMatch)
         capture(app, "04-Veille")
         openLiveFromIntelligence(app)
-        waitFor(app.secureTextFields["Lien d’invitation privé"])
-        XCTAssertFalse(app.buttons["Associer cet appareil"].isEnabled)
+        let invitation = app.secureTextFields["native-live-invitation"]
+        app.reveal(invitation, attempts: 6)
+        waitFor(invitation)
+        XCTAssertTrue(invitation.isHittable)
+        let pair = app.buttons["native-live-pair"]
+        app.reveal(pair, attempts: 6)
+        waitFor(pair)
+        XCTAssertFalse(pair.isEnabled)
         capture(app, "04-Live")
 
         openTab("Profil", in: app)
@@ -267,6 +273,10 @@ final class ProductJourneyTests: XCTestCase {
         guide.tap()
         waitFor(app.descendants(matching: .any)["native-guide-headline"].firstMatch)
         capture(app, "TARGET-GUIDE-Intro")
+        let close = app.buttons["native-product-guide-close"]
+        waitFor(close)
+        close.tap()
+        XCTAssertFalse(app.descendants(matching: .any)["native-guide-headline"].firstMatch.exists)
         openTab("Accueil", in: app)
         waitFor(app.staticTexts["native-product-home"])
         XCTAssertFalse(app.buttons["native-onboarding-choose"].exists)
@@ -529,6 +539,7 @@ final class ProductJourneyTests: XCTestCase {
         // SwiftUI does not expose this section's header as a StaticText on iOS 18.5.
         // Assert a real checklist control from the accessibility tree instead.
         let build = app.switches["release-check-build"]
+        app.reveal(build, attempts: 6)
         waitFor(build)
         XCTAssertTrue(build.isHittable)
         capture(app, "09-Release-et-Decouverte")
@@ -678,7 +689,9 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(app.staticTexts["native-product-home"])
         let active = app.buttons["native-today-active"]
         let completed = app.buttons["native-today-completed"]
+        app.reveal(active, attempts: 8)
         waitFor(active)
+        app.reveal(completed, attempts: 8)
         waitFor(completed)
         XCTAssertTrue(active.isHittable)
         XCTAssertTrue(completed.isHittable)
@@ -692,7 +705,9 @@ final class ProductJourneyTests: XCTestCase {
         waitFor(activeFilter)
         XCTAssertTrue(activeFilter.isSelected)
         openTab("Home", in: app)
+        app.reveal(completed, attempts: 8)
         waitFor(completed)
+        XCTAssertTrue(completed.isHittable)
         completed.tap()
         let completedFilter = app.buttons["native-mission-filter-done"]
         app.reveal(completedFilter, attempts: 4)
@@ -821,7 +836,13 @@ final class ProductJourneyTests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists)
         capture(app, "LAUNCH-Reminder-Optional")
         let nav = app.navigationBars.firstMatch
-        nav.buttons.firstMatch.tap()
+        let back = nav.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Profil", "Back")).firstMatch
+        if back.waitForExistence(timeout: 4) {
+            back.tap()
+        } else {
+            // Reselecting the profile tab is its documented pop-to-root action.
+            openTab("Profil", in: app)
+        }
         let account = app.descendants(matching: .any)["native-account-center"].firstMatch
         app.reveal(account, attempts: 8)
         waitFor(account)
@@ -885,7 +906,11 @@ final class ProductJourneyTests: XCTestCase {
         if (toggle.value as? String) == "1" { toggle.tap() }
         XCTAssertEqual(toggle.value as? String, "0")
         XCTAssertFalse(app.buttons["native-product-metrics-share"].exists)
+        app.reveal(toggle, attempts: 5)
+        XCTAssertTrue(toggle.isHittable)
         toggle.tap()
+        let turnedOn = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "1"), object: toggle)
+        XCTAssertEqual(XCTWaiter.wait(for: [turnedOn], timeout: 8), .completed)
         XCTAssertEqual(toggle.value as? String, "1")
         let counter = app.descendants(matching: .any)["native-product-metrics-mission_created"].firstMatch
         app.reveal(counter, attempts: 4)

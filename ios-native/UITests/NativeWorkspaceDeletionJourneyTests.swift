@@ -108,8 +108,11 @@ final class NativeWorkspaceDeletionJourneyTests: XCTestCase {
         XCTAssertTrue(workspaceLink.waitForExistence(timeout: 8))
         workspaceLink.tap()
         XCTAssertTrue(app.navigationBars["Workspace"].waitForExistence(timeout: 8))
-        app.reveal(app.staticTexts[name], attempts: 2)
-        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 8))
+        // The workspace can expose both a preview and the entry title; verify a real visible match.
+        let savedNote = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        app.reveal(savedNote, attempts: 6)
+        XCTAssertTrue(savedNote.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.isClearOfDock(savedNote))
     }
 
 }
