@@ -179,6 +179,14 @@ struct NativeBriefingEdition: Decodable, Sendable {
         return result
     }
 
+    // Foreground checks are read-only and bounded; manual reload remains immediate.
+    static func shouldRefreshOnActivation(lastChecked: Date?, now: Date) -> Bool {
+        guard let lastChecked else { return true }
+        let elapsed = now.timeIntervalSince(lastChecked)
+        // Recover after a device clock correction too.
+        return elapsed < 0 || elapsed >= 15 * 60
+    }
+
     func isCurrent(now: Date) -> Bool {
         var paris = Calendar(identifier: .gregorian)
         paris.timeZone = TimeZone(identifier: "Europe/Paris")!

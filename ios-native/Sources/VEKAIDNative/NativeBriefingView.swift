@@ -5,6 +5,7 @@ import SwiftUI
 
 struct NativeBriefingView: View {
     @Environment(\.locale) private var locale
+    @Environment(\.scenePhase) private var briefingScenePhase
     @State private var reader = NativeBriefingRepository()
     @State private var reading: NativeBriefingRead?
     @State private var checkedAt: Date?
@@ -136,6 +137,16 @@ struct NativeBriefingView: View {
         .task(id: checkRevision) {
             if reading == nil { reading = await reader.offline() }
             await refresh()
+        }
+        .onChange(of: briefingScenePhase) { phase in
+            guard phase == .active, !refreshing,
+                  NativeBriefingEdition.shouldRefreshOnActivation(lastChecked: checkedAt, now: Date())
+            else { return }
+            checkRevision += 1
+        }
+        .onChange(of: language) { _ in
+            // A category label belongs to its previous language.
+            selectedCategory = nil
         }
         .refreshable { await refresh() }
     }

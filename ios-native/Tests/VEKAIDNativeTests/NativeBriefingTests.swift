@@ -25,6 +25,15 @@ final class NativeBriefingTests: XCTestCase {
         }
     }
 
+    func testForegroundRefreshRespectsCooldownAndClockChanges() {
+        let last = now
+        XCTAssertTrue(NativeBriefingEdition.shouldRefreshOnActivation(lastChecked: nil, now: last))
+        XCTAssertFalse(NativeBriefingEdition.shouldRefreshOnActivation(lastChecked: last, now: last))
+        XCTAssertFalse(NativeBriefingEdition.shouldRefreshOnActivation(lastChecked: last, now: last.addingTimeInterval(899)))
+        XCTAssertTrue(NativeBriefingEdition.shouldRefreshOnActivation(lastChecked: last, now: last.addingTimeInterval(900)))
+        XCTAssertTrue(NativeBriefingEdition.shouldRefreshOnActivation(lastChecked: last, now: last.addingTimeInterval(-1)))
+    }
+
     func testFreshnessResetsAtParisMidnight() throws {
         let before = ISO8601DateFormatter().date(from: "2026-12-02T22:59:59Z")!
         let midnight = before.addingTimeInterval(1)
