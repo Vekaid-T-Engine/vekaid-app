@@ -12,10 +12,10 @@ if([string]::IsNullOrWhiteSpace($scriptDir)){$scriptDir=Split-Path -Parent $PSCo
 if([string]::IsNullOrWhiteSpace($Collector)){$Collector=Join-Path $scriptDir 'Export-LiveSnapshot.ps1'}
 $collectorPath=(Resolve-Path -LiteralPath $Collector).Path
 $bridgePath=Join-Path $scriptDir 'live_bridge.py'
-$python=Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
+$python=Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 $prefix=@('-3')
-if(!$python){$python=Get-Command uv.exe -CommandType Application -ErrorAction Stop;$prefix=@('run','--no-project','--python','3.11','python')}
-if($python.Name -eq 'py.exe'){ & $python.Source -3 -c 'import sys' 2>$null; if($LASTEXITCODE -ne 0){$python=Get-Command uv.exe -CommandType Application -ErrorAction Stop;$prefix=@('run','--no-project','--python','3.11','python')}}
+if(!$python){$python=Get-Command uv.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1;$prefix=@('run','--no-project','--python','3.11','python')}
+if($python.Name -eq 'py.exe'){ & $python.Source -3 -c 'import sys' 2>$null; if($LASTEXITCODE -ne 0){$python=Get-Command uv.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1;$prefix=@('run','--no-project','--python','3.11','python')}}
 $python=$python.Source
 [IO.Directory]::CreateDirectory($DataDir)|Out-Null
 $snapshot=Join-Path $DataDir 'snapshot.json'

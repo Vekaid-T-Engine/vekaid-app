@@ -132,12 +132,12 @@ $script:status.BackColor = $script:palette.Surface
 $script:status.Padding = New-Object Windows.Forms.Padding(12,9,12,6)
 function Set-Status($value) { $script:status.Text = $value }
 function Get-Python {
-    $p = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
+    $p = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if(!$p){throw 'Python launcher missing'}
     return $p.Source
 }
 function Get-Tailscale {
-    $t = Get-Command tailscale.exe -CommandType Application -ErrorAction SilentlyContinue
+    $t = Get-Command tailscale.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if($t){return $t.Source}
     $installed = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
     if(Test-Path -LiteralPath $installed){return $installed}
