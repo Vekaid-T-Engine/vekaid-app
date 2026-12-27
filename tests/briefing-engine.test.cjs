@@ -43,12 +43,12 @@ test('verification drops unreachable links and falls back to the next primary UR
   assert.deepEqual(v.map(x=>x.url).sort(),[...reachable].sort());
 });
 
-test('selection: no repeat, unique sources, at most 2 per domain and 5 items',()=>{
+test('selection: no repeat, unique sources, at most 4 per domain and 15 items',()=>{
   const c=all().map(x=>({...x,url:x.urls[0]}));
   const {picked}=E.select(c,['CVE-2026-136716'],[]);
   assert(!picked.some(x=>x.ids.includes('CVE-2026-136716')),'already published id skipped');
-  assert(picked.length<=5&&new Set(picked.map(x=>x.url)).size===picked.length);
-  const per={};for(const p of picked)per[p.domain]=(per[p.domain]||0)+1;assert(Object.values(per).every(n=>n<=2));
+  assert(picked.length<=15&&new Set(picked.map(x=>x.url)).size===picked.length);
+  const per={};for(const p of picked)per[p.domain]=(per[p.domain]||0)+1;assert(Object.values(per).every(n=>n<=4));
   assert.equal(E.select(c,c.flatMap(x=>x.ids),[]).picked.length,0,'nothing new => nothing selected');
   assert.equal(E.buildEdition([],NOW,{}),null,'no edition is produced from nothing');
 });

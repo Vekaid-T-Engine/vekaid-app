@@ -13,7 +13,8 @@ const {CWE,TERMS}=require('./briefing-glossary.cjs');
 const KEV_URLS=['https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json','https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json'];
 const KEV_PAGE='https://www.cisa.gov/known-exploited-vulnerabilities-catalog';
 const GHSA_API='https://api.github.com/advisories';
-const MAX_ITEMS=5,MAX_PER_DOMAIN=2;
+// Bounded edition, not a required article quota. Never fill with invented or unverified items.
+const MAX_ITEMS=15,MAX_PER_DOMAIN=4;
 
 const DOMAINS=[
   ['IA',/\b(torch|pytorch|tensorflow|keras|transformers|langchain|llama|vllm|openai|anthropic|onnx|diffusers|gradio|mlflow|huggingface|litellm|ollama|comfyui|sentence-transformers|nvidia triton|mcp|jupyter|llm)\b|mcp-server/i],
