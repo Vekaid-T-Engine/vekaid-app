@@ -374,8 +374,8 @@ struct NativeFeedbackView: View {
     }
 
     var body: some View {
-        VEKAIDSignatureList(editorial: true) {
-            Section {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
                 Text(text(.feedbackDetail)).font(.subheadline).foregroundStyle(.secondary)
                 Picker(text(.feedback), selection: $category) {
                     ForEach([NativeLaunchCopy.Key.bug, .suggestion, .other], id: \.self) { key in
@@ -384,6 +384,7 @@ struct NativeFeedbackView: View {
                 }
                 TextField(text(.feedbackTitle), text: $title)
                     .accessibilityIdentifier("native-feedback-title")
+                    .textFieldStyle(.roundedBorder)
                 if title.trimmingCharacters(in: .whitespacesAndNewlines).count > 120 {
                     Text(text(.titleTooLong)).foregroundStyle(.secondary)
                 }
@@ -395,26 +396,41 @@ struct NativeFeedbackView: View {
                 Toggle(text(.includeVersion), isOn: $includeVersion)
                     .accessibilityIdentifier("native-feedback-version")
                 if let draft = NativeFeedbackDraft.make(category: text(category), message: message, version: version, title: title) {
-                    ShareLink(item: draft) { Label(text(.share), systemImage: "square.and.arrow.up") }
-                        .accessibilityIdentifier("native-feedback-share")
+                    ShareLink(item: draft) {
+                        Label(text(.share), systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("native-feedback-share")
                 } else {
-                    Button {} label: { Label(text(.share), systemImage: "square.and.arrow.up") }
-                        .disabled(true)
+                    Button {} label: {
+                        Label(text(.share), systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(true)
                 }
-            }
-            Section(text(.community)) {
+                Divider()
+                Text(text(.community)).font(.headline).accessibilityAddTraits(.isHeader)
                 Text(text(.publicDetail)).font(.subheadline).foregroundStyle(.secondary)
                 Link(destination: NativeFeedbackCommunity.issues) {
                     Label(text(.browseIdeas), systemImage: "list.bullet.rectangle.portrait")
                 }
                 .accessibilityIdentifier("native-feedback-public-board")
+                .frame(minHeight: 44)
                 Text(text(.publicPrivacy)).font(.footnote).foregroundStyle(.secondary)
                 Link(destination: NativeFeedbackCommunity.newIssue) {
                     Label(text(.publicPost), systemImage: "arrow.up.right.square")
                 }
                 .accessibilityIdentifier("native-feedback-public-post")
+                .frame(minHeight: 44)
             }
+            .padding(VEKAIDTheme.pageInset)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
+        .scrollDismissesKeyboard(.immediately)
+        .background { VEKAIDSignatureBackdrop() }
         .navigationTitle(text(.feedback))
         .navigationBarTitleDisplayMode(.inline)
     }

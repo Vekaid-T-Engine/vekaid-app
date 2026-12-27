@@ -865,6 +865,56 @@ struct VEKAIDDock<ID: Hashable>: View {
     }
 }
 
+#if os(iOS)
+/// Observe the active system tab bar only. Horizontal scrubbing and ordinary taps
+/// remain owned by UIKit. A vertical pan cancels the tentative button press.
+private struct VEKAIDVerticalTabGuard: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> Controller { Controller() }
+    func updateUIViewController(_ controller: Controller, context: Context) {}
+
+    final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        private lazy var vertical: UIPanGestureRecognizer = {
+            let pan = UIPanGestureRecognizer(target: self, action: #selector(consume(_:)))
+            pan.maximumNumberOfTouches = 1
+            pan.cancelsTouchesInView = true
+            pan.delegate = self
+            return pan
+        }()
+
+        override func loadView() {
+            view = UIView(frame: .zero)
+            view.isUserInteractionEnabled = false
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            guard let bar = tabBarController?.tabBar, vertical.view !== bar else { return }
+            bar.addGestureRecognizer(vertical)
+        }
+
+        override func viewDidDisappear(_ animated: Bool) {
+            vertical.view?.removeGestureRecognizer(vertical)
+            super.viewDidDisappear(animated)
+        }
+
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            let delta = vertical.translation(in: vertical.view)
+            return abs(delta.y) > abs(delta.x)
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            guard let bar = vertical.view, let target = other.view else { return false }
+            return other !== gestureRecognizer && other is UIPanGestureRecognizer && (target === bar || target.isDescendant(of: bar))
+        }
+
+        @objc private func consume(_ pan: UIPanGestureRecognizer) {
+            // No change to the selected tab or to any navigation path.
+        }
+    }
+}
+#endif
+
 extension View {
     /// Applied to each tab's NavigationStack: hides the system tab bar.
     /// The root now reserves space with a single safe-area inset around the whole TabView.
@@ -872,7 +922,11 @@ extension View {
     @ViewBuilder
     func vekaidDockHost() -> some View {
         if VEKAIDSystemGlass.available {
+            #if os(iOS)
+            self.background { VEKAIDVerticalTabGuard().allowsHitTesting(false) }
+            #else
             self
+            #endif
         } else {
             self.toolbar(.hidden, for: .tabBar)
         }

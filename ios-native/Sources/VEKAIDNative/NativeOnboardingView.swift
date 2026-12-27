@@ -162,13 +162,24 @@ struct NativeOnboardingView: View {
             .controlSize(.large)
             .opacity(revealed ? 1 : 0)
             // The original photo-led pages remain available, but are no longer the default lesson.
-            DisclosureGroup(isExpanded: $showValues) {
-                values
+            Button {
+                showValues.toggle()
             } label: {
-                Text(NativeOnboarding.guideTitle(language.identifier))
+                HStack {
+                    Text(NativeOnboarding.guideTitle(language.identifier))
+                    Spacer(minLength: 8)
+                    Image(systemName: showValues ? "chevron.up" : "chevron.down")
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("native-onboarding-optional-overview")
+            .accessibilityAddTraits(showValues ? .isSelected : [])
             .opacity(revealed || reduceMotion ? 1 : 0)
+            if showValues {
+                values
+            }
             
         }
     }
@@ -189,7 +200,15 @@ struct NativeOnboardingView: View {
     ]
 
     /// Three values. At accessibility text sizes they stack, so nothing is cut by a fixed height.
-    @ViewBuilder private var values: some View {
+    private var values: some View {
+        VStack(spacing: 0) {
+            valuePages
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("native-onboarding-values")
+    }
+
+    @ViewBuilder private var valuePages: some View {
         if typeSize.isAccessibilitySize {
             VEKAIDPanel {
                 VStack(alignment: .leading, spacing: 18) {
@@ -211,7 +230,7 @@ struct NativeOnboardingView: View {
                     }
                 }
                 .frame(height: pagerHeight + 2 * VEKAIDTheme.cardInset)
-                .accessibilityIdentifier("native-onboarding-values")
+                .accessibilityElement(children: .contain)
                 HStack(spacing: 8) {
                     pageControl(-1)
                     Spacer(minLength: 0)

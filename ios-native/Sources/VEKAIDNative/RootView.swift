@@ -626,258 +626,302 @@ public struct RootView: View {
     private var quickMissionReady: Bool { canCreateMission && NativeMissionChanges.title(title) != nil }
 
     private var work: some View {
+        // Keep section metadata bounded: deeply nested SwiftUI types caused a stack
+        // guard fault on the main thread while constructing Work before the first frame.
         NativeProductCanvas {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(language.identifier == "fr" ? "Organise ton travail de l’objectif au résultat" : "Organize your work from goal to result")
-                    .font(.title2.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Text(language.identifier == "fr" ? "Une mission est une tâche ou un projet que tu réalises toi-même. VEKAID t’aide à définir la prochaine étape, suivre l’avancement et conserver les résultats." : "A mission is a task or project you carry out yourself. VEKAID helps define the next step, track progress and keep results.")
-                    .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
-                NavigationLink {
-                    NativeWorkGuide(language: language, canCreate: canCreateMission) { draft in
-                        guard let next = NativeMissionChanges.appendNew(draft, to: missions),
-                              save(next, measureNewMission: true) else { return false }
-                        missionSearch = ""
-                        missionFilter = .active
-                        return true
-                    }
-                } label: {
-                    NativeProductRoute(title: language.identifier == "fr" ? "Comment utiliser Travail" : "How to use Work", icon: "questionmark.circle",
-                                       detail: language.identifier == "fr" ? "Tutoriel, exemple concret et rôle des outils" : "Tutorial, practical example and tool guide")
-                }.buttonStyle(NativeEditorialPressStyle())
-                    .accessibilityIdentifier("native-work-guide")
-            }
-            NativeTodaySummaryView(language: language,
-                                   missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
-                missionSearch = ""
-                withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84)) { missionFilter = filter }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                if missions.isEmpty && loaded && !failed {
-                    Text(NativeCodeRuleBook.text("Crée un objectif concret, ajoute les étapes et vérifie le résultat avant de le terminer. Essaie une mission : résoudre un incident de connexion.", "Create a concrete goal, add steps and check the result before completing it. Try a mission: troubleshoot a connection issue.", locale: language.identifier))
-                        .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
-                    Button {
-                        title = NativeCodeRuleBook.text("Diagnostiquer une connexion réseau", "Troubleshoot a network connection", locale: language.identifier)
-                        workTitleFocused = true
-                    } label: {
-                        Label(NativeCodeRuleBook.text("Préremplir un exemple", "Fill in an example", locale: language.identifier), systemImage: "lightbulb")
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!canCreateMission || !title.isEmpty)
-                    .accessibilityIdentifier("native-work-example")
-                }
-                NavigationLink {
-                    NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
-                                        language: language, creating: true) { draft in
-                        guard let next = NativeMissionChanges.appendNew(draft, to: missions),
-                              save(next, measureNewMission: true) else { return false }
-                        title = ""
-                        workTitleFocused = false
-                        structuredDraftID = UUID()
-                        return true
-                    }
-                    .vekaidZoomDestination("work-create", in: workMotion)
-                } label: {
-                    NativeUXRoute(title: language.text(.newMission), icon: "square.and.pencil", prominent: !quickMissionReady)
-                        .vekaidZoomSource("work-create", in: workMotion)
-                }
-                .disabled(!canCreateMission)
-                .buttonStyle(NativeEditorialPressStyle())
-                .accessibilityIdentifier("native-work-create-structured")
-                VStack(alignment: .leading, spacing: 5) {
-                    if !title.isEmpty {
-                        Text(language.text(.missionTitle))
-                            .font(.footnote)
-                            .foregroundStyle(VEKAIDTheme.muted)
-                            .accessibilityHidden(true)
-                    }
-                    TextField(language.text(.missionTitle), text: $title)
-                        .focused($workTitleFocused)
-                        .submitLabel(.done)
-                        .onSubmit { workTitleFocused = false }
-                        .accessibilityIdentifier("native-mission-new-title")
-                        .padding(12)
-                        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
-                }
-                Button {
-                    guard let value = NativeMissionChanges.title(title),
-                          missions.count < NativeMissionChanges.maxCount else { return }
-                    if save(missions + [Mission(title: value)], measureNewMission: true) {
-                        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
-                            title = ""
-                            workTitleFocused = false
-                            missionFilter = .active
-                            missionSearch = ""
-                        }
-                    }
-                } label: {
-                    Label(language.text(.addMission), systemImage: "plus")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .disabled(!quickMissionReady)
-                .vekaidSystemAction(emphasis: quickMissionReady ? .primary : .quiet)
-                .accessibilityIdentifier("native-mission-new-save")
-                if missions.count >= NativeMissionChanges.maxCount {
-                    Text(language.text(.missionLimit))
-                        .foregroundStyle(.secondary)
-                } else if title.utf16.count > NativeMissionChanges.maxTitle {
-                    Text(language.text(.missionTitleLimit))
-                        .foregroundStyle(.secondary)
-                }
-            }
-            VStack(alignment: .leading, spacing: 10) {
-                // Keep migration reachable before the potentially unbounded missions list.
-                if loaded && !failed {
-                    NavigationLink {
-                        NativeMissionImportView(missions: missions, language: language) { plan in
-                            guard let proposal = try? plan.apply(to: missions) else { return false }
-                            return save(proposal)
-                        }
-                    } label: {
-                        NativeProductRoute(title: NativeMissionImportView.title(language), icon: "square.and.arrow.down")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("native-work-import-missions")
-                }
-            }
-            NativeProductGroup(language.text(.missions)) {
-                NativeMissionFilterControl(language: language, selection: $missionFilter)
-
-                let results = missionFilter.apply(missions, query: missionSearch)
-                if loaded && !failed && !missions.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(language.text(.completedStatus)).font(.subheadline)
-                            Spacer(minLength: 4)
-                            NativeUXCount(value: missions.filter { $0.completed }.count,
-                                          total: missions.count, locale: language.locale)
-                                .font(.headline)
-                        }
-                        ProgressView(value: Double(missions.filter { $0.completed }.count),
-                                     total: Double(missions.count))
-                            .tint(VEKAIDTheme.progress)
-                            .accessibilityHidden(true)
-                    }
-                    .padding(12)
-                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("native-work-completion-progress")
-                    if missionFilter != .all || !missionSearch.isEmpty {
-                        NativeUXCount(value: results.count, total: missions.count, locale: language.locale)
-                            .font(.caption)
-                            .foregroundStyle(VEKAIDTheme.muted)
-                            .accessibilityIdentifier("native-work-result-count")
-                    }
-                }
-                if !loaded && !failed {
-                    ProgressView(language.text(.loadingMissions))
-                        .accessibilityIdentifier("native-work-loading")
-                }
-                if loaded && !failed && results.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .center, spacing: 12) {
-                            NativeGuideCompanion(mood: missions.isEmpty ? .welcome : .searching, size: 48)
-                            Label(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches),
-                                  systemImage: "tray")
-                                .font(.headline)
-                                .foregroundStyle(VEKAIDTheme.ink)
-                        }
-                        if missions.isEmpty {
-                            Text(language.text(.startLocalMission))
-                                .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
-                            Button {
-                                workTitleFocused = true
-                            } label: {
-                                Label(language.text(.newMission), systemImage: "plus.circle")
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .vekaidSystemAction(emphasis: .primary)
-                            .disabled(!canCreateMission)
-                            .accessibilityIdentifier("native-work-empty-create")
-                        } else {
-                            Button(NativeReleaseQualityCopy.text(.clearFilters, language.identifier)) {
-                                missionFilter = .all
-                                missionSearch = ""
-                            }
-                            .vekaidSystemAction(emphasis: .quiet)
-                            .accessibilityIdentifier("native-work-reset-search")
-                        }
-                    }
-                    .padding(.vertical, 8)
-                }
-                if let previous = lastMissionChange, !results.contains(where: { $0.id == previous.id }) {
-                    missionUndoBanner(previous)
-                }
-                if missionStatusSaveFailed {
-                    Label(language.text(.storageProtected), systemImage: "exclamationmark.triangle")
-                        .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
-                }
-                LazyVStack(alignment: .leading, spacing: 8) {
-                    ForEach(results) { mission in
-                        VStack(alignment: .leading, spacing: 8) {
-                            missionRow(mission)
-                            if let previous = lastMissionChange, previous.id == mission.id {
-                                missionUndoBanner(previous)
-                            }
-                        }
-                        .transition(reduceMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity), removal: .opacity))
-                    }
-                }
-                .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84), value: results.map(\.id))
-                if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
-            }
-
-            NativeProductGroup(language.text(.quickAccess)) {
-                // The user's own repositories through the read-only GitHub App; absent from builds
-                // without its public client ID and slug, so no entry point can fail by design.
-                if let gitHubApp = GitHubApp.Configuration.bundled() {
-                    NavigationLink {
-                        GitHubAppView(language: language, config: gitHubApp) { mission in
-                            missions.count < NativeMissionChanges.maxCount && save(missions + [mission], measureNewMission: true)
-                        }
-                    } label: {
-                        Label(GitHubAppCopy.text(.title, language.identifier), systemImage: "point.3.connected.trianglepath.dotted")
-                    }.accessibilityIdentifier("native-work-github-app")
-                }
-                if NativeInternalSpace.isOn(internalSpace) {   // the owner's pull requests: perimeter C
-                    NavigationLink { NativeWorkBoardView(language: language) } label: {
-                        Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
-                    }.accessibilityIdentifier("native-work-board-open")
-                }
-                NativeProductGrid {
-                    NavigationLink {
-                        NativeStudioView(language: language, store: studioStore)
-                            .vekaidZoomDestination("studio", in: workMotion)
-                    } label: {
-                        NativeEditorialFeature(title: "Studio", asset: "ApprovedMetal", subtitle: language.identifier == "fr" ? "Organiser des projets créatifs" : "Plan creative projects", icon: "film", height: 124)
-                            .vekaidZoomSource("studio", in: workMotion)
-                    }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-studio-open")
-                    NavigationLink {
-                        NativeReleaseView(language: language)
-                            .vekaidZoomDestination("release", in: workMotion)
-                    } label: {
-                        NativeEditorialFeature(title: "Release & Discover", asset: "ApprovedSilver", subtitle: language.identifier == "fr" ? "Préparer une publication" : "Prepare a release", icon: "checklist", height: 124)
-                            .vekaidZoomSource("release", in: workMotion)
-                    }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-release-open")
-                }
-            }
-            NavigationLink {
-                NativeWorkspaceView(language: language)
-            } label: {
-                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard",
-                                       subtitle: language.identifier == "fr" ? "Organiser et retrouver tes ressources locales" : "Organize and find your local resources", icon: "tray.full", height: 148)
-            }.buttonStyle(NativeEditorialPressStyle())
-            NavigationLink {
-                NativeWorkspaceView(language: language, notesOnly: true)
-            } label: {
-                NativeProductRoute(title: "Second Brain", icon: "book", detail: language.identifier == "fr" ? "Tes notes et connaissances personnelles" : "Your personal notes and knowledge")
-            }.buttonStyle(.plain)
+            workIntroduction
+            workTodaySummary
+            workCreateMission
+            workImport
+            workMissionGroup
+            workQuickAccess
+            workWorkspace
+            workSecondBrain
         }
         .scrollContentBackground(.hidden)
         .background { VEKAIDAtmosphere() }
 
         .searchable(text: $missionSearch, prompt: Text(language.text(.searchMission)))
         .navigationTitle(language.text(.work))
+    }
+
+    private var workIntroduction: AnyView {
+        AnyView(VStack(alignment: .leading, spacing: 8) {
+            Text(language.identifier == "fr" ? "Organise ton travail de l’objectif au résultat" : "Organize your work from goal to result")
+                .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            Text(language.identifier == "fr" ? "Une mission est une tâche ou un projet que tu réalises toi-même. VEKAID t’aide à définir la prochaine étape, suivre l’avancement et conserver les résultats." : "A mission is a task or project you carry out yourself. VEKAID helps define the next step, track progress and keep results.")
+                .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+            NavigationLink {
+                NativeWorkGuide(language: language, canCreate: canCreateMission) { draft in
+                    guard let next = NativeMissionChanges.appendNew(draft, to: missions),
+                          save(next, measureNewMission: true) else { return false }
+                    missionSearch = ""
+                    missionFilter = .active
+                    return true
+                }
+            } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Comment utiliser Travail" : "How to use Work", icon: "questionmark.circle",
+                                   detail: language.identifier == "fr" ? "Tutoriel, exemple concret et rôle des outils" : "Tutorial, practical example and tool guide")
+            }.buttonStyle(NativeEditorialPressStyle())
+                .accessibilityIdentifier("native-work-guide")
+        })
+    }
+
+    private var workTodaySummary: AnyView {
+        AnyView(NativeTodaySummaryView(language: language,
+                               missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
+            missionSearch = ""
+            withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84)) { missionFilter = filter }
+        })
+    }
+
+    private var workCreateMission: AnyView {
+        AnyView(VStack(alignment: .leading, spacing: 10) {
+            if missions.isEmpty && loaded && !failed {
+                Text(NativeCodeRuleBook.text("Crée un objectif concret, ajoute les étapes et vérifie le résultat avant de le terminer. Essaie une mission : résoudre un incident de connexion.", "Create a concrete goal, add steps and check the result before completing it. Try a mission: troubleshoot a connection issue.", locale: language.identifier))
+                    .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                Button {
+                    title = NativeCodeRuleBook.text("Diagnostiquer une connexion réseau", "Troubleshoot a network connection", locale: language.identifier)
+                    workTitleFocused = true
+                } label: {
+                    Label(NativeCodeRuleBook.text("Préremplir un exemple", "Fill in an example", locale: language.identifier), systemImage: "lightbulb")
+                }
+                .buttonStyle(.plain)
+                .disabled(!canCreateMission || !title.isEmpty)
+                .accessibilityIdentifier("native-work-example")
+            }
+            NavigationLink {
+                NativeMissionEditor(mission: Mission(id: structuredDraftID, title: title),
+                                    language: language, creating: true) { draft in
+                    guard let next = NativeMissionChanges.appendNew(draft, to: missions),
+                          save(next, measureNewMission: true) else { return false }
+                    title = ""
+                    workTitleFocused = false
+                    structuredDraftID = UUID()
+                    return true
+                }
+                .vekaidZoomDestination("work-create", in: workMotion)
+            } label: {
+                NativeUXRoute(title: language.text(.newMission), icon: "square.and.pencil", prominent: !quickMissionReady)
+                    .vekaidZoomSource("work-create", in: workMotion)
+            }
+            .disabled(!canCreateMission)
+            .buttonStyle(NativeEditorialPressStyle())
+            .accessibilityIdentifier("native-work-create-structured")
+            VStack(alignment: .leading, spacing: 5) {
+                if !title.isEmpty {
+                    Text(language.text(.missionTitle))
+                        .font(.footnote)
+                        .foregroundStyle(VEKAIDTheme.muted)
+                        .accessibilityHidden(true)
+                }
+                TextField(language.text(.missionTitle), text: $title)
+                    .focused($workTitleFocused)
+                    .submitLabel(.done)
+                    .onSubmit { workTitleFocused = false }
+                    .accessibilityIdentifier("native-mission-new-title")
+                    .padding(12)
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 12))
+            }
+            Button {
+                guard let value = NativeMissionChanges.title(title),
+                      missions.count < NativeMissionChanges.maxCount else { return }
+                if save(missions + [Mission(title: value)], measureNewMission: true) {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
+                        title = ""
+                        workTitleFocused = false
+                        missionFilter = .active
+                        missionSearch = ""
+                    }
+                }
+            } label: {
+                Label(language.text(.addMission), systemImage: "plus")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .disabled(!quickMissionReady)
+            .vekaidSystemAction(emphasis: quickMissionReady ? .primary : .quiet)
+            .accessibilityIdentifier("native-mission-new-save")
+            if missions.count >= NativeMissionChanges.maxCount {
+                Text(language.text(.missionLimit))
+                    .foregroundStyle(.secondary)
+            } else if title.utf16.count > NativeMissionChanges.maxTitle {
+                Text(language.text(.missionTitleLimit))
+                    .foregroundStyle(.secondary)
+            }
+        })
+    }
+
+    private var workImport: AnyView {
+        AnyView(VStack(alignment: .leading, spacing: 10) {
+            // Keep migration reachable before the potentially unbounded missions list.
+            if loaded && !failed {
+                NavigationLink {
+                    NativeMissionImportView(missions: missions, language: language) { plan in
+                        guard let proposal = try? plan.apply(to: missions) else { return false }
+                        return save(proposal)
+                    }
+                } label: {
+                    NativeProductRoute(title: NativeMissionImportView.title(language), icon: "square.and.arrow.down")
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("native-work-import-missions")
+            }
+        })
+    }
+
+    private var workMissionGroup: AnyView {
+        AnyView(NativeProductGroup(language.text(.missions)) {
+            NativeMissionFilterControl(language: language, selection: $missionFilter)
+            let results = missionFilter.apply(missions, query: missionSearch)
+            if loaded && !failed && !missions.isEmpty {
+                workCompletionProgress
+                if missionFilter != .all || !missionSearch.isEmpty {
+                    NativeUXCount(value: results.count, total: missions.count, locale: language.locale)
+                        .font(.caption)
+                        .foregroundStyle(VEKAIDTheme.muted)
+                        .accessibilityIdentifier("native-work-result-count")
+                }
+            }
+            if !loaded && !failed {
+                ProgressView(language.text(.loadingMissions))
+                    .accessibilityIdentifier("native-work-loading")
+            }
+            if loaded && !failed && results.isEmpty {
+                workMissionEmpty
+            }
+            if let previous = lastMissionChange, !results.contains(where: { $0.id == previous.id }) {
+                AnyView(missionUndoBanner(previous))
+            }
+            if missionStatusSaveFailed {
+                Label(language.text(.storageProtected), systemImage: "exclamationmark.triangle")
+                    .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+            }
+            workMissionRows(results)
+            if failed { Text(language.text(.storageProtected)).foregroundStyle(.secondary) }
+        })
+    }
+
+    private var workCompletionProgress: AnyView {
+        AnyView(VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(language.text(.completedStatus)).font(.subheadline)
+                Spacer(minLength: 4)
+                NativeUXCount(value: missions.filter { $0.completed }.count,
+                              total: missions.count, locale: language.locale)
+                    .font(.headline)
+            }
+            ProgressView(value: Double(missions.filter { $0.completed }.count),
+                         total: Double(missions.count))
+                .tint(VEKAIDTheme.progress)
+                .accessibilityHidden(true)
+        }
+        .padding(12)
+        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("native-work-completion-progress"))
+    }
+
+    private var workMissionEmpty: AnyView {
+        AnyView(VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 12) {
+                NativeGuideCompanion(mood: missions.isEmpty ? .welcome : .searching, size: 48)
+                Label(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches),
+                      systemImage: "tray")
+                    .font(.headline)
+                    .foregroundStyle(VEKAIDTheme.ink)
+            }
+            if missions.isEmpty {
+                Text(language.text(.startLocalMission))
+                    .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                Button {
+                    workTitleFocused = true
+                } label: {
+                    Label(language.text(.newMission), systemImage: "plus.circle")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .vekaidSystemAction(emphasis: .primary)
+                .disabled(!canCreateMission)
+                .accessibilityIdentifier("native-work-empty-create")
+            } else {
+                Button(NativeReleaseQualityCopy.text(.clearFilters, language.identifier)) {
+                    missionFilter = .all
+                    missionSearch = ""
+                }
+                .vekaidSystemAction(emphasis: .quiet)
+                .accessibilityIdentifier("native-work-reset-search")
+            }
+        }
+        .padding(.vertical, 8))
+    }
+
+    private func workMissionRows(_ results: [Mission]) -> AnyView {
+        AnyView(LazyVStack(alignment: .leading, spacing: 8) {
+            ForEach(results) { mission in
+                VStack(alignment: .leading, spacing: 8) {
+                    AnyView(missionRow(mission))
+                    if let previous = lastMissionChange, previous.id == mission.id {
+                        AnyView(missionUndoBanner(previous))
+                    }
+                }
+                .transition(reduceMotion ? .identity : .asymmetric(insertion: .scale(scale: 0.95).combined(with: .opacity), removal: .opacity))
+            }
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84), value: results.map(\.id)))
+    }
+
+    private var workQuickAccess: AnyView {
+        AnyView(NativeProductGroup(language.text(.quickAccess)) {
+            // The user's own repositories through the read-only GitHub App; absent from builds
+            // without its public client ID and slug, so no entry point can fail by design.
+            if let gitHubApp = GitHubApp.Configuration.bundled() {
+                NavigationLink {
+                    GitHubAppView(language: language, config: gitHubApp) { mission in
+                        missions.count < NativeMissionChanges.maxCount && save(missions + [mission], measureNewMission: true)
+                    }
+                } label: {
+                    Label(GitHubAppCopy.text(.title, language.identifier), systemImage: "point.3.connected.trianglepath.dotted")
+                }.accessibilityIdentifier("native-work-github-app")
+            }
+            if NativeInternalSpace.isOn(internalSpace) {   // the owner's pull requests: perimeter C
+                NavigationLink { NativeWorkBoardView(language: language) } label: {
+                    Label(NativeWorkBoardCopy.text(.title, language.identifier), systemImage: "list.bullet.rectangle")
+                }.accessibilityIdentifier("native-work-board-open")
+            }
+            NativeProductGrid {
+                NavigationLink {
+                    NativeStudioView(language: language, store: studioStore)
+                        .vekaidZoomDestination("studio", in: workMotion)
+                } label: {
+                    NativeEditorialFeature(title: "Studio", asset: "ApprovedMetal", subtitle: language.identifier == "fr" ? "Organiser des projets créatifs" : "Plan creative projects", icon: "film", height: 124)
+                        .vekaidZoomSource("studio", in: workMotion)
+                }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-studio-open")
+                NavigationLink {
+                    NativeReleaseView(language: language)
+                        .vekaidZoomDestination("release", in: workMotion)
+                } label: {
+                    NativeEditorialFeature(title: "Release & Discover", asset: "ApprovedSilver", subtitle: language.identifier == "fr" ? "Préparer une publication" : "Prepare a release", icon: "checklist", height: 124)
+                        .vekaidZoomSource("release", in: workMotion)
+                }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("native-work-release-open")
+            }
+        })
+    }
+
+    private var workWorkspace: AnyView {
+        AnyView(NavigationLink {
+            NativeWorkspaceView(language: language)
+        } label: {
+            NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard",
+                                   subtitle: language.identifier == "fr" ? "Organiser et retrouver tes ressources locales" : "Organize and find your local resources", icon: "tray.full", height: 148)
+        }.buttonStyle(NativeEditorialPressStyle()))
+    }
+
+    private var workSecondBrain: AnyView {
+        AnyView(NavigationLink {
+            NativeWorkspaceView(language: language, notesOnly: true)
+        } label: {
+            NativeProductRoute(title: "Second Brain", icon: "book", detail: language.identifier == "fr" ? "Tes notes et connaissances personnelles" : "Your personal notes and knowledge")
+        }.buttonStyle(.plain))
     }
 
     private func missionUndoBanner(_ previous: Mission) -> some View {

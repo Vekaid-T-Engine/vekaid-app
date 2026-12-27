@@ -1,6 +1,37 @@
 import XCTest
 
 final class NativeTodaySummaryJourneyTests: XCTestCase {
+
+    @MainActor
+    func testReturningUserColdLaunchAndWorkGuideRemainReachable() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
+            "-vekaid.native.academy.locale.v1", "fr",
+            "-vekaid.native.reduceMotion.v1", "NO",
+            "-vekaid.native.onboarding.v1.completed", "YES"
+        ]
+        continueAfterFailure = false
+        app.launch()
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12))
+        XCTAssertEqual(app.state, .runningForeground)
+        app.dockButton("Travail").tapDock()
+        let guide = app.descendants(matching: .any)["native-work-guide"].firstMatch
+        XCTAssertTrue(guide.waitForExistence(timeout: 8))
+        app.reveal(guide, attempts: 4)
+        XCTAssertTrue(guide.isHittable)
+        guide.tap()
+        XCTAssertTrue(app.navigationBars["Guide Travail"].waitForExistence(timeout: 8))
+        let example = app.descendants(matching: .any)["native-work-guide-example"].firstMatch
+        app.reveal(example, attempts: 6)
+        XCTAssertTrue(example.exists)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.textFields["native-mission-new-title"].waitForExistence(timeout: 8))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["native-product-home"].waitForExistence(timeout: 12))
+        XCTAssertEqual(app.state, .runningForeground)
+    }
     @MainActor
     func testTodayOpensCompletedMissionFilterFromLocalSummary() {
         let app = XCUIApplication()
