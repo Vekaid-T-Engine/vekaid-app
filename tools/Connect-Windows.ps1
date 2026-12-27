@@ -1,4 +1,4 @@
-# Windows companion: normal user, no firewall changes, no Funnel, no credentials logged.
+﻿# Windows companion: normal user, no firewall changes, no Funnel, no credentials logged.
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
@@ -65,9 +65,28 @@ function Get-PrivateAddress {
     if($dns -notmatch '^[a-zA-Z0-9][a-zA-Z0-9.-]*\.ts\.net$'){throw 'Private DNS not available'}
     return ('https://' + $dns)
 }
-function Test-Bridge {
+function Test-LocalPort {
     $client = New-Object Net.Sockets.TcpClient
     try { return $client.ConnectAsync('127.0.0.1',8765).Wait(500) -and $client.Connected } catch { return $false } finally { $client.Dispose() }
+}
+function Test-Bridge {
+    # Probe the expected pairing protocol without sending any secret or following redirects.
+    if(!(Test-LocalPort)){return $false}
+    $response = $null
+    try {
+        $request = [Net.HttpWebRequest]::Create('http://127.0.0.1:8765/v1/pair')
+        $request.Proxy = $null
+        $request.AllowAutoRedirect = $false
+        $request.Timeout = 2000
+        $request.Method = 'OPTIONS'
+        $request.Headers.Add('Origin','https://vekaid-t-engine.github.io')
+        $request.Headers.Add('Access-Control-Request-Method','POST')
+        $request.Headers.Add('Access-Control-Request-Headers','content-type')
+        $response = $request.GetResponse()
+        return [int]$response.StatusCode -eq 204 -and
+            $response.Headers['Access-Control-Allow-Origin'] -eq 'https://vekaid-t-engine.github.io' -and
+            $response.Headers['Cache-Control'] -eq 'no-store'
+    } catch { return $false } finally { if($response){$response.Close()} }
 }
 function Get-ServeConfig {
     $t = Get-Tailscale
@@ -95,7 +114,11 @@ Add-Button (T '1. Vérifier Python et Tailscale' '1. Check Python and Tailscale'
 Add-Button (T 'Installer Python si nécessaire (site officiel)' 'Download Python if needed (official site)') { Start-Process 'https://www.python.org/downloads/windows/' }
 Add-Button (T 'Installer Tailscale si nécessaire (site officiel)' 'Download Tailscale if needed (official site)') { Start-Process 'https://tailscale.com/download' }
 Add-Button (T '2. Démarrer le service local' '2. Start local service') {
-    if(Test-Bridge){Set-Status (T 'Port 8765 déjà occupé. Aucun deuxième service démarré. Vérifie que le service existant est bien VEKAID.' 'Port 8765 already in use. No duplicate started. Verify that the existing service is VEKAID.'); return}
+    if(Test-LocalPort){
+        if(Test-Bridge){Set-Status (T 'Service VEKAID déjà joignable. Aucun doublon.' 'VEKAID service already reachable. No duplicate started.')}
+        else{Set-Status (T 'Port 8765 occupé par un service non reconnu. Aucun service lancé.' 'Port 8765 occupied by an unrecognized service. Nothing started.')}
+        return
+    }
     if($script:serviceProcess -and !$script:serviceProcess.HasExited){Set-Status (T 'Service en démarrage. Attends quelques secondes.' 'Service starting. Wait a few seconds.');return}
     $null = Get-Python
     $scriptPath = Join-Path $PSScriptRoot 'Start-LiveSession.ps1'
