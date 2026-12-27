@@ -60,14 +60,11 @@ $script:reasons = @{
         'QR dependency failed' = (T 'Le composant QR ne s''est pas installé. Le lien reste utilisable.' 'QR component installation failed. The link still works.')
         'QR generation failed' = (T 'Le QR n''a pas été généré. Vérifie le lien privé.' 'QR was not generated. Check the private link.')
 }
-# One event handler in script scope. Store the action on the button instead of
-# creating a dynamic module with GetNewClosure (which may lose companion helpers).
-$script:onAction = {
-    param($sender,$eventArgs)
+# WinForms delegates may execute outside the file's PowerShell script scope.
+# They only enqueue a captured action; all helper calls happen in the script's main loop.
+$script:pendingActions = New-Object System.Collections.Queue
+function Invoke-CompanionAction([scriptblock]$task) {
     try {
-        if($null -eq $sender){$sender = $this}
-        $task = $sender.Tag
-        if($task -isnot [scriptblock]){throw 'Missing action'}
         & $task
     } catch {
         $reason = $_.Exception.Message
@@ -109,7 +106,11 @@ function Add-Button($title,$action,[switch]$Secondary,[switch]$Primary) {
         $button.FlatAppearance.MouseDownBackColor = [Drawing.Color]::FromArgb(183,194,209)
         $button.Font = New-Object Drawing.Font('Segoe UI',11,[Drawing.FontStyle]::Bold)
     }
-    $button.Add_Click($script:onAction)
+    $queue = $script:pendingActions
+    $pendingTask = $action
+    $button.Add_Click({
+        if($queue.Count -eq 0){$queue.Enqueue($pendingTask)}
+    }.GetNewClosure())
     $script:panel.Controls.Add($button)
 }
 $heading = Add-Text 'VEKAID Connect' 43
@@ -227,8 +228,10 @@ Add-Button (T 'Installer le composant QR gratuit (facultatif)' 'Install the free
     Set-Status (T 'Composant QR installé. Tu peux générer une invitation.' 'QR component installed. You can generate an invitation.')
 } -Secondary
 function Clear-Invitation {
-    if($picture.Image){$picture.Image.Dispose();$picture.Image=$null}
-    $picture.Visible = $false
+    if($picture -and !$picture.IsDisposed){
+        if($picture.Image){$picture.Image.Dispose();$picture.Image=$null}
+        $picture.Visible = $false
+    }
     try { if($script:invite -and [Windows.Forms.Clipboard]::GetText() -eq $script:invite){[Windows.Forms.Clipboard]::Clear()} } catch {}
     $script:invite=$null
     $script:expires=[DateTime]::MinValue
@@ -269,24 +272,32 @@ $picture.Size = New-Object Drawing.Size(268,268)
 $picture.SizeMode = 'CenterImage'
 $picture.Visible = $false
 $script:panel.Controls.Add($picture)
+$layoutPanel = $script:panel
 $script:panel.Add_Resize({
-    $width = [Math]::Max(250,$script:panel.ClientSize.Width - $script:panel.Padding.Horizontal - 24)
-    foreach($control in $script:panel.Controls){
+    $width = [Math]::Max(250,$layoutPanel.ClientSize.Width - $layoutPanel.Padding.Horizontal - 24)
+    foreach($control in $layoutPanel.Controls){
         if($control -isnot [Windows.Forms.PictureBox]){$control.Width = $width}
     }
-})
-$timer = New-Object Windows.Forms.Timer
-$timer.Interval = 1000
-$timer.Add_Tick({
-    if($script:invite -and [DateTime]::Now -ge $script:expires){
-        Clear-Invitation
-        Set-Status (T 'Invitation expirée. Génère-en une nouvelle.' 'Invitation expired. Generate a new one.')
+}.GetNewClosure())
+try {
+    $form.Show()
+    while(!$form.IsDisposed -and $form.Visible){
+        [Windows.Forms.Application]::DoEvents()
+        if($form.IsDisposed -or !$form.Visible){break}
+        if($script:pendingActions.Count -gt 0){
+            $nextAction = $script:pendingActions.Dequeue()
+            Invoke-CompanionAction $nextAction
+        }
+        if($script:invite -and [DateTime]::Now -ge $script:expires){
+            Clear-Invitation
+            Set-Status (T 'Invitation expirée. Génère-en une nouvelle.' 'Invitation expired. Generate a new one.')
+        }
+        Start-Sleep -Milliseconds 40
     }
-})
-$form.Add_FormClosed({ $timer.Stop(); Clear-Invitation })
-$timer.Start()
-[void]$form.ShowDialog()
-$timer.Dispose()
+} finally {
+    Clear-Invitation
+    if(!$form.IsDisposed){$form.Dispose()}
+}
 } catch {
     # A startup failure must stay visible; do not dump exception text or any pairing token.
     $message = 'VEKAID Connect could not open. Extract the complete archive, verify Windows PowerShell and the file policy. No protection has been changed. / Impossible d ouvrir VEKAID Connect : extrais l archive complète et vérifie PowerShell et la stratégie Windows.'
