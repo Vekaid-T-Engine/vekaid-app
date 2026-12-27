@@ -1,0 +1,5 @@
+# Guided Work — device candidate, 27 December 2026
+
+Keep all work from build 55 and guided-learning through 6bb0b4b336bd4cea5ca2a00ec6cbcf93320cc406. The Work tab now explains its local organizing purpose before mission creation, adds a dedicated walkthrough with an editable network-diagnostic example using the existing mission editor and save path, and explains Studio, Release & Discover, Workspace and Second Brain. Mission fields explain context, outcome, verification and evidence. No automatic task execution or secret exposure. Existing storage, permissions, filters and progress are preserved.
+
+Owner requested one compilation of the unsigned iPhone candidate. The existing public standard-runner IPA workflow is scoped to the guided-learning branch only for a push from the exact previous SHA. The branch has no PR, avoiding reruns of old PR suites. The existing reviewed-auth protection and packaging checks remain intact. No paid runners or service added. Compilation and physical-device validation are separate from Harness/briefing publication. New interactive copy is FR/EN with English fallback.

@@ -627,6 +627,26 @@ public struct RootView: View {
 
     private var work: some View {
         NativeProductCanvas {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(language.identifier == "fr" ? "Organise ton travail de l’objectif au résultat" : "Organize your work from goal to result")
+                    .font(.title2.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(language.identifier == "fr" ? "Une mission est une tâche ou un projet que tu réalises toi-même. VEKAID t’aide à définir la prochaine étape, suivre l’avancement et conserver les résultats." : "A mission is a task or project you carry out yourself. VEKAID helps define the next step, track progress and keep results.")
+                    .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                NavigationLink {
+                    NativeWorkGuide(language: language, canCreate: canCreateMission) { draft in
+                        guard let next = NativeMissionChanges.appendNew(draft, to: missions),
+                              save(next, measureNewMission: true) else { return false }
+                        missionSearch = ""
+                        missionFilter = .active
+                        return true
+                    }
+                } label: {
+                    NativeProductRoute(title: language.identifier == "fr" ? "Comment utiliser Travail" : "How to use Work", icon: "questionmark.circle",
+                                       detail: language.identifier == "fr" ? "Tutoriel, exemple concret et rôle des outils" : "Tutorial, practical example and tool guide")
+                }.buttonStyle(NativeEditorialPressStyle())
+                    .accessibilityIdentifier("native-work-guide")
+            }
             NativeTodaySummaryView(language: language,
                                    missions: NativeTodaySummary.missions(missions, loaded: loaded, failed: failed)) { filter in
                 missionSearch = ""
@@ -845,7 +865,7 @@ public struct RootView: View {
                 NativeWorkspaceView(language: language)
             } label: {
                 NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard",
-                                       icon: "tray.full", height: 148)
+                                       subtitle: language.identifier == "fr" ? "Organiser et retrouver tes ressources locales" : "Organize and find your local resources", icon: "tray.full", height: 148)
             }.buttonStyle(NativeEditorialPressStyle())
             NavigationLink {
                 NativeWorkspaceView(language: language, notesOnly: true)

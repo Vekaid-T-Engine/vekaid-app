@@ -6,6 +6,7 @@ on:
       - fix/native-immersive-recovery
       - fix/native-ux-interaction-2026
       - fix/native-45-screen-review
+      - fix/native-guided-learning
     paths:
       - '.github/workflows/native-iphone-ipa.yml'
       - 'ios-native/Sources/VEKAIDNative/NativeMissionHero.swift'
@@ -28,7 +29,9 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')))
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && (github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == '6bb0b4b336bd4cea5ca2a00ec6cbcf93320cc406'))))
+    # Owner-authorized one-off guided-learning candidate: only the exact prior revision
+    # may trigger its push build. Subsequent edits do not automatically build the IPA.
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
     # The UX candidate uses the standard Apple Silicon runner already observed in its successful simulator compilation.

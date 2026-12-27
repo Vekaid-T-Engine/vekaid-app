@@ -61,6 +61,10 @@ struct NativeMissionEditor: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                 }
+                if creating {
+                    Text(language.identifier == "fr" ? "Donne un nom à ta tâche. Tu peux enregistrer avec seulement un titre, ou préciser le contexte, le résultat attendu et les vérifications. Aucun travail n’est exécuté automatiquement." : "Name your task. Save with just a title, or add context, desired results and checks. No work is executed automatically.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
                 Text(language.text(.missionTitle))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(VEKAIDTheme.muted)
@@ -82,9 +86,11 @@ struct NativeMissionEditor: View {
                 }
             }
             NativeUXPanel(title: copy.text(.context), icon: "text.alignleft", concentricFields: true) {
+                Text(language.identifier == "fr" ? "Pourquoi fais-tu cette tâche ? Note le problème, les informations utiles ou les étapes que tu as déjà réalisées." : "Why are you doing this task? Note the problem, useful information or steps already completed.").font(.footnote).foregroundStyle(.secondary)
                 notes(copy.text(.contextPrompt), $context)
             }
             NativeUXPanel(title: copy.text(.outcome), icon: "target", concentricFields: true) {
+                Text(language.identifier == "fr" ? "À quoi reconnaîtras-tu que la mission est réussie ? Par exemple : le PC retrouve sa connexion." : "How will you know the mission succeeded? For example: the PC reconnects.").font(.footnote).foregroundStyle(.secondary)
                 TextField(copy.text(.outcomePrompt), text: $outcome, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.outcomePrompt)))
                     .accessibilityIdentifier("native-mission-outcome")
@@ -95,6 +101,7 @@ struct NativeMissionEditor: View {
             }
             if creating {
                 NativeUXPanel(title: copy.text(.verification), icon: "checklist", concentricFields: true) {
+                    Text(language.identifier == "fr" ? "Facultatif : précise les limites à respecter, le résultat à vérifier et les tests à effectuer toi-même." : "Optional: describe limits to observe, acceptance criteria and checks you will perform yourself.").font(.footnote).foregroundStyle(.secondary)
                     DisclosureGroup(isExpanded: $verificationExpanded) {
                         verificationFields
                     } label: {
@@ -113,6 +120,7 @@ struct NativeMissionEditor: View {
                 }
             }
             NativeUXPanel(title: copy.text(.evidence), icon: "doc.badge.checkmark", concentricFields: true) {
+                Text(language.identifier == "fr" ? "Après ton travail, note ce que tu as réellement vérifié ou le chemin d’un résultat. Ne saisis pas de mot de passe ni de secret." : "After working, record what you actually verified or where the result is. Do not enter passwords or secrets.").font(.footnote).foregroundStyle(.secondary)
                 TextField(copy.text(.evidencePrompt), text: $evidence, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.evidencePrompt)))
                     .lineLimit(2...5)
