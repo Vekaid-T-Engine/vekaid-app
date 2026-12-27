@@ -37,6 +37,7 @@ enum NativeCodeIntelligence {
     static let maxUnits = 20_000
     static let maxLines = 600
     private static let rules = compile(NativeCodeRuleBook.rules)
+    private static let pythonRules = compile(NativeCodeRuleBook.pythonRules)
     private static let risks = compile(NativeCodeRuleBook.risks)
     private static let candidates: [(Language, String)] = [
         (.python, #"(?m)^\s*(?:def\s+\w+\(|from\s+\S+\s+import\s+|import\s+\w+)|\bprint\s*\("#),
@@ -60,7 +61,7 @@ enum NativeCodeIntelligence {
         let lines: [Line] = pieces.enumerated().compactMap { index, text in
             let raw = String(text)
             guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
-            let found = rules.filter { $0.matches(raw) }
+            let found = (detected == .python ? pythonRules + rules : rules).filter { $0.matches(raw) }
             let caption = found.isEmpty
                 ? NativeCodeRuleBook.text("Instruction non reconnue par les règles locales.", "Instruction not recognized by local rules.", locale: locale)
                 : found.map { $0.explanation(locale: locale) }.joined(separator: " ")
@@ -72,6 +73,7 @@ enum NativeCodeIntelligence {
     }
 
     static var validRuleCount: Int { rules.count }
+    static var validPythonRuleCount: Int { pythonRules.count }
     static var validWarningCount: Int { risks.count }
 
     private static func compile(_ items: [NativeCodeRuleBook.Rule]) -> [Rule] {

@@ -31,6 +31,24 @@ final class NativeCodeIntelligenceTests: XCTestCase {
         XCTAssertFalse(report.warnings.joined().contains(synthetic))
     }
 
+    func testRecordedPythonAssignmentsHaveLocalizedExplanations() throws {
+        XCTAssertEqual(NativeCodeIntelligence.validPythonRuleCount, 2)
+        XCTAssertEqual(Set(NativeCodeRuleBook.pythonCopy.keys), Set(NativeShellLocale.supported))
+        for values in NativeCodeRuleBook.pythonCopy.values { XCTAssertEqual(values.count, 3) }
+        let snippet = "def move():\n    char_count[s[start_index]] += 1\n    target_chars_remaining += 1\n    start_index += 1\n    char_count[s[start_index]] = 0"
+        let report = try NativeCodeIntelligence.analysis(snippet, selection: .auto, locale: "fr")
+        XCTAssertEqual(report.language, .python)
+        XCTAssertEqual(report.recognized, 5)
+        XCTAssertTrue(report.lines[1].explanation.contains("Met à jour"))
+        XCTAssertTrue(report.lines[4].explanation.contains("index"))
+        let unrelated = try NativeCodeIntelligence.analysis("start_index += 1", selection: .sql, locale: "en")
+        XCTAssertEqual(unrelated.recognized, 0)
+        let comment = try NativeCodeIntelligence.analysis("# start_index += 1", selection: .python, locale: "en")
+        XCTAssertEqual(comment.recognized, 0)
+        let comparison = try NativeCodeIntelligence.analysis("values[i] == 1", selection: .python, locale: "en")
+        XCTAssertEqual(comparison.recognized, 0)
+    }
+
     func testUnknownAndMixedRemainUnverifiedAndInputIsBounded() throws {
         XCTAssertNil(try NativeCodeIntelligence.analysis("nonsense", selection: .auto, locale: "en").language)
         XCTAssertNil(try NativeCodeIntelligence.analysis("print(1)\nconst n=2", selection: .auto, locale: "en").language)

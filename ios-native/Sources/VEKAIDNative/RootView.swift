@@ -338,6 +338,18 @@ public struct RootView: View {
                 EmptyView()
             }
             NativeProductStartCard(language: language) { productGuide = true }
+            if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
+                NativeHomeWalkthroughTip(step: .academy, language: language) {
+                    homeWalkthrough = .finished
+                }
+            }
+            Button { openProductGuide(.academy) } label: {
+                NativeEditorialFeature(title: language.text(.openAcademy), asset: "ApprovedStudent",
+                                       subtitle: NativeProductGuideCopy.instruction(.academy, language.identifier),
+                                       icon: "graduationcap", height: 164)
+            }
+            .buttonStyle(NativeEditorialPressStyle())
+            .accessibilityIdentifier("native-home-open-academy")
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .missions {
                 NativeHomeWalkthroughTip(step: .missions, language: language) {
                     homeWalkthrough = .finished
@@ -354,27 +366,24 @@ public struct RootView: View {
                 missionFilter = filter
                 selection = .work
             }
-            if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
-                NativeHomeWalkthroughTip(step: .academy, language: language) {
-                    homeWalkthrough = .finished
-                }
-            }
-            Button { selection = .academy } label: {
-                NativeEditorialFeature(title: language.text(.openAcademy),
-                                       asset: "ApprovedSpiral",
-                                       icon: "graduationcap", height: 176, hero: false)
-            }
-            .buttonStyle(NativeEditorialPressStyle())
-            .accessibilityIdentifier("native-home-open-academy")
             NavigationLink {
                 NativeBriefingView()
                     .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
             } label: {
                 NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "ApprovedCity",
+                                       subtitle: NativeProductGuideCopy.instruction(.briefing, language.identifier),
                                        icon: "newspaper", height: 156)
                     .vekaidZoomSource("home-briefing-tile", in: homeMotion)
             }
             .buttonStyle(NativeEditorialPressStyle())
+            Button { openProductGuide(.code) } label: {
+                NativeEditorialFeature(title: NativeProductGuideDestination.code.title(language),
+                                       asset: "ApprovedKeyboard",
+                                       subtitle: NativeProductGuideCopy.instruction(.code, language.identifier),
+                                       icon: NativeProductGuideDestination.code.icon, height: 156)
+            }
+            .buttonStyle(NativeEditorialPressStyle())
+            .accessibilityIdentifier("native-home-open-code")
             NativeTodayEvidenceRow(language: language)
             NativeForYouPanel(language: language, open: openSuggestion)
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,

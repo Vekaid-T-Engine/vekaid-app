@@ -15,3 +15,9 @@ The reviewed base is b9e7f369cf65340355a6669cae93be976ceec70d, PR #188, same hea
 
 ## Acceptance
 No Xcode local runner, so Swift/XCUITest acceptance pending. Fresh and returning user: explain purpose from Home within 10 seconds, open Academy then complete a genuine question, create a mission, open sample code and see local result without keyboard, check briefing date and source, discover Profile and Live (read-only). Verify 16 languages, large type, VoiceOver, RTL, iOS 18/26, no fake metrics or purchases. Check actual independent briefing publish and date on physical phone. Reuse earlier CI evidence only for unchanged components; do not merge on source existence alone.
+
+## Follow-up — owner priority
+- Make a genuine Academy task the first photographic route, with the approved student photo and localized action instructions. Keep missions and next actions, then the global briefing with its purpose and a direct Code Intelligence card using the approved keyboard photograph. Guide remains visible and optional, with all six destinations. Source telemetry stays below user tasks.
+- Address the exact Python incremental and indexed assignments visible in the recording; add two language-scoped static rules and 16 localized strings for each explanation and sample action. No network, execution or new permission. Regression tests cover the recorded forms, comments, comparison and non-Python mode; a UI test opens the analyzer from Home and exercises the example.
+- Previous candidate IPA 52030973084 and quality gate 52030978227 succeeded. The previous iOS suite 52030978257 is not a result for these changes. Validate this revision independently.
+- Briefing producer run 52031652696 succeeded (15 translations; artifact 17944917083). Independent publication to briefing-live is still required; no fresh date is claimed before deployment.

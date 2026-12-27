@@ -32,6 +32,29 @@ enum NativeCodeRuleBook {
         .init(expression: #"(?i)^\s*(?:SELECT|INSERT|UPDATE|DELETE)\b"#, fr: "Instruction SQL possible : consulte ou modifie des données selon la commande.", en: "Possible SQL statement: reads or changes data depending on the command."),
         .init(expression: #"(?i)^\s*<\/?[a-z][^>]*>"#, fr: "Balise de structure HTML ou XML.", en: "HTML or XML structural tag."),
     ]
+    // Python-specific assignment forms; intentionally bounded to a single line and selected/detected Python.
+    static let pythonRules: [Rule] = [
+        .init(expression: #"^\s*[A-Za-z_]\w*(?:\[[^\n]+\])?\s*(?:\+=|-=|\*=|/=|//=|%=|\*\*=)\s*[^\s#]"#, fr: "Met à jour la valeur existante avec l’opérateur indiqué ; += ajoute par exemple la valeur de droite.", en: "Updates the existing value using the indicated operator; += for example adds the right-hand value."),
+        .init(expression: #"^\s*[A-Za-z_]\w*\[[^\n]+\]\s*=(?!=)\s*[^\s#]"#, fr: "Affecte une valeur à un élément de collection à l’index ou à la clé indiquée.", en: "Assigns a value to a collection element at the given index or key."),
+    ]
+    static let pythonCopy: [String: [String]] = [
+        "fr": ["Met à jour la valeur existante avec l’opérateur indiqué ; += ajoute par exemple la valeur de droite.","Affecte une valeur à un élément de collection à l’index ou à la clé indiquée.","Essayer un exemple"],
+        "en": ["Updates the existing value using the indicated operator; += for example adds the right-hand value.","Assigns a value to a collection element at the given index or key.","Try an example"],
+        "ar": ["يحدّث القيمة الحالية باستخدام العامل المحدد؛ += يضيف القيمة على اليمين مثلاً.","يعيّن قيمة لعنصر في مجموعة عند الفهرس أو المفتاح المحدد.","جرّب مثالًا"],
+        "de": ["Aktualisiert den vorhandenen Wert mit dem angegebenen Operator; += addiert zum Beispiel den rechten Wert.","Weist einem Element am angegebenen Index oder Schlüssel einen Wert zu.","Beispiel ausprobieren"],
+        "es": ["Actualiza el valor existente con el operador indicado; += suma, por ejemplo, el valor de la derecha.","Asigna un valor a un elemento de la colección en el índice o clave indicado.","Probar un ejemplo"],
+        "hi": ["दिए गए ऑपरेटर से मौजूदा मान अपडेट करता है; += उदाहरण के लिए दाईं ओर का मान जोड़ता है।","दिए गए इंडेक्स या कुंजी पर संग्रह के तत्व को मान देता है।","उदाहरण आज़माएँ"],
+        "id": ["Memperbarui nilai yang ada dengan operator tersebut; += misalnya menambahkan nilai di sebelah kanan.","Memberikan nilai pada elemen koleksi di indeks atau kunci yang ditentukan.","Coba contoh"],
+        "it": ["Aggiorna il valore esistente con l’operatore indicato; += ad esempio aggiunge il valore a destra.","Assegna un valore a un elemento della raccolta nell’indice o nella chiave indicati.","Prova un esempio"],
+        "ja": ["指定された演算子で既存の値を更新します。例えば += は右辺の値を加えます。","指定されたインデックスまたはキーにあるコレクション要素へ値を代入します。","例を試す"],
+        "ko": ["지정된 연산자로 기존 값을 갱신합니다. 예를 들어 +=는 오른쪽 값을 더합니다.","지정된 인덱스 또는 키의 컬렉션 요소에 값을 할당합니다.","예제 사용"],
+        "nl": ["Werkt de bestaande waarde bij met de opgegeven operator; += telt bijvoorbeeld de rechterwaarde erbij.","Wijst een waarde toe aan een element op de opgegeven index of sleutel.","Probeer een voorbeeld"],
+        "pt": ["Atualiza o valor existente com o operador indicado; +=, por exemplo, soma o valor à direita.","Atribui um valor a um elemento da coleção no índice ou chave indicado.","Experimentar um exemplo"],
+        "ru": ["Обновляет существующее значение указанным оператором; например, += прибавляет значение справа.","Присваивает значение элементу коллекции по указанному индексу или ключу.","Попробовать пример"],
+        "tr": ["Mevcut değeri belirtilen işleçle günceller; örneğin += sağdaki değeri ekler.","Belirtilen dizin veya anahtardaki koleksiyon öğesine değer atar.","Bir örnek deneyin"],
+        "vi": ["Cập nhật giá trị hiện có bằng toán tử được chỉ định; ví dụ += cộng giá trị bên phải.","Gán giá trị cho phần tử tập hợp tại chỉ số hoặc khóa đã cho.","Thử một ví dụ"],
+        "zh-Hans": ["使用指定运算符更新现有值；例如 += 加上右侧的值。","在指定索引或键处为集合元素赋值。","试用示例"],
+    ]
     static let risks: [Rule] = [
         .init(expression: #"(?i)\b(?:eval|exec|Invoke-Expression|iex)\s*\("#, fr: "Exécution dynamique possible : ne jamais lancer une entrée inconnue.", en: "Possible dynamic execution: never run untrusted input."),
         .init(expression: #"(?i)\b(?:rm\s+-[^\n]*r|Remove-Item|os\.remove|shutil\.rmtree|DROP\s+TABLE)\b"#, fr: "Suppression possible de fichiers ou de données.", en: "Possible deletion of files or data."),
@@ -59,6 +82,7 @@ enum NativeCodeRuleBook {
     ]
     static let byFrench = Dictionary(uniqueKeysWithValues: (copy["fr"] ?? []).enumerated().map { ($0.element, $0.offset) })
     static func text(_ fr: String, _ en: String, locale: String) -> String {
+        if let n = pythonCopy["fr"]?.firstIndex(of: fr), let row = pythonCopy[locale], row.indices.contains(n) { return row[n] }
         if let n = byFrench[fr], let row = copy[locale], row.indices.contains(n) { return row[n] }
         return locale == "fr" ? fr : en
     }

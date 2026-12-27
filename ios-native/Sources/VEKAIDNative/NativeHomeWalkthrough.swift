@@ -160,7 +160,7 @@ struct NativeProductStartCard: View {
                 Label(NativeOnboarding.guideTitle(language.identifier), systemImage: "play.circle")
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .vekaidSystemAction(emphasis: .primary)
+            .vekaidSystemAction(emphasis: .quiet)
             .accessibilityIdentifier("native-product-guide-open")
         }
         .padding(.vertical, 8)
