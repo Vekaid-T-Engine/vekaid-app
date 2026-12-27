@@ -1,0 +1,17 @@
+# Owner recording (build 50) — 27 December 2026
+
+Observed from the supplied 304 s iPhone recording (visual sampling; audio not transcribed): 00:10 Home lists destinations and unexplained source counts; 00:15 Live requires a source; 00:30–01:31 Code Intelligence shows partial local results with keyboard still occupying space; 02:31 Support confirms local-only diagnostics; 03:01 free subscription screen exposes restore and misleading purchase failure; 03:32 Academy lesson is real; 04:32 Daily Briefing is still 16 December. No new user conversion or usability metric is claimed.
+
+## Cumulative traceability
+The reviewed base is b9e7f369cf65340355a6669cae93be976ceec70d, PR #188, same head as work/video-batch-20261226. Source records: video 01 action hierarchy; 02 brand/dashboard; 03 launch readiness; 04 feedback loop; 05 optional local metrics; 06 respectful re-engagement; 07 concentric corners; 08 semantic colors; 09 optical alignment; 10 external API cost guard (not an in-app feature); 11 private diagnostics; 12 editorial nomination draft (not an in-app feature); 13 contextual walkthrough; 14 bounded loading; 15 weekly opt-in reminder; 16 provider privacy/native sign-in; 17 email verification. Their notes and commits are preserved. Code presence is not acceptance on device. Production provider configuration, App Store submission, diagnostic delivery, opt-in notifications and live data require real environment evidence.
+
+## New changes
+- Permanent purpose statement and optional interactive guide atop Home, even for users whose onboarding was already completed. Six real destinations: Academy, missions, briefing, code, profile, Live Intelligence. Profile guide reuses it; existing contextual walkthrough remains independent.
+- Native code example and keyboard dismissal before analysis, no execution or external AI.
+- No Restore Purchases action in a free-only build unless entitlement exists; preserve StoreKit flow when eligible.
+- Quality gate failure run 52001838543 caused by separately authored Academy-practice-v1.json being mistaken for a generated catalog. Distinguish only that exact file, keep byte-exact checks and validate presence/schema; existing native practice-bank validation still applies.
+- Daily Briefing: remote briefing-live/daily-briefing.json generatedAt 2026-12-16T02:14:37.749Z. PR #189 fixes the genuine failed translation stage (run 51793397379) with Argos MiniSBD while preserving PyTorch weights-only and independent Harness publication. Merge attempt rejected by protected main (405); no bypass, fabricated new edition, or unverified publication. Owner-approved merge, producer run and independent publish must succeed; then existing Reload can fetch the new edition.
+- Apple HIG onboarding: https://developer.apple.com/design/human-interface-guidelines/onboarding — interactive optional instruction, real destinations instead of forced slides.
+
+## Acceptance
+No Xcode local runner, so Swift/XCUITest acceptance pending. Fresh and returning user: explain purpose from Home within 10 seconds, open Academy then complete a genuine question, create a mission, open sample code and see local result without keyboard, check briefing date and source, discover Profile and Live (read-only). Verify 16 languages, large type, VoiceOver, RTL, iOS 18/26, no fake metrics or purchases. Check actual independent briefing publish and date on physical phone. Reuse earlier CI evidence only for unchanged components; do not merge on source existence alone.

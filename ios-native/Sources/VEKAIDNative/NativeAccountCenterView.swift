@@ -365,11 +365,13 @@ struct NativePaywallView: View {
                 .disabled(!store.mayOfferPurchases || store.state != .loaded || store.busy || effectiveSelection == nil)
                 .accessibilityIdentifier("native-paywall-subscribe")
             }
-            Button(text(.restore)) { Task { await store.restore() } }
-                .vekaidSystemAction(emphasis: .quiet)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .disabled(store.busy)
-                .accessibilityIdentifier("native-paywall-restore")
+            if store.mayOfferPurchases || store.isPremium {
+                Button(text(.restore)) { Task { await store.restore() } }
+                    .vekaidSystemAction(emphasis: .quiet)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .disabled(store.busy)
+                    .accessibilityIdentifier("native-paywall-restore")
+            }
             if let notice = store.notice {
                 Text(message(notice))
                     .font(.footnote)

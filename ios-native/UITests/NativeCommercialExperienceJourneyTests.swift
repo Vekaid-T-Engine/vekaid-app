@@ -109,8 +109,12 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
             // No purchase in the UI journey.
         }
         let restore = app.buttons["native-paywall-restore"]
-        app.reveal(restore, attempts: 4)
-        XCTAssertTrue(restore.exists)
+        if settled.identifier == "native-paywall-test-environment" {
+            app.reveal(restore, attempts: 4)
+            XCTAssertTrue(restore.exists, "Restore stays available when purchases are offered")
+        } else {
+            XCTAssertFalse(restore.exists, "No misleading restoration action in the free guest release")
+        }
         capture(app, "43-Premium-Offres")
 
         app.navigationBars.buttons.element(boundBy: 0).tap()

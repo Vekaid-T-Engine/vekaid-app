@@ -40,6 +40,19 @@ final class NativeOnboardingTests: XCTestCase {
         }
     }
 
+    func testProductGuideCoversAllSixRealRoutesInEveryLanguage() {
+        XCTAssertEqual(NativeProductGuideDestination.allCases.count, 6)
+        for code in NativeShellLocale.supported {
+            XCTAssertTrue(NativeProductGuideCopy.hasCompleteCopy(code), code)
+            XCTAssertFalse(NativeProductGuideCopy.purpose(code).isEmpty)
+            let locale = NativeShellLocale.resolve(code, systemIdentifier: code)
+            for route in NativeProductGuideDestination.allCases {
+                XCTAssertFalse(route.title(locale).isEmpty)
+                XCTAssertFalse(NativeProductGuideCopy.instruction(route, code).isEmpty)
+            }
+        }
+    }
+
     func testCybersecurityFocusIsARealSubsetOfTheOfflineLibrary() throws {
         let index = try AcademyCatalog.index()
         for code in index.locales {

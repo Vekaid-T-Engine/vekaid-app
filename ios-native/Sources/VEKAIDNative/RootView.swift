@@ -44,6 +44,7 @@ public struct RootView: View {
     @State private var showIdent = true
     @State private var identBackgroundedAt: TimeInterval?
     @State private var commandSearch = false
+    @State private var productGuide = false
     @State private var pendingCommand: NativeCommand?
     @State private var importedGitHubSnapshot: NativeGitHubSnapshot?
     @State private var homeCommands: [NativeCommand] = []
@@ -92,6 +93,12 @@ public struct RootView: View {
             NativeCommandPalette(language: language) { destination in
                 pendingCommand = destination
                 commandSearch = false
+            }
+        }
+        .sheet(isPresented: $productGuide) {
+            NativeProductGuide(language: language) { destination in
+                productGuide = false
+                openProductGuide(destination)
             }
         }
         .nativeShellLocale(language)
@@ -330,6 +337,7 @@ public struct RootView: View {
                               onProfile: { selection = .you }) {
                 EmptyView()
             }
+            NativeProductStartCard(language: language) { productGuide = true }
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .missions {
                 NativeHomeWalkthroughTip(step: .missions, language: language) {
                     homeWalkthrough = .finished
@@ -404,6 +412,29 @@ public struct RootView: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
             #endif
+        }
+    }
+
+    private func openProductGuide(_ destination: NativeProductGuideDestination) {
+        switch destination {
+        case .academy:
+            academyRoutes.removeAll()
+            selection = .academy
+        case .work:
+            missionSearch = ""
+            missionFilter = .all
+            selection = .work
+        case .briefing:
+            intelligenceRoutes = [.briefing]
+            selection = .intelligence
+        case .code:
+            intelligenceRoutes = [.code]
+            selection = .intelligence
+        case .profile:
+            selection = .you
+        case .live:
+            intelligenceRoutes = [.live]
+            selection = .intelligence
         }
     }
 
@@ -998,11 +1029,7 @@ public struct RootView: View {
                 }
                 NativeTodayEvidenceRow(language: language)
             }
-            NavigationLink {
-                NativeOnboardingView(language: language, guideOnly: true) { _ in }
-                    .navigationTitle(NativeOnboarding.guideTitle(language.identifier))
-                    .navigationBarTitleDisplayMode(.inline)
-            } label: {
+            Button { productGuide = true } label: {
                 Label(NativeOnboarding.guideTitle(language.identifier), systemImage: "book.closed")
             }
             .accessibilityIdentifier("native-profile-guide")

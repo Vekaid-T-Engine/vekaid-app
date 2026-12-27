@@ -9,6 +9,7 @@ struct NativeCodeIntelligenceView: View {
     @State private var result: NativeCodeIntelligence.Analysis?
     @State private var notice: String?
     @State private var confirmCopy = false
+    @FocusState private var editingCode: Bool
 
     private func tr(_ fr: String, _ en: String) -> String {
         NativeCodeRuleBook.text(fr, en, locale: language.identifier)
@@ -22,7 +23,16 @@ struct NativeCodeIntelligenceView: View {
                 Text(tr("Analyse locale par règles, sans IA ni exécution. Les résultats sont partiels et ne prouvent pas que le code est sûr.",
                         "Local rule-based analysis, no AI or execution. Results are partial and do not prove code is safe."))
                     .foregroundStyle(.secondary)
+                if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button(tr("Essayer un exemple", "Try an example")) {
+                        input = "for number in range(3):\n    print(number)"
+                        selection = .auto
+                        editingCode = false
+                    }
+                    .accessibilityIdentifier("native-code-example")
+                }
                 TextEditor(text: $input)
+                    .focused($editingCode)
                     .font(.body.monospaced())
                     .environment(\.layoutDirection, .leftToRight)
                     .textInputAutocapitalization(.never)
@@ -44,6 +54,7 @@ struct NativeCodeIntelligenceView: View {
                 }
                 .onChange(of: selection) { _ in result = nil; notice = nil }
                 Button {
+                    editingCode = false
                     analyze()
                 } label: {
                     Label(tr("Analyser le code", "Analyze code"), systemImage: "chevron.left.forwardslash.chevron.right")
@@ -90,6 +101,7 @@ struct NativeCodeIntelligenceView: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Code Intelligence")
         .confirmationDialog(tr("Copier une demande pour ChatGPT", "Copy request for ChatGPT"),
                             isPresented: $confirmCopy, titleVisibility: .visible) {

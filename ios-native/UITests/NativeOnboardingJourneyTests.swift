@@ -60,6 +60,20 @@ final class NativeOnboardingJourneyTests: XCTestCase {
     }
 
     @MainActor
+    func testReturningUserCanDiscoverPurposeAndOpenRealCodeTool() {
+        let app = onboardingApp()
+        app.launchArguments = app.launchArguments.map { $0 == "NO" ? "YES" : $0 }
+        app.launch()
+        XCTAssertTrue(app.staticTexts["native-product-purpose"].waitForExistence(timeout: 12))
+        tap(app.buttons["native-product-guide-open"], in: app)
+        tap(app.buttons["native-product-guide-code"], in: app)
+        XCTAssertTrue(app.navigationBars["Code Intelligence"].waitForExistence(timeout: 8))
+        tap(app.buttons["native-code-example"], in: app)
+        tap(app.buttons["native-code-analyze"], in: app)
+        XCTAssertTrue(app.staticTexts["Explication ligne par ligne"].waitForExistence(timeout: 8))
+    }
+
+    @MainActor
     private func onboardingApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [

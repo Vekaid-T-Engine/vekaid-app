@@ -166,8 +166,19 @@ def main():
         else:
             DEST.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
-    if {p.name for p in DEST.glob('Academy-*.json')} != set(files):
+    # The separately authored native practice pack is not generated from the web
+    # source. Keep exact reproducibility for all generated files and validate its
+    # distinct stable IDs in AcademyPracticeBank / Swift tests.
+    native_practice = {'Academy-practice-v1.json'}
+    actual_names = {p.name for p in DEST.glob('Academy-*.json')}
+    if actual_names - native_practice != set(files):
         raise SystemExit('Unexpected or stale Academy resource names.')
+    practice = DEST / 'Academy-practice-v1.json'
+    if not practice.is_file():
+        raise SystemExit('Missing native Academy practice pack.')
+    pack = json.loads(practice.read_text(encoding='utf-8'))
+    if pack.get('schema') != 1 or not all(pack.get('languages', {}).get(code) for code in ('fr', 'en')):
+        raise SystemExit('Invalid native Academy practice pack.')
     idx = files['Academy-index.json']
     print(f"{idx['lessonCount']} lessons, {len(idx['locales'])} locales, {len(idx['certifications'])} certifications, {len(idx['careers'])} career paths; {idx['sourceCommit']}")
     for lang,proof in idx['coverage'].items():
