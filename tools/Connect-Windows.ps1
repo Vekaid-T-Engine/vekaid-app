@@ -10,56 +10,115 @@ $script:companionRoot = $PSScriptRoot
 $script:invite = $null
 $script:expires = [DateTime]::MinValue
 $script:serviceProcess = $null
+$script:palette = @{
+    Background = [Drawing.Color]::FromArgb(19,22,27)
+    Surface = [Drawing.Color]::FromArgb(30,35,42)
+    Raised = [Drawing.Color]::FromArgb(43,51,61)
+    Hover = [Drawing.Color]::FromArgb(55,64,76)
+    Border = [Drawing.Color]::FromArgb(79,89,101)
+    Text = [Drawing.Color]::FromArgb(240,243,247)
+    Muted = [Drawing.Color]::FromArgb(182,190,201)
+    Silver = [Drawing.Color]::FromArgb(212,219,229)
+    DarkInk = [Drawing.Color]::FromArgb(20,25,32)
+}
 $form = New-Object Windows.Forms.Form
 $form.Text = 'VEKAID Connect'
-$form.ClientSize = New-Object Drawing.Size(690,690)
-$form.MinimumSize = New-Object Drawing.Size(660,740)
+$form.ClientSize = New-Object Drawing.Size(700,740)
+$form.MinimumSize = New-Object Drawing.Size(600,560)
 $form.StartPosition = 'CenterScreen'
-$form.AutoScroll = $true
+$form.AutoScaleMode = [Windows.Forms.AutoScaleMode]::Dpi
+$form.BackColor = $script:palette.Background
+$form.ForeColor = $script:palette.Text
 $form.Font = New-Object Drawing.Font('Segoe UI',11)
-$panel = New-Object Windows.Forms.FlowLayoutPanel
-$panel.Dock = 'Fill'
-$panel.AutoScroll = $true
-$panel.FlowDirection = 'TopDown'
-$panel.WrapContents = $false
-$panel.Padding = New-Object Windows.Forms.Padding(18)
-$form.Controls.Add($panel)
-function Add-Text($value,$height) {
+$script:panel = New-Object Windows.Forms.FlowLayoutPanel
+$script:panel.Dock = 'Fill'
+$script:panel.AutoScroll = $true
+$script:panel.FlowDirection = 'TopDown'
+$script:panel.WrapContents = $false
+$script:panel.Padding = New-Object Windows.Forms.Padding(24,22,24,18)
+$script:panel.BackColor = $script:palette.Background
+$form.Controls.Add($script:panel)
+function Add-Text($value,$height,[switch]$Muted) {
     $label = New-Object Windows.Forms.Label
     $label.Text = $value
     $label.Size = New-Object Drawing.Size(610,$height)
-    $panel.Controls.Add($label)
+    $label.ForeColor = if($Muted){$script:palette.Muted}else{$script:palette.Text}
+    $label.Margin = New-Object Windows.Forms.Padding(0,0,0,8)
+    $script:panel.Controls.Add($label)
     return $label
 }
-function Add-Button($title,$action) {
-    $button = New-Object Windows.Forms.Button
-    $button.Text = $title
-    $button.Size = New-Object Drawing.Size(610,38)
-    $failureText = T 'Action impossible. Vérifie les prérequis, le réseau et les autorisations Windows.' 'Action failed. Check prerequisites, network and Windows permissions.'
-    $statusLabel = $status
-    # Display only an allowlisted diagnosis, never an exception containing a secret or invitation.
-    $reasons = @{
+$script:reasons = @{
         'Python launcher missing' = (T 'Python est absent. Utilise le bouton Installer Python.' 'Python is missing. Use Download Python.')
         'Python 3 absent' = (T 'Python 3 est indisponible.' 'Python 3 is unavailable.')
         'Tailscale missing' = (T 'Tailscale est absent. Installe-le puis connecte-toi.' 'Tailscale is missing. Install it and sign in.')
+        'Tailscale status failed' = (T 'Le statut Tailscale est inaccessible.' 'Tailscale status could not be read.')
         'Tailscale not running' = (T 'Ouvre Tailscale et connecte-toi au réseau privé.' 'Open Tailscale and sign in to the private network.')
         'Private DNS not available' = (T 'Le DNS privé Tailscale est indisponible.' 'Tailscale private DNS is unavailable.')
         'Companion files missing' = (T 'Archive incomplète. Extrais tous les fichiers VEKAID.' 'Incomplete archive. Extract all VEKAID files.')
+        'Serve status failed' = (T 'Le statut HTTPS privé est inaccessible.' 'Private HTTPS status could not be read.')
         'Serve unavailable' = (T 'HTTPS privé non disponible. Vérifie Tailscale Serve.' 'Private HTTPS unavailable. Check Tailscale Serve.')
         'QR dependency failed' = (T 'Le composant QR ne s''est pas installé. Le lien reste utilisable.' 'QR component installation failed. The link still works.')
         'QR generation failed' = (T 'Le QR n''a pas été généré. Vérifie le lien privé.' 'QR was not generated. Check the private link.')
-    }
-    $button.Add_Click({
-        try { & $action } catch {
-            $reason = $_.Exception.Message
-            $statusLabel.Text = if($reasons.ContainsKey($reason)) { $reasons[$reason] } else { $failureText }
-        }
-    }.GetNewClosure())
-    $panel.Controls.Add($button)
 }
-$null = Add-Text (T 'Connecte ton iPhone à ce PC. Lecture seule, aucune commande distante ni ouverture publique.' 'Connect your iPhone to this PC. Read only, no remote commands or public access.') 50
-$status = Add-Text (T 'Commence par vérifier les prérequis.' 'Start by checking prerequisites.') 65
-function Set-Status($value) { $status.Text = $value }
+# One event handler in script scope. Store the action on the button instead of
+# creating a dynamic module with GetNewClosure (which may lose companion helpers).
+$script:onAction = {
+    param($sender,$eventArgs)
+    try {
+        if($null -eq $sender){$sender = $this}
+        $task = $sender.Tag
+        if($task -isnot [scriptblock]){throw 'Missing action'}
+        & $task
+    } catch {
+        $reason = $_.Exception.Message
+        if($script:reasons.ContainsKey($reason)){
+            Set-Status ($script:reasons[$reason])
+        } elseif($_.Exception -is [System.Management.Automation.CommandNotFoundException]){
+            Set-Status (T 'Une commande du compagnon est introuvable. Vérifie la version du fichier.' 'A companion command is unavailable. Check the script version.')
+        } elseif($_.Exception -is [System.Management.Automation.PSSecurityException]){
+            Set-Status (T 'Un fichier est bloqué par Windows. Vérifie sa provenance et sa stratégie.' 'Windows blocked a file. Verify its origin and policy.')
+        } else {
+            Set-Status (T 'Action impossible. Vérifie les prérequis, le réseau et les autorisations Windows.' 'Action failed. Check prerequisites, network and Windows permissions.')
+        }
+    }
+}
+function Add-Button($title,$action,[switch]$Secondary,[switch]$Primary) {
+    $button = New-Object Windows.Forms.Button
+    $button.Text = $title
+    $button.Tag = $action
+    $button.Size = New-Object Drawing.Size(610,46)
+    $button.Margin = New-Object Windows.Forms.Padding(0,0,0,8)
+    $button.FlatStyle = [Windows.Forms.FlatStyle]::Flat
+    $button.FlatAppearance.BorderSize = 1
+    $button.FlatAppearance.BorderColor = $script:palette.Border
+    $button.FlatAppearance.MouseOverBackColor = $script:palette.Hover
+    $button.BackColor = $script:palette.Raised
+    $button.ForeColor = $script:palette.Text
+    $button.TextAlign = [Drawing.ContentAlignment]::MiddleLeft
+    $button.Padding = New-Object Windows.Forms.Padding(14,0,10,0)
+    if($Secondary){
+        $button.Size = New-Object Drawing.Size(610,36)
+        $button.BackColor = $script:palette.Surface
+        $button.ForeColor = $script:palette.Muted
+        $button.FlatAppearance.BorderSize = 0
+    }
+    if($Primary){
+        $button.BackColor = $script:palette.Silver
+        $button.ForeColor = $script:palette.DarkInk
+        $button.FlatAppearance.MouseOverBackColor = [Drawing.Color]::White
+        $button.FlatAppearance.MouseDownBackColor = [Drawing.Color]::FromArgb(183,194,209)
+        $button.Font = New-Object Drawing.Font('Segoe UI',11,[Drawing.FontStyle]::Bold)
+    }
+    $button.Add_Click($script:onAction)
+    $script:panel.Controls.Add($button)
+}
+$heading = Add-Text 'VEKAID Connect' 43
+$heading.Font = New-Object Drawing.Font('Segoe UI',24,[Drawing.FontStyle]::Bold)
+$null = Add-Text (T 'Connecte ton iPhone à ce PC. Lecture seule, aucune commande distante ni ouverture publique.' 'Connect your iPhone to this PC. Read only, no remote commands or public access.') 45 -Muted
+$script:status = Add-Text (T 'Commence par vérifier les prérequis.' 'Start by checking prerequisites.') 64
+$script:status.BackColor = $script:palette.Surface
+$script:status.Padding = New-Object Windows.Forms.Padding(12,9,12,6)
+function Set-Status($value) { $script:status.Text = $value }
 function Get-Python {
     $p = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue
     if(!$p){throw 'Python launcher missing'}
@@ -126,10 +185,10 @@ Add-Button (T '1. Vérifier Python et Tailscale' '1. Check Python and Tailscale'
     & $p -3 -c 'import sys' 2>$null
     if($LASTEXITCODE -ne 0){throw 'Python 3 absent'}
     $address = Get-PrivateAddress
-    Set-Status ((T 'Prérequis présents. Réseau privé : ' 'Prerequisites ready. Private network: ') + $address)
+    Set-Status (T 'Python et Tailscale sont prêts. Tu peux démarrer le service local (étape 2).' 'Python and Tailscale are ready. Start the local service (step 2).')
 }
-Add-Button (T 'Installer Python si nécessaire (site officiel)' 'Download Python if needed (official site)') { Start-Process 'https://www.python.org/downloads/windows/' }
-Add-Button (T 'Installer Tailscale si nécessaire (site officiel)' 'Download Tailscale if needed (official site)') { Start-Process 'https://tailscale.com/download' }
+Add-Button (T 'Installer Python si nécessaire (site officiel)' 'Download Python if needed (official site)') { Start-Process 'https://www.python.org/downloads/windows/' } -Secondary
+Add-Button (T 'Installer Tailscale si nécessaire (site officiel)' 'Download Tailscale if needed (official site)') { Start-Process 'https://tailscale.com/download' } -Secondary
 Add-Button (T '2. Démarrer le service local' '2. Start local service') {
     if(Test-LocalPort){
         if(Test-Bridge){Set-Status (T 'Service VEKAID déjà joignable. Aucun doublon.' 'VEKAID service already reachable. No duplicate started.')}
@@ -166,9 +225,10 @@ Add-Button (T 'Installer le composant QR gratuit (facultatif)' 'Install the free
     $proc = Start-Process $p -ArgumentList '-3 -m pip install --user qrcode' -Wait -PassThru
     if($proc.ExitCode -ne 0){throw 'QR dependency failed'}
     Set-Status (T 'Composant QR installé. Tu peux générer une invitation.' 'QR component installed. You can generate an invitation.')
-}
+} -Secondary
 function Clear-Invitation {
     if($picture.Image){$picture.Image.Dispose();$picture.Image=$null}
+    $picture.Visible = $false
     try { if($script:invite -and [Windows.Forms.Clipboard]::GetText() -eq $script:invite){[Windows.Forms.Clipboard]::Clear()} } catch {}
     $script:invite=$null
     $script:expires=[DateTime]::MinValue
@@ -201,12 +261,20 @@ Add-Button (T '4. Générer mon QR / lien privé' '4. Generate my private QR / l
         }
     } finally { $graphics.Dispose() }
     $picture.Image = $bitmap
+    $picture.Visible = $true
     Set-Status (T 'Scanne le QR dans Live Intelligence puis touche Associer cet appareil. Invitation à usage unique, valable 5 min.' 'Scan the QR in Live Intelligence then tap Pair this device. Single-use invitation, valid 5 min.')
-}
+} -Primary
 $picture = New-Object Windows.Forms.PictureBox
 $picture.Size = New-Object Drawing.Size(268,268)
 $picture.SizeMode = 'CenterImage'
-$panel.Controls.Add($picture)
+$picture.Visible = $false
+$script:panel.Controls.Add($picture)
+$script:panel.Add_Resize({
+    $width = [Math]::Max(250,$script:panel.ClientSize.Width - $script:panel.Padding.Horizontal - 24)
+    foreach($control in $script:panel.Controls){
+        if($control -isnot [Windows.Forms.PictureBox]){$control.Width = $width}
+    }
+})
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 1000
 $timer.Add_Tick({
