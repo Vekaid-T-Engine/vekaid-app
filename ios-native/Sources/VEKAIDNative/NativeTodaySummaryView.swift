@@ -147,6 +147,7 @@ struct NativeTodaySummaryView: View {
 /// primary focus or sharing a mutable data source across account spaces.
 struct NativeTodayEvidenceRow: View {
     let language: NativeShellLocale
+    var inList = false
     @Environment(\.scenePhase) private var phase
     @Environment(\.vekaidLargerTouchTargets) private var enlarged
     @State private var evidence = NativeTodaySummary.Value.loading
@@ -172,8 +173,10 @@ struct NativeTodayEvidenceRow: View {
                     Text(language.text(.storageUnavailable))
                         .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                 }
-                Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
-                    .accessibilityHidden(true)
+                if !inList {
+                    Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+                        .accessibilityHidden(true)
+                }
             }
             .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
             .contentShape(Rectangle())

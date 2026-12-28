@@ -1132,9 +1132,6 @@ public struct RootView: View {
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
-                        Image(systemName: "arrow.forward")
-                            .font(.body.weight(.semibold))
-                            .accessibilityHidden(true)
                     }
                     .padding(.vertical, 12)
                     .frame(maxWidth: .infinity, minHeight: 74, alignment: .leading)
@@ -1163,7 +1160,7 @@ public struct RootView: View {
                     missionFilter = filter
                     selection = .work
                 }
-                NativeTodayEvidenceRow(language: language)
+                NativeTodayEvidenceRow(language: language, inList: true)
             }
             Button { pendingGuideDestination = nil; productGuide = true } label: {
                 Label(NativeOnboarding.guideTitle(language.identifier), systemImage: "book.closed")
