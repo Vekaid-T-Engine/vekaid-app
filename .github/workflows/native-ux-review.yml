@@ -15,7 +15,7 @@ jobs:
     if: >-
       github.event.repository.private == false &&
       (github.ref != 'refs/heads/candidate/native-20261228' ||
-       (github.event.before == '5c059889ce0062deae0643bd748abfeb775acb78' && github.run_attempt == '1' && github.event.forced == false))
+       (github.event.before == '59e511486bb908c9ee6b39612621f69ea9c579a1' && github.run_attempt == '1' && github.event.forced == false))
     runs-on: macos-15
     timeout-minutes: 45
     defaults:
@@ -33,7 +33,7 @@ jobs:
           xcodebuild -version
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then
-            test "$(git rev-parse HEAD:ios-native)" = "4a7ab77fd11728dd1880d98671d92b1bc59d58f2"
+            test "$(git rev-parse HEAD:ios-native)" = "d9256f2efdc65f162514f587ccae2562c3aa1175"
           fi
           # Match the successful unsigned IPA setup; do not disable Homebrew sandboxing.
           if ! command -v xcodegen >/dev/null 2>&1; then

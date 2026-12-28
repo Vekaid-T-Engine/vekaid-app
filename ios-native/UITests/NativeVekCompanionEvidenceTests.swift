@@ -18,6 +18,12 @@ final class NativeVekCompanionEvidenceTests: XCTestCase {
             shot.lifetime = .keepAlways
             add(shot)
         }
+        // A fresh device asks for a real entry choice before the returning-user home.
+        let guest = app.buttons["native-signin-guest"]
+        if guest.waitForExistence(timeout: 4) {
+            app.reveal(guest, attempts: 4)
+            guest.tap()
+        }
         XCTAssertTrue(app.buttons["native-hero-search"].waitForExistence(timeout: 25))
         capture("Accueil")
         let developer = app.buttons["native-for-you-choose-developer"]

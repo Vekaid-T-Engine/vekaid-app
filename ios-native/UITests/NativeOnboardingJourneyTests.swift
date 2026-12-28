@@ -4,7 +4,15 @@ final class NativeOnboardingJourneyTests: XCTestCase {
     @MainActor
     func testValueBeforeAnyQuestionAndOptionalBackSkip() {
         let app = onboardingApp()
+        app.launchArguments += ["-vekaid.native.entryChoice.v1", "NO"]
         app.launch()
+        let guest = app.buttons["native-signin-guest"]
+        XCTAssertTrue(guest.waitForExistence(timeout: 20))
+        let entry = XCTAttachment(screenshot: app.screenshot())
+        entry.name = "Connexion"
+        entry.lifetime = .keepAlways
+        add(entry)
+        tap(guest, in: app)
         let welcome = app.staticTexts["native-onboarding-welcome"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 12))
         XCTAssertTrue(app.buttons["native-onboarding-explore"].exists)
