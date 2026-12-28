@@ -1,4 +1,11 @@
-import html,json,sys,pathlib
+import html,json,sys,pathlib,os
+
+# Argos 1.11.0 defaults to packaged Stanza checkpoints, which cannot be loaded
+# under modern PyTorch's safe weights-only policy. Use its supported ONNX
+# sentence detector instead; keep translations, source checks and release gates.
+os.environ['ARGOS_CHUNK_TYPE']='MINISBD'
+os.environ['TORCH_FORCE_WEIGHTS_ONLY_LOAD']='1'
+
 import argostranslate.package as pkg
 import argostranslate.translate as tr
 code=sys.argv[1]
