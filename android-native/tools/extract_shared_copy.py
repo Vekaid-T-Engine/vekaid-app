@@ -60,6 +60,27 @@ def main():
     dock_rows["fr"] = french
     dock_keys = ["dock_home", "dock_work", "dock_academy", "dock_intel", "dock_you"]
 
+    work = rows(shell, "private static let workCopy")
+    home = rows(shell, "private static let homeCopy")
+    work_keys = ["mission_new", "mission_title", "mission_add", "mission_limit", "mission_title_limit",
+                 "missions", "mission_filter", "mission_all", "mission_active", "mission_done", "mission_empty",
+                 "mission_no_match", "storage_protected", "mission_search"]
+    editor = (SRC / "NativeMissionEditorCopy.swift").read_text()
+    editing = {k: v.split("|") for k, v in re.findall(r'"([\w-]+)": "([^"]+)"', editor)}
+    editing["fr"] = re.search(r'private static let french = "([^"]+)"', editor).group(1).split("|")
+    brief = json.loads((SRC / "BriefingResources/briefing-labels.json").read_text())
+    brief_keys = {"reload": "Recharger", "offline": "Connexion indisponible.", "old": "Édition ancienne",
+                  "invalid": "Édition invalide ou trop volumineuse ; la dernière édition valide est conservée.",
+                  "edition": "Édition du", "local": "Copie locale", "source": "Source", "synced": "Synchronisée",
+                  "checking": "Vérification des mises à jour…", "fallback": "Article en français : traduction non disponible",
+                  "cache_error": "Édition validée, mais la copie locale n’a pas pu être enregistrée."}
+    academy_keys = {"search": "Rechercher une compétence", "practice": "Pratiquer", "close": "Fermer",
+                    "study": "Commencer une révision", "discover": "Explorer les cours", "daily": "Session quotidienne",
+                    "studied": "Déjà étudiée", "again": "À revoir aujourd’hui.", "progress": "Progression",
+                    "save_error": "Enregistrement impossible. Réessaie."}
+    extra_labels = (SRC / "AcademyNativeLabels.swift").read_text()
+    academy_labels = rows(extra_labels, "private static let rows")
+    academy_labels["fr"] = STRING.findall(block(extra_labels, extra_labels.index("[", extra_labels.index("static let keys"))))
     onboarding = rows((SRC / "NativeOnboarding.swift").read_text(), "private static let labels")
     onboarding_keys = ["onboarding_headline", "onboarding_description", "onboarding_explore", "onboarding_choose",
                        "onboarding_question", "onboarding_optional", "onboarding_skip", "onboarding_back",
@@ -79,10 +100,23 @@ def main():
     for locale in LOCALES:
         entry = {}
         entry.update(dict(zip(dock_keys, dock_rows[locale][:5])))
-        entry.update(dict(zip(onboarding_keys, onboarding[locale])))
+        entry.update(dict(zip(onboarding_keys, onboarding[locale], strict=True)))
+        entry.update(dict(zip(work_keys, work[locale], strict=True)))
+        for index, key in {5: "today", 9: "open_academy", 11: "read_briefing", 13: "active_missions",
+                           14: "storage_unavailable"}.items():
+            entry[key] = dock_rows[locale][index]
+        for index, key in {0: "next_action", 2: "start_mission", 4: "resume_mission", 6: "briefing_info"}.items():
+            entry[key] = home[locale][index]
+        for index, key in {2: "outcome", 8: "evidence", 12: "save_failed", 13: "details", 14: "save"}.items():
+            entry["mission_" + key] = editing[locale][index]
+        entry.update({"brief_" + key: (source if locale == "fr" else brief[locale][source]) for key, source in brief_keys.items()})
+        labels = json.loads((SRC / f"AcademyResources/Academy-{locale}.json").read_text())["ui"]
+        entry.update({"study_" + key: labels[source] for key, source in academy_keys.items()})
+        entry["study_empty"] = academy_labels[locale][1]
+        entry["study_fr"] = academy_labels[locale][7]
         entry.update({"commerce_" + re.sub(r"(?<!^)([A-Z])", r"_\1", k).lower(): commerce[locale][k] for k in commerce_keys})
         missing = [k for k, v in entry.items() if not v.strip()]
-        expected = len(dock_keys) + len(onboarding_keys) + len(commerce_keys)
+        expected = len(dock_keys) + len(onboarding_keys) + len(commerce_keys) + len(work_keys) + 16 + len(brief_keys) + len(academy_keys)
         if missing or len(entry) != expected:
             sys.exit(f"{locale}: incomplete ({len(entry)}/{expected}) {missing}")
         out[locale] = entry

@@ -6,7 +6,7 @@ import kotlin.math.pow
 
 /**
  * VEKAID colour tokens, identical to iOS `VEKAIDTheme.Palette` (shared/design/vekaid-tokens.json).
- * Graphite x Liquid Silver x Subtle Titanium Blue belongs to VEKAID only.
+ * Graphite × Liquid Silver belongs to VEKAID only.
  */
 data class Rgb(val red: Int, val green: Int, val blue: Int) {
     val argb: Long get() = 0xFF000000L or (red.toLong() shl 16) or (green.toLong() shl 8) or blue.toLong()
@@ -34,18 +34,18 @@ data class Rgb(val red: Int, val green: Int, val blue: Int) {
 }
 
 object VekaidPalette {
-    val graphite = Rgb.of(0x0B0D10)
-    val surface = Rgb.of(0x12161B)
-    val silver = Rgb.of(0xAEB7C2)
-    val softWhite = Rgb.of(0xF3F5F7)
-    val titanium = Rgb.of(0x7298C9)
-    val titaniumBright = Rgb.of(0xB7D2F2)
-    val titaniumDeep = Rgb.of(0x405D82)
-    val titaniumInteractive = Rgb.of(0x4E7BFF)
-    val surfaceRaised = Rgb.of(0x1A1F26)
-    val mutedText = Rgb.of(0xC5CCD5)
-    val selectedSurface = Rgb.of(0xDCE6F2)
-    val floating = Rgb.of(0x252C35)
+    val graphite = Rgb.of(0x08090B)
+    val surface = Rgb.of(0x171A1F)
+    val silver = Rgb.of(0xA9AFB7)
+    val softWhite = Rgb.of(0xEDEFF2)
+    val titanium = Rgb.of(0xA9AFB7)
+    val titaniumBright = Rgb.of(0xEDEFF2)
+    val titaniumDeep = Rgb.of(0x353F4B)
+    val titaniumInteractive = Rgb.of(0xD1D5DA)
+    val surfaceRaised = Rgb.of(0x20242A)
+    val mutedText = Rgb.of(0xC5C9CE)
+    val selectedSurface = Rgb.of(0xEDEFF2)
+    val floating = Rgb.of(0x292D33)
 
     val all: Map<String, Rgb> = linkedMapOf(
         "graphite" to graphite, "surface" to surface, "silver" to silver, "softWhite" to softWhite,

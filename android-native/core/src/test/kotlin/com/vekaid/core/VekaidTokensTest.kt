@@ -23,7 +23,7 @@ class VekaidTokensTest {
     @Test
     fun surfacesGetLighterWithElevation() {
         val levels = VekaidElevation.entries
-        assertEquals(listOf("#0B0D10", "#12161B", "#1A1F26", "#252C35"), levels.map { it.rgb.hex })
+        assertEquals(listOf("#08090B", "#171A1F", "#20242A", "#292D33"), levels.map { it.rgb.hex })
         levels.zipWithNext().forEach { (lower, upper) ->
             assertTrue(upper.rgb.luminance > lower.rgb.luminance, "$upper must be lighter than $lower")
         }
@@ -59,7 +59,7 @@ class VekaidTokensTest {
             pairs.map { it.first }.toSet()
         }
         keysPerLocale.forEach { assertEquals(keysPerLocale.first(), it) }
-        assertEquals(88, keysPerLocale.first().size)
+        assertEquals(165, keysPerLocale.first().size)
     }
 
     @Test

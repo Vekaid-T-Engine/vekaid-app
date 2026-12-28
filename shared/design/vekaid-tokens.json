@@ -1,19 +1,19 @@
 {
  "source": "ios-native/Sources/VEKAIDNative/VEKAIDDesign.swift (VEKAIDTheme.Palette, VEKAIDTheme.Elevation)",
- "direction": "Graphite x Liquid Silver x Subtle Titanium Blue, owner-validated 13 December 2026. VEKAID only.",
+ "direction": "Graphite × Liquid Silver, restored iPhone build 60 palette.",
  "palette": {
-  "graphite": "#0B0D10",
-  "surface": "#12161B",
-  "silver": "#AEB7C2",
-  "softWhite": "#F3F5F7",
-  "titanium": "#7298C9",
-  "titaniumBright": "#B7D2F2",
-  "titaniumDeep": "#405D82",
-  "titaniumInteractive": "#4E7BFF",
-  "surfaceRaised": "#1A1F26",
-  "mutedText": "#C5CCD5",
-  "selectedSurface": "#DCE6F2",
-  "floating": "#252C35"
+  "graphite": "#08090B",
+  "surface": "#171A1F",
+  "silver": "#A9AFB7",
+  "softWhite": "#EDEFF2",
+  "titanium": "#A9AFB7",
+  "titaniumBright": "#EDEFF2",
+  "titaniumDeep": "#353F4B",
+  "titaniumInteractive": "#D1D5DA",
+  "surfaceRaised": "#20242A",
+  "mutedText": "#C5C9CE",
+  "selectedSurface": "#EDEFF2",
+  "floating": "#292D33"
  },
  "elevation": ["graphite", "surface", "surfaceRaised", "floating"]
 }

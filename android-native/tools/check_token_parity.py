@@ -7,7 +7,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 swift = (ROOT / "ios-native/Sources/VEKAIDNative/VEKAIDDesign.swift").read_text()
-palette = {name: "#" + value.upper() for name, value in re.findall(r"static let (\w+) = RGB\(0x([0-9A-Fa-f]{6})\)", swift)}
+dark = swift.split("enum Palette {", 1)[1].split("}", 1)[0]
+palette = {name: "#" + value.upper() for name, value in re.findall(r"static let (\w+) = RGB\(0x([0-9A-Fa-f]{6})\)", dark)}
 shared = json.loads((ROOT / "shared/design/vekaid-tokens.json").read_text())["palette"]
 if palette != shared:
     sys.exit(f"Token drift between Swift and shared JSON:\n swift={palette}\n json={shared}")

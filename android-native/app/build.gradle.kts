@@ -14,9 +14,15 @@ android {
         applicationId = "com.vekaid.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
     }
+
+    // Bundle exactly the packs used by iPhone. No generated copies checked into the app.
+    sourceSets.getByName("main").assets.srcDirs(
+        "../../ios-native/Sources/VEKAIDNative/AcademyResources",
+        "../../ios-native/Sources/VEKAIDNative/BriefingResources",
+    )
 
     buildTypes {
         release {

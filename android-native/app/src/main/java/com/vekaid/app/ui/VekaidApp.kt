@@ -4,8 +4,19 @@ import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.content.Intent
+import android.net.Uri
+import com.vekaid.core.Journal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,6 +85,7 @@ fun VekaidApp() {
         mutableStateOf(if (preferences.getBoolean(ONBOARDING_DONE, false)) Stage.App else Stage.Welcome)
     }
     var destination by rememberSaveable { mutableStateOf(Destination.Home) }
+    var studyDomain by rememberSaveable { mutableStateOf<String?>(null) }
     var signInReturnsToApp by rememberSaveable { mutableStateOf(false) }
 
     fun finishOnboarding(target: Destination) {
@@ -90,28 +102,34 @@ fun VekaidApp() {
         )
         Stage.Goals -> {
             BackHandler { stage = Stage.Welcome }
-            GoalsScreen(onBack = { stage = Stage.Welcome }, onFinish = ::finishOnboarding)
+            GoalsScreen(onBack = { stage = Stage.Welcome }, onFinish = { target, domain ->
+                studyDomain = domain
+                finishOnboarding(target)
+            })
         }
         Stage.SignIn -> {
             val back = { stage = if (signInReturnsToApp) Stage.App else Stage.Welcome }
             BackHandler(onBack = back)
-            SignInScreen(onClose = back)
+            SignInScreen(onClose = {
+                if (signInReturnsToApp) back() else finishOnboarding(Destination.Home)
+            })
         }
         Stage.App -> {
             // System back returns to Home before leaving the app (Android navigation convention).
             BackHandler(enabled = destination != Destination.Home) { destination = Destination.Home }
-            MainShell(destination, onSelect = { destination = it },
+            MainShell(destination, studyDomain, onSelect = { destination = it },
                 onSignIn = { signInReturnsToApp = true; stage = Stage.SignIn })
         }
     }
 }
 
 @Composable
-private fun Page(content: @Composable () -> Unit) {
+internal fun Page(content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
             .systemBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -123,20 +141,20 @@ private fun Page(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Title(text: String) {
+internal fun Title(text: String) {
     Text(text, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
         modifier = Modifier.semantics { heading() })
 }
 
 @Composable
-private fun Body(text: String, muted: Boolean = true) {
+internal fun Body(text: String, muted: Boolean = true) {
     Text(text, style = MaterialTheme.typography.bodyLarge,
         color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
 }
 
 /** A card on a surface level: secondary by default, primary for the one block that leads. */
 @Composable
-private fun Panel(primary: Boolean = false, content: @Composable () -> Unit) {
+internal fun Panel(primary: Boolean = false, content: @Composable () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(
             containerColor = if (primary) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -159,10 +177,9 @@ private fun WelcomeScreen(onChoose: () -> Unit, onExplore: () -> Unit, onSignIn:
         Text(stringResource(R.string.commerce_welcome_tag), style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.secondary)
         Title(stringResource(R.string.onboarding_headline))
-        Body(stringResource(R.string.onboarding_description))
+        Body(stringResource(R.string.commerce_page2_body))
         Panel(primary = true) {
-            Value(R.string.commerce_page1_title, R.string.commerce_page1_body)
-            Value(R.string.commerce_page2_title, R.string.commerce_page2_body)
+            Value(R.string.commerce_page1_title, R.string.commerce_free_detail)
             Value(R.string.commerce_page3_title, R.string.commerce_page3_body)
         }
         Button(onClick = onChoose, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.onboarding_choose)) }
@@ -183,21 +200,27 @@ private val goals = listOf(
     R.string.goal_skills to Destination.Academy,
     R.string.goal_cybersecurity to Destination.Academy,
     R.string.goal_projects to Destination.Work,
-    R.string.goal_computer to Destination.Intel,
-    R.string.goal_agents to Destination.Work,
+    R.string.goal_diagnostics to Destination.Academy,
+    R.string.goal_ai to Destination.Academy,
     R.string.goal_news to Destination.Intel,
 )
 
 @Composable
-private fun GoalsScreen(onBack: () -> Unit, onFinish: (Destination) -> Unit) {
+private fun GoalsScreen(onBack: () -> Unit, onFinish: (Destination, String?) -> Unit) {
     Page {
         TextButton(onClick = onBack) { Text(stringResource(R.string.onboarding_back)) }
         Title(stringResource(R.string.onboarding_question))
         Body(stringResource(R.string.onboarding_optional))
         goals.forEach { (label, target) ->
-            OutlinedButton(onClick = { onFinish(target) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(label)) }
+            val domain = when (label) {
+                R.string.goal_cybersecurity -> "security"
+                R.string.goal_diagnostics -> "hardware"
+                R.string.goal_ai -> "agents"
+                else -> null
+            }
+            OutlinedButton(onClick = { onFinish(target, domain) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(label)) }
         }
-        TextButton(onClick = { onFinish(Destination.Home) }, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = { onFinish(Destination.Home, null) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.onboarding_skip))
         }
     }
@@ -222,13 +245,38 @@ private fun SignInScreen(onClose: () -> Unit) {
         OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.commerce_guest_continue))
         }
-        Text(stringResource(R.string.commerce_sign_in_privacy), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun MainShell(destination: Destination, onSelect: (Destination) -> Unit, onSignIn: () -> Unit) {
+private fun MainShell(destination: Destination, studyDomain: String?, onSelect: (Destination) -> Unit, onSignIn: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pages = rememberSaveableStateHolder()
+    var journal by remember { mutableStateOf<Journal?>(null) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var saveFailed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(context) {
+        withContext(Dispatchers.IO) { runCatching { JournalStore.load(context) } }
+            .onSuccess { journal = it }.onFailure { loadFailed = true }
+    }
+    fun save(updated: Journal, onSuccess: () -> Unit) {
+        val previous = journal ?: return
+        if (saving) return
+        saving = true
+        saveFailed = false
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { JournalStore.save(context, previous, updated) } }
+            saving = false
+            if (result.isSuccess) {
+                journal = updated
+                onSuccess()
+            } else saveFailed = true
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -239,66 +287,103 @@ private fun MainShell(destination: Destination, onSelect: (Destination) -> Unit,
                         selected = item == destination,
                         onClick = { onSelect(item) },
                         icon = { Icon(item.icon, contentDescription = null) },
-                        label = { Text(stringResource(item.label), maxLines = 1) },
+                        label = { Text(stringResource(item.label)) },
                     )
                 }
             }
         },
     ) { padding ->
-        when (destination) {
-            Destination.You -> ProfileScreen(padding, onSignIn)
-            else -> PortingScreen(padding, destination)
-        }
-    }
-}
-
-@Composable
-private fun PortingScreen(padding: PaddingValues, destination: Destination) {
-    Column(Modifier.padding(padding)) {
-        Page {
-            Title(stringResource(destination.label))
-            Panel(primary = true) {
-                Text(stringResource(R.string.android_porting_title), style = MaterialTheme.typography.titleMedium)
-                Body(stringResource(R.string.android_porting_body))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileScreen(padding: PaddingValues, onSignIn: () -> Unit) {
-    Column(Modifier.padding(padding)) {
-        Page {
-            Title(stringResource(R.string.commerce_account_title))
-            Panel(primary = true) {
-                Text(stringResource(R.string.commerce_guest_mode), style = MaterialTheme.typography.titleMedium)
-                Body(stringResource(R.string.commerce_guest_detail))
-                TextButton(onClick = onSignIn) { Text(stringResource(R.string.commerce_sign_in_title)) }
-            }
-            Section(R.string.commerce_subscription_title) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("VEKAID Premium", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Text(stringResource(R.string.commerce_free_plan_status), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(padding).consumeWindowInsets(padding)) {
+            val current = journal
+            val locale = stringResource(R.string.content_locale)
+            if (saveFailed) {
+                Button(onClick = { saveFailed = false }) {
+                    Text(stringResource(if (destination == Destination.Work) R.string.mission_save_failed else R.string.study_save_error))
                 }
-                Body(stringResource(R.string.android_offers_unavailable))
             }
-            Section(R.string.commerce_sync_title) { Body(stringResource(R.string.commerce_sync_off)) }
-            Section(R.string.commerce_privacy_title) {
-                Body(stringResource(R.string.commerce_privacy_local), muted = false)
-                Body(stringResource(R.string.commerce_privacy_tracking), muted = false)
-                Body(stringResource(R.string.commerce_privacy_network), muted = false)
-                Body(stringResource(R.string.commerce_privacy_control), muted = false)
-                Body(stringResource(R.string.commerce_privacy_policy_pending))
+            pages.SaveableStateProvider(destination.name) {
+                when {
+                    destination == Destination.Intel -> IntelScreen(locale)
+                    destination == Destination.You -> ProfileScreen(current, onSignIn)
+                    loadFailed -> Page { Body(stringResource(R.string.storage_protected)) }
+                    current == null -> Page { Body(stringResource(R.string.commerce_loading)) }
+                    destination == Destination.Home -> HomeScreen(current, onSelect)
+                    destination == Destination.Work -> WorkScreen(current, saving, ::save)
+                    else -> AcademyScreen(locale, studyDomain, current, saving, ::save)
+                }
             }
-            Section(R.string.commerce_support_title) { Body(stringResource(R.string.commerce_support_pending)) }
         }
     }
 }
 
 @Composable
-private fun Section(title: Int, content: @Composable () -> Unit) {
-    Text(stringResource(title).uppercase(), style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.secondary, modifier = Modifier.semantics { heading() })
-    Panel { content() }
+private fun HomeScreen(data: Journal, onSelect: (Destination) -> Unit) {
+    val active = data.missions.filterNot { it.done }
+    Page {
+        Title(stringResource(R.string.today))
+        Panel(primary = true) {
+            Body(stringResource(R.string.next_action))
+            val mission = active.firstOrNull()
+            Text(mission?.title ?: stringResource(R.string.start_mission), style = MaterialTheme.typography.titleLarge)
+            mission?.outcome?.takeIf { it.isNotBlank() }?.let { Body(it) }
+            Button(onClick = { onSelect(Destination.Work) }) {
+                Text(stringResource(if (mission == null) R.string.mission_new else R.string.resume_mission))
+            }
+        }
+        Body(stringResource(R.string.active_missions) + " · " + active.size)
+        Panel {
+            Body(stringResource(R.string.study_studied) + " · " + data.reviews.size)
+            OutlinedButton(onClick = { onSelect(Destination.Academy) }) { Text(stringResource(R.string.open_academy)) }
+        }
+        Panel {
+            Body(stringResource(R.string.briefing_info))
+            OutlinedButton(onClick = { onSelect(Destination.Intel) }) { Text(stringResource(R.string.read_briefing)) }
+        }
+    }
 }
 
+@Composable
+internal fun PublicLink(label: String, url: String) {
+    val context = LocalContext.current
+    var failed by remember(url) { mutableStateOf(false) }
+    TextButton(onClick = {
+        failed = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.isFailure
+    }) { Text(label) }
+    if (failed) Body(url)
+}
+
+@Composable
+private fun ProfileScreen(journal: Journal?, onSignIn: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val resolver = LocalContext.current.contentResolver
+    var exportFailed by remember { mutableStateOf(false) }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null && journal != null) {
+            scope.launch {
+                exportFailed = withContext(Dispatchers.IO) {
+                    runCatching { checkNotNull(resolver.openOutputStream(uri)).use { it.write(journal.encoded()) } }.isFailure
+                }
+            }
+        }
+    }
+    val help = "https://vekaid-t-engine.github.io/vekaid-app/vekaid-help"
+    Page {
+        Title(stringResource(R.string.dock_you))
+        Panel(primary = true) {
+            Body(stringResource(R.string.commerce_free_plan_status))
+            Text(stringResource(R.string.commerce_guest_mode), style = MaterialTheme.typography.titleLarge)
+            Body(stringResource(R.string.commerce_guest_detail))
+            TextButton(onClick = onSignIn) { Text(stringResource(R.string.commerce_sign_in_title)) }
+        }
+        Panel {
+            Body(stringResource(R.string.commerce_sync_off))
+            OutlinedButton(onClick = { export.launch("VEKAID-Android.json") }, enabled = journal != null) {
+                Text(stringResource(R.string.commerce_export_title))
+            }
+            if (exportFailed) Body(stringResource(R.string.commerce_export_failed))
+        }
+        Body(stringResource(R.string.commerce_privacy_tracking))
+        PublicLink(stringResource(R.string.commerce_privacy_policy), "$help/privacy/index.html")
+        PublicLink(stringResource(R.string.commerce_support_title), "$help/support/index.html")
+    }
+}
