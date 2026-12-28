@@ -9,14 +9,16 @@ final class NativeBriefingTests: XCTestCase {
     let now = ISO8601DateFormatter().date(from: "2026-12-03T08:00:00Z")!
 
     func testRealPinnedBundleAndPublishedLocales() async throws {
-        let read = await NativeBriefingRepository().offline(now: now)
+        let nextDay = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-29T08:00:00Z"))
+        let read = await NativeBriefingRepository(cacheURL: { throw NativeBriefingFailure.cache }).offline(now: nextDay)
         let edition = try XCTUnwrap(read?.edition)
         XCTAssertEqual(read?.location, .bundle)
         XCTAssertEqual(read?.source, .live)
         XCTAssertEqual(edition.items.count, 5)
-        XCTAssertFalse(edition.isCurrent(now: now))
-        let wholeSecond = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-02T03:14:13Z"))
-        XCTAssertEqual(edition.generatedAt.timeIntervalSince(wholeSecond), 0.703, accuracy: 0.001)
+        XCTAssertFalse(edition.isCurrent(now: nextDay))
+        let wholeSecond = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-28T15:18:03Z"))
+        XCTAssertEqual(edition.generatedAt.timeIntervalSince(wholeSecond), 0.162, accuracy: 0.001)
+        XCTAssertEqual(edition.items.filter { $0.source.hasSuffix(" · Dot") }.count, 2)
         for language in NativeBriefingEdition.localeTags {
             XCTAssertTrue(edition.items.allSatisfy {
                 let content = $0.localized(language)
@@ -167,6 +169,20 @@ final class NativeBriefingTests: XCTestCase {
         XCTAssertEqual(latest.reading?.edition.items.first?.title, "Edition 9")
         let archived = await reader.history(now: now)
         XCTAssertEqual(archived.map { $0.edition.items[0].title }, (2...8).reversed().map { "Edition \($0)" })
+    }
+
+    func testBundleUpdateDoesNotDiscardTheLastReading() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = root.appendingPathComponent("last-good-v1.json")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let older = try fixture(title: "Previously read", date: "2026-12-02T10:00:00Z")
+        let current = try fixture(title: "Bundled", date: "2026-12-03T07:00:00Z")
+        let old = NativeBriefingRepository(bundled: { Data() }, cacheURL: { file }, fetch: { _ in older })
+        _ = try await old.refresh(now: now)
+        let update = NativeBriefingRepository(bundled: { current }, cacheURL: { file }, fetch: { _ in current })
+        _ = try await update.refresh(now: now)
+        let history = await update.history(now: now)
+        XCTAssertEqual(history.map { $0.edition.items[0].title }, ["Previously read"])
     }
 
     private func fixture(title: String = "Sample", date: String = "2026-12-02T10:00:00Z",

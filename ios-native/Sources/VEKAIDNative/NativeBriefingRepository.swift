@@ -129,8 +129,11 @@ actor NativeBriefingRepository {
             do {
                 let url = try cacheURL()
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                if let cached, cached.edition.generatedAt < read.edition.generatedAt {
-                    do { try archive(cached, beside: url, now: now) }
+                // An updated bundle may be newer than the last edition read on this device.
+                // Keep that on-disk edition before replacing the cache with the confirmed bundle.
+                if let previous = self.cached(url, now: now) ?? cached,
+                   previous.edition.generatedAt < read.edition.generatedAt {
+                    do { try archive(previous, beside: url, now: now) }
                     catch { failed = true }
                 }
                 let stored = Stored(version: 1, source: read.source, bytes: read.raw)

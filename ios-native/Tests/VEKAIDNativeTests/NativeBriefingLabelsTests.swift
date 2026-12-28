@@ -4,7 +4,7 @@ import XCTest
 final class NativeBriefingLabelsTests: XCTestCase {
     func testFreshnessAndProvenanceCopyDoesNotFallBackToFrench() {
         let keys = [
-            "Veille", "Recharger", "Édition intégrée à l’application · briefing-live 34dbf3d",
+            "Veille", "Recharger", "Édition intégrée à l’application · briefing-live 817bed4",
             "Dernière vérification", "Édition validée, mais la copie locale n’a pas pu être enregistrée.",
             "Première édition en attente", "Vérification des mises à jour…", "Copie locale", "Synchronisée",
             "Article en français : traduction non disponible"
@@ -17,7 +17,7 @@ final class NativeBriefingLabelsTests: XCTestCase {
                 XCTAssertFalse(copy.isEmpty)
             }
             let source = NativeBriefingLabels.lookup(keys[2], language: locale)
-            XCTAssertTrue(source.contains("briefing-live 34dbf3d"), locale)
+            XCTAssertTrue(source.contains("briefing-live 817bed4"), locale)
         }
         XCTAssertEqual(NativeBriefingLabels.lookup("Veille", language: "fr"), "Veille")
         XCTAssertEqual(NativeBriefingSource.live.label, "GitHub · briefing-live")
