@@ -73,6 +73,7 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     var canRefresh: Bool {
         !busy && credential != nil && !observations.requiresNewInvitation && refreshingGeneration != generation
     }
+    var shouldPoll: Bool { credential != nil && !observations.requiresNewInvitation }
     var refreshDelay: UInt64 { retry.delayNanoseconds }
     private nonisolated func request(host: URL, path: String, token: String? = nil, code: String? = nil) async throws -> Data {
         guard let base = DeviceInvitation.validHost(host.absoluteString), let url = URL(string: path, relativeTo: base)?.absoluteURL else { throw DeviceError.invalid }
@@ -354,9 +355,13 @@ struct NativeLiveView: View {
             }
         }.navigationTitle("Live Intelligence")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: phase) {
-            guard phase == .active else { return }
-            while !Task.isCancelled { await device.refresh(); do { try await Task.sleep(nanoseconds: device.refreshDelay) } catch { return } }
+        .task(id: phase == .active && device.shouldPoll) {
+            guard phase == .active, device.shouldPoll else { return }
+            while !Task.isCancelled && device.shouldPoll {
+                await device.refresh()
+                do { try await Task.sleep(nanoseconds: device.refreshDelay) }
+                catch { return }
+            }
         }
         .sheet(isPresented: $showCameraScanner) {
             NativeInvitationScanner(language: language) { value in

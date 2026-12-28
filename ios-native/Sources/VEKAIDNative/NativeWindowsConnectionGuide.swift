@@ -4,8 +4,8 @@ struct NativeWindowsConnectionGuide: View {
     let language: NativeShellLocale
     private var fr: Bool { language.identifier == "fr" }
     private func tr(_ french: String, _ english: String) -> String { fr ? french : english }
-    private let download = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/raw/refs/heads/fix/native-guided-learning/downloads/VEKAID-Connect.zip")!
-    private let help = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/blob/fix/native-guided-learning/docs/CONNECT-WINDOWS.md")!
+    private let download = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/raw/4d00329fd136fe9c528893137d48beda512ea511/downloads/VEKAID-Connect.zip")!
+    private let help = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/blob/4d00329fd136fe9c528893137d48beda512ea511/docs/CONNECT-WINDOWS.md")!
 
     var body: some View {
         NativeProductCanvas(ambientMotion: true) {
@@ -19,7 +19,7 @@ struct NativeWindowsConnectionGuide: View {
                     Label(tr("Envoyer le téléchargement au PC", "Send download to PC"), systemImage: "square.and.arrow.up")
                         .font(.headline)
                 }
-                Link(tr("Télécharger VEKAID Connect", "Download VEKAID Connect"), destination: download)
+                Link(tr("Télécharger VEKAID Connect 1.1", "Download VEKAID Connect 1.1"), destination: download)
                 Text(tr("Dans Téléchargements : clic droit sur le ZIP → Extraire tout → ouvrir le dossier → double-cliquer sur VEKAID-Connect.cmd. Cette version d’essai n’est pas signée ; si Windows bloque un fichier, utilise le guide de vérification ci-dessous. Ne désactive jamais les protections.", "In Downloads: right-click the ZIP → Extract All → open the folder → double-click VEKAID-Connect.cmd. This trial is unsigned; if Windows blocks a file, use the verification guide below. Never disable protection."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
