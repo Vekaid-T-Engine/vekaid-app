@@ -9,7 +9,7 @@ let package = Package(
         .library(name: "VEKAIDInternalResources", targets: ["VEKAIDInternalResources"])
     ],
     targets: [
-        .target(name: "VEKAIDNative", resources: [.process("Assets.xcassets"), .process("AcademyResources"), .process("BriefingResources")]),
+        .target(name: "VEKAIDNative", resources: [.process("Assets.xcassets"), .process("AcademyResources"), .process("BriefingResources"), .process("OpticsShaders.metal")]),
         .target(name: "VEKAIDInternalResources", resources: [.process("Resources")]),
         .testTarget(name: "VEKAIDNativeTests", dependencies: ["VEKAIDNative", "VEKAIDInternalResources"])
     ]

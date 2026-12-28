@@ -18,6 +18,7 @@ public struct RootView: View {
     @Environment(\.dynamicTypeSize) private var systemTextSize
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.defaultMinListRowHeight) private var inheritedListRowHeight
+    @State private var opticalEngine = LivingOpticsSpring()
     @State private var missions: [Mission] = []
     @Namespace private var homeMotion
     @Namespace private var workMotion
@@ -175,12 +176,14 @@ public struct RootView: View {
                     .vekaidSectionEntrance(started: sectionEntrance(.home))
                     .navigationDestination(for: NativeCommand.self, destination: commandDestination)
             }.vekaidDockHost().tabItem { Label(language.text(.home), systemImage: "house").accessibilityIdentifier("vekaid.dock.home") }.tag(SectionID.home)
+                .environment(\.vekaidOpticsSection, selection == .home ? .fan : nil)
             NavigationStack {
                 work.vekaidSectionEntrance(started: sectionEntrance(.work)).toolbar { commandToolbar }
             }
                 .id(workRootRevision)
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.work), systemImage: "briefcase").accessibilityIdentifier("vekaid.dock.work") }.tag(SectionID.work)
+                .environment(\.vekaidOpticsSection, selection == .work ? .stack : nil)
             NavigationStack(path: $academyRoutes) {
                 AcademyView(preselectingCybersecurity: academySecurityRequests > 0)
                     // The preselection is read when the view is created: every request recreates it.
@@ -189,6 +192,7 @@ public struct RootView: View {
             }
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap").accessibilityIdentifier("vekaid.dock.academy") }.tag(SectionID.academy)
+                .environment(\.vekaidOpticsSection, selection == .academy ? .ascent : nil)
             NavigationStack(path: $intelligenceRoutes) {
                 NativeIntelligenceHub(language: language, snapshot: $importedGitHubSnapshot)
                     .vekaidSectionEntrance(started: sectionEntrance(.intelligence))
@@ -196,12 +200,14 @@ public struct RootView: View {
             }
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right").accessibilityIdentifier("vekaid.dock.intelligence") }.tag(SectionID.intelligence)
+                .environment(\.vekaidOpticsSection, selection == .intelligence ? .leaf : nil)
             NavigationStack {
                 settings.vekaidSectionEntrance(started: sectionEntrance(.you)).toolbar { commandToolbar }
             }
                 .id(profileRootRevision)
                 .vekaidDockHost()
                 .tabItem { Label(language.text(.you), systemImage: "person.crop.circle").accessibilityIdentifier("vekaid.dock.you") }.tag(SectionID.you)
+                .environment(\.vekaidOpticsSection, selection == .you ? .orbit : nil)
         }
             .frame(maxHeight: .infinity)
             // Physically separate the two siblings: no bottom inset or overlay on navigation content.
@@ -213,6 +219,7 @@ public struct RootView: View {
 
         }
         .background { VEKAIDAtmosphere() }
+        .environment(\.vekaidOpticsEngine, opticalEngine)
         .onChange(of: selection) { destination in
             sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime
             if destination == .work { homeWalkthrough = homeWalkthrough.visitingWork() }
@@ -658,7 +665,7 @@ public struct RootView: View {
     private var work: some View {
         // Keep section metadata bounded: deeply nested SwiftUI types caused a stack
         // guard fault on the main thread while constructing Work before the first frame.
-        NativeProductCanvas(ambientMotion: selection == .work) {
+        NativeProductCanvas(ambientMotion: selection == .work, prismForm: .stack) {
             workIntroduction
             workTodaySummary
             workCreateMission

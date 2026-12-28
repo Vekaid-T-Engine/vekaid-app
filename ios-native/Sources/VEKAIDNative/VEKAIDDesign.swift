@@ -242,8 +242,30 @@ struct VEKAIDSurfaceTexture: View {
     }
 }
 
+enum VEKAIDPrismForm: Int, Equatable { case fan, stack, ascent, leaf, orbit }
+
+private struct VEKAIDOpticsSectionKey: EnvironmentKey {
+    static let defaultValue: VEKAIDPrismForm? = nil
+}
+private struct VEKAIDOpticsEngineKey: EnvironmentKey {
+    static let defaultValue: LivingOpticsSpring? = nil
+}
+extension EnvironmentValues {
+    var vekaidOpticsEngine: LivingOpticsSpring? {
+        get { self[VEKAIDOpticsEngineKey.self] }
+        set { self[VEKAIDOpticsEngineKey.self] = newValue }
+    }
+    var vekaidOpticsSection: VEKAIDPrismForm? {
+        get { self[VEKAIDOpticsSectionKey.self] }
+        set { self[VEKAIDOpticsSectionKey.self] = newValue }
+    }
+}
+
 struct VEKAIDAtmosphere: View {
     var animated = false
+    var prismForm: VEKAIDPrismForm = .fan
+    @Environment(\.vekaidOpticsSection) private var section
+    @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -268,12 +290,14 @@ struct VEKAIDAtmosphere: View {
                     RadialGradient(colors: [VEKAIDTheme.Palette.silver.color.opacity(0.075), .clear],
                                    center: .bottomLeading, startRadius: 0, endRadius: proxy.size.width * 0.9)
                 }
-                if animated && !highContrast && !reduceTransparency && colorScheme == .dark {
+                if (animated || section != nil) && !highContrast && !reduceTransparency && !simplifiedReading && colorScheme == .dark {
                     VEKAIDLiquidSilverAtmosphere(
-                        moving: !systemReduceMotion && !appReduceMotion && scenePhase == .active
+                        moving: !systemReduceMotion && !appReduceMotion && scenePhase == .active,
+                        form: section ?? prismForm
                     )
+                } else {
+                    VEKAIDSurfaceTexture(paper: colorScheme == .light)
                 }
-                VEKAIDSurfaceTexture(paper: colorScheme == .light)
             }
         }
         .ignoresSafeArea()
@@ -282,52 +306,231 @@ struct VEKAIDAtmosphere: View {
     }
 }
 
-/// Original graphite/silver light ribbons. One lightweight decorative canvas per active surface,
-/// with a fixed pose for reduced motion and no animation outside the active scene.
+/// Living Optics: one optical material and five related silhouettes. The geometry
+/// shares equal arc-length samples, so transition retargets retain vertex velocity.
+/// No touch interception, timers outside the foreground, or external assets.
 private struct VEKAIDLiquidSilverAtmosphere: View {
     let moving: Bool
+    let form: VEKAIDPrismForm
+    @Environment(\.vekaidOpticsEngine) private var sharedEngine
+    @State private var localEngine = LivingOpticsSpring()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: !moving)) { context in
-            let phase = moving
-                ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 28) * 2 * Double.pi / 28
-                : 0
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !moving)) { frame in
             Canvas { graphics, size in
-                let w = size.width
-                let h = size.height
-                guard w > 0, h > 0 else { return }
-                let drift = CGFloat(sin(phase))
-                let counter = CGFloat(cos(phase))
-                let center = CGPoint(x: w * (0.55 + 0.25 * drift), y: h * (0.28 + 0.08 * counter))
-                graphics.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
-                    Gradient(colors: [VEKAIDTheme.Palette.silver.color.opacity(0.13), .clear]),
-                    center: center, startRadius: 0, endRadius: max(w, h) * 0.57))
-                let edge = Gradient(stops: [
-                    .init(color: .clear, location: 0),
-                    .init(color: VEKAIDTheme.Palette.silver.color.opacity(0.24), location: 0.40),
-                    .init(color: VEKAIDTheme.Palette.softWhite.color.opacity(0.12), location: 0.65),
-                    .init(color: .clear, location: 1)
-                ])
-                for index in 0..<3 {
-                    let offset = CGFloat(index) * h * 0.034
-                    let y = h * 0.31 + offset
+                guard size.width > 0, size.height > 0 else { return }
+                let now = frame.date.timeIntervalSinceReferenceDate
+                let phase = moving ? CGFloat(ProcessInfo.processInfo.systemUptime) * 0.54 : 0
+                let shapes = (sharedEngine ?? localEngine).step(form: form, time: now, moving: moving)
+                let w = size.width, h = size.height
+                let silver = VEKAIDTheme.Palette.silver.color
+                let white = VEKAIDTheme.Palette.softWhite.color
+                let titanium = VEKAIDTheme.Palette.titaniumDeep.color
+                let graphite = VEKAIDTheme.Palette.graphite.color
+                let rect = Path(CGRect(origin: .zero, size: size))
+                graphics.fill(rect, with: .radialGradient(
+                    Gradient(colors: [titanium, VEKAIDTheme.Palette.surface.color, graphite]),
+                    center: CGPoint(x: w * (0.44 + 0.18 * sin(phase * 0.47)),
+                                    y: h * (0.28 + 0.17 * cos(phase * 0.51))),
+                    startRadius: 0, endRadius: h * 0.77))
+                // Broad optical layers extend past the display edges, rather than a corner ornament.
+                for i in 0..<13 {
+                    let u = CGFloat(i) / 12
+                    let x = w * (u * 1.23 - 0.115), half = w * 0.11
+                    let bend = w * (0.10 * sin(phase * 0.55 + u * 3) + 0.042)
+                    let drift = w * 0.06 * sin(phase * 0.63 + u * 2)
                     var ribbon = Path()
-                    ribbon.move(to: CGPoint(x: -w * 0.12, y: y + h * 0.08 * counter))
-                    ribbon.addCurve(
-                        to: CGPoint(x: w * 1.12, y: y - h * 0.11 * drift),
-                        control1: CGPoint(x: w * 0.30, y: y + h * (0.18 + 0.03 * drift)),
-                        control2: CGPoint(x: w * 0.65, y: y - h * (0.20 + 0.03 * counter))
-                    )
-                    graphics.stroke(ribbon, with: .color(VEKAIDTheme.Palette.silver.color.opacity(0.025)),
-                                    style: StrokeStyle(lineWidth: 13, lineCap: .round))
-                    graphics.stroke(ribbon, with: .linearGradient(edge, startPoint: .zero,
-                                    endPoint: CGPoint(x: w, y: h * 0.4)),
-                                    style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
+                    ribbon.move(to: CGPoint(x: x-half-bend, y: -h*0.06))
+                    ribbon.addCurve(to: CGPoint(x: x-half+bend, y: h*1.06),
+                        control1: CGPoint(x: x-half+drift, y: h*0.22),
+                        control2: CGPoint(x: x-half-bend, y: h*0.66))
+                    ribbon.addLine(to: CGPoint(x: x+half+bend, y: h*1.06))
+                    ribbon.addCurve(to: CGPoint(x: x+half-bend, y: -h*0.06),
+                        control1: CGPoint(x: x+half-bend, y: h*0.66),
+                        control2: CGPoint(x: x+half+drift, y: h*0.22))
+                    ribbon.closeSubpath()
+                    graphics.fill(ribbon, with: .linearGradient(Gradient(colors: [
+                        silver.opacity(0.10), titanium.opacity(0.08), graphite.opacity(0.08),
+                        silver.opacity(0.12), titanium.opacity(0.04)]),
+                        startPoint: CGPoint(x: x-w*0.07, y: 0), endPoint: CGPoint(x: x+w*0.13, y: h)))
                 }
+                var optical = graphics
+                optical.translateBy(x: w/2, y: h/2)
+                optical.scaleBy(x: w/240, y: h/400)
+                let excursion = sin(phase * 0.82) * 46, shineY = sin(phase * 0.66) * 80
+                for (i, vertices) in shapes.enumerated() {
+                    let q = CGFloat(i) / 7 - 1
+                    let strength = 0.26 + 0.64 * pow(1 - abs(q), 0.65)
+                    let bend = sin(phase * 0.9 - q * 1.9) * 5.3
+                    let points = vertices.map { p in
+                        CGPoint(x: p.x + bend * sin((p.y+200)/400 * .pi),
+                                y: p.y + 2 * sin(phase + q*2 + p.x*0.018))
+                    }
+                    guard let first = points.first else { continue }
+                    var pane = Path(); pane.move(to: first)
+                    for j in points.indices {
+                        let p = points[j], n = points[(j+1)%points.count]
+                        let before = points[(j+points.count-1)%points.count]
+                        let after = points[(j+2)%points.count]
+                        pane.addCurve(to: n, control1: CGPoint(x: p.x+(n.x-before.x)/6, y: p.y+(n.y-before.y)/6),
+                            control2: CGPoint(x: n.x-(after.x-p.x)/6, y: n.y-(after.y-p.y)/6))
+                    }
+                    pane.closeSubpath()
+                    let drift = 34 * sin(phase*0.77+q*0.5)
+                    let a = Double(strength) * 0.68
+                    let start = CGPoint(x: -64+excursion*0.5, y: -224+drift)
+                    let end = CGPoint(x: 62+excursion*0.2, y: 224+drift)
+                    optical.fill(pane, with: .linearGradient(Gradient(stops: [
+                        .init(color: titanium.opacity(a*0.14), location: 0),
+                        .init(color: silver.opacity(a*0.43), location: 0.12),
+                        .init(color: white.opacity(a*0.78), location: 0.23),
+                        .init(color: silver.opacity(a*0.37), location: 0.35),
+                        .init(color: titanium.opacity(a*0.085), location: 0.48),
+                        .init(color: graphite.opacity(a*0.035), location: 0.60),
+                        .init(color: titanium.opacity(a*0.22), location: 0.72),
+                        .init(color: white.opacity(a*0.77), location: 0.83),
+                        .init(color: silver.opacity(a*0.49), location: 0.91),
+                        .init(color: titanium.opacity(a*0.16), location: 1)
+                    ]), startPoint: start, endPoint: end))
+                    optical.fill(pane, with: .radialGradient(Gradient(colors: [
+                        white.opacity(a*0.28), silver.opacity(a*0.12), .clear]),
+                        center: CGPoint(x: excursion+q*20,y: shineY+q*19), startRadius: 0, endRadius: 112))
+                    optical.stroke(pane, with: .linearGradient(Gradient(colors: [
+                        silver.opacity(a*0.10), white.opacity(a*0.65),
+                        silver.opacity(a*0.08), white.opacity(a*0.72), silver.opacity(a*0.22)]),
+                        startPoint: start, endPoint: end), lineWidth: 0.46)
+                }
+                // Optical contrast veil stays behind the foreground, not over controls.
+                graphics.fill(rect, with: .linearGradient(Gradient(stops: [
+                    .init(color: graphite.opacity(0.34), location: 0),
+                    .init(color: .clear, location: 0.34),
+                    .init(color: .clear, location: 0.49),
+                    .init(color: graphite.opacity(0.66), location: 0.84),
+                    .init(color: graphite.opacity(0.70), location: 1)
+                ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
             }
+            .modifier(LivingOpticsMaterialFinish())
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+}
+
+/// Metal finishes the native optical surface on newer systems. Older devices keep
+/// the deterministic native Canvas grain. The foreground UI is never shader-filtered.
+private struct LivingOpticsMaterialFinish: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 17.0, macOS 14.0, *) {
+            content.colorEffect(ShaderLibrary.bundle(.module).vekaidOpticsGrain())
+        } else {
+            content.overlay { LivingOpticsGrain() }
+        }
+    }
+}
+
+/// Fixed emulsion texture: fine, irregular and non-flickering. Render independently of motion.
+private struct LivingOpticsGrain: View {
+    var body: some View {
+        Canvas(rendersAsynchronously: true) { context, size in
+            guard size.width > 0, size.height > 0 else { return }
+            let step: CGFloat = 2.5
+            var light = Path(), dark = Path()
+            let cols = min(400, Int(ceil(size.width/step))), rows = min(600, Int(ceil(size.height/step)))
+            for y in 0..<rows {
+                for x in 0..<cols {
+                    let seed = (x*127 + y*313 + x*y*17) % 251
+                    let px = CGFloat(x)*step + CGFloat(seed%11)*step/11
+                    let py = CGFloat(y)*step + CGFloat(seed%13)*step/13
+                    let r = CGFloat(seed%4+1)*0.16
+                    let dot = CGRect(x:px,y:py,width:r,height:r)
+                    if seed%2 == 0 { light.addRect(dot) } else { dark.addRect(dot) }
+                }
+            }
+            context.fill(light, with: .color(.white.opacity(0.16)))
+            context.fill(dark, with: .color(.black.opacity(0.25)))
+        }.allowsHitTesting(false)
+    }
+}
+
+final class LivingOpticsSpring {
+    private var last: TimeInterval?
+    private var current: [[CGPoint]] = []
+    private var velocity: [[CGPoint]] = []
+    private var target: [[CGPoint]] = []
+    private var lastForm: VEKAIDPrismForm?
+    private let count = 96
+
+    func step(form: VEKAIDPrismForm, time: TimeInterval, moving: Bool) -> [[CGPoint]] {
+        if lastForm != form {
+            target = (0..<15).map { shape(form, index: $0) }
+            lastForm = form
+        }
+        if current.isEmpty || !moving {
+            current = target
+            velocity = current.map { $0.map { _ in .zero } }
+            last = time
+            return current
+        }
+        let dt = max(0, min(0.064, time - (last ?? time)))
+        last = time
+        let steps = max(1, Int(ceil(dt/0.0083))), delta = CGFloat(dt)/CGFloat(steps)
+        for _ in 0..<steps {
+            for i in current.indices {
+                let k = CGFloat(62) + CGFloat(i)*4.2
+                let d = 2*sqrt(k)*(0.79+0.10*CGFloat(i)/14)
+                for j in current[i].indices {
+                    let p = current[i][j], v = velocity[i][j], goal = target[i][j]
+                    let nx = v.x + (k*(goal.x-p.x)-d*v.x)*delta
+                    let ny = v.y + (k*(goal.y-p.y)-d*v.y)*delta
+                    velocity[i][j] = CGPoint(x:nx,y:ny)
+                    current[i][j] = CGPoint(x:p.x+nx*delta,y:p.y+ny*delta)
+                }
+            }
+        }
+        return current
+    }
+    private func shape(_ form: VEKAIDPrismForm, index: Int) -> [CGPoint] {
+        let u = CGFloat(index)/14, q = 2*u-1
+        var p: [CGPoint] = []
+        func add(_ x: CGFloat, _ y: CGFloat) { p.append(CGPoint(x:x,y:y)) }
+        func arc(_ x: CGFloat,_ y: CGFloat,_ rx: CGFloat,_ ry: CGFloat,_ a: CGFloat,_ b: CGFloat) {
+            for j in 0...24 { let t = a+(b-a)*CGFloat(j)/24; add(x+rx*cos(t),y+ry*sin(t)) }
+        }
+        switch form {
+        case .fan:
+            let silhouette: [(CGFloat,CGFloat)] = [(-112,-194),(-79,-194),(-75,-186),(-3,105),(0,113),(3,105),(75,-186),(79,-194),(112,-194),(110,-184),(23,172),(15,185),(0,195),(-15,185),(-23,172),(-110,-184)]
+            for (x,y) in silhouette { add(x*(1-0.09*abs(q))+q*13,y+q*9) }
+        case .stack:
+            let x = -76+u*146, y = -4+q*6, hw = 34+8*u, hh = 188-10*abs(q), r: CGFloat = 30
+            add(x,y-hh)
+            arc(x+hw-r,y-hh+r,r,r,-.pi/2,0)
+            arc(x+hw-r,y+hh-r,r,r,0,.pi/2)
+            arc(x-hw+r,y+hh-r,r,r,.pi/2,.pi)
+            arc(x-hw+r,y-hh+r,r,r,.pi,1.5 * .pi)
+        case .ascent:
+            let width = 114-52*u, top = -195+u*21, bottom = 173+u*18
+            for j in 0...48 { let t=CGFloat(j)/48; add(7*(1-t)+width*pow(t,2.35),top+(bottom-top)*t) }
+            for j in (0...48).reversed() { let t=CGFloat(j)/48; add(-7*(1-t)-width*pow(t,2.35),top+(bottom-top)*t) }
+        case .leaf:
+            let l = -122+u*111, r = l+132, t = -194+q*3, b = 194+q*3
+            add((l+r)/2,t)
+            arc(r-57,t+84,57,84,-.pi/2,0)
+            arc(r-5,b-5,5,5,0,.pi/2)
+            arc(l+57,b-84,57,84,.pi/2,.pi)
+            arc(l+5,t+5,5,5,.pi,1.5 * .pi)
+        case .orbit:
+            for j in 0..<count { let t = CGFloat(j)/CGFloat(count)*2 * .pi - .pi/2
+                add((67+22*(1-abs(q)))*cos(t)+q*27,(177-13*abs(q))*sin(t)+q*4) }
+        }
+        var lengths: [CGFloat] = [0]
+        for i in p.indices { let a=p[i], b=p[(i+1)%p.count]; lengths.append(lengths[i]+hypot(b.x-a.x,b.y-a.y)) }
+        var k=0
+        return (0..<count).map { i in
+            let d=lengths[p.count]*CGFloat(i)/CGFloat(count)
+            while k<p.count-1 && lengths[k+1]<d { k+=1 }
+            let a=p[k], b=p[(k+1)%p.count], f=(d-lengths[k])/max(0.0001,lengths[k+1]-lengths[k])
+            return CGPoint(x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f)
+        }
     }
 }
 

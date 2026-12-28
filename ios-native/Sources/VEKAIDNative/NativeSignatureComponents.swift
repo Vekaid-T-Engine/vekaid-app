@@ -977,8 +977,10 @@ enum VEKAIDNavigationAppearance {
 struct NativeProductCanvas<Content: View>: View {
     private let content: Content
     private let ambientMotion: Bool
-    init(ambientMotion: Bool = false, @ViewBuilder content: () -> Content) {
+    private let prismForm: VEKAIDPrismForm
+    init(ambientMotion: Bool = false, prismForm: VEKAIDPrismForm = .fan, @ViewBuilder content: () -> Content) {
         self.ambientMotion = ambientMotion
+        self.prismForm = prismForm
         self.content = content()
     }
 
@@ -1002,7 +1004,7 @@ struct NativeProductCanvas<Content: View>: View {
             .clipped()
             .scrollDismissesKeyboard(.interactively)
         }
-        .background { VEKAIDAtmosphere(animated: ambientMotion) }
+        .background { VEKAIDAtmosphere(animated: ambientMotion, prismForm: prismForm) }
     }
 }
 
@@ -1114,7 +1116,7 @@ struct NativeUXRoute: View {
             if contrast { shape.strokeBorder(prominent ? VEKAIDTheme.onPaper : VEKAIDTheme.ink, lineWidth: 1) }
         }
         .overlay(alignment: .bottom) {
-            if !prominent { Divider().allowsHitTesting(false) }
+            if !prominent { NativeHorizontalHairline() }
         }
         .contentShape(RoundedRectangle(cornerRadius: 20))
         .vekaidScrollReveal()
@@ -1205,6 +1207,18 @@ struct NativeProductTile: View {
     }
 }
 
+/// Explicit horizontal separator: independent of the parent's HStack axis.
+private struct NativeHorizontalHairline: View {
+    @Environment(\.displayScale) private var displayScale
+    var body: some View {
+        Rectangle()
+            .fill(VEKAIDTheme.ink.opacity(0.13))
+            .frame(height: 1 / max(displayScale, 1))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 /// Compact navigation tool for Work and Academy. The row label remains independently readable.
 struct NativeProductRoute: View {
     let title: String
@@ -1230,7 +1244,7 @@ struct NativeProductRoute: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(minHeight: NativeTouchTargets.minimum(48, enlarged: enlarged))
-        .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
+        .overlay(alignment: .bottom) { NativeHorizontalHairline() }
         .contentShape(Rectangle())
         .vekaidScrollReveal()
     }
