@@ -84,3 +84,24 @@ Scores are from observation and are not a validation. Kevin's human recipe decid
 | Readability | 8 | 7 | WCAG contrasts measured on both platforms |
 | Usage | 7 | 4 | iOS is complete; Android is limited to the shell |
 | Commercial value | 6 | 3 | Premium not defined; accounts and payments blocked by external accounts |
+
+
+## 5. Qualification cumulative — 28 décembre 2026 (delta de preuves, sans réexécution)
+
+Périmètre propriétaire : lancement gratuit en premier, Premium non proposé en distribution, budget supplémentaire 0 €. Les scores historiques de la section 4 ne sont pas des scores du build actuel. Ne pas déclarer de qualification commerciale finale sur une compilation seule.
+
+| Contrôle | Preuve exacte | Verdict au 28/12 |
+|---|---|---|
+| iOS archive physique arm64 | Run [52202581763](https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/52202581763), source `27e3a9e12028924dd4fda28638289796784961ff`, artefact `18013581891`, build 61 / 1.0.0 / iOS min 16, SDK 26.2, Xcode 26.3, bundle com.vekaid.app, IPA SHA256 `0697ba1ac9d44cfdd6ba7f86152d1e501c94719010d3d011aeefd3f3ca0047fb` | PASS compilation et intégrité, non signée ; UNVERIFIED physique |
+| Manifeste confidentialité | Présent dans l'IPA exacte, ITSAppUsesNonExemptEncryption false dans Info.plist | PASS présence ; déclarations App Store à confirmer |
+| Parcours gratuits et comptes | Code cumulatif build 61 : accueil différencié, Académie, missions, veille, Connexion Windows, Vek ; inspection Info.plist de l'IPA : configuration Firebase/Google et Apple absente, GitHub client présent, pas de Premium activé | Configuration de recette commerciale manquante ; aucune connexion externe réelle revendiquée |
+| Pages publiques et métadonnées | Les trois fichiers `vekaid-help/{privacy,support,delete}/index.html` existent sur main ; URLs de secours dans NativeAccountCenterView ; métadonnées gratuites FR/EN dans `release/store-metadata-free.json` | PASS existence sources ; HTTPS déployé et contact privé UNVERIFIED ; fiche non soumise |
+| Veille réellement publiée | `briefing-live` commit `45d4c0fa654f3f4822acbdc146450af2ccb1d005`, API iOS consultée, édition 27/12 à 14:04 Paris, 3 articles et 15 traductions par article | PASS service de données ; affichage physique et prochaine publication automatique UNVERIFIED |
+| Android | [PR #179](https://github.com/Vekaid-T-Engine/vekaid-app/pull/179) fusionnée vers `claude/vekaid-v24-autonomous-engineering-qn3ffn`, commit `cdc16a353faf3b5c7be309f16d9386472cbf4be7`. Contrôles Android au SHA `35620138a0998732423b059b6689ef2ad8358584` verts, lint et artefacts APK/AAB historiques | PASS fusion de fondation ; pas main, parité fonctionnelle et preuve post-fusion non démontrées |
+| Distribution commerciale | [Apple Developer Program](https://developer.apple.com/programs/), [Play Console](https://support.google.com/googleplay/android-developer/answer/6112435), [testing personal accounts](https://support.google.com/googleplay/android-developer/answer/14151465) | BLOCKED distribution stores sans comptes requis et frais autorisés ; aucune souscription effectuée |
+
+### Recette commerciale gratuite restante (build 61 exact)
+
+Appliquer le rubric historique `COMMERCIAL-ACCEPTANCE.md` sans répéter les anciens tests CI. Sur appareil réel / utilisateur novice : comprendre le produit sans aide en 10 s, première action utile en 60 s, éprouver onboarding invité, choix des 6 profils et parcours distincts, création/fermeture de mission, pratique Academy et reset volontaire, Code Intelligence et fermeture clavier, veille rechargée, liaison Windows sur réseau privé, navigation et absence de chevauchement, réduction des animations, Dynamic Type, VoiceOver, RTL, isolation et export. Vérifier retour après plusieurs jours et compréhension du produit. Enregistrer succès/échec et preuve par scénario, sans inventer de scores. Pour comptes externes, qualifier séparément une archive correctement configurée et une identité de recette sacrifiable, sans accès à des secrets dans le journal. Ne pas rebâtir automatiquement l'IPA 61 pour ce document. Pour Android, porter les fonctionnalités manquantes et qualifier uniquement le delta réel ; conserver les preuves du SHA précédent.
+
+Verdict : candidat iPhone livré pour recette personnelle, Android fondation intégrée, lancement commercial aux stores NO GO à ce stade. Les dépendances externes et les essais humains ne deviennent pas PASS par décision éditoriale. Aucun nouvel ancien test, achat ou build déclenché par cet addendum.
