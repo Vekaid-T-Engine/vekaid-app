@@ -85,7 +85,7 @@ struct NativeOnboardingView: View {
             HStack(alignment: .center, spacing: 12) {
                 heading(.headline, id: "native-guide-headline")
                 Spacer(minLength: 0)
-                NativeGuideCompanion(mood: .welcome)
+                NativeVekCompanion(mood: .welcome, size: 78, active: signInRequest == nil)
             }
             Text(copy(.description))
                 .font(.body)
@@ -126,7 +126,7 @@ struct NativeOnboardingView: View {
                 HStack(alignment: .center, spacing: 12) {
                     heading(.headline, id: "native-onboarding-welcome")
                     Spacer(minLength: 0)
-                    NativeGuideCompanion(mood: .welcome)
+                    NativeVekCompanion(mood: .welcome, size: 78, active: signInRequest == nil)
                 }
                 Text(copy(.description))
                     .font(.title3)

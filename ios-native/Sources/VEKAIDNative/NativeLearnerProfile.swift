@@ -273,15 +273,18 @@ struct NativeForYouPanel: View {
     let language: NativeShellLocale
     let open: (NativeLearnerProfile.Suggestion) -> Void
     let launch: (NativeLearnerProfile) -> Void
+    let active: Bool
+    @State private var greeting: NativeVekMotion.Mood = .welcome
     @Environment(\.dynamicTypeSize) private var type
 
     @AppStorage private var stored: String
     @State private var choosing = false
 
-    init(language: NativeShellLocale, open: @escaping (NativeLearnerProfile.Suggestion) -> Void, launch: @escaping (NativeLearnerProfile) -> Void) {
+    init(language: NativeShellLocale, open: @escaping (NativeLearnerProfile.Suggestion) -> Void, launch: @escaping (NativeLearnerProfile) -> Void, active: Bool = true) {
         self.language = language
         self.open = open
         self.launch = launch
+        self.active = active
         _stored = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeLearnerProfile.storageKey))
     }
 
@@ -289,6 +292,7 @@ struct NativeForYouPanel: View {
 
     private func choice(_ profile: NativeLearnerProfile) -> some View {
         Button {
+            greeting = .encouragement
             stored = profile.rawValue
             choosing = false
         } label: {
@@ -302,6 +306,20 @@ struct NativeForYouPanel: View {
         .accessibilityIdentifier("native-for-you-choose-\(profile.rawValue)")
     }
 
+    private func introduction(_ title: String, _ detail: String, id: String) -> some View {
+        let layout = type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        return layout {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(id)
+                Text(detail).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            NativeVekCompanion(mood: greeting, size: type.isAccessibilitySize ? 96 : 116, active: active, repeats: true)
+        }
+    }
+
     var body: some View {
         VEKAIDPanel(.raised) {
             VStack(alignment: .leading, spacing: 12) {
@@ -311,8 +329,7 @@ struct NativeForYouPanel: View {
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("native-for-you-title")
                     let plan = profile.experience(language.identifier)
-                    Text(plan.headline).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
-                    Text(plan.outcome).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                    introduction(plan.headline, plan.outcome, id: "native-vek-welcome")
                     Button { launch(profile) } label: {
                         NativeEditorialFeature(title: plan.action, asset: plan.asset, icon: plan.symbol, height: 148)
                     }
@@ -344,14 +361,12 @@ struct NativeForYouPanel: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("native-for-you-open-\(suggestion.rawValue)")
                     }
-                    Button(t(.change)) { choosing = true }
+                    Button(t(.change)) { greeting = .attention; choosing = true }
                         .font(.footnote.weight(.semibold))
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("native-for-you-change")
                 } else {
-                    Text(t(.prompt)).font(.headline).accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("native-for-you-prompt")
-                    Text(t(.privacy)).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                    introduction(t(.prompt), t(.privacy), id: "native-for-you-prompt")
                     // Not lazy: the six choices always exist for VoiceOver and UI tests, even when the
                     // panel is partly below the fold (a LazyVGrid did not create them off screen).
                     if type.isAccessibilitySize {

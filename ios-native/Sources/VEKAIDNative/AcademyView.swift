@@ -176,7 +176,7 @@ struct AcademyView: View {
             NavigationLink {
                 AcademyKnowledgeLibrary(language: language, lessons: language.lessons + practiceDomains.flatMap(\.questions))
             } label: {
-                NativeProductRoute(title: guide("Dictionnaire IT", "IT knowledge library", language),
+                NativeProductRoute(title: AcademyBrowserCopy.text(.dictionary, locale: language.locale),
                                    icon: "books.vertical", detail: "\(language.lessons.count + practiceDomains.flatMap(\.questions).count) " + guide("fiches consultables sans quiz", "reference cards without quizzes", language))
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-knowledge-library")
             practiceSection(language)
@@ -262,7 +262,7 @@ struct AcademyView: View {
                 let hits = focusCybersecurity ? results.filter { NativeOnboarding.isCybersecurityLesson($0.id) } : results
                 if hits.isEmpty {
                     HStack(alignment: .center, spacing: 12) {
-                        NativeGuideCompanion(mood: .searching, size: 48)
+                        NativeVekCompanion(mood: .searching, size: 48)
                         VStack(alignment: .leading, spacing: 8) {
                             Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
                             if !query.isEmpty {
@@ -764,7 +764,7 @@ private struct AcademySessionView: View {
                 NativeProductCanvas {
                     VStack(alignment: .leading, spacing: 16) {
                         HStack(alignment: .center, spacing: 12) {
-                            NativeGuideCompanion(mood: session.correctCount == session.answeredCount && session.answeredCount > 0 ? .complete : .review)
+                            NativeVekCompanion(mood: session.correctCount == session.answeredCount && session.answeredCount > 0 ? .complete : .review)
                             Text(text(.summary)).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                         }
                         ProgressView(value: Double(session.correctCount), total: Double(max(1, session.lessons.count)))
@@ -928,7 +928,7 @@ private struct AcademyLessonView: View {
                                 in: RoundedRectangle(cornerRadius: VEKAIDNestedGeometry.academyAnswerGroupRadius, style: .continuous))
                     if let review {
                         HStack(alignment: .top, spacing: 10) {
-                            NativeGuideCompanion(mood: review.correct ? .success : .review, size: 44)
+                            NativeVekCompanion(mood: review.correct ? .success : .review, size: 44)
                             VStack(alignment: .leading, spacing: 7) {
                                 Label(review.correct ? lesson.correct : language.text("À revoir aujourd’hui."),
                                       systemImage: review.correct ? "checkmark.circle" : "arrow.clockwise")
@@ -1261,7 +1261,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
             Section {
                 if filtered.isEmpty {
                     HStack(alignment: .center, spacing: 12) {
-                        NativeGuideCompanion(mood: .searching, size: 48)
+                        NativeVekCompanion(mood: .searching, size: 48)
                         VStack(alignment: .leading, spacing: 8) {
                             Text(language.text("Aucun résultat")).foregroundStyle(.secondary)
                             if !appliedQuery.isEmpty || filter != .all {

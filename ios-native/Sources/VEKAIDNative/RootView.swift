@@ -66,7 +66,11 @@ public struct RootView: View {
     /// read again from the new space.
     public static let activeSpaceKey = NativeAccounts.activeSpaceKey
 
+    @AppStorage private var learner: String
+    private var profile: NativeLearnerProfile? { NativeLearnerProfile.stored(learner) }
+
     public init() {
+        _learner = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeLearnerProfile.storageKey))
         _stored = AppStorage(wrappedValue: Data(), NativeAccounts.storageKey("vekaid.native.missions.v1"))
         #if canImport(UIKit)
         VEKAIDNavigationAppearance.install()
@@ -364,8 +368,8 @@ public struct RootView: View {
                               onProfile: { selection = .you }) {
                 EmptyView()
             }
-            NativeVekWelcomeCard(language: language, active: selection == .home && homeCommands.isEmpty && !productGuide && !commandSearch && !homeMissionComposer)
-            NativeForYouPanel(language: language, open: openSuggestion, launch: launchProfile)
+            NativeForYouPanel(language: language, open: openSuggestion, launch: launchProfile,
+                              active: selection == .home && homeCommands.isEmpty && !productGuide && !commandSearch && !homeMissionComposer)
             NativeProductStartCard(language: language) { pendingGuideDestination = nil; productGuide = true }
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
                 NativeHomeWalkthroughTip(step: .academy, language: language) {
@@ -685,7 +689,7 @@ public struct RootView: View {
                 }
             } label: {
                 NativeProductRoute(title: language.identifier == "fr" ? "Comment utiliser Travail" : "How to use Work", icon: "questionmark.circle",
-                                   detail: language.identifier == "fr" ? "Tutoriel, exemple concret et rôle des outils" : "Tutorial, practical example and tool guide")
+                                   detail: profile?.project(id: UUID(), locale: language.identifier).title ?? (language.identifier == "fr" ? "Tutoriel, exemple concret et rôle des outils" : "Tutorial, practical example and tool guide"))
             }.buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-work-guide")
         })
@@ -848,7 +852,7 @@ public struct RootView: View {
     private var workMissionEmpty: AnyView {
         AnyView(VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 12) {
-                NativeGuideCompanion(mood: missions.isEmpty ? .welcome : .searching, size: 48)
+                NativeVekCompanion(mood: missions.isEmpty ? .welcome : .searching, size: 48)
                 Label(missions.isEmpty ? language.text(.noMissions) : language.text(.noMissionMatches),
                       systemImage: "tray")
                     .font(.headline)
@@ -949,9 +953,8 @@ public struct RootView: View {
 
     private func missionUndoBanner(_ previous: Mission) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: previous.completed ? "arrow.uturn.backward.circle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(VEKAIDTheme.accessibleAccent)
-                .accessibilityHidden(true)
+            NativeVekCompanion(mood: previous.completed ? .encouragement : .complete, size: 48)
+                .id(previous.id)
             VStack(alignment: .leading, spacing: 4) {
                 Text(previous.completed ? language.text(.activeStatus) : language.text(.completedStatus))
                     .font(.caption.weight(.semibold)).foregroundStyle(VEKAIDTheme.accessibleAccent)
@@ -1090,6 +1093,12 @@ public struct RootView: View {
 
     private var settings: some View {
         VEKAIDSignatureList(editorial: true) {
+            if let profile {
+                Button { selection = .home; homeCommands.removeAll() } label: {
+                    NativeProductRoute(title: profile.name(language.identifier), icon: profile.icon,
+                        detail: NativeLearnerProfileCopy.text(.change, language.identifier))
+                }
+            }
             Section {
                 // Account, Premium, privacy and support (commercial rectification P0).
                 NavigationLink {

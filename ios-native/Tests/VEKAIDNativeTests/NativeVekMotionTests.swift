@@ -3,20 +3,28 @@ import XCTest
 
 final class NativeVekMotionTests: XCTestCase {
     func testReducedAndInactiveMotionHaveARestingPose() {
-        for t in [0, 1.6, 2.385, 6.4, 17.2, Double.infinity] {
-            XCTAssertEqual(NativeVekMotion.sample(at: t, animated: false), .resting)
+        for mood in NativeVekMotion.Mood.allCases {
+            for t in [0, 0.6, 1.6, 17, Double.infinity] {
+                XCTAssertEqual(NativeVekMotion.sample(at: t, animated: false, mood: mood), .resting)
+            }
+            for t in [0, -1, .nan, .infinity, NativeVekMotion.duration] {
+                XCTAssertEqual(NativeVekMotion.sample(at: t, animated: true, mood: mood), .resting)
+            }
         }
-        XCTAssertEqual(NativeVekMotion.sample(at: .nan, animated: true), .resting)
-        XCTAssertEqual(NativeVekMotion.sample(at: -1, animated: true), .resting)
     }
 
-    func testWebFloatBlinkWaveAndGlowAreBounded() {
-        let float = NativeVekMotion.sample(at: 1.6, animated: true)
-        XCTAssertEqual(float.lift, -5, accuracy: 0.0001)
-        XCTAssertEqual(float.glow, 1, accuracy: 0.0001)
-        XCTAssertEqual(float.shadow, 0.8, accuracy: 0.0001)
-        XCTAssertEqual(NativeVekMotion.sample(at: 2.385, animated: true).eyeScale, 0.08, accuracy: 0.0001)
-        XCTAssertEqual(NativeVekMotion.sample(at: 6.56, animated: true).waveDegrees, -25, accuracy: 0.0001)
-        XCTAssertEqual(NativeVekMotion.sample(at: 8, animated: true).waveDegrees, 0, accuracy: 0.0001)
+    func testEachGestureAndItsSilhouetteFitTheCanvas() {
+        var gestures = [[NativeVekMotion]]()
+        for mood in NativeVekMotion.Mood.allCases {
+            let poses = (0...78).map { NativeVekMotion.sample(at: Double($0)/30, animated: true, mood: mood) }
+            XCTAssertFalse(gestures.contains(poses))
+            gestures.append(poses)
+            for pose in poses {
+                for plate in NativeVekArt(pose).plates {
+                    let points = [plate.start] + plate.curves.map(\.end)
+                    XCTAssertTrue(points.allSatisfy { (0...200).contains($0.x) && (0...200).contains($0.y) })
+                }
+            }
+        }
     }
 }
