@@ -1,6 +1,6 @@
 ﻿# Windows companion: normal user, no firewall changes, no Funnel, no credentials logged.
 [CmdletBinding()]
-param()
+param([switch]$SelfTest)
 $ErrorActionPreference = 'Stop'
 try {
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
@@ -26,7 +26,7 @@ $script:palette = @{
     DarkInk = [Drawing.Color]::FromArgb(20,25,32)
 }
 $form = New-Object Windows.Forms.Form
-$form.Text = 'VEKAID Connect'
+$form.Text = 'VEKAID Connect · 1.1'
 $form.ClientSize = New-Object Drawing.Size(700,800)
 $form.MinimumSize = New-Object Drawing.Size(600,560)
 $form.StartPosition = 'CenterScreen'
@@ -45,6 +45,7 @@ $form.Controls.Add($script:panel)
 function Add-Text($value,$height,[switch]$Muted) {
     $label = New-Object Windows.Forms.Label
     $label.Text = $value
+    $label.AutoEllipsis = $false
     $label.Size = New-Object Drawing.Size(610,$height)
     $label.ForeColor = if($Muted){$script:palette.Muted}else{$script:palette.Text}
     $label.Margin = New-Object Windows.Forms.Padding(0,0,0,8)
@@ -84,6 +85,7 @@ function Invoke-CompanionAction([string]$actionID) {
             default { throw 'Unknown companion action' }
         }
     } catch {
+        if($form.IsDisposed){return}
         $script:guidedDeadline = [DateTime]::MinValue
         $script:advanced = $true
         Update-Advanced
@@ -169,7 +171,12 @@ $null = Add-Text (T 'Ton ordinateur, sur ton téléphone. Statistiques privées 
 $script:status = Add-Text (T 'Commence par vérifier les prérequis.' 'Start by checking prerequisites.') 64
 $script:status.BackColor = $script:palette.Surface
 $script:status.Padding = New-Object Windows.Forms.Padding(12,9,12,6)
-function Set-Status($value) { $script:status.Text = $value; $script:status.Refresh() }
+function Set-Status($value) {
+    if($script:status.IsDisposed){return}
+    $script:status.Text = $value
+    $script:status.Height = [Math]::Max(64, $script:status.GetPreferredSize((New-Object Drawing.Size($script:status.Width,0))).Height + 8)
+    $script:status.Refresh()
+}
 $script:stepLabel = Add-Text (T '1  Préparer  ·  2  Connexion privée  ·  3  Scanner' '1  Prepare  ·  2  Private network  ·  3  Scan') 29 -Muted
 Add-Button (T 'Connecter mon iPhone' 'Connect my iPhone') 'guided' -Primary
 function Update-Advanced {
@@ -198,10 +205,44 @@ function Get-Tailscale {
     if(Test-Path -LiteralPath $installed){return $installed}
     throw 'Tailscale missing'
 }
+# Wait for a bounded child process without blocking paint/close or accepting a second action.
+# Never put invitation data on the command line.
+function Invoke-ConnectProcess([string]$program,[string]$arguments,[string]$failure,[int]$seconds=8,[string]$stdinText='') {
+    $child = New-Object System.Diagnostics.Process
+    $child.StartInfo.FileName = $program
+    $child.StartInfo.Arguments = $arguments
+    $child.StartInfo.UseShellExecute = $false
+    $child.StartInfo.CreateNoWindow = $true
+    $child.StartInfo.RedirectStandardOutput = $true
+    $child.StartInfo.RedirectStandardError = $true
+    $child.StartInfo.RedirectStandardInput = $true
+    $child.StartInfo.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $script:panel.Enabled = $false
+    try {
+        if(!$child.Start()){throw $failure}
+        $output = $child.StandardOutput.ReadToEndAsync()
+        $errors = $child.StandardError.ReadToEndAsync()
+        if($stdinText){$child.StandardInput.WriteLine($stdinText)}
+        $child.StandardInput.Close()
+        while(!$child.HasExited -or !$output.IsCompleted -or !$errors.IsCompleted){
+            [Windows.Forms.Application]::DoEvents()
+            if($form.IsDisposed -or (!$SelfTest -and !$form.Visible) -or $watch.Elapsed.TotalSeconds -gt $seconds){
+                if(!$child.HasExited){$child.Kill()}
+                throw $failure
+            }
+            Start-Sleep -Milliseconds 25
+        }
+        if($child.ExitCode -ne 0){throw $failure}
+        return $output.Result
+    } finally {
+        $child.Dispose()
+        if(!$script:panel.IsDisposed){$script:panel.Enabled = $true}
+    }
+}
 function Get-PrivateAddress {
     $t = Get-Tailscale
-    $raw = & $t status --json 2>$null
-    if($LASTEXITCODE -ne 0){throw 'Tailscale status failed'}
+    $raw = Invoke-ConnectProcess $t 'status --json' 'Tailscale status failed'
     $state = ($raw -join [Environment]::NewLine) | ConvertFrom-Json
     if($state.BackendState -ne 'Running' -or !$state.Self.Online){throw 'Tailscale not running'}
     $dns = ([string]$state.Self.DNSName).TrimEnd('.')
@@ -233,8 +274,7 @@ function Test-Bridge {
 }
 function Get-ServeConfig {
     $t = Get-Tailscale
-    $raw = & $t serve status --json 2>$null
-    if($LASTEXITCODE -ne 0){throw 'Serve status failed'}
+    $raw = Invoke-ConnectProcess $t 'serve status --json' 'Serve status failed'
     if([string]::IsNullOrWhiteSpace(($raw -join ''))){return $null}
     return ($raw -join [Environment]::NewLine) | ConvertFrom-Json
 }
@@ -249,8 +289,7 @@ function Test-PrivateServe($config,$address) {
 }
 function Invoke-CheckPrerequisites {
     $p = Get-Python
-    & $p -3 -c 'import sys' 2>$null
-    if($LASTEXITCODE -ne 0){throw 'Python 3 absent'}
+    $null = Invoke-ConnectProcess $p '-3 -c "import sys"' 'Python 3 absent'
     $address = Get-PrivateAddress
     Set-Status (T 'Python et Tailscale sont prêts. Choisis Connecter mon iPhone.' 'Python and Tailscale are ready. Choose Connect my iPhone.')
 }
@@ -282,18 +321,21 @@ function Invoke-PrivateHTTPS {
     $t = Get-Tailscale
     $confirm = [Windows.Forms.MessageBox]::Show((T 'Autoriser HTTPS uniquement dans ton réseau Tailscale privé ? Aucun Funnel public.' 'Allow HTTPS only inside your private Tailscale network? No public Funnel.'),'VEKAID',[Windows.Forms.MessageBoxButtons]::YesNo)
     if($confirm -ne [Windows.Forms.DialogResult]::Yes){return}
-    & $t serve --bg http://127.0.0.1:8765 | Out-Null
-    if($LASTEXITCODE -ne 0 -or !(Test-PrivateServe (Get-ServeConfig) $address)){throw 'Serve unavailable'}
+    $null = Invoke-ConnectProcess $t 'serve --bg http://127.0.0.1:8765' 'Serve unavailable' 20
+    if(!(Test-PrivateServe (Get-ServeConfig) $address)){throw 'Serve unavailable'}
     Set-Status (T 'HTTPS privé vérifié.' 'Private HTTPS verified.')
 }
 Add-Button (T '3. Activer HTTPS privé (Tailscale Serve)' '3. Enable private HTTPS (Tailscale Serve)') 'https'
+function Test-QRComponent($program) {
+    $result = Invoke-ConnectProcess $program '-3 -c "import importlib.util; print(int(importlib.util.find_spec(''qrcode'') is not None))"' 'Python 3 absent'
+    return $result.Trim() -eq '1'
+}
 function Invoke-InstallQR {
     $p = Get-Python
-    & $p -3 -c 'import importlib.util,sys; sys.exit(0 if importlib.util.find_spec("qrcode") else 1)' 2>$null
-    if($LASTEXITCODE -eq 0){Set-Status (T 'Composant QR déjà présent.' 'QR component already installed.');return}
+    if(Test-QRComponent $p){Set-Status (T 'Composant QR déjà présent.' 'QR component already installed.');return}
     if([Windows.Forms.MessageBox]::Show((T 'Installer la bibliothèque Python qrcode depuis PyPI dans ton compte Windows ? Aucun paiement.' 'Install the Python qrcode library from PyPI into your Windows account? No payment.'),'VEKAID',[Windows.Forms.MessageBoxButtons]::YesNo) -ne [Windows.Forms.DialogResult]::Yes){return}
-    $proc = Start-Process $p -ArgumentList '-3 -m pip install --user qrcode' -Wait -PassThru
-    if($proc.ExitCode -ne 0){throw 'QR dependency failed'}
+    Set-Status (T 'Installation du composant QR…' 'Installing QR component…')
+    $null = Invoke-ConnectProcess $p '-3 -m pip install --user qrcode' 'QR dependency failed' 90
     Set-Status (T 'Composant QR installé. Tu peux générer une invitation.' 'QR component installed. You can generate an invitation.')
 }
 Add-Button (T 'Installer le composant QR gratuit (facultatif)' 'Install the free QR component (optional)') 'installqr' -Secondary
@@ -317,16 +359,22 @@ function Invoke-GenerateInvitation {
     & (Join-Path $script:companionRoot 'New-DeviceInvitation.ps1') -Address $address | Out-Null
     $script:invite = Get-Clipboard -Raw
     if($script:invite -notmatch '^https://vekaid-t-engine\.github\.io/vekaid-app/#pair=[A-Za-z0-9_-]{43}&pc='){Clear-Invitation;throw 'QR generation failed'}
-    $script:expires = [DateTime]::Now.AddMinutes(5)
+    $file = Join-Path $env:LOCALAPPDATA 'VEKAID\Live\device-invite.json'
+    $deadline = (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).expires
+    $script:expires = [DateTimeOffset]::FromUnixTimeSeconds($deadline).LocalDateTime
+    $script:nextInviteCheck = [DateTime]::Now
     $script:controls['copy'].Visible=$true
     $script:countdown.Visible=$true
     $p = Get-Python
-    & $p -3 -c 'import importlib.util,sys; sys.exit(0 if importlib.util.find_spec("qrcode") else 1)' 2>$null
-    if($LASTEXITCODE -ne 0){Set-Status (T 'Lien privé copié (5 min). Installe le composant QR facultatif pour afficher un QR.' 'Private link copied (5 min). Install the optional QR component to display a QR.');return}
-    try { $rows = @($script:invite | & $p -3 (Join-Path $script:companionRoot 'qr_matrix.py')) } catch {
+    if(!(Test-QRComponent $p)){Set-Status (T 'Lien privé copié (5 min). Installe le composant QR facultatif pour afficher un QR.' 'Private link copied (5 min). Install the optional QR component to display a QR.');return}
+    try {
+        $arguments = '-3 "' + (Join-Path $script:companionRoot 'qr_matrix.py') + '"'
+        $matrix = Invoke-ConnectProcess $p $arguments 'QR generation failed' 8 $script:invite
+        $rows = $matrix.Trim() -split "`r?`n"
+    } catch {
         Set-Status (T 'QR indisponible. Le lien privé est copié, utilise-le avant expiration.' 'QR unavailable. The private link is copied; use it before it expires.');return
     }
-    if($LASTEXITCODE -ne 0 -or $rows.Count -lt 21 -or $rows.Count -gt 185){
+    if($rows.Count -lt 21 -or $rows.Count -gt 185){
         Set-Status (T 'QR indisponible. Le lien privé est copié, utilise-le avant expiration.' 'QR unavailable. The private link is copied; use it before it expires.');return
     }
     $n = $rows.Count
@@ -390,10 +438,32 @@ $layoutPanel = $script:panel
 $script:panel.Add_Resize({
     $width = [Math]::Max(250,$layoutPanel.ClientSize.Width - $layoutPanel.Padding.Horizontal - 24)
     foreach($control in $layoutPanel.Controls){
-        if($control -isnot [Windows.Forms.PictureBox]){$control.Width = $width}
+        if($control -isnot [Windows.Forms.PictureBox]){
+            $control.Width = $width
+            if($control -is [Windows.Forms.Label]){
+                $control.Height = [Math]::Max($control.Font.Height + $control.Padding.Vertical + 6, $control.GetPreferredSize((New-Object Drawing.Size($width,0))).Height + 6)
+            }
+        }
     }
 }.GetNewClosure())
 try {
+    if($SelfTest){
+        # No clipboard, network, invitation, service or dependency change.
+        $program = Get-Python
+        $result = Invoke-ConnectProcess $program '-3 -c "print(42)"' 'Python 3 absent'
+        if($result.Trim() -ne '42' -or !$script:panel.Enabled){throw 'Self-test failed'}
+        if(Test-QRComponent $program){
+            $arguments = '-3 "' + (Join-Path $script:companionRoot 'qr_matrix.py') + '"'
+            $matrix = Invoke-ConnectProcess $program $arguments 'QR generation failed' 8 'https://vekaid-t-engine.github.io/vekaid-app/#pair=invalid-test'
+            $rows = $matrix.Trim() -split "`r?`n"
+            if($rows.Count -lt 21 -or $rows[0].Length -ne $rows.Count){throw 'Invalid matrix'}
+            Write-Output 'QR test OK'
+        }
+        Set-Status 'Ready'
+        if(Test-PrivateServe ([pscustomobject]@{Web=1;AllowFunnel=[pscustomobject]@{Public=$true}}) 'https://test.ts.net'){throw 'Public access'}
+        Write-Output 'Process and refusal tests OK'
+        return
+    }
     # Read-only prerequisite check on launch; no network configuration or service start.
     $form.Show()
     Update-Advanced
@@ -421,6 +491,14 @@ try {
             }
         }
         if($script:invite -and [DateTime]::Now -lt $script:expires){
+            if([DateTime]::Now -ge $script:nextInviteCheck){
+                $script:nextInviteCheck = [DateTime]::Now.AddSeconds(1)
+                if(!(Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'VEKAID\Live\device-invite.json'))){
+                    Clear-Invitation
+                    Set-Status (T 'Invitation consommée ou révoquée. Vérifie le dernier relevé sur ton iPhone.' 'Invitation used or revoked. Check the latest reading on your iPhone.')
+                    continue
+                }
+            }
             $remaining=($script:expires-[DateTime]::Now)
             $script:countdown.Text=(T 'Invitation privée · ' 'Private invitation · ')+$remaining.ToString('mm\:ss')
         }
@@ -436,6 +514,7 @@ try {
     if(!$form.IsDisposed){$form.Dispose()}
 }
 } catch {
+    if($SelfTest){throw}
     # A startup failure must stay visible; do not dump exception text or any pairing token.
     $message = 'VEKAID Connect could not open. Extract the complete archive, verify Windows PowerShell and the file policy. No protection has been changed. / Impossible d ouvrir VEKAID Connect : extrais l archive complète et vérifie PowerShell et la stratégie Windows.'
     try { [void][Windows.Forms.MessageBox]::Show($message,'VEKAID Connect') } catch { Write-Host $message }
