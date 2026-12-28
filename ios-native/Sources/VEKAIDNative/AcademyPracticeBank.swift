@@ -103,6 +103,13 @@ enum AcademyPracticeBank {
         profile.practiceDomainIDs.compactMap { id in domains.first { $0.id == id } }
     }
 
+    /// An empty selection preserves the complete quiz, including the 49 original lessons.
+    static func quizPool(core: [AcademyLesson], domains: [AcademyPracticeDomain],
+                         selected: Set<String>) -> [AcademyLesson] {
+        if selected.isEmpty { return core + domains.flatMap(\.questions) }
+        return domains.filter { selected.contains($0.id) }.flatMap(\.questions)
+    }
+
     /// Interleave topics; prioritize unseen material, then due reviews, then older reviews.
     /// No duplicate IDs, no external requests, and a deterministic rotation as new work is saved.
     static func mixed(lessons: [AcademyLesson], progress: AcademyProgress, limit: Int,

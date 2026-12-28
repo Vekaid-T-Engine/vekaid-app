@@ -6,39 +6,45 @@ struct AcademyKnowledgeLibrary: View {
     let lessons: [AcademyLesson]
     @State private var query = ""
     @State private var topic = ""
-    private var fr: Bool { language.locale == "fr" }
     private var topics: [String] { Set(lessons.map(\.topic)).sorted() }
     private var matches: [AcademyLesson] {
         lessons.filter { (topic.isEmpty || $0.topic == topic) &&
-            language.matches(query, in: [$0.title, $0.topic, $0.explanation, $0.practice] + $0.searchTerms) }
+            language.matches(query, in: [$0.title, $0.topic, $0.explanation, $0.practice, $0.question, $0.correct] + $0.searchTerms) }
             .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     }
     var body: some View {
-        VEKAIDSignatureList(editorial: true) {
+        let results = matches
+        return VEKAIDSignatureList(editorial: true) {
             Section {
-                Text(fr ? "Cherche un terme, lis son explication et essaie un exercice. Aucun quiz obligatoire." : "Search a term, read its explanation and try an exercise. No quiz required.")
+                Text(AcademyBrowserCopy.text(.readOnly, locale: language.locale))
                     .foregroundStyle(.secondary)
                 if language.locale != "fr" && language.locale != "en" {
-                    Text(fr ? "Certaines fiches restent en français." : "Some reference cards are available in French only.").font(.footnote)
+                    Text(language.text("Certaines fiches restent en français.")).font(.footnote)
                 }
-                Picker(fr ? "Domaine" : "Topic", selection: $topic) {
-                    Text(fr ? "Tous les domaines" : "All topics").tag("")
+                Picker(AcademyBrowserCopy.text(.topics, locale: language.locale), selection: $topic) {
+                    Text(language.text("Toutes les ressources")).tag("")
                     ForEach(topics, id: \.self) { Text($0).tag($0) }
                 }
             }
             Section {
-                if matches.isEmpty { Text(fr ? "Aucune fiche trouvée." : "No matching cards.") }
-                ForEach(matches) { lesson in
+                if results.isEmpty { Text(language.text("Aucun résultat")) }
+                ForEach(results) { lesson in
                     NavigationLink {
                         NativeProductCanvas {
-                            NativeProductGroup(fr ? "Définition et contexte" : "Definition and context") {
+                            NativeProductGroup(language.text("Comprendre")) {
                                 Text(lesson.explanation).textSelection(.enabled)
                             }
-                            NativeProductGroup(fr ? "Exercice pratique" : "Practical exercise") {
+                            NativeProductGroup(language.text("Vérifier")) {
+                                Text(lesson.question)
+                                DisclosureGroup(AcademyBrowserCopy.text(.reveal, locale: language.locale)) {
+                                    Text(lesson.correct).textSelection(.enabled)
+                                }
+                            }
+                            NativeProductGroup(language.text("Pratiquer")) {
                                 Text(lesson.practice).textSelection(.enabled)
                             }
                             if let reference = lesson.reference {
-                                Link(fr ? "Consulter la référence" : "Read the reference", destination: reference)
+                                Link(language.text("Source") + " · " + (reference.host ?? reference.absoluteString), destination: reference)
                             }
                         }.navigationTitle(lesson.title).navigationBarTitleDisplayMode(.inline)
                     } label: {
@@ -50,7 +56,7 @@ struct AcademyKnowledgeLibrary: View {
                 }
             }
         }
-        .navigationTitle(fr ? "Dictionnaire IT" : "IT knowledge library")
-        .searchable(text: $query, prompt: Text(fr ? "Ex. DNS, Linux, IAM" : "e.g. DNS, Linux, IAM"))
+        .navigationTitle(AcademyBrowserCopy.text(.dictionary, locale: language.locale))
+        .searchable(text: $query, prompt: Text(language.text("Rechercher une compétence")))
     }
 }

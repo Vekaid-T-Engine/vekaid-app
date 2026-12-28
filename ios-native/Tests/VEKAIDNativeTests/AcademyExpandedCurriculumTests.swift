@@ -22,6 +22,32 @@ final class AcademyExpandedCurriculumTests: XCTestCase {
         }
     }
 
+    func testTopicSelectionLimitsQuestionsAndCanReturnToAll() throws {
+        let index = try AcademyCatalog.index()
+        let core = try AcademyCatalog.language("fr", index: index).lessons
+        let domains = try AcademyPracticeBank.domains(locale: "fr")
+        let all = AcademyPracticeBank.quizPool(core: core, domains: domains, selected: [])
+        XCTAssertEqual(all.map(\.id), (core + domains.flatMap(\.questions)).map(\.id))
+        let chosen: Set<String> = ["networking", "support"]
+        let pool = AcademyPracticeBank.quizPool(core: core, domains: domains, selected: chosen)
+        let expected = domains.filter { chosen.contains($0.id) }.flatMap(\.questions)
+        XCTAssertEqual(pool.map(\.id), expected.map(\.id))
+        for size in [10, 20, 50] {
+            let mix = AcademyPracticeBank.mixed(lessons: pool, progress: AcademyProgress(), limit: size)
+            XCTAssertEqual(Set(mix.map(\.id)).count, size)
+            XCTAssertEqual(Set(mix.map(\.topic)).count, 2)
+        }
+        let short = AcademyPracticeBank.quizPool(core: core, domains: domains, selected: ["python"])
+        XCTAssertEqual(AcademyPracticeBank.mixed(lessons: short, progress: AcademyProgress(), limit: 50).count, 11)
+        XCTAssertTrue(AcademyPracticeBank.quizPool(core: core, domains: domains, selected: ["unavailable"]).isEmpty)
+    }
+
+    func testPracticeBrowserCopyCoversCatalogLocales() throws {
+        for locale in try AcademyCatalog.index().locales {
+            XCTAssertTrue(AcademyBrowserCopy.complete(locale), locale)
+        }
+    }
+
     func testMixedQuizUsesUniqueUnseenCardsBeforeDueReviews() throws {
         let index = try AcademyCatalog.index()
         let core = try AcademyCatalog.language("fr", index: index).lessons
