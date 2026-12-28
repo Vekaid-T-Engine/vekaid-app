@@ -1,1 +1,3 @@
 "NSCameraUsageDescription" = "VEKAID, davet QR kodunu tarayıp cihazınızı eşleştirmek için kamerayı kullanır.";
+
+"NSFaceIDUsageDescription" = "VEKAID kilidini aç · Face ID";

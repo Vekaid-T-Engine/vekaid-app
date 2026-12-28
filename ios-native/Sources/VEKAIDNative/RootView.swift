@@ -90,6 +90,9 @@ public struct RootView: View {
         // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
         // articles stayed in French under another interface language (build 26 physical review).
         .environment(\.locale, language.locale)
+        #if os(iOS)
+        .background { NativeDeviceLock(language: language) }
+        #endif
         // A mission or Studio project really saved: one short success tap (refinement lot 4).
         .vekaidSuccessFeedback(trigger: missions.count) { old, new in new > old }
         .sheet(isPresented: $commandSearch, onDismiss: runPendingCommand) {

@@ -1,1 +1,3 @@
 "NSCameraUsageDescription" = "VEKAID usa la cámara para escanear el código QR de una invitación y vincular tu dispositivo.";
+
+"NSFaceIDUsageDescription" = "Desbloquear VEKAID · Face ID";

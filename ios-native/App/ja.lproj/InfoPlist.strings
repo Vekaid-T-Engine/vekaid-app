@@ -1,1 +1,3 @@
 "NSCameraUsageDescription" = "VEKAID は、招待の QR コードを読み取ってデバイスをペアリングするためにカメラを使用します。";
+
+"NSFaceIDUsageDescription" = "VEKAID のロックを解除 · Face ID";

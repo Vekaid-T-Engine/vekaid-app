@@ -55,6 +55,9 @@ struct NativeAccountCenterView: View {
                         .accessibilityIdentifier("native-account-sign-in")
                 }
             }
+            #if os(iOS)
+            Section { NativeDeviceLockSetting(language: language) }
+            #endif
             Section(text(.subscriptionTitle)) {
                 NavigationLink {
                     NativePaywallView(language: language, store: store)

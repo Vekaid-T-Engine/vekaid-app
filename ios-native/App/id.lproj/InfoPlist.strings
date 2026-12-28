@@ -1,1 +1,3 @@
 "NSCameraUsageDescription" = "VEKAID menggunakan kamera untuk memindai kode QR undangan dan memasangkan perangkat Anda.";
+
+"NSFaceIDUsageDescription" = "Buka kunci VEKAID · Face ID";
