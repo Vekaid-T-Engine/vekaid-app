@@ -159,6 +159,7 @@ struct AcademyView: View {
                 .accessibilityHidden(true)
             if let profile {
                 profilePractice(profile, language)
+                roleDomains(profile, language)
             }
             Text(NativeCodeRuleBook.text("Commence par la révision du jour : lis l’explication, réponds, puis essaie l’exercice. Les questions étudiées et les réponses correctes sont deux indicateurs différents.", "Start with today’s review: read the explanation, answer, then try the exercise. Studied questions and correct answers are different measures.", locale: language.locale))
                 .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
@@ -337,6 +338,27 @@ struct AcademyView: View {
             if language.locale != "fr" && language.locale != "en" {
                 Text(language.text("Certaines fiches restent en français."))
                     .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+            }
+        }
+    }
+
+    @ViewBuilder private func roleDomains(_ profile: NativeLearnerProfile, _ language: AcademyLanguage) -> some View {
+        let domains = AcademyPracticeBank.recommended(for: profile, in: practiceDomains)
+        if !domains.isEmpty {
+            NativeProductGroup(guide("Tes ateliers prioritaires", "Your priority workshops", language)) {
+                ForEach(domains) { domain in
+                    let questions = domain.questions
+                    let studied = questions.filter { progress.reviews[$0.id] != nil }.count
+                    let sequence = AcademyPracticeBank.mixed(lessons: questions, progress: progress,
+                                                           limit: AcademyPracticeBank.sessionSize(minutes: planMinutes))
+                    if let first = sequence.first {
+                        NavigationLink { detail(first, language, sequence: sequence) } label: {
+                            NativeProductRoute(title: domain.title(language), icon: "book.closed",
+                                               detail: "\(studied)/\(questions.count) " + guide("étudiées · pratiquer", "studied · practice", language))
+                        }.buttonStyle(NativeEditorialPressStyle())
+                            .accessibilityIdentifier("academy-role-domain-\(domain.id)")
+                    }
+                }
             }
         }
     }

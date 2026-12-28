@@ -4,6 +4,7 @@ import Foundation
 import SwiftUI
 
 struct NativeBriefingView: View {
+    enum Focus: String, CaseIterable { case all, dot, ai }
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var briefingScenePhase
     @State private var reader = NativeBriefingRepository()
@@ -16,13 +17,15 @@ struct NativeBriefingView: View {
     @State private var showSourceDetails = false
     @State private var showRefreshRequest = false
     @State private var selectedCategory: String?
+    @State private var focus: Focus
     @State private var history: [NativeBriefingRead] = []
     @State private var archiveDate: Date?
     @State private var query = ""
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
     @AppStorage private var learner: String
 
-    init() {
+    init(focus: Focus = .all) {
+        _focus = State(initialValue: focus)
         _learner = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeLearnerProfile.storageKey))
     }
 
@@ -42,6 +45,7 @@ struct NativeBriefingView: View {
         let priorities = NativeLearnerProfile.stored(learner).flatMap { profiles[$0] } ?? []
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let result = edition.items.enumerated().filter { _, item in
+            guard focus == .all || (focus == .dot && item.isDot) || (focus == .ai && item.isAI) else { return false }
             let content = item.localized(language)
             guard selectedCategory == nil || content.category == selectedCategory else { return false }
             return term.isEmpty || [content.title, content.summary, item.source, item.title, content.category]
@@ -101,7 +105,20 @@ struct NativeBriefingView: View {
             .padding(.bottom, 4)
             if let reading = displayed {
                 NativeProductGroup(text("Veille · Actualités mondiales")) {
-                    let categories = Array(Set(reading.edition.items.map { $0.localized(language).category })).sorted()
+                    Picker(language == "fr" ? "Flux" : "Feed", selection: $focus) {
+                        Text(language == "fr" ? "Tout" : "All").tag(Focus.all)
+                        Text("Dot").tag(Focus.dot)
+                        Text(language == "fr" ? "IA" : "AI").tag(Focus.ai)
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: focus) { _ in selectedCategory = nil }
+                    .accessibilityIdentifier("native-briefing-source-filter")
+                    if focus == .dot {
+                        Text(language == "fr" ? "Contributions de Dot publiées dans cette édition, après vérification des sources." : "Dot contributions published in this edition after source verification.")
+                            .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                    }
+                    let scoped = reading.edition.items.filter { focus == .all || (focus == .dot && $0.isDot) || (focus == .ai && $0.isAI) }
+                    let categories = Array(Set(scoped.map { $0.localized(language).category })).sorted()
                     if categories.count > 1 {
                         NativeAnchoredFilterBar(items: [nil as String?] + categories.map { Optional($0) },
                                                 selection: $selectedCategory) { category in
@@ -111,14 +128,16 @@ struct NativeBriefingView: View {
                     }
                     let entries = self.entries(reading.edition)
                     if entries.isEmpty {
-                        Text(AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "Aucun résultat")
+                        Text(focus == .dot && scoped.isEmpty
+                             ? (language == "fr" ? "Aucune contribution Dot publiée pour cette édition." : "No Dot contributions published in this edition.")
+                             : (AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "Aucun résultat"))
                             .foregroundStyle(.secondary)
                     }
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
                         NativeEditorialPhoto(asset: "ApprovedCity", height: 128)
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        NativeUXCount(value: entries.count, total: reading.edition.items.count,
+                        NativeUXCount(value: entries.count, total: scoped.count,
                                       locale: Locale(identifier: language))
                             .font(.caption.weight(.medium)).foregroundStyle(VEKAIDTheme.muted)
                             .accessibilityIdentifier("native-briefing-result-count")
@@ -138,6 +157,11 @@ struct NativeBriefingView: View {
                                             .foregroundStyle(VEKAIDTheme.accessibleAccent)
                                             .fixedSize(horizontal: false, vertical: true)
                                         Spacer(minLength: 4)
+                                        if article.isDot {
+                                            Label("Dot", systemImage: "sparkles")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(VEKAIDTheme.ink)
+                                        }
                                         Image(systemName: "arrow.up.forward")
                                             .font(.caption.weight(.semibold))
                                             .foregroundStyle(VEKAIDTheme.muted)

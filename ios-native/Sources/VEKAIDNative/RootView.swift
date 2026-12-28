@@ -673,6 +673,7 @@ public struct RootView: View {
         // guard fault on the main thread while constructing Work before the first frame.
         NativeProductCanvas(ambientMotion: selection == .work, prismForm: .stack) {
             workIntroduction
+            workRoleProject
             workTodaySummary
             workCreateMission
             workImport
@@ -707,6 +708,31 @@ public struct RootView: View {
                                    detail: profile?.project(id: UUID(), locale: language.identifier).title ?? (language.identifier == "fr" ? "Tutoriel, exemple concret et rôle des outils" : "Tutorial, practical example and tool guide"))
             }.buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-work-guide")
+        })
+    }
+
+    private var workRoleProject: AnyView {
+        AnyView(Group {
+            if let profile {
+                let example = profile.project(id: structuredDraftID, locale: language.identifier)
+                NativeProductGroup(language.identifier == "fr" ? "Ton projet de départ" : "Your starter project") {
+                    NavigationLink {
+                        NativeMissionEditor(mission: example, language: language, creating: true) { draft in
+                            guard let next = NativeMissionChanges.appendNew(draft, to: missions),
+                                  save(next, measureNewMission: true) else { return false }
+                            structuredDraftID = UUID()
+                            missionSearch = ""
+                            missionFilter = .active
+                            return true
+                        }
+                    } label: {
+                        NativeProductRoute(title: example.title, icon: profile.icon,
+                                           detail: language.identifier == "fr" ? "Ouvrir le projet guidé, modifier les étapes puis enregistrer" : "Open the guided project, edit the steps and save")
+                    }.buttonStyle(NativeEditorialPressStyle())
+                        .disabled(!canCreateMission)
+                        .accessibilityIdentifier("native-work-role-project-\(profile.rawValue)")
+                }
+            }
         })
     }
 

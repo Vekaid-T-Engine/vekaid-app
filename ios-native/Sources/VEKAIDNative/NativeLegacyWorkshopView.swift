@@ -31,17 +31,17 @@ struct NativeLegacyWorkshopView: View {
     private var french: Bool { language.identifier == "fr" }
     private func tr(_ fr: String, _ en: String) -> String { french ? fr : en }
     static func title(_ language: NativeShellLocale) -> String {
-        language.identifier == "fr" ? "Atelier historique" : "Legacy workshop"
+        language.identifier == "fr" ? "Atelier pratique" : "Practice workshop"
     }
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
-                Text(tr("Mini-lab, revues et journaux de la version Web. Les données restent sur cet appareil.",
-                        "The Web edition’s mini-lab, reviews and journals. Data stays on this device."))
+                Text(tr("Entraîne-toi, garde une trace de ce que tu apprends et prépare des exemples de projets. Cet atelier reprend les outils de l’ancienne version Web. Tes données restent sur cet appareil.",
+                        "Practice, keep track of what you learn and prepare project examples. This workshop brings forward tools from the original Web edition. Your data stays on this device."))
                     .foregroundStyle(.secondary)
                 if state != nil {
-                    Picker(tr("Parcours", "View"), selection: $area) {
+                    Picker(tr("Que veux-tu faire ?", "What do you want to do?"), selection: $area) {
                         Text(tr("Mini-lab", "Mini-lab")).tag(Area.lab)
                         Text("Architecture").tag(Area.architecture)
                         Text(tr("Revues de code", "Code reviews")).tag(Area.notes)
@@ -52,6 +52,11 @@ struct NativeLegacyWorkshopView: View {
                 }
             }
             if let state {
+                Section {
+                    Text(areaGuide).foregroundStyle(VEKAIDTheme.ink)
+                } header: {
+                    Text(tr("Comment commencer", "How to start"))
+                }
                 switch area {
                 case .lab: labs(state)
                 case .architecture: architecture
@@ -142,6 +147,16 @@ struct NativeLegacyWorkshopView: View {
         } message: { plan in
             Text(tr("\(plan.added) ajouts, \(plan.kept) entrées existantes conservées.",
                     "\(plan.added) additions, \(plan.kept) existing entries kept."))
+        }
+    }
+
+    private var areaGuide: String {
+        switch area {
+        case .lab: return tr("Choisis une réponse à chaque question, lis la correction et recommence si nécessaire. Tu peux t’exercer sans modifier ton ordinateur.", "Choose an answer, read the feedback and retry if needed. No changes to your computer are required.")
+        case .architecture: return tr("Ouvre une rubrique pour comprendre comment les outils et les projets s’organisent. Ce schéma est pédagogique, pas une connexion à tes systèmes.", "Open a topic to understand how tools and projects fit together. This is a learning map, not a connection to your systems.")
+        case .notes: return tr("Colle un court extrait non confidentiel, explique son rôle puis enregistre ta revue. Exemple : décris pourquoi une condition évite une erreur.", "Paste a short non-confidential excerpt, explain its purpose and save your review. Example: explain how a condition prevents an error.")
+        case .flow: return tr("Après une tâche, écris ce que tu as fait, le résultat observé et la prochaine étape. Exemple : DNS vérifié, résolution correcte, tester le navigateur.", "After a task, write what you did, the observed result and next step. Example: checked DNS, resolution works, test the browser.")
+        case .portfolio: return tr("Crée une étude de cas : problème, contribution, résultat et preuve non confidentielle. Exemple : un tableau de test et ce qu’il démontre.", "Create a case study: problem, contribution, result and non-confidential evidence. Example: a test table and what it demonstrates.")
         }
     }
 

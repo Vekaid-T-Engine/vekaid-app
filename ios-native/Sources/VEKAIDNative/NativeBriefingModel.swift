@@ -64,9 +64,14 @@ struct NativeBriefingArticle: Decodable, Sendable {
     let sections: [NativeBriefingSection]
     let translations: [String: NativeBriefingTranslation]
     let ids: [String]?
+    let contributor: String?
+    var isDot: Bool { contributor == "Dot" }
+    var isAI: Bool {
+        ["intelligence artificielle", "ia", "ai", "artificial intelligence"].contains(category.lowercased())
+    }
 
     enum CodingKeys: String, CodingKey {
-        case title, category, source, date, summary, url, sections, translations, ids
+        case title, category, source, date, summary, url, sections, translations, ids, contributor
     }
 
     init(from decoder: Decoder) throws {
@@ -92,6 +97,7 @@ struct NativeBriefingArticle: Decodable, Sendable {
         }
         translations = complete
         ids = try c.decodeIfPresent([String].self, forKey: .ids)
+        contributor = try? c.decode(String.self, forKey: .contributor)
     }
 
     private struct TranslationKey: CodingKey {

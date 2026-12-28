@@ -9,6 +9,7 @@ struct NativeIntelligenceHub: View {
     @Binding var snapshot: NativeGitHubSnapshot?
     @Environment(\.vekaidLargerTouchTargets) private var largerTouchTargets
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
+    @AppStorage(NativeAccounts.storageKey(NativeLearnerProfile.storageKey)) private var storedProfile = ""
     @Namespace private var intelMotion
     @State private var previewReader = NativeBriefingRepository()
     @State private var previewReading: NativeBriefingRead?
@@ -70,20 +71,40 @@ struct NativeIntelligenceHub: View {
                             NativeUXRoute(title: language.text(.readBriefing), icon: "newspaper", prominent: true)
                                 .vekaidZoomSource("intel-briefing", in: intelMotion)
                         }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("intelligence-route-briefing")
+                        NavigationLink {
+                            NativeBriefingView(focus: .dot)
+                        } label: {
+                            NativeProductRoute(title: "Briefing Dot", icon: "sparkles",
+                                               detail: language.identifier == "fr" ? "Contributions vérifiées du briefing quotidien" : "Verified contributions from the daily briefing")
+                        }.buttonStyle(NativeEditorialPressStyle())
+                            .accessibilityIdentifier("intelligence-route-dot")
+                        NavigationLink {
+                            NativeBriefingView(focus: .ai)
+                        } label: {
+                            NativeProductRoute(title: language.identifier == "fr" ? "Actualités IA" : "AI news", icon: "brain",
+                                               detail: language.identifier == "fr" ? "Modèles, outils et recherche publiés" : "Published models, tools and research")
+                        }.buttonStyle(NativeEditorialPressStyle())
+                            .accessibilityIdentifier("intelligence-route-ai")
                     }
                 }
                 .padding(.vertical, 4)
                 VStack(spacing: 0) {
-                    row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right", subtitle: language.identifier == "fr" ? "Suivre les ressources de ton ordinateur en direct" : "Monitor your computer resources live")
-                    Divider()
-                    row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right", subtitle: language.identifier == "fr" ? "Comprendre et analyser ton code localement" : "Understand and analyze your code locally")
+                    if NativeLearnerProfile.stored(storedProfile) == .developer || NativeLearnerProfile.stored(storedProfile) == .student {
+                        codeRoute
+                        Divider()
+                        liveRoute
+                    } else {
+                        liveRoute
+                        Divider()
+                        codeRoute
+                    }
                 }
                 VStack(alignment: .leading, spacing: 10) {
                     Text(systems)
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     VStack(spacing: 0) {
-                            row(.workshop, title: NativeLegacyWorkshopView.title(language), icon: "archivebox")
+                            row(.workshop, title: NativeLegacyWorkshopView.title(language), icon: "archivebox", subtitle: language.identifier == "fr" ? "Exercices, revues de code et carnet de projets" : "Exercises, code reviews and project journal")
                             if NativeInternalSpace.isOn(internalSpace) {
                                 // Perimeters B and C: VEKAID team tools and the owner's own projects.
                                 Divider()
@@ -131,6 +152,16 @@ struct NativeIntelligenceHub: View {
             case .claude: NativeClaudeObservationsView(language: language)
             case .availability: NativeManualAvailabilityView(language: language)
             }
+    }
+
+    private var liveRoute: some View {
+        row(.live, title: "Live Intelligence", icon: "antenna.radiowaves.left.and.right",
+            subtitle: language.identifier == "fr" ? "Suivre les ressources de ton ordinateur en direct" : "Monitor your computer resources live")
+    }
+
+    private var codeRoute: some View {
+        row(.code, title: "Code Intelligence", icon: "chevron.left.forwardslash.chevron.right",
+            subtitle: language.identifier == "fr" ? "Comprendre et analyser ton code localement" : "Understand and analyze your code locally")
     }
 
     private func row(_ route: NativeIntelligenceRoute, title: String, icon: String, subtitle: String? = nil, tile: Bool = false) -> some View {

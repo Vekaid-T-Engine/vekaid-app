@@ -436,6 +436,7 @@ private struct LivingOpticsMaterialFinish: ViewModifier {
             content.colorEffect(ShaderLibrary.bundle(.module).vekaidOpticsGrain())
         } else {
             content.overlay { LivingOpticsGrain() }
+                .overlay { Color.black.opacity(0.93).allowsHitTesting(false) }
         }
     }
 }
