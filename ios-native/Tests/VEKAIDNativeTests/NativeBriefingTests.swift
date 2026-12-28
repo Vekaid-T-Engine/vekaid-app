@@ -153,6 +153,22 @@ final class NativeBriefingTests: XCTestCase {
         XCTAssertThrowsError(try NativeBriefingEdition.decode(edition(16), source: .live, now: now))
     }
 
+    func testArchiveSurvivesReopenAndKeepsOnlySevenOlderReadings() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = root.appendingPathComponent("last-good-v1.json")
+        defer { try? FileManager.default.removeItem(at: root) }
+        for hour in 0...9 {
+            let raw = try fixture(title: "Edition \(hour)", date: String(format: "2026-12-02T%02d:00:00Z", hour))
+            let repository = NativeBriefingRepository(bundled: { Data() }, cacheURL: { file }, fetch: { _ in raw })
+            _ = try await repository.refresh(now: now)
+        }
+        let reader = NativeBriefingRepository(bundled: { Data() }, cacheURL: { file }, fetch: { _ in Data() })
+        let latest = try await reader.refresh(now: now)
+        XCTAssertEqual(latest.reading?.edition.items.first?.title, "Edition 9")
+        let archived = await reader.history(now: now)
+        XCTAssertEqual(archived.map { $0.edition.items[0].title }, (2...8).reversed().map { "Edition \($0)" })
+    }
+
     private func fixture(title: String = "Sample", date: String = "2026-12-02T10:00:00Z",
                          link: String = "https://www.cisa.gov/news-events") throws -> Data {
         try JSONSerialization.data(withJSONObject: [

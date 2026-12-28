@@ -16,6 +16,41 @@ struct NativeBriefingView: View {
     @State private var showSourceDetails = false
     @State private var showRefreshRequest = false
     @State private var selectedCategory: String?
+    @State private var history: [NativeBriefingRead] = []
+    @State private var archiveDate: Date?
+    @State private var query = ""
+    @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
+    @AppStorage private var learner: String
+
+    init() {
+        _learner = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeLearnerProfile.storageKey))
+    }
+
+    private var displayed: NativeBriefingRead? {
+        history.first { $0.edition.generatedAt == archiveDate } ?? reading
+    }
+
+    private func entries(_ edition: NativeBriefingEdition) -> [(offset: Int, element: NativeBriefingArticle)] {
+        let profiles: [NativeLearnerProfile: Set<String>] = [
+            .beginner: ["Informatique", "Intelligence artificielle", "IA"],
+            .student: ["Recherche", "Opportunités", "Données"],
+            .technician: ["Réseaux", "Systèmes", "Infrastructures"],
+            .developer: ["Développement", "Apple", "Android", "Agents"],
+            .itPro: ["DevOps", "DevSecOps", "Cloud"],
+            .cyberSwitch: ["Cybersécurité", "DevSecOps"]
+        ]
+        let priorities = NativeLearnerProfile.stored(learner).flatMap { profiles[$0] } ?? []
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let result = edition.items.enumerated().filter { _, item in
+            let content = item.localized(language)
+            guard selectedCategory == nil || content.category == selectedCategory else { return false }
+            return term.isEmpty || [content.title, content.summary, item.source, item.title, content.category]
+                .contains { $0.localizedStandardContains(term) }
+        }
+        return result.filter { priorities.contains($0.element.category) }
+             + result.filter { !priorities.contains($0.element.category) }
+    }
+
     @Namespace private var articleMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -25,6 +60,18 @@ struct NativeBriefingView: View {
     var body: some View {
         NativeProductCanvas {
             VStack(alignment: .leading, spacing: 10) {
+                if !history.isEmpty {
+                    Picker(selection: $archiveDate) {
+                        Text(text("Dernière édition")).tag(Date?.none)
+                        ForEach(history, id: \.edition.generatedAt) { entry in
+                            Text(entry.edition.generatedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                                .tag(Optional(entry.edition.generatedAt))
+                        }
+                    } label: { Label(text("Archives"), systemImage: "archivebox") }
+                    .pickerStyle(.menu)
+                    .frame(minHeight: 48)
+                    .onChange(of: archiveDate) { _ in selectedCategory = nil }
+                }
                 status
                 Button {
                     NativeProductMetrics().record(.briefingRefreshRequested)
@@ -40,7 +87,7 @@ struct NativeBriefingView: View {
                 .vekaidSystemAction(emphasis: .quiet)
                 .disabled(refreshing)
                 .accessibilityIdentifier("native-briefing-reload")
-                if reading?.edition.isCurrent(now: Date()) != true {
+                if NativeInternalSpace.isOn(internalSpace) && reading?.edition.isCurrent(now: Date()) != true {
                     Button { showRefreshRequest = true } label: {
                         Label(language == "fr" ? "Demander une actualisation sur GitHub" : "Request an update on GitHub", systemImage: "arrow.triangle.2.circlepath")
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,7 +99,7 @@ struct NativeBriefingView: View {
                 }
             }
             .padding(.bottom, 4)
-            if let reading {
+            if let reading = displayed {
                 NativeProductGroup(text("Veille · Actualités mondiales")) {
                     let categories = Array(Set(reading.edition.items.map { $0.localized(language).category })).sorted()
                     if categories.count > 1 {
@@ -62,10 +109,14 @@ struct NativeBriefingView: View {
                         }
                         .accessibilityIdentifier("native-briefing-category-filter")
                     }
-                    let entries = Array(reading.edition.items.enumerated()).filter { selectedCategory == nil || $0.element.localized(language).category == selectedCategory }
+                    let entries = self.entries(reading.edition)
+                    if entries.isEmpty {
+                        Text(AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "Aucun résultat")
+                            .foregroundStyle(.secondary)
+                    }
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
-                        NativeEditorialPhoto(asset: "ApprovedCity", height: 214)
+                        NativeEditorialPhoto(asset: "ApprovedCity", height: 128)
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         NativeUXCount(value: entries.count, total: reading.edition.items.count,
                                       locale: Locale(identifier: language))
@@ -144,6 +195,7 @@ struct NativeBriefingView: View {
             }
         }
         .navigationTitle(text("Veille"))
+        .searchable(text: $query)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showRefreshRequest) {
             NavigationStack {
@@ -167,7 +219,10 @@ struct NativeBriefingView: View {
         .scrollContentBackground(.hidden)
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .task(id: checkRevision) {
-            if reading == nil { reading = await reader.offline() }
+            if reading == nil {
+                reading = await reader.offline()
+                history = await reader.history().filter { $0.edition.generatedAt != reading?.edition.generatedAt }
+            }
             await refresh()
         }
         .onChange(of: briefingScenePhase) { phase in
@@ -185,7 +240,10 @@ struct NativeBriefingView: View {
 
     private var status: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let reading {
+            if let reading = displayed {
+                if archiveDate != nil {
+                    Label(text("Archives"), systemImage: "archivebox").font(.headline)
+                }
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -254,8 +312,13 @@ struct NativeBriefingView: View {
         defer { refreshing = false }
         do {
             let update = try await reader.refresh()
+            let previousDate = reading?.edition.generatedAt
             reading = update.reading
-            if let selectedCategory, !(update.reading?.edition.items.contains { $0.localized(language).category == selectedCategory } ?? false) {
+            if previousDate != reading?.edition.generatedAt {
+                history = await reader.history().filter { $0.edition.generatedAt != reading?.edition.generatedAt }
+                if !history.contains(where: { $0.edition.generatedAt == archiveDate }) { archiveDate = nil }
+            }
+            if let selectedCategory, !(displayed?.edition.items.contains { $0.localized(language).category == selectedCategory } ?? false) {
                 self.selectedCategory = nil
             }
             checkedAt = update.checkedAt
@@ -342,6 +405,9 @@ private struct NativeBriefingDetail: View {
         .foregroundStyle(simplifiedReading ? Color.white : VEKAIDTheme.readingInk)
         .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.readingAccent)
         .environment(\.colorScheme, simplifiedReading ? .dark : .light)
+        .toolbarBackground(simplifiedReading ? VEKAIDTheme.onPaper : VEKAIDTheme.readingCanvas, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(simplifiedReading ? .dark : .light, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS) && canImport(AVFoundation)
         .onDisappear { speech.stop() }

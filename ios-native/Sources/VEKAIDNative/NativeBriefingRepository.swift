@@ -61,20 +61,46 @@ actor NativeBriefingRepository {
         let bytes: Data
     }
 
+    private func cached(_ url: URL, now: Date) -> NativeBriefingRead? {
+        let maxOuterBytes = NativeBriefingEdition.maxBytes * 2
+        if let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= maxOuterBytes,
+           let raw = try? Data(contentsOf: url), raw.count <= maxOuterBytes,
+           let stored = try? JSONDecoder().decode(Stored.self, from: raw), stored.version == 1,
+           let edition = try? NativeBriefingEdition.decode(stored.bytes, source: stored.source, now: now) {
+            return .init(source: stored.source, location: .cache, edition: edition, raw: stored.bytes)
+        }
+        return nil
+    }
+
+    /// The public cache holds at most seven previous editions. Never promote history over live data.
+    private func historyFile(_ index: Int, beside url: URL) -> URL {
+        url.deletingLastPathComponent().appendingPathComponent("previous-v1-\(index).json")
+    }
+
+    func history(now: Date = Date()) -> [NativeBriefingRead] {
+        guard let url = try? cacheURL() else { return [] }
+        var dates = Set<Date>()
+        return (0..<7).compactMap { cached(historyFile($0, beside: url), now: now) }
+            .filter { dates.insert($0.edition.generatedAt).inserted }
+            .sorted { $0.edition.generatedAt > $1.edition.generatedAt }
+    }
+
+    private func archive(_ previous: NativeBriefingRead, beside url: URL, now: Date) throws {
+        let dates = (0..<7).map { cached(historyFile($0, beside: url), now: now)?.edition.generatedAt }
+        guard !dates.contains(previous.edition.generatedAt),
+              let index = dates.indices.min(by: { (dates[$0] ?? .distantPast) < (dates[$1] ?? .distantPast) })
+        else { return }
+        let stored = Stored(version: 1, source: previous.source, bytes: previous.raw)
+        try JSONEncoder().encode(stored).write(to: historyFile(index, beside: url), options: .atomic)
+    }
+
     func offline(now: Date = Date()) -> NativeBriefingRead? {
         var values: [NativeBriefingRead] = []
         if let retained { values.append(retained) }
         if let raw = try? bundled(), let edition = try? NativeBriefingEdition.decode(raw, source: .live, now: now) {
             values.append(.init(source: .live, location: .bundle, edition: edition, raw: raw))
         }
-        let maxOuterBytes = NativeBriefingEdition.maxBytes * 2
-        if let url = try? cacheURL(),
-           let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= maxOuterBytes,
-           let raw = try? Data(contentsOf: url), raw.count <= maxOuterBytes,
-           let stored = try? JSONDecoder().decode(Stored.self, from: raw), stored.version == 1,
-           let edition = try? NativeBriefingEdition.decode(stored.bytes, source: stored.source, now: now) {
-            values.append(.init(source: stored.source, location: .cache, edition: edition, raw: stored.bytes))
-        }
+        if let url = try? cacheURL(), let disk = cached(url, now: now) { values.append(disk) }
         return NativeBriefingRead.winner(values)
     }
 
@@ -103,6 +129,10 @@ actor NativeBriefingRepository {
             do {
                 let url = try cacheURL()
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if let cached, cached.edition.generatedAt < read.edition.generatedAt {
+                    do { try archive(cached, beside: url, now: now) }
+                    catch { failed = true }
+                }
                 let stored = Stored(version: 1, source: read.source, bytes: read.raw)
                 try JSONEncoder().encode(stored).write(to: url, options: [.atomic])
             } catch {
