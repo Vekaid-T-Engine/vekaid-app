@@ -15,8 +15,9 @@ jobs:
     if: >-
       github.event.repository.private == false &&
       (github.ref != 'refs/heads/candidate/native-20261228' ||
-       (github.event.before == '59e511486bb908c9ee6b39612621f69ea9c579a1' && github.run_attempt == '1' && github.event.forced == false))
-    runs-on: macos-15
+       (github.event.before == 'cf85dcda2a24aa8b846c4fe7b91e8a4e052ca7fc' && github.run_attempt == '1' && github.event.forced == false))
+    # No Apple Silicon host was allocated in 52335789979. Use the standard Intel pool for this candidate only.
+    runs-on: ${{ github.ref == 'refs/heads/candidate/native-20261228' && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 45
     defaults:
       run:
