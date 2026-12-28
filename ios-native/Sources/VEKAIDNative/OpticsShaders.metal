@@ -20,12 +20,5 @@ static float opticalNoise(float2 p) {
     float luminance = dot(float3(color.rgb), float3(0.2126, 0.7152, 0.0722));
     float amplitude = 0.035 + 0.035 * sqrt(max(luminance, 0.0));
     float delta = (grain * amplitude + smoke * 0.024 + fine * 0.012) * float(color.a);
-    // Preserve hue and grain, compress bright peaks before any text is composited.
-    float alpha = float(color.a);
-    float3 rgb = clamp(float3(color.rgb) + delta, 0.0, alpha);
-    float peak = max(rgb.r, max(rgb.g, rgb.b)) / max(alpha, 0.0001);
-    // A smooth shoulder: no clipped white patches or discontinuity during a morph.
-    constexpr float ceiling = 0.072;
-    float scale = 1.0 / (1.0 + peak / ceiling);
-    return half4(half3(rgb * scale), color.a);
+    return half4(half3(clamp(float3(color.rgb) + delta, 0.0, float(color.a))), color.a);
 }

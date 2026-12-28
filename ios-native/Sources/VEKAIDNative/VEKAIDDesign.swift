@@ -77,7 +77,7 @@ enum VEKAIDTheme {
         static let titaniumInteractive = RGB(0xD1D5DA)  // reserved for states that need a stronger cue
         // Derived steps, documented here rather than scattered in screens.
         static let surfaceRaised = RGB(0x20242A)         // lifted graphite for primary cards and secondary buttons
-        static let mutedText = RGB(0xC5C9CE)             // silver lightened for body text (≥ 7:1 on graphite)
+        static let mutedText = RGB(0xD5D8DD)             // silver lightened for body text (≥ 7:1 on graphite)
         static let selectedSurface = RGB(0xEDEFF2)       // soft white touched by titanium: the dock's active capsule
         static let floating = RGB(0x292D33)              // floating windows
     }
@@ -436,7 +436,6 @@ private struct LivingOpticsMaterialFinish: ViewModifier {
             content.colorEffect(ShaderLibrary.bundle(.module).vekaidOpticsGrain())
         } else {
             content.overlay { LivingOpticsGrain() }
-                .overlay { Color.black.opacity(0.93).allowsHitTesting(false) }
         }
     }
 }
