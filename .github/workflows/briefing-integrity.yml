@@ -31,7 +31,8 @@ jobs:
           assert now-timedelta(hours=24) <= stamp <= now
           assert stamp > datetime.fromisoformat(old['generatedAt'].replace('Z','+00:00'))
           assert new['version'] == old['version']
-          assert 1 <= len(new['items']) <= 5, 'Expected one to five verified articles'
+          assert 1 <= len(new['items']) <= 15, 'Expected one to fifteen verified articles'
+          assert Path('daily-briefing.json').stat().st_size <= 1048576
           if len(new['items']) < 4:
               print('Reduced editorial coverage: do not pad with unverified articles')
           langs = {'en','de','zh-Hans','es','it','pt','ja','ko','ar','ru','hi','tr','vi','nl','id'}

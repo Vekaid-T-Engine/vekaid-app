@@ -1,36 +1,42 @@
 #!/usr/bin/env bash
-# Publish the files of a directory as the single tree of the `briefing-live` data branch.
-# Used only by .github/workflows/briefing-refresh.yml (GITHUB_TOKEN with contents: write).
-# The branch holds data only (daily-briefing.json, refresh-status.json); main is never modified.
-# Each attempt rebuilds the commit on a fresh fetch of the branch (it is a snapshot, so no rebase), and
-# the script exits non-zero unless the remote branch really points at the commit it built.
+# Publish only validated data on top of the exact snapshot read before research.
+# A concurrent change (including a late Dot delivery) always wins. No forced update or orphan branch.
 set -euo pipefail
-src=$1; msg=$2; branch=${LIVE_BRANCH:-briefing-live}
+src=$1
+msg=$2
+branch=${LIVE_BRANCH:?}
+base=${LIVE_BASE_SHA:?}
+[[ "$branch" == briefing-live && "$base" =~ ^[0-9a-f]{40}$ ]]
+if [[ -n "${GH_TOKEN:-}" ]]; then
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.https://github.com.helper
+  export GIT_CONFIG_VALUE_0='!gh auth git-credential'
+fi
+git fetch -q --depth=1 origin "refs/heads/$branch"
+if [[ "$(git rev-parse FETCH_HEAD)" != "$base" ]]; then
+  echo 'Live data changed since research. Keeping the newer snapshot.' >&2
+  exit 1
+fi
 work=$(mktemp -d)
-git worktree add --detach "$work" HEAD >/dev/null
-cd "$work"
-for attempt in 1 2 3; do
-  set +e; git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; exists=$?; set -e
-  if [ "$exists" = 0 ]; then
-    git fetch -q --depth=1 origin "$branch"            # failure aborts the script: never fall back to an orphan
-    git checkout -q -B "$branch" FETCH_HEAD
-  elif [ "$exists" = 2 ]; then
-    git checkout -q --orphan "$branch"
-  else
-    echo "cannot query origin (attempt $attempt)"; sleep $((attempt*5)); continue
-  fi
-  git rm -rq --cached . 2>/dev/null || true
-  find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-  cp "$src"/*.json .
-  git add -A
-  git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q --allow-empty -m "$msg"
-  built=$(git rev-parse HEAD)
-  if git push -q origin "$built:refs/heads/$branch"; then
-    remote=$(git ls-remote --heads origin "$branch" | cut -f1)
-    if [ "$remote" = "$built" ]; then echo "published $built to $branch"; exit 0; fi
-    echo "remote branch is $remote, expected $built"
-  fi
-  sleep $((attempt*5))
+trap 'rm -rf -- "$work"' EXIT
+export GIT_INDEX_FILE="$work/index"
+# Preserve Dot and every other data file, including on failure or no new information.
+git read-tree "$base"
+files=(refresh-status.json)
+if [[ -f "$src/daily-briefing.json" ]]; then
+  git show "$base:daily-briefing.json" > "$work/previous.json"
+  node - "$work/previous.json" "$src/daily-briefing.json" <<'JS'
+const [previous, next] = process.argv.slice(2).map(p=>JSON.parse(require('node:fs').readFileSync(p)));
+if (!(Date.parse(next.generatedAt) > Date.parse(previous.generatedAt))) throw Error('Edition did not advance');
+JS
+  files+=(daily-briefing.json)
+fi
+for file in "${files[@]}"; do
+  blob=$(git hash-object -w -- "$src/$file")
+  git update-index --add --cacheinfo "100644,$blob,$file"
 done
-echo "::error::could not publish to $branch after 3 attempts; nothing changed for readers"
-exit 1
+built=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+  commit-tree "$(git write-tree)" -p "$base" -m "$msg")
+git push -q origin "$built:refs/heads/$branch"
+remote=$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)
+[[ "$remote" == "$built" ]] || { echo 'Cannot confirm the published revision' >&2; exit 1; }
+echo "published $built to $branch"
