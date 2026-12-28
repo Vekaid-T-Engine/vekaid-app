@@ -273,9 +273,7 @@ struct VEKAIDAtmosphere: View {
                         moving: !systemReduceMotion && !appReduceMotion && scenePhase == .active
                     )
                 }
-                if !animated || colorScheme == .light || highContrast || reduceTransparency {
-                    VEKAIDSurfaceTexture(paper: colorScheme == .light)
-                }
+                VEKAIDSurfaceTexture(paper: colorScheme == .light)
             }
         }
         .ignoresSafeArea()
@@ -292,7 +290,7 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: !moving)) { context in
             let phase = moving
-                ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 14) * 2 * Double.pi / 14
+                ? context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 28) * 2 * Double.pi / 28
                 : 0
             Canvas { graphics, size in
                 let w = size.width
@@ -300,36 +298,31 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
                 guard w > 0, h > 0 else { return }
                 let drift = CGFloat(sin(phase))
                 let counter = CGFloat(cos(phase))
-                let field = Path(CGRect(origin: .zero, size: size))
-                graphics.fill(field, with: .radialGradient(
-                    Gradient(colors: [Color(white: 0.72).opacity(0.31), .clear]),
-                    center: CGPoint(x: w * (0.50 + 0.30 * drift), y: h * (0.20 + 0.14 * counter)),
-                    startRadius: 0, endRadius: max(w, h) * 0.56))
-                // Broad silver ribbons, not hairlines: low-cost filled curves with moving contours.
-                for index in 0..<4 {
-                    let i = CGFloat(index)
-                    let offset = h * (0.09 + i * 0.12)
-                    let y = h * 0.20 + offset + h * 0.045 * drift
-                    let thickness = h * (0.10 + i * 0.012)
+                let center = CGPoint(x: w * (0.55 + 0.25 * drift), y: h * (0.28 + 0.08 * counter))
+                graphics.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
+                    Gradient(colors: [VEKAIDTheme.Palette.silver.color.opacity(0.13), .clear]),
+                    center: center, startRadius: 0, endRadius: max(w, h) * 0.57))
+                let edge = Gradient(stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: VEKAIDTheme.Palette.silver.color.opacity(0.24), location: 0.40),
+                    .init(color: VEKAIDTheme.Palette.softWhite.color.opacity(0.12), location: 0.65),
+                    .init(color: .clear, location: 1)
+                ])
+                for index in 0..<3 {
+                    let offset = CGFloat(index) * h * 0.034
+                    let y = h * 0.31 + offset
                     var ribbon = Path()
-                    ribbon.move(to: CGPoint(x: -w * 0.2, y: y))
-                    ribbon.addCurve(to: CGPoint(x: w * 1.2, y: y - h * 0.13 * counter),
-                                    control1: CGPoint(x: w * 0.20, y: y + h * (0.18 + 0.08 * drift)),
-                                    control2: CGPoint(x: w * 0.68, y: y - h * (0.19 + 0.05 * counter)))
-                    ribbon.addCurve(to: CGPoint(x: -w * 0.2, y: y + thickness),
-                                    control1: CGPoint(x: w * 0.68, y: y - h * (0.13 + 0.05 * counter) + thickness),
-                                    control2: CGPoint(x: w * 0.20, y: y + h * (0.13 + 0.08 * drift) + thickness))
-                    ribbon.closeSubpath()
-                    let gradient = Gradient(stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: Color(white: 0.26).opacity(0.32), location: 0.26),
-                        .init(color: Color(white: 0.88).opacity(0.22), location: 0.48),
-                        .init(color: Color(white: 0.72).opacity(0.10), location: 0.72),
-                        .init(color: .clear, location: 1)])
-                    graphics.fill(ribbon, with: .linearGradient(gradient,
-                        startPoint: CGPoint(x: 0, y: y - thickness),
-                        endPoint: CGPoint(x: w, y: y + thickness)))
-                    graphics.stroke(ribbon, with: .color(.white.opacity(0.09)), lineWidth: 1.4)
+                    ribbon.move(to: CGPoint(x: -w * 0.12, y: y + h * 0.08 * counter))
+                    ribbon.addCurve(
+                        to: CGPoint(x: w * 1.12, y: y - h * 0.11 * drift),
+                        control1: CGPoint(x: w * 0.30, y: y + h * (0.18 + 0.03 * drift)),
+                        control2: CGPoint(x: w * 0.65, y: y - h * (0.20 + 0.03 * counter))
+                    )
+                    graphics.stroke(ribbon, with: .color(VEKAIDTheme.Palette.silver.color.opacity(0.025)),
+                                    style: StrokeStyle(lineWidth: 13, lineCap: .round))
+                    graphics.stroke(ribbon, with: .linearGradient(edge, startPoint: .zero,
+                                    endPoint: CGPoint(x: w, y: h * 0.4)),
+                                    style: StrokeStyle(lineWidth: 0.8, lineCap: .round))
                 }
             }
         }
