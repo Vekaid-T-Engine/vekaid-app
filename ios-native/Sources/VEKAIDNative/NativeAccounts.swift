@@ -14,7 +14,7 @@ import Foundation
 ///   never deletes or overwrites anything.
 enum NativeAccounts {
     enum Provider: String, CaseIterable, Codable, Sendable {
-        case google, apple, github
+        case google, apple, github, email
 
         /// Info.plist keys that a build must carry before the provider may be offered at all.
         /// Apple also needs the Sign in with Apple entitlement, which needs the paid Apple
@@ -23,7 +23,8 @@ enum NativeAccounts {
             switch self {
             case .google: "VEKAIDGoogleClientID"
             case .apple: "VEKAIDSignInWithAppleEnabled"
-            case .github: "VEKAIDGitHubAppClientID"
+            case .github: "VEKAIDGitHubOAuthClientID"
+            case .email: NativeEmailAuth.infoKey
             }
         }
     }
@@ -87,7 +88,14 @@ enum NativeAccounts {
     /// Providers this build can really offer: only those whose configuration is present.
     static func availableProviders(_ info: [String: Any]) -> [Provider] {
         Provider.allCases.filter { provider in
-            switch info[provider.configurationKey] {
+            if provider == .email { return NativeEmailAuth(info: info) != nil }
+            if provider == .google {
+                guard let raw = info[provider.configurationKey] as? String,
+                      let google = try? NativeGoogleOAuth(clientID: raw),
+                      let types = info["CFBundleURLTypes"] as? [[String: Any]] else { return false }
+                return types.contains { ($0["CFBundleURLSchemes"] as? [String])?.contains(google.redirectScheme) == true }
+            }
+            return switch info[provider.configurationKey] {
             case let flag as Bool: flag
             case let value as String: !value.isEmpty
             default: false

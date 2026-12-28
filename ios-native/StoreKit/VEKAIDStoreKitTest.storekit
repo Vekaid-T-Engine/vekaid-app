@@ -1,0 +1,82 @@
+{
+  "identifier" : "5C0E2B4D",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "fr_FR",
+    "_storefront" : "FRA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21550001",
+      "localizations" : [
+
+      ],
+      "name" : "VEKAID Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "21550002",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Valeur de test StoreKit, non définitive.",
+              "displayName" : "VEKAID Premium mensuel",
+              "locale" : "fr"
+            }
+          ],
+          "productID" : "com.vekaid.app.premium.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Premium monthly (local test)",
+          "subscriptionGroupID" : "21550001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "39.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "21550003",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Valeur de test StoreKit, non définitive.",
+              "displayName" : "VEKAID Premium annuel",
+              "locale" : "fr"
+            }
+          ],
+          "productID" : "com.vekaid.app.premium.yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Premium yearly (local test)",
+          "subscriptionGroupID" : "21550001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

@@ -44,7 +44,7 @@ struct NativeReleaseView: View {
                                     .font(.headline.monospacedDigit())
                             }
                             ProgressView(value: Double(completed), total: Double(max(1, total)))
-                                .tint(VEKAIDTheme.paper)
+                                .tint(VEKAIDTheme.progress)
                         }
                     }
                 }
@@ -230,9 +230,11 @@ struct NativeStudioView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                // The navigation bar already shows the large "Studio" title; this line describes
+                // the screen instead of competing with it as a second large title.
                 Text(tr(.studioSection))
-                    .font(.largeTitle.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(VEKAIDTheme.muted)
                 // Internal app: the original cards, on the owner's project catalogue (perimeter C).
                 if NativeInternalSpace.isAvailable {
                 ForEach(routes.indices, id: \.self) { index in
@@ -295,12 +297,22 @@ struct NativeStudioView: View {
                         .accessibilityIdentifier("native-studio-kind-\(kind.rawValue)")
                     }
                 }
+                // A navigation row, styled like the rows above: a filled paper surface reads as the
+                // screen's primary action, which opening another screen is not.
                 NavigationLink { NativeReleaseView(language: language) } label: {
-                    Label("Release & Discover", systemImage: "checklist")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(VEKAIDTheme.paper))
-                        .foregroundStyle(VEKAIDTheme.onPaper)
+                    VEKAIDPanel(.quiet) {
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            Image(systemName: "checklist")
+                                .font(.title3.weight(.medium))
+                                .frame(minWidth: 26)
+                                .accessibilityHidden(true)
+                            Text(verbatim: "Release & Discover").font(.title3.weight(.semibold))
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.forward")
+                                .font(.caption.weight(.semibold))
+                                .accessibilityHidden(true)
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
             }

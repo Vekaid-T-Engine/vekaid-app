@@ -43,7 +43,7 @@ struct NativeCommandPalette: View {
             .scrollContentBackground(.hidden)
             .background {
                 if #unavailable(iOS 16.4) {
-                    Color(white: 0.08).ignoresSafeArea()
+                    VEKAIDTheme.floating.ignoresSafeArea()
                 }
             }
             .navigationTitle(copy.title)
@@ -61,7 +61,9 @@ struct NativeCommandPalette: View {
     }
 
     private var rowBackground: Color {
-        Color(white: 0.12).opacity(reduceTransparency || systemContrast == .increased || appContrast ? 1 : 0.78)
+        // Rows sit on the floating window: a faint lift of it, never a new colour.
+        (reduceTransparency || systemContrast == .increased || appContrast)
+            ? VEKAIDTheme.Elevation.primary.color : Color.white.opacity(0.05)
     }
 }
 
@@ -72,12 +74,13 @@ private struct CommandPalettePresentation: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 16.4, *) {
             content.presentationBackground {
+                // Global search is a floating window: the top elevation, over the system material.
                 if opaque {
-                    Color(white: 0.08)
+                    VEKAIDTheme.floating
                 } else {
                     Rectangle()
                         .fill(.regularMaterial)
-                        .overlay(Color(white: 0.05).opacity(0.58))
+                        .overlay(VEKAIDTheme.floating.opacity(0.72))
                 }
             }
         } else {

@@ -181,9 +181,8 @@ private struct SkillEvidenceDetail: View {
                         Text(NativeSkillEvidenceCopy.kindTitle(item, language)).tag(item)
                     }
                 }
-                TextField(copy(.proofPrompt), text: $proof, axis: .vertical)
-                    .lineLimit(2...5)
-                TextField(copy(.referencePrompt), text: $reference)
+                NativeLabeledField(label: copy(.proofPrompt), text: $proof, axis: .vertical, lines: 2...5)
+                NativeLabeledField(label: copy(.referencePrompt), text: $reference)
                 Button(copy(.save), action: commit)
                     .disabled(proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                               proof.utf16.count > NativeEvidenceRegister.maxProof ||

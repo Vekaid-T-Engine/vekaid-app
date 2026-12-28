@@ -64,7 +64,7 @@ struct NativeCodeIntelligenceView: View {
                          + tr(" lignes reconnues par les règles.", " lines recognized by rules."))
                     if !result.lines.isEmpty {
                         ProgressView(value: Double(result.recognized), total: Double(result.lines.count))
-                            .tint(VEKAIDTheme.paper)
+                            .tint(VEKAIDTheme.progress)
                             .accessibilityHidden(true)
                     }
                     if result.warnings.isEmpty {

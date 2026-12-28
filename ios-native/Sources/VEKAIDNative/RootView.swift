@@ -87,7 +87,7 @@ public struct RootView: View {
         }
         .nativeShellLocale(language)
         .dynamicTypeSize(textScale.resolved(system: systemTextSize, larger: .xLarge, largest: .xxxLarge))
-        .tint(VEKAIDTheme.ink)
+        .tint(VEKAIDTheme.tint)   // titanium for links, toggles and pickers
         .preferredColorScheme(.dark)
         .overlay {
             if showIdent && !reduceMotion {
@@ -636,6 +636,13 @@ public struct RootView: View {
     private var settings: some View {
         VEKAIDSignatureList {
             Section {
+                // Account, Premium, privacy and support (commercial rectification P0).
+                NavigationLink {
+                    NativeAccountCenterView(language: language)
+                } label: {
+                    Label(NativeCommerceCopy.text(.accountTitle, language.identifier), systemImage: "person.crop.circle.badge.checkmark")
+                }
+                .accessibilityIdentifier("native-account-center")
                 NavigationLink {
                     NativeLocalProfileView(language: language)
                 } label: {
@@ -789,16 +796,17 @@ private struct NativeMissionFilterControl: View {
             let track = RoundedRectangle(cornerRadius: 16, style: .continuous)
             ZStack {
                 if opaque {
-                    track.fill(Color(white: 0.10))
+                    track.fill(VEKAIDTheme.Elevation.primary.color)
                 } else {
                     track.fill(.ultraThinMaterial)
-                    track.fill(Color(white: 0.06).opacity(0.65))
+                    track.fill(VEKAIDTheme.Elevation.secondary.color.opacity(0.65))
                 }
                 track.strokeBorder(.white.opacity(opaque ? 0.65 : 0.18))
                 let index = filters.firstIndex(of: selection) ?? 0
                 let visualIndex = direction == .rightToLeft ? filters.count - 1 - index : index
                 let indicator = NativeMissionFilterHighlight(position: CGFloat(visualIndex), count: filters.count)
-                indicator.fill(Color(white: opaque ? 0.30 : 0.24))
+                // The chosen filter: a deep titanium segment; neutral and stronger with Increase Contrast.
+                indicator.fill(opaque ? Color(white: 0.30) : VEKAIDTheme.selectedFill)
                 indicator.stroke(.white.opacity(opaque ? 0.85 : 0.36), lineWidth: 1)
             }
             .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.85), value: selection)

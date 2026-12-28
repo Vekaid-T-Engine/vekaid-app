@@ -104,7 +104,7 @@ final class NativeAccountsTests: XCTestCase {
     func testOnlyConfiguredProvidersAreOffered() {
         XCTAssertEqual(NativeAccounts.availableProviders([:]), [], "today's build offers no sign-in provider")
         XCTAssertEqual(NativeAccounts.availableProviders(["VEKAIDSignInWithAppleEnabled": false, "VEKAIDGoogleClientID": ""]), [])
-        XCTAssertEqual(NativeAccounts.availableProviders(["VEKAIDGoogleClientID": "123.apps.googleusercontent.com"]), [.google])
+        XCTAssertEqual(NativeAccounts.availableProviders(["VEKAIDGoogleClientID": "123.apps.googleusercontent.com"]), [])
         XCTAssertEqual(NativeAccounts.availableProviders(["VEKAIDSignInWithAppleEnabled": true]), [.apple])
     }
 

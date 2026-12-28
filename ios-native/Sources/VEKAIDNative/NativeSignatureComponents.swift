@@ -10,8 +10,8 @@ import UIKit
 // Everything here is decorative or navigational: no data, no network, no telemetry.
 
 enum VEKAIDSignature {
-    static let rowFill = Color(white: 0.068)
-    static let rowFillContrast = Color(white: 0.12)
+    static let rowFill = VEKAIDTheme.Elevation.secondary.color
+    static let rowFillContrast = VEKAIDTheme.Elevation.primary.color
     static let hairline = Color.white.opacity(0.11)
     static let hairlineContrast = Color.white.opacity(0.5)
     static let dockHeight: CGFloat = 64
@@ -146,7 +146,9 @@ struct VEKAIDSignatureOrbit: View {
                 .stroke(line, lineWidth: 0.8)
                 Circle()
                     .trim(from: 0, to: VEKAIDOrbitMotion.arcLength)
-                    .stroke(.white, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                    // The sweep carries a titanium reflection; the rings, words and V stay silver.
+                    .stroke(highContrast ? Color.white : VEKAIDTheme.accentSecondary,
+                            style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
                     .frame(width: ring, height: ring)
                     .rotationEffect(.degrees(start))
                 Circle()
@@ -154,7 +156,7 @@ struct VEKAIDSignatureOrbit: View {
                     .frame(width: 7, height: 7)
                     .offset(x: ring / 2)
                     .rotationEffect(.degrees(start + VEKAIDOrbitMotion.arcLength * 360))
-                    .shadow(color: .white.opacity(0.6), radius: 4)
+                    .shadow(color: (highContrast ? Color.white : VEKAIDTheme.accent).opacity(0.7), radius: 4)
                 VEKAIDMark()
                     .stroke(highContrast ? AnyShapeStyle(Color.white) : AnyShapeStyle(VEKAIDMark.silver),
                             style: StrokeStyle(lineWidth: max(2, side * 0.16 * 18 / 160), lineCap: .round, lineJoin: .round))
@@ -597,7 +599,8 @@ struct VEKAIDDockSurface<S: Shape>: View {
     var body: some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            Color.clear.glassEffect(.regular, in: shape)
+            // A light titanium tint in the glass, so the dock reads as VEKAID without turning blue.
+            Color.clear.glassEffect(.regular.tint(VEKAIDTheme.glassTint), in: shape)
         } else {
             legacy
         }
@@ -609,7 +612,7 @@ struct VEKAIDDockSurface<S: Shape>: View {
     private var legacy: some View {
         shape.fill(.ultraThinMaterial)
             // 0.72 let bright content behind the dock lower its labels' contrast (audit, 9 Dec).
-            .overlay(shape.fill(Color(white: 0.07).opacity(0.80)))
+            .overlay(shape.fill(VEKAIDTheme.floating.opacity(0.80)))
     }
 }
 
@@ -703,7 +706,7 @@ struct VEKAIDDock<ID: Hashable>: View {
         .background {
             ZStack {
                 if highContrast || reduceTransparency {
-                    shape.fill(Color(white: 0.08))
+                    shape.fill(VEKAIDTheme.floating)   // the dock floats: top elevation, opaque
                 } else {
                     VEKAIDDockSurface(shape: shape)
                 }
@@ -738,7 +741,10 @@ struct VEKAIDDock<ID: Hashable>: View {
 
     private func indicator(height: CGFloat) -> some View {
         indicatorShape
-            .fill(highContrast ? Color.white : Color(white: 0.93))   // #ededed
+            // The active capsule: soft white touched by titanium (white with Increase Contrast).
+            .fill(highContrast ? AnyShapeStyle(Color.white)
+                  : AnyShapeStyle(LinearGradient(colors: [VEKAIDTheme.paper, VEKAIDTheme.selectedSurface],
+                                                 startPoint: .top, endPoint: .bottom)))
             .shadow(color: .black.opacity(0.33), radius: 6, y: 3)    // 0 3px 12px #0005
             .frame(width: geometry.itemWidth, height: max(0, height - 2 * indicatorVerticalInset))
             .position(x: indicatorX, y: height / 2)
@@ -800,7 +806,7 @@ struct VEKAIDDock<ID: Hashable>: View {
                 .overlay {
                     // Invert foreground only where the silver indicator actually passes beneath it.
                     dockLabel(item, selected: selected)
-                        .foregroundStyle(Color(white: 0.07))
+                        .foregroundStyle(VEKAIDTheme.onPaper)
                         .mask {
                             indicatorShape
                                 .frame(width: geometry.itemWidth,

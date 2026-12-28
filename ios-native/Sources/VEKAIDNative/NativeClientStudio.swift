@@ -61,7 +61,7 @@ struct NativeClientStudioView: View {
         VEKAIDSignatureList {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
-                    Image(systemName: kind.icon).font(.system(size: 30, weight: .light))
+                    Image(systemName: kind.icon).font(.largeTitle.weight(.light))
                         .accessibilityHidden(true)
                     Text(kind.name(language)).font(.title2.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)

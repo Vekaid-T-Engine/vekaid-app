@@ -4,10 +4,13 @@ import XCTest
 /// now lives in the active space (NativeAccounts). Two fresh account spaces, A and B, on the
 /// installed app: what A writes, B never sees, and A finds it again after a relaunch.
 ///
-/// No sign-in exists yet: the space is chosen by a launch argument, read only. This proves the
+/// This test chooses the space by a read-only launch argument. This proves the
 /// storage separation, not authentication.
 final class NativeAccountSpaceJourneyTests: XCTestCase {
-    private func launch(_ app: XCUIApplication, space: String) {
+    private func launch(space: String) -> XCUIApplication {
+        // A new process gets a new XCTest proxy and queries. Never resolve a previous
+        // process’s accessibility elements while the next account is starting.
+        let app = XCUIApplication()
         app.launchArguments = [
             "-vekaid.native.onboarding.v1.completed", "YES",
             "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR",
@@ -16,7 +19,14 @@ final class NativeAccountSpaceJourneyTests: XCTestCase {
             "-vekaid.native.activeSpace.v1", space
         ]
         app.launch()
-        XCTAssertTrue(app.buttons["native-hero-search"].waitForExistence(timeout: 12))
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        XCTAssertTrue(app.buttons.matching(identifier: "native-hero-search").firstMatch.waitForExistence(timeout: 12))
+        return app
+    }
+
+    private func close(_ app: XCUIApplication) {
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 30))
     }
 
     private func addMission(_ app: XCUIApplication, _ title: String) {
@@ -57,28 +67,26 @@ final class NativeAccountSpaceJourneyTests: XCTestCase {
 
     @MainActor
     func testTwoAccountsOnOneDeviceKeepTheirOwnData() {
-        let app = XCUIApplication()
         continueAfterFailure = false
         let a = UUID().uuidString, b = UUID().uuidString
         let missionA = "Mission A " + String(a.prefix(6)), missionB = "Mission B " + String(b.prefix(6))
-        let title = app.staticTexts["native-for-you-title"]
-
-        launch(app, space: a)
+        var app = launch(space: a)
+        let profileTitle = "native-for-you-title"
         choose(app, "developer")
-        XCTAssertEqual(title.label, "Pour vous · Développeur")
+        XCTAssertEqual(app.staticTexts[profileTitle].label, "Pour vous · Développeur")
         addMission(app, missionA)
-        app.terminate()
+        close(app)
 
-        launch(app, space: b)
-        XCTAssertFalse(title.exists, "B ne voit pas le profil de A")
+        app = launch(space: b)
+        XCTAssertFalse(app.staticTexts[profileTitle].exists, "B ne voit pas le profil de A")
         choose(app, "student")
         addMission(app, missionB)
         XCTAssertFalse(app.staticTexts[missionA].exists, "B ne voit pas les missions de A")
-        app.terminate()
+        close(app)
 
-        launch(app, space: a)
-        app.reveal(title, attempts: 5)
-        XCTAssertEqual(title.label, "Pour vous · Développeur", "A retrouve son profil")
+        app = launch(space: a)
+        app.reveal(app.staticTexts[profileTitle], attempts: 5)
+        XCTAssertEqual(app.staticTexts[profileTitle].label, "Pour vous · Développeur", "A retrouve son profil")
         XCTAssertTrue(missionsShown(app, missionA), "A retrouve sa mission")
         XCTAssertFalse(app.staticTexts[missionB].exists, "A ne voit pas les missions de B")
     }
