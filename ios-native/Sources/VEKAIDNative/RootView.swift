@@ -285,6 +285,17 @@ public struct RootView: View {
         }
     }
 
+    private func launchProfile(_ profile: NativeLearnerProfile) {
+        switch profile {
+        case .beginner: openProductGuide(.academy)
+        case .student: openSuggestion(.certifications)
+        case .technician: openProductGuide(.live)
+        case .developer: openProductGuide(.code)
+        case .itPro: openProductGuide(.work)
+        case .cyberSwitch: openSuggestion(.academySecurity)
+        }
+    }
+
     private func openSuggestion(_ suggestion: NativeLearnerProfile.Suggestion) {
         if suggestion == .academySecurity { academySecurityRequests += 1 }
         pendingCommand = suggestion.command
@@ -353,6 +364,8 @@ public struct RootView: View {
                               onProfile: { selection = .you }) {
                 EmptyView()
             }
+            NativeVekWelcomeCard(language: language, active: selection == .home && homeCommands.isEmpty && !productGuide && !commandSearch && !homeMissionComposer)
+            NativeForYouPanel(language: language, open: openSuggestion, launch: launchProfile)
             NativeProductStartCard(language: language) { pendingGuideDestination = nil; productGuide = true }
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
                 NativeHomeWalkthroughTip(step: .academy, language: language) {
@@ -401,7 +414,6 @@ public struct RootView: View {
             .buttonStyle(NativeEditorialPressStyle())
             .accessibilityIdentifier("native-home-open-code")
             NativeTodayEvidenceRow(language: language)
-            NativeForYouPanel(language: language, open: openSuggestion)
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
                                    active: selection == .home) {
                 intelligenceRoutes.removeAll()

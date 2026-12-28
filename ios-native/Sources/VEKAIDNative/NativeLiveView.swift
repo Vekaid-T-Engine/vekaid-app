@@ -66,7 +66,7 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     }
     @Published private(set) var status: Status = .idle
     @Published private(set) var busy = false
-    private let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
+    private nonisolated let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
     private var generation = 0
     @Published private var refreshingGeneration: Int?
     private var retry = NativeBridgeRetry()
@@ -74,7 +74,7 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         !busy && credential != nil && !observations.requiresNewInvitation && refreshingGeneration != generation
     }
     var refreshDelay: UInt64 { retry.delayNanoseconds }
-    private func request(host: URL, path: String, token: String? = nil, code: String? = nil) async throws -> Data {
+    private nonisolated func request(host: URL, path: String, token: String? = nil, code: String? = nil) async throws -> Data {
         guard let base = DeviceInvitation.validHost(host.absoluteString), let url = URL(string: path, relativeTo: base)?.absoluteURL else { throw DeviceError.invalid }
         var r = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
         r.setValue("https://vekaid-t-engine.github.io", forHTTPHeaderField: "Origin")
@@ -189,7 +189,7 @@ struct NativeLiveView: View {
     }
     @Environment(\.scenePhase) private var phase
     var body: some View {
-        VEKAIDSignatureList(editorial: true) {
+        VEKAIDSignatureList {
             VEKAIDSection(copy(.privateConnection),
                           intro: VEKAIDScreenIntro(kicker: "VEKAID / Live",
                                                    summary: NativeOnboarding.title(.computer, locale: language.identifier))) {
@@ -223,9 +223,23 @@ struct NativeLiveView: View {
                         NavigationLink {
                             NativeWindowsConnectionGuide(language: language)
                         } label: {
-                            NativeUXRoute(title: language.identifier == "fr" ? "Installer et connecter un PC Windows" : "Set up and connect a Windows PC", icon: "desktopcomputer", detail: language.identifier == "fr" ? "Téléchargement, connexion et QR en trois étapes." : "Download, connect and scan in three steps.", prominent: true)
-                        }.buttonStyle(NativeEditorialPressStyle())
-                            .accessibilityIdentifier("native-live-setup-guide")
+                            HStack(alignment: .top, spacing: 12) {
+                                Image(systemName: "desktopcomputer")
+                                    .font(.title2).accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(language.identifier == "fr" ? "Installer et connecter un PC Windows" : "Set up and connect a Windows PC")
+                                        .font(.headline).fixedSize(horizontal: false, vertical: true)
+                                    Text(language.identifier == "fr" ? "Téléchargement, connexion et QR en trois étapes." : "Download, connect and scan in three steps.")
+                                        .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .foregroundStyle(VEKAIDTheme.ink)
+                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("native-live-setup-guide")
                         Text(language.identifier == "fr" ? "Déjà connecté au réseau privé ? Génère un QR sur le PC, scanne-le puis touche Associer cet appareil." : "Already on the private network? Generate a QR on the PC, scan it, then tap Pair this device.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Text(NativeCodeRuleBook.text("Ne partage jamais le QR ou le lien privé. Les statistiques restent indisponibles jusqu’à la réception de données réelles.", "Never share the QR or private link. Statistics stay unavailable until real data is received.", locale: language.identifier))
@@ -281,7 +295,7 @@ struct NativeLiveView: View {
                         .font(.subheadline)
                         .foregroundStyle(VEKAIDTheme.muted)
                 } else {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+                TimelineView(.periodic(from: .now, by: 15)) { context in
                     let stale = device.reading?.isStale(at: context.date) ?? true
                     VStack(alignment: .leading, spacing: 12) {
                         if let date = device.reading?.observedAt {
@@ -339,6 +353,7 @@ struct NativeLiveView: View {
                 }
             }
         }.navigationTitle("Live Intelligence")
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: phase) {
             guard phase == .active else { return }
             while !Task.isCancelled { await device.refresh(); do { try await Task.sleep(nanoseconds: device.refreshDelay) } catch { return } }
@@ -361,11 +376,13 @@ struct NativeLiveView: View {
             Task {
                 defer { photo = nil }
                 guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else { qrStatus = false; return }
-                let request = VNDetectBarcodesRequest(); request.symbologies = [.qr]
-                guard (try? VNImageRequestHandler(data: data).perform([request])) != nil,
-                      let results = request.results, results.count == 1,
-                      let value = NativeInvitationCandidate.accepted(results.first?.payloadStringValue)
-                else { qrStatus = false; return }
+                let value = await Task.detached(priority: .userInitiated) { () -> String? in
+                    let request = VNDetectBarcodesRequest(); request.symbologies = [.qr]
+                    guard (try? VNImageRequestHandler(data: data).perform([request])) != nil,
+                          let results = request.results, results.count == 1 else { return nil }
+                    return NativeInvitationCandidate.accepted(results.first?.payloadStringValue)
+                }.value
+                guard let value else { qrStatus = false; return }
                 invitation = value; qrStatus = true
             }
         }

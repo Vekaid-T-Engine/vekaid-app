@@ -31,6 +31,15 @@ final class NativeLearnerProfileTests: XCTestCase {
         XCTAssertEqual(NativeLearnerProfile.Suggestion.academySecurity.command, .academy)
     }
 
+    func testEachProfileHasADistinctExperienceAndAction() {
+        for locale in ["fr", "en"] {
+            let plans = NativeLearnerProfile.allCases.map { $0.experience(locale) }
+            XCTAssertEqual(Set(plans.map(\.headline)).count, 6)
+            XCTAssertEqual(Set(plans.map(\.action)).count, 6)
+            XCTAssertTrue(plans.allSatisfy { $0.practices.count == 3 && !$0.outcome.isEmpty })
+        }
+    }
+
     func testStoredValueNeverGuesses() {
         XCTAssertNil(NativeLearnerProfile.stored(""))
         XCTAssertNil(NativeLearnerProfile.stored("Developer"))

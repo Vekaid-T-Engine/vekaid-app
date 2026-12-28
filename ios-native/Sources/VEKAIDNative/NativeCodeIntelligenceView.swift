@@ -20,8 +20,9 @@ struct NativeCodeIntelligenceView: View {
 
     var body: some View {
         ScrollViewReader { reader in
-        VEKAIDSignatureList(editorial: true) {
+        VEKAIDSignatureList {
             Section {
+                Text(codeLabel).font(.headline).accessibilityAddTraits(.isHeader)
                 Text(tr("Analyse locale par règles, sans IA ni exécution. Les résultats sont partiels et ne prouvent pas que le code est sûr.",
                         "Local rule-based analysis, no AI or execution. Results are partial and do not prove code is safe."))
                     .foregroundStyle(.secondary)
@@ -76,8 +77,6 @@ struct NativeCodeIntelligenceView: View {
                     .vekaidSystemAction(emphasis: .primary)
                     .accessibilityIdentifier("native-code-analyze")
                 if let notice { Text(notice).accessibilityAddTraits(.updatesFrequently) }
-            } header: {
-                Text(codeLabel)
             }
             if let result {
                 Section {
@@ -141,6 +140,7 @@ struct NativeCodeIntelligenceView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Code Intelligence")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()

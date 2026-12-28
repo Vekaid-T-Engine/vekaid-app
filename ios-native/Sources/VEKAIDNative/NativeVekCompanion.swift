@@ -3,6 +3,8 @@ import SwiftUI
 /// A native Canvas translation of VEKAID's public Vek vector, not a WebView or agent status.
 struct NativeVekCompanion: View {
     var standalone = false
+    var active = true
+    var expressive = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -32,10 +34,10 @@ struct NativeVekCompanion: View {
 
     private var animatedDrawing: some View {
         Group {
-            if scenePhase == .active && !systemReduceMotion && !appReduceMotion
+            if active && scenePhase == .active && !systemReduceMotion && !appReduceMotion
                 && !highContrast && !reduceTransparency {
-                TimelineView(.animation(minimumInterval: 1.0 / 24)) { now in
-                    drawing(.sample(at: now.date.timeIntervalSinceReferenceDate, animated: true))
+                TimelineView(.animation(minimumInterval: 1.0 / 20)) { now in
+                    drawing(expressive ? .expressive(at: now.date.timeIntervalSinceReferenceDate) : .sample(at: now.date.timeIntervalSinceReferenceDate, animated: true))
                 }
             } else {
                 drawing(.resting)
@@ -47,6 +49,18 @@ struct NativeVekCompanion: View {
         Canvas { base, size in
             var art = base
             art.scaleBy(x: size.width / 180, y: size.height / 170)
+            if expressive && !highContrast && !reduceTransparency {
+                let halo = Path(ellipseIn: CGRect(x: 10, y: 7, width: 160, height: 153))
+                art.fill(halo, with: .radialGradient(Gradient(colors: [Color.white.opacity(0.24 * pose.glow), .clear]),
+                    center: CGPoint(x: 90, y: 82), startRadius: 8, endRadius: 82))
+                var orbit = art
+                orbit.translateBy(x: 90, y: 82)
+                orbit.rotate(by: .degrees(pose.waveDegrees * 0.55 - 22))
+                orbit.stroke(Path(ellipseIn: CGRect(x: -85, y: -38, width: 170, height: 76)),
+                             with: .linearGradient(Gradient(colors: [.clear, .white.opacity(0.72), .clear]),
+                                                   startPoint: CGPoint(x: -85, y: -38), endPoint: CGPoint(x: 85, y: 38)),
+                             style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
+            }
             let shadowWidth = 70 * CGFloat(pose.shadow)
             art.fill(Path(ellipseIn: CGRect(x: 90 - shadowWidth / 2, y: 150, width: shadowWidth, height: 10)),
                      with: .color(.white.opacity(0.30)))
@@ -117,5 +131,57 @@ struct NativeVekCompanion: View {
         path.move(to: CGPoint(x: x, y: y))
         points(&path)
         return path
+    }
+}
+
+/// Identity surface for Home only. Decorative animation never pretends to be a live AI agent.
+struct NativeVekWelcomeCard: View {
+    let language: NativeShellLocale
+    let active: Bool
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    private var message: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Vek").font(.caption.weight(.semibold))
+            Text(language.identifier == "fr" ? "Ton futur IT commence ici." : "Your IT future starts here.")
+                .font(.title2.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+            Text(language.identifier == "fr" ? "Choisis ton profil et découvre ton parcours." : "Choose your profile and discover your path.")
+                .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var mascot: some View {
+        NativeVekCompanion(standalone: true, active: active, expressive: true)
+            .frame(width: 155, height: 150)
+    }
+
+    var body: some View {
+        let solid = contrast == .increased || appContrast || reduceTransparency
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        Group {
+            if type.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) { message; mascot }
+            } else {
+                HStack(spacing: 4) { message; mascot }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            shape.fill(solid ? Color(white: 0.10) : Color(white: 0.12))
+            if !solid {
+                shape.fill(LinearGradient(colors: [Color(white: 0.34), Color(white: 0.09), Color(white: 0.19)],
+                                          startPoint: .topTrailing, endPoint: .bottomLeading))
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.75), .white.opacity(0.12), .white.opacity(0.38)],
+                                                  startPoint: .topTrailing, endPoint: .bottomLeading), lineWidth: 1.4)
+            } else { shape.strokeBorder(.white, lineWidth: 1) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("native-vek-welcome")
     }
 }

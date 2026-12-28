@@ -14,6 +14,7 @@ struct NativeBriefingView: View {
     @State private var refreshing = false
     @State private var checkRevision = 0
     @State private var showSourceDetails = false
+    @State private var showRefreshRequest = false
     @State private var selectedCategory: String?
     @Namespace private var articleMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -39,6 +40,16 @@ struct NativeBriefingView: View {
                 .vekaidSystemAction(emphasis: .quiet)
                 .disabled(refreshing)
                 .accessibilityIdentifier("native-briefing-reload")
+                if reading?.edition.isCurrent(now: Date()) != true {
+                    Button { showRefreshRequest = true } label: {
+                        Label(language == "fr" ? "Demander une actualisation sur GitHub" : "Request an update on GitHub", systemImage: "arrow.triangle.2.circlepath")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .vekaidSystemAction(emphasis: .primary)
+                    .accessibilityIdentifier("native-briefing-request")
+                    Text(language == "fr" ? "Une nouvelle recherche nécessite une confirmation du propriétaire sur GitHub. Elle ne publie pas une édition automatiquement." : "A new search requires owner confirmation on GitHub. It does not publish an edition automatically.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .padding(.bottom, 4)
             if let reading {
@@ -133,6 +144,26 @@ struct NativeBriefingView: View {
             }
         }
         .navigationTitle(text("Veille"))
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showRefreshRequest) {
+            NavigationStack {
+                NativeProductCanvas {
+                    Text(language == "fr" ? "Actualiser la veille" : "Update the briefing").font(.title2.bold())
+                    Text(language == "fr" ? "Consulte d’abord les recherches déjà lancées. Si une édition est prête mais non publiée, ne lance pas un doublon." : "Check existing research runs first. If an edition is ready but unpublished, do not launch a duplicate.")
+                    Link(destination: URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/actions/workflows/briefing-refresh.yml")!) {
+                        NativeUXRoute(title: language == "fr" ? "Voir les recherches et leur état" : "View research and status", icon: "clock.arrow.circlepath", prominent: true)
+                    }
+                    Link(destination: URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/issues/new?title=%5Bveille%5D%20Actualisation%20de%20la%20veille%20mondiale")!) {
+                        NativeUXRoute(title: language == "fr" ? "Préparer une demande GitHub" : "Prepare a GitHub request", icon: "square.and.pencil")
+                    }
+                    Text(language == "fr" ? "Seul le propriétaire autorisé peut confirmer la demande. Aucune clé GitHub n’est intégrée à VEKAID. Reviens ensuite et touche Recharger lorsque l’édition est publiée." : "Only the authorized owner can confirm the request. VEKAID embeds no GitHub key. Return and tap Reload once the edition is published.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .navigationTitle(language == "fr" ? "Publication" : "Publication")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(language == "fr" ? "Fermer" : "Close") { showRefreshRequest = false } } }
+            }
+        }
         .scrollContentBackground(.hidden)
         .environment(\.layoutDirection, language == "ar" ? .rightToLeft : .leftToRight)
         .task(id: checkRevision) {

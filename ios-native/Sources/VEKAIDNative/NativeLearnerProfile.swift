@@ -67,6 +67,58 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
         }
     }
 
+    // Different onboarding goals and first actions, not just renamed profile buttons.
+    struct Experience {
+        let headline: String
+        let outcome: String
+        let action: String
+        let practices: [String]
+        let asset: String
+        let symbol: String
+    }
+
+    func experience(_ locale: String) -> Experience {
+        let fr = locale == "fr"
+        switch self {
+        case .beginner:
+            return .init(headline: fr ? "Tes premiers pas dans l’informatique" : "Your first steps in IT",
+                         outcome: fr ? "Comprends les bases avant de te spécialiser." : "Learn the fundamentals before specializing.",
+                         action: fr ? "Commencer les fondamentaux" : "Start the fundamentals",
+                         practices: fr ? ["Découvrir le vocabulaire", "Faire une première révision", "Noter ce que tu as appris"] : ["Discover the vocabulary", "Complete a first review", "Record what you learned"],
+                         asset: "ApprovedStudent", symbol: "leaf")
+        case .student:
+            return .init(headline: fr ? "Construis ton prochain diplôme" : "Build toward your next qualification",
+                         outcome: fr ? "Transforme tes révisions en compétences démontrables." : "Turn revision into demonstrable skills.",
+                         action: fr ? "Choisir une certification" : "Choose a certification",
+                         practices: fr ? ["Choisir un objectif", "Réviser les domaines associés", "Documenter un projet"] : ["Choose a goal", "Review related domains", "Document a project"],
+                         asset: "ApprovedStudent", symbol: "graduationcap")
+        case .technician:
+            return .init(headline: fr ? "Ton poste de diagnostic" : "Your troubleshooting station",
+                         outcome: fr ? "Observe, identifie puis documente les incidents." : "Observe, identify and document incidents.",
+                         action: fr ? "Superviser mon PC" : "Monitor my PC",
+                         practices: fr ? ["Connecter un ordinateur", "Observer CPU, RAM et stockage", "Consigner un incident"] : ["Connect a computer", "Review CPU, RAM and storage", "Record an incident"],
+                         asset: "ApprovedServers", symbol: "wrench.and.screwdriver")
+        case .developer:
+            return .init(headline: fr ? "De l’idée au code" : "From idea to code",
+                         outcome: fr ? "Comprends un extrait, structure une mission puis prépare une livraison." : "Understand a snippet, organize a mission and prepare a release.",
+                         action: fr ? "Analyser mon code" : "Analyze my code",
+                         practices: fr ? ["Comprendre un extrait", "Créer une mission", "Contrôler la livraison"] : ["Understand a snippet", "Create a mission", "Review the release"],
+                         asset: "ApprovedKeyboard", symbol: "chevron.left.forwardslash.chevron.right")
+        case .itPro:
+            return .init(headline: fr ? "Ton centre d’opérations IT" : "Your IT operations center",
+                         outcome: fr ? "Priorise tes missions et garde un œil sur ton environnement." : "Prioritize missions and monitor your environment.",
+                         action: fr ? "Ouvrir mon espace de travail" : "Open my work area",
+                         practices: fr ? ["Prioriser les missions", "Contrôler l’état du PC", "Maintenir les compétences"] : ["Prioritize missions", "Check computer status", "Maintain skills"],
+                         asset: "ApprovedServers", symbol: "server.rack")
+        case .cyberSwitch:
+            return .init(headline: fr ? "Cap vers la cybersécurité" : "Your cybersecurity journey",
+                         outcome: fr ? "Apprends à comprendre et défendre les systèmes." : "Learn to understand and defend systems.",
+                         action: fr ? "Étudier les fondamentaux cyber" : "Study cybersecurity fundamentals",
+                         practices: fr ? ["Revoir réseaux et sécurité", "Choisir un objectif de certification", "Lire les alertes vérifiées"] : ["Review networks and security", "Choose a certification goal", "Read verified alerts"],
+                         asset: "ApprovedCity", symbol: "shield.lefthalf.filled")
+        }
+    }
+
     var icon: String {
         switch self {
         case .beginner: "leaf"
@@ -153,13 +205,16 @@ enum NativeLearnerProfileCopy {
 struct NativeForYouPanel: View {
     let language: NativeShellLocale
     let open: (NativeLearnerProfile.Suggestion) -> Void
+    let launch: (NativeLearnerProfile) -> Void
+    @Environment(\.dynamicTypeSize) private var type
 
     @AppStorage private var stored: String
     @State private var choosing = false
 
-    init(language: NativeShellLocale, open: @escaping (NativeLearnerProfile.Suggestion) -> Void) {
+    init(language: NativeShellLocale, open: @escaping (NativeLearnerProfile.Suggestion) -> Void, launch: @escaping (NativeLearnerProfile) -> Void) {
         self.language = language
         self.open = open
+        self.launch = launch
         _stored = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeLearnerProfile.storageKey))
     }
 
@@ -181,13 +236,31 @@ struct NativeForYouPanel: View {
     }
 
     var body: some View {
-        VEKAIDPanel(.quiet) {
+        VEKAIDPanel(.raised) {
             VStack(alignment: .leading, spacing: 12) {
                 if let profile = NativeLearnerProfile.stored(stored), !choosing {
                     Text(t(.forYou) + " · " + profile.name(language.identifier))
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("native-for-you-title")
+                    let plan = profile.experience(language.identifier)
+                    Text(plan.headline).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                    Text(plan.outcome).font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
+                    Button { launch(profile) } label: {
+                        NativeEditorialFeature(title: plan.action, asset: plan.asset, icon: plan.symbol, height: 148)
+                    }
+                    .buttonStyle(NativeEditorialPressStyle())
+                    .accessibilityIdentifier("native-profile-primary-\(profile.rawValue)")
+                    VStack(alignment: .leading, spacing: 9) {
+                        ForEach(Array(plan.practices.enumerated()), id: \.offset) { index, step in
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Text("\(index + 1)").font(.caption.monospacedDigit().weight(.bold))
+                                    .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                                    .frame(width: 24)
+                                Text(step).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
                     ForEach(profile.suggestions, id: \.self) { suggestion in
                         Button { open(suggestion) } label: {
                             HStack(spacing: 12) {
@@ -214,6 +287,9 @@ struct NativeForYouPanel: View {
                     Text(t(.privacy)).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     // Not lazy: the six choices always exist for VoiceOver and UI tests, even when the
                     // panel is partly below the fold (a LazyVGrid did not create them off screen).
+                    if type.isAccessibilitySize {
+                        VStack(spacing: 8) { ForEach(NativeLearnerProfile.allCases) { choice($0) } }
+                    } else {
                     Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                         ForEach(Array(stride(from: 0, to: NativeLearnerProfile.allCases.count, by: 2)), id: \.self) { start in
                             GridRow {
@@ -222,6 +298,7 @@ struct NativeForYouPanel: View {
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
