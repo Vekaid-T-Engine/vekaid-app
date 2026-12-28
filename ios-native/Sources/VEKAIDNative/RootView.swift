@@ -37,7 +37,6 @@ public struct RootView: View {
     @State private var failed = false
     @State private var loaded = false
     @State private var selection: SectionID = .home
-    @State private var sectionEntranceStarted: TimeInterval?
     @Environment(\.locale) private var systemLocale
     @AppStorage(NativeShellLocale.preferenceKey) private var preferredLanguage = ""
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -126,6 +125,7 @@ public struct RootView: View {
         .environment(\.vekaidLargerTouchTargets, largerTouchTargets)
         .environment(\.defaultMinListRowHeight, NativeTouchTargets.minimum(inheritedListRowHeight, enlarged: largerTouchTargets))
         .onChange(of: scenePhase) { phase in
+            if phase != .active { opticalEngine.endPreview() }
             if phase == .background {
                 identBackgroundedAt = ProcessInfo.processInfo.systemUptime
                 showIdent = false
@@ -173,66 +173,75 @@ public struct RootView: View {
         TabView(selection: $selection) {
             NavigationStack(path: $homeCommands) {
                 home
-                    .vekaidSectionEntrance(started: sectionEntrance(.home))
                     .navigationDestination(for: NativeCommand.self, destination: commandDestination)
-            }.vekaidDockHost().tabItem { Label(language.text(.home), systemImage: "house").accessibilityIdentifier("vekaid.dock.home") }.tag(SectionID.home)
-                .environment(\.vekaidOpticsSection, selection == .home ? .fan : nil)
+            }.vekaidDockHost(opticalEngine: opticalEngine).tabItem { Label(language.text(.home), systemImage: "house").accessibilityIdentifier("vekaid.dock.home") }.tag(SectionID.home)
+                .environment(\.vekaidOpticsSection, .fan)
+                .environment(\.vekaidOpticsActive, selection == .home)
             NavigationStack {
-                work.vekaidSectionEntrance(started: sectionEntrance(.work)).toolbar { commandToolbar }
+                work.toolbar { commandToolbar }
             }
                 .id(workRootRevision)
-                .vekaidDockHost()
+                .vekaidDockHost(opticalEngine: opticalEngine)
                 .tabItem { Label(language.text(.work), systemImage: "briefcase").accessibilityIdentifier("vekaid.dock.work") }.tag(SectionID.work)
-                .environment(\.vekaidOpticsSection, selection == .work ? .stack : nil)
+                .environment(\.vekaidOpticsSection, .stack)
+                .environment(\.vekaidOpticsActive, selection == .work)
             NavigationStack(path: $academyRoutes) {
                 AcademyView(preselectingCybersecurity: academySecurityRequests > 0)
                     // The preselection is read when the view is created: every request recreates it.
-                    .id(academySecurityRequests)
-                    .vekaidSectionEntrance(started: sectionEntrance(.academy)).toolbar { commandToolbar }
+                    .id(academySecurityRequests).toolbar { commandToolbar }
             }
-                .vekaidDockHost()
+                .vekaidDockHost(opticalEngine: opticalEngine)
                 .tabItem { Label(language.text(.academy), systemImage: "graduationcap").accessibilityIdentifier("vekaid.dock.academy") }.tag(SectionID.academy)
-                .environment(\.vekaidOpticsSection, selection == .academy ? .ascent : nil)
+                .environment(\.vekaidOpticsSection, .ascent)
+                .environment(\.vekaidOpticsActive, selection == .academy)
             NavigationStack(path: $intelligenceRoutes) {
                 NativeIntelligenceHub(language: language, snapshot: $importedGitHubSnapshot)
-                    .vekaidSectionEntrance(started: sectionEntrance(.intelligence))
                     .toolbar { commandToolbar }
             }
-                .vekaidDockHost()
+                .vekaidDockHost(opticalEngine: opticalEngine)
                 .tabItem { Label(language.text(.intel), systemImage: "antenna.radiowaves.left.and.right").accessibilityIdentifier("vekaid.dock.intelligence") }.tag(SectionID.intelligence)
-                .environment(\.vekaidOpticsSection, selection == .intelligence ? .leaf : nil)
+                .environment(\.vekaidOpticsSection, .leaf)
+                .environment(\.vekaidOpticsActive, selection == .intelligence)
             NavigationStack {
-                settings.vekaidSectionEntrance(started: sectionEntrance(.you)).toolbar { commandToolbar }
+                settings.toolbar { commandToolbar }
             }
                 .id(profileRootRevision)
-                .vekaidDockHost()
+                .vekaidDockHost(opticalEngine: opticalEngine)
                 .tabItem { Label(language.text(.you), systemImage: "person.crop.circle").accessibilityIdentifier("vekaid.dock.you") }.tag(SectionID.you)
-                .environment(\.vekaidOpticsSection, selection == .you ? .orbit : nil)
+                .environment(\.vekaidOpticsSection, .orbit)
+                .environment(\.vekaidOpticsActive, selection == .you)
         }
             .frame(maxHeight: .infinity)
             // Physically separate the two siblings: no bottom inset or overlay on navigation content.
             // iOS 26+: system TabView draws the floating interactive Liquid Glass tab bar.
             // Retain the proven custom dock only on older systems.
             if !VEKAIDSystemGlass.available {
-                VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot)
+                VEKAIDDock(items: dockItems, selection: $selection, onReselect: popToRoot,
+                           onOpticalPreview: { opticalEngine.preview(position: $0) },
+                           onOpticalEnd: { opticalEngine.endPreview() })
             }
 
         }
         .background { VEKAIDAtmosphere() }
         .environment(\.vekaidOpticsEngine, opticalEngine)
         .onChange(of: selection) { destination in
-            sectionEntranceStarted = reduceMotion ? nil : ProcessInfo.processInfo.systemUptime
+            opticalEngine.select(opticalForm(destination), moving: !reduceMotion)
             if destination == .work { homeWalkthrough = homeWalkthrough.visitingWork() }
             if destination == .academy { homeWalkthrough = homeWalkthrough.visitingAcademy() }
         }
         .onChange(of: reduceMotion) { reduced in
-            if reduced { sectionEntranceStarted = nil }
+            opticalEngine.select(opticalForm(selection), moving: !reduced)
         }
-        .task(id: sectionEntranceStarted) {
-            guard sectionEntranceStarted != nil else { return }
-            try? await Task.sleep(nanoseconds: NativeSectionMotion.durationMS * 1_000_000)
-            guard !Task.isCancelled else { return }
-            sectionEntranceStarted = nil
+        .onAppear { opticalEngine.select(opticalForm(selection), moving: false) }
+    }
+
+    private func opticalForm(_ tab: SectionID) -> VEKAIDPrismForm {
+        switch tab {
+        case .home: return .fan
+        case .work: return .stack
+        case .academy: return .ascent
+        case .intelligence: return .leaf
+        case .you: return .orbit
         }
     }
 
@@ -257,9 +266,6 @@ public struct RootView: View {
         }
     }
 
-    private func sectionEntrance(_ tab: SectionID) -> TimeInterval? {
-        selection == tab ? sectionEntranceStarted : nil
-    }
 
     private func finishOnboarding(_ goal: NativeOnboarding.Goal?) {
         // Respect an explicitly chosen destination; only the direct Home entry offers the tour.
@@ -534,7 +540,7 @@ public struct RootView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(48, enlarged: largerTouchTargets), alignment: .leading)
-        .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .vekaidOpticalCard(radius: 14, raised: true)
         .contentShape(Rectangle())
     }
 
@@ -676,7 +682,6 @@ public struct RootView: View {
             workSecondBrain
         }
         .scrollContentBackground(.hidden)
-        .background { VEKAIDAtmosphere() }
 
         .searchable(text: $missionSearch, prompt: Text(language.text(.searchMission)))
         .navigationTitle(language.text(.work))

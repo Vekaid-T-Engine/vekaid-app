@@ -684,6 +684,8 @@ struct VEKAIDDock<ID: Hashable>: View {
     let items: [VEKAIDDockItem<ID>]
     @Binding var selection: ID
     var onReselect: (ID) -> Void = { _ in }
+    var onOpticalPreview: (CGFloat) -> Void = { _ in }
+    var onOpticalEnd: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @Environment(\.colorSchemeContrast) private var systemContrast
@@ -786,10 +788,15 @@ struct VEKAIDDock<ID: Hashable>: View {
                 guard decision == .drag else { return }
                 let before = previewIndex
                 dragX = value.location.x   // no animation: the capsule is under the finger
+                if !reduceMotion && visual.count > 1 {
+                    let first = geometry.center(of: 0), last = geometry.center(of: visual.count - 1)
+                    let fraction = max(0, min(1, (value.location.x - first) / max(1, last - first)))
+                    onOpticalPreview((rtl ? 1 - fraction : fraction) * CGFloat(visual.count - 1))
+                }
                 if let before, before != previewIndex { selectionHaptic() }   // a tick per item crossed
             }
             .onEnded { value in
-                defer { decision = .undecided }
+                defer { decision = .undecided; onOpticalEnd() }
                 let completed = decision == .drag || (decision == .undecided && VEKAIDDockDragRule.decide(value.translation) == .drag)
                 guard completed, width > 0, !visual.isEmpty else { dragX = nil; return }
                 ignoreTapsUntil = Date().addingTimeInterval(VEKAIDDockDragRule.tapSuppression)
@@ -811,6 +818,7 @@ struct VEKAIDDock<ID: Hashable>: View {
     }
 
     private func cancelDrag() {
+        onOpticalEnd()
         decision = .undecided
         withAnimation(glide) { dragX = nil }
     }
@@ -869,10 +877,73 @@ struct VEKAIDDock<ID: Hashable>: View {
 /// Observe the active system tab bar only. Horizontal scrubbing and ordinary taps
 /// remain owned by UIKit. A vertical pan cancels the tentative button press.
 private struct VEKAIDVerticalTabGuard: UIViewControllerRepresentable {
+    var opticalEngine: LivingOpticsSpring?
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.vekaidReduceMotion) private var appReduce
+
     func makeUIViewController(context: Context) -> Controller { Controller() }
-    func updateUIViewController(_ controller: Controller, context: Context) {}
+    func updateUIViewController(_ controller: Controller, context: Context) {
+        controller.engine = opticalEngine
+        controller.motionAllowed = !reduce && !appReduce
+        controller.configureScrub()
+    }
+
+    /// One public, non-cancelling observer per system tab bar, shared across tabs.
+    /// UIKit's own recognizers still own taps, scrubbing and the Liquid Glass cursor.
+    final class OpticalScrub: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
+        weak var engine: LivingOpticsSpring?
+        var motionAllowed = true
+        func installObservation() {
+            addTarget(self, action: #selector(track(_:)))
+            delegate = self
+            cancelsTouchesInView = false
+            delaysTouchesBegan = false
+            delaysTouchesEnded = false
+            maximumNumberOfTouches = 1
+        }
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            let d = translation(in: view)
+            return motionAllowed && abs(d.x) > abs(d.y)
+        }
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+        @objc private func track(_ recognizer: UIPanGestureRecognizer) {
+            guard let bar = view as? UITabBar, let count = bar.items?.count, count > 1 else {
+                engine?.endPreview(); return
+            }
+            switch state {
+            case .began, .changed:
+                guard motionAllowed else { engine?.endPreview(); return }
+                let x = location(in: bar).x
+                let width = bar.bounds.width
+                let index = x / max(1, width) * CGFloat(count) - 0.5
+                let logical = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                    ? CGFloat(count - 1) - index : index
+                engine?.preview(position: logical)
+            case .ended, .cancelled, .failed:
+                engine?.endPreview()
+            default: break
+            }
+        }
+    }
 
     final class Controller: UIViewController, UIGestureRecognizerDelegate {
+        weak var engine: LivingOpticsSpring?
+        var motionAllowed = true
+        func configureScrub() {
+            guard let bar = tabBarController?.tabBar, let engine else { return }
+            let observer: OpticalScrub
+            if let installed = bar.gestureRecognizers?.compactMap({ $0 as? OpticalScrub }).first {
+                observer = installed
+            } else {
+                observer = OpticalScrub(target: nil, action: nil)
+                observer.installObservation()
+                bar.addGestureRecognizer(observer)
+            }
+            observer.engine = engine
+            observer.motionAllowed = motionAllowed
+            if !motionAllowed { engine.endPreview() }
+        }
         private lazy var vertical: UIPanGestureRecognizer = {
             let pan = UIPanGestureRecognizer(target: self, action: #selector(consume(_:)))
             pan.maximumNumberOfTouches = 1
@@ -888,6 +959,7 @@ private struct VEKAIDVerticalTabGuard: UIViewControllerRepresentable {
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
+            configureScrub()
             guard let bar = tabBarController?.tabBar, vertical.view !== bar else { return }
             bar.addGestureRecognizer(vertical)
         }
@@ -905,7 +977,7 @@ private struct VEKAIDVerticalTabGuard: UIViewControllerRepresentable {
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
             guard let bar = vertical.view, let target = other.view else { return false }
-            return other !== gestureRecognizer && other is UIPanGestureRecognizer && (target === bar || target.isDescendant(of: bar))
+            return other !== gestureRecognizer && !(other is OpticalScrub) && other is UIPanGestureRecognizer && (target === bar || target.isDescendant(of: bar))
         }
 
         @objc private func consume(_ pan: UIPanGestureRecognizer) {
@@ -920,10 +992,10 @@ extension View {
     /// The root now reserves space with a single safe-area inset around the whole TabView.
     /// Do not reserve it again per child; that would create a double bottom gap.
     @ViewBuilder
-    func vekaidDockHost() -> some View {
+    func vekaidDockHost(opticalEngine: LivingOpticsSpring? = nil) -> some View {
         if VEKAIDSystemGlass.available {
             #if os(iOS)
-            self.background { VEKAIDVerticalTabGuard().allowsHitTesting(false) }
+            self.background { VEKAIDVerticalTabGuard(opticalEngine: opticalEngine).allowsHitTesting(false) }
             #else
             self
             #endif
@@ -1285,10 +1357,9 @@ struct NativeUXPanel<Content: View>: View {
         .background {
             let shape = RoundedRectangle(cornerRadius: VEKAIDNestedGeometry.missionPanelRadius, style: .continuous)
             if emphasized && !opaque && systemContrast != .increased && !appContrast {
-                shape.fill(LinearGradient(colors: [VEKAIDTheme.surfaceRaised, VEKAIDTheme.surface],
-                                          startPoint: .topLeading, endPoint: .bottomTrailing))
+                VEKAIDOpticalCardSurface(raised: true).clipShape(shape)
             } else {
-                shape.fill(VEKAIDTheme.surface)
+                VEKAIDOpticalCardSurface().clipShape(shape)
             }
             shape.strokeBorder(VEKAIDTheme.metallicHighlight.opacity(systemContrast == .increased || appContrast ? 1 : 0.22))
         }

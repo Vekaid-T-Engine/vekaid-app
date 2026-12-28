@@ -61,29 +61,27 @@ struct NativeVekCompanion: View {
     }
 
     private func drawing(_ pose: NativeVekMotion) -> some View {
-        Canvas { context, bounds in
-            context.scaleBy(x: bounds.width / 200, y: bounds.height / 200)
-            for plate in NativeVekArt(pose).plates {
-                var path = Path()
-                path.move(to: plate.start)
-                for curve in plate.curves { path.addQuadCurve(to: curve.end, control: curve.control) }
-                path.closeSubpath()
-                let rect = path.boundingRect
-                let colors: [Color]
-                switch plate.finish {
-                case .silver: colors = [.white, VEKAIDTheme.Palette.silver.color, VEKAIDTheme.selectedFill, VEKAIDTheme.paper]
-                case .edge: colors = [.white, VEKAIDTheme.Palette.silver.color]
-                case .graphite: colors = [VEKAIDTheme.selectedFill, VEKAIDTheme.onPaper]
-                case .enamel: colors = [VEKAIDTheme.onPaper, VEKAIDTheme.Palette.surface.color, VEKAIDTheme.selectedFill]
-                case .ice: colors = [.white, VEKAIDTheme.paper, VEKAIDTheme.Palette.silver.color]
-                case .pupil: colors = [.black, VEKAIDTheme.onPaper]
-                case .light: colors = [.white]
-                case .shadow: colors = [.black.opacity(0.35)]
-                }
-                context.fill(path, with: .linearGradient(Gradient(colors: colors),
-                    startPoint: CGPoint(x: rect.minX, y: rect.minY),
-                    endPoint: CGPoint(x: rect.maxX, y: rect.maxY)))
+        // A sculptural V, not an animal or a face. Keep the existing mood and
+        // visibility lifecycle so the emblem responds only to real UI events.
+        ZStack {
+            ForEach(0..<7, id: \.self) { index in
+                let depth = CGFloat(6 - index)
+                let spread = 0.032 + CGFloat(pose.glint) * 0.010
+                VEKAIDMark()
+                    .stroke(
+                        index == 6 ? VEKAIDMark.silver : LinearGradient(
+                            colors: [VEKAIDTheme.Palette.silver.color.opacity(0.48),
+                                     VEKAIDTheme.Palette.titaniumDeep.color.opacity(0.22),
+                                     VEKAIDTheme.Palette.softWhite.color.opacity(0.68)],
+                            startPoint: .topLeading, endPoint: .bottomTrailing),
+                        style: StrokeStyle(lineWidth: size * 0.085, lineCap: .round, lineJoin: .round))
+                    .frame(width: size * 0.74, height: size * 0.74)
+                    .offset(x: -depth * size * spread, y: depth * size * 0.016)
+                    .opacity(index == 6 ? 1 : Double(index + 1) * 0.10)
             }
         }
+        .rotationEffect(.degrees(pose.tilt * 0.22))
+        .scaleEffect(CGFloat(1 + pose.glint * 0.06))
+        .offset(x: CGFloat(pose.lean) * size / 420, y: CGFloat(pose.lift) * size / 420)
     }
 }

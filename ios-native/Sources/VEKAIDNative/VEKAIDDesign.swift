@@ -242,15 +242,22 @@ struct VEKAIDSurfaceTexture: View {
     }
 }
 
-enum VEKAIDPrismForm: Int, Equatable { case fan, stack, ascent, leaf, orbit }
+enum VEKAIDPrismForm: Int, CaseIterable, Equatable { case fan, stack, ascent, leaf, orbit }
 
 private struct VEKAIDOpticsSectionKey: EnvironmentKey {
     static let defaultValue: VEKAIDPrismForm? = nil
+}
+private struct VEKAIDOpticsActiveKey: EnvironmentKey {
+    static let defaultValue = true
 }
 private struct VEKAIDOpticsEngineKey: EnvironmentKey {
     static let defaultValue: LivingOpticsSpring? = nil
 }
 extension EnvironmentValues {
+    var vekaidOpticsActive: Bool {
+        get { self[VEKAIDOpticsActiveKey.self] }
+        set { self[VEKAIDOpticsActiveKey.self] = newValue }
+    }
     var vekaidOpticsEngine: LivingOpticsSpring? {
         get { self[VEKAIDOpticsEngineKey.self] }
         set { self[VEKAIDOpticsEngineKey.self] = newValue }
@@ -265,6 +272,7 @@ struct VEKAIDAtmosphere: View {
     var animated = false
     var prismForm: VEKAIDPrismForm = .fan
     @Environment(\.vekaidOpticsSection) private var section
+    @Environment(\.vekaidOpticsActive) private var active
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -293,6 +301,7 @@ struct VEKAIDAtmosphere: View {
                 if (animated || section != nil) && !highContrast && !reduceTransparency && !simplifiedReading && colorScheme == .dark {
                     VEKAIDLiquidSilverAtmosphere(
                         moving: !systemReduceMotion && !appReduceMotion && scenePhase == .active,
+                        playing: active,
                         form: section ?? prismForm
                     )
                 } else {
@@ -307,21 +316,24 @@ struct VEKAIDAtmosphere: View {
 }
 
 /// Living Optics: one optical material and five related silhouettes. The geometry
-/// shares equal arc-length samples, so transition retargets retain vertex velocity.
+/// shares equal arc-length samples, so gesture and settled forms share correspondence.
 /// No touch interception, timers outside the foreground, or external assets.
 private struct VEKAIDLiquidSilverAtmosphere: View {
     let moving: Bool
+    let playing: Bool
     let form: VEKAIDPrismForm
     @Environment(\.vekaidOpticsEngine) private var sharedEngine
     @State private var localEngine = LivingOpticsSpring()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !moving)) { frame in
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !moving || !playing)) { _ in
+            // Sample once outside Canvas. Multiple tab hosts can draw the same frame
+            // without advancing, resetting or retargeting the shared motion.
+            let now = ProcessInfo.processInfo.systemUptime
+            let shapes = (sharedEngine ?? localEngine).sample(form: form, time: now, moving: moving, shared: sharedEngine != nil)
             Canvas { graphics, size in
                 guard size.width > 0, size.height > 0 else { return }
-                let now = frame.date.timeIntervalSinceReferenceDate
-                let phase = moving ? CGFloat(ProcessInfo.processInfo.systemUptime) * 0.54 : 0
-                let shapes = (sharedEngine ?? localEngine).step(form: form, time: now, moving: moving)
+                let phase = moving ? CGFloat(now) * 0.54 : 0
                 let w = size.width, h = size.height
                 let silver = VEKAIDTheme.Palette.silver.color
                 let white = VEKAIDTheme.Palette.softWhite.color
@@ -377,7 +389,7 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
                     }
                     pane.closeSubpath()
                     let drift = 34 * sin(phase*0.77+q*0.5)
-                    let a = Double(strength) * 0.68
+                    let a = Double(strength) * 0.40
                     let start = CGPoint(x: -64+excursion*0.5, y: -224+drift)
                     let end = CGPoint(x: 62+excursion*0.2, y: 224+drift)
                     optical.fill(pane, with: .linearGradient(Gradient(stops: [
@@ -403,8 +415,8 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
                 // Optical contrast veil stays behind the foreground, not over controls.
                 graphics.fill(rect, with: .linearGradient(Gradient(stops: [
                     .init(color: graphite.opacity(0.34), location: 0),
-                    .init(color: .clear, location: 0.34),
-                    .init(color: .clear, location: 0.49),
+                    .init(color: graphite.opacity(0.19), location: 0.34),
+                    .init(color: graphite.opacity(0.16), location: 0.49),
                     .init(color: graphite.opacity(0.66), location: 0.84),
                     .init(color: graphite.opacity(0.70), location: 1)
                 ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
@@ -453,41 +465,79 @@ private struct LivingOpticsGrain: View {
 }
 
 final class LivingOpticsSpring {
-    private var last: TimeInterval?
-    private var current: [[CGPoint]] = []
-    private var velocity: [[CGPoint]] = []
-    private var target: [[CGPoint]] = []
-    private var lastForm: VEKAIDPrismForm?
     private let count = 96
+    private lazy var forms = VEKAIDPrismForm.allCases.map { form in
+        (0..<15).map { shape(form, index: $0) }
+    }
+    private var committed: VEKAIDPrismForm = .fan
+    private var origin: [CGFloat] = [1, 0, 0, 0, 0]
+    private var destination: [CGFloat] = [1, 0, 0, 0, 0]
+    private var started: TimeInterval = 0
+    private var previewWeights: [CGFloat]?
+    private let settleDuration: TimeInterval = 0.42
 
-    func step(form: VEKAIDPrismForm, time: TimeInterval, moving: Bool) -> [[CGPoint]] {
-        if lastForm != form {
-            target = (0..<15).map { shape(form, index: $0) }
-            lastForm = form
+    private func weights(_ form: VEKAIDPrismForm) -> [CGFloat] {
+        VEKAIDPrismForm.allCases.map { $0 == form ? 1 : 0 }
+    }
+
+    // The timeline is a pure function of time: neither a hidden tab nor a second
+    // Canvas may advance state or reset the morph when it appears.
+    private func coefficients(at time: TimeInterval) -> [CGFloat] {
+        if let previewWeights { return previewWeights }
+        let t = CGFloat(max(0, min(1, (time - started) / settleDuration)))
+        let eased = t * t * (3 - 2 * t)
+        return zip(origin, destination).map { pair in pair.0 + (pair.1 - pair.0) * eased }
+    }
+
+    func select(_ form: VEKAIDPrismForm, moving: Bool) {
+        committed = form
+        let now = ProcessInfo.processInfo.systemUptime
+        if !moving {
+            previewWeights = nil
+            origin = weights(form)
+            destination = origin
+        } else if previewWeights == nil {
+            origin = coefficients(at: now)
+            destination = weights(form)
         }
-        if current.isEmpty || !moving {
-            current = target
-            velocity = current.map { $0.map { _ in .zero } }
-            last = time
-            return current
-        }
-        let dt = max(0, min(0.064, time - (last ?? time)))
-        last = time
-        let steps = max(1, Int(ceil(dt/0.0083))), delta = CGFloat(dt)/CGFloat(steps)
-        for _ in 0..<steps {
-            for i in current.indices {
-                let k = CGFloat(62) + CGFloat(i)*4.2
-                let d = 2*sqrt(k)*(0.79+0.10*CGFloat(i)/14)
-                for j in current[i].indices {
-                    let p = current[i][j], v = velocity[i][j], goal = target[i][j]
-                    let nx = v.x + (k*(goal.x-p.x)-d*v.x)*delta
-                    let ny = v.y + (k*(goal.y-p.y)-d*v.y)*delta
-                    velocity[i][j] = CGPoint(x:nx,y:ny)
-                    current[i][j] = CGPoint(x:p.x+nx*delta,y:p.y+ny*delta)
+        started = now
+    }
+
+    /// Fractional logical tab index, not nearest tab. Reverse drags traverse
+    /// exactly the same geometry and the existing native tab bar owns selection.
+    func preview(position: CGFloat) {
+        guard position.isFinite else { return }
+        let x = max(0, min(CGFloat(VEKAIDPrismForm.allCases.count - 1), position))
+        let low = Int(floor(x)), high = min(low + 1, VEKAIDPrismForm.allCases.count - 1)
+        var w = Array(repeating: CGFloat.zero, count: VEKAIDPrismForm.allCases.count)
+        w[low] = 1 - (x - CGFloat(low))
+        w[high] += x - CGFloat(low)
+        previewWeights = w
+    }
+
+    func endPreview() {
+        guard let w = previewWeights else { return }
+        origin = w
+        destination = weights(committed)
+        started = ProcessInfo.processInfo.systemUptime
+        previewWeights = nil
+    }
+
+    func sample(form: VEKAIDPrismForm, time: TimeInterval, moving: Bool, shared: Bool) -> [[CGPoint]] {
+        guard moving && shared else { return forms[form.rawValue] }
+        let w = coefficients(at: time)
+        let nonzero = w.indices.filter { w[$0] > 0.00001 }
+        if nonzero.count == 1, let i = nonzero.first { return forms[i] }
+        return (0..<15).map { i in
+            (0..<count).map { j in
+                var point = CGPoint.zero
+                for k in nonzero {
+                    point.x += forms[k][i][j].x * w[k]
+                    point.y += forms[k][i][j].y * w[k]
                 }
+                return point
             }
         }
-        return current
     }
     private func shape(_ form: VEKAIDPrismForm, index: Int) -> [CGPoint] {
         let u = CGFloat(index)/14, q = 2*u-1
@@ -534,6 +584,36 @@ final class LivingOpticsSpring {
     }
 }
 
+/// Smoked optical surface, not an opaque card. Dark tint protects text contrast
+/// even over highlights. Reading and accessibility modes retain solid surfaces.
+struct VEKAIDOpticalCardSurface: View {
+    var raised = false
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage(NativeReadingMode.preferenceKey) private var reading = false
+    var body: some View {
+        if opaque || systemContrast == .increased || appContrast || reading || scheme == .light {
+            raised ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface
+        } else {
+            LinearGradient(colors: [
+                VEKAIDTheme.Palette.surface.color.opacity(raised ? 0.74 : 0.68),
+                VEKAIDTheme.Palette.graphite.color.opacity(raised ? 0.79 : 0.73)
+            ], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+    }
+}
+
+extension View {
+    func vekaidOpticalCard(radius: CGFloat, raised: Bool = false) -> some View {
+        background {
+            VEKAIDOpticalCardSurface(raised: raised)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        }
+    }
+}
+
 /// Two surface levels, so a screen has one clear first thing (refinement lot 1, 8 December 2026).
 /// `raised`: the brushed graphite card with depth, for the single primary block of a screen.
 /// `quiet`: the same corner and hairline on a flat, darker fill, with no gradient or shadow, for
@@ -563,10 +643,10 @@ struct VEKAIDPanel<Content: View>: View {
             .background {
                 if tier == .raised {
                     // Primary level: lighter than the secondary cards around it, so it leads.
-                    shape.fill(VEKAIDTheme.surfaceRaised)
+                    VEKAIDOpticalCardSurface(raised: true).clipShape(shape)
                         .shadow(color: .black.opacity(solid ? 0 : 0.14), radius: 8, y: 3)
                 } else {
-                    shape.fill(solid ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface)
+                    VEKAIDOpticalCardSurface().clipShape(shape)
                 }
             }
             .overlay {
@@ -798,70 +878,20 @@ struct NativeGuideCompanion: View {
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
 
-    private var celebrating: Bool { mood == .success || mood == .complete }
-    private var expression: Color {
+    private var opticalMood: NativeVekMotion.Mood {
         switch mood {
-        case .success, .complete: return VEKAIDTheme.readingCorrect
-        case .welcome, .searching, .review: return VEKAIDTheme.Palette.softWhite.color
+        case .welcome: return .welcome
+        case .searching: return .searching
+        case .success: return .success
+        case .review: return .review
+        case .complete: return .complete
         }
     }
 
     var body: some View {
         if !typeSize.isAccessibilitySize && !simplifiedReading &&
             systemContrast != .increased && !appContrast {
-            ZStack {
-                // Compact titanium housing, face visor and the existing V as a crest.
-                RoundedRectangle(cornerRadius: size * 0.30)
-                    .fill(LinearGradient(colors: [
-                        VEKAIDTheme.Palette.silver.color,
-                        VEKAIDTheme.Palette.titaniumDeep.color,
-                        VEKAIDTheme.Palette.surface.color
-                    ], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: size * 0.30)
-                            .strokeBorder(VEKAIDTheme.Palette.softWhite.color.opacity(0.55), lineWidth: 0.9)
-                    }
-                    .frame(width: size * 0.86, height: size * 0.73)
-                    .offset(y: size * 0.07)
-                RoundedRectangle(cornerRadius: size * 0.19)
-                    .fill(VEKAIDTheme.Palette.graphite.color)
-                    .frame(width: size * 0.72, height: size * 0.46)
-                    .offset(y: size * 0.10)
-                VEKAIDMark()
-                    .stroke(VEKAIDTheme.Palette.softWhite.color,
-                            style: StrokeStyle(lineWidth: size * 0.044, lineCap: .round, lineJoin: .round))
-                    .frame(width: size * 0.23, height: size * 0.23)
-                    .offset(y: -size * 0.35)
-                HStack(spacing: size * 0.16) {
-                    ForEach(0..<2, id: \.self) { _ in
-                        Capsule()
-                            .fill(VEKAIDTheme.Palette.softWhite.color)
-                            .frame(width: size * 0.085,
-                                   height: size * (celebrating ? 0.095 : 0.15))
-                    }
-                }
-                .offset(x: mood == .searching ? size * 0.05 : 0, y: size * 0.045)
-                Path { path in
-                    let mid = size / 2
-                    let y = size * 0.66
-                    path.move(to: CGPoint(x: mid - size * 0.075, y: y))
-                    path.addQuadCurve(to: CGPoint(x: mid + size * 0.075, y: y),
-                                      control: CGPoint(x: mid, y: y + size * (celebrating ? 0.10 : mood == .review ? 0.0 : 0.045)))
-                }
-                .stroke(VEKAIDTheme.Palette.softWhite.color,
-                        style: StrokeStyle(lineWidth: size * 0.027, lineCap: .round))
-                if celebrating {
-                    Circle()
-                        .fill(expression)
-                        .overlay { Circle().strokeBorder(VEKAIDTheme.Palette.softWhite.color, lineWidth: 0.8) }
-                        .frame(width: size * 0.10, height: size * 0.10)
-                        .offset(x: size * 0.31, y: -size * 0.12)
-                }
-            }
-            .frame(width: size, height: size)
-            .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.82), value: mood)
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
+            NativeVekCompanion(mood: opticalMood, size: size)
         }
     }
 }

@@ -77,7 +77,7 @@ struct NativeTodaySummaryView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .vekaidOpticalCard(radius: 24)
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.82)) { entered = true }
         }

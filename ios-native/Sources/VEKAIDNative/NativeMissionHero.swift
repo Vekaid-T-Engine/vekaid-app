@@ -225,10 +225,11 @@ struct NativeEditorialFeature: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             ZStack {
-                VEKAIDTheme.surfaceRaised
+                VEKAIDOpticalCardSurface(raised: true)
                 if photographic {
                     NativeImmersiveImage(asset: asset, animates: false)
-                    LinearGradient(colors: [.black.opacity(hero ? 0.12 : 0.38), .black.opacity(0.92)],
+                        .opacity(0.80)
+                    LinearGradient(colors: [.black.opacity(hero ? 0.12 : 0.32), .black.opacity(0.83)],
                                    startPoint: .top, endPoint: .bottom)
                 }
             }
@@ -321,7 +322,7 @@ struct NativeEditorialTile: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: NativeTouchTargets.minimum(114, enlarged: enlarged), alignment: .leading)
-        .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 24))
+        .vekaidOpticalCard(radius: 24)
         .overlay {
             RoundedRectangle(cornerRadius: 24)
                 .strokeBorder(VEKAIDTheme.metallicHighlight.opacity(contrast == .increased || appContrast || reduceTransparency ? 1 : 0.18))
