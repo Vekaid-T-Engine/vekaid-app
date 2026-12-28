@@ -8,6 +8,7 @@ on:
       - fix/native-45-screen-review
       - fix/native-guided-learning
       - candidate/native-20261228
+      - candidate/native-living-optics-continuity
     paths:
       - '.github/workflows/native-iphone-ipa.yml'
       - 'ios-native/Sources/VEKAIDNative/NativeMissionHero.swift'
@@ -30,7 +31,7 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && ((github.ref == 'refs/heads/candidate/native-20261228' && github.event.before == '5e5e0b89df0e602a4e4ee9c89f1d220c49846532' && github.run_number == '65' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd1feeeec0933721362ed643468f82ad3333d41a9' && github.run_number == '63' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && ((github.ref == 'refs/heads/candidate/native-living-optics-continuity' && github.event.before == '66298296a1a45663950d62797a6d05cc89dcaafb' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-20261228' && github.event.before == '5e5e0b89df0e602a4e4ee9c89f1d220c49846532' && github.run_number == '65' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd1feeeec0933721362ed643468f82ad3333d41a9' && github.run_number == '63' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
     # One owner-authorized Connect candidate push only. Check the entire candidate before building.
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
@@ -89,6 +90,19 @@ jobs:
           git read-tree HEAD
           git update-index --add --cacheinfo 100644,124998316e1b03d48e3f4de4b8148a1bf5f1995d,.github/workflows/native-iphone-ipa.yml
           test "$(git write-tree --missing-ok)" = "f8defbbf4854751943d21eabae0ab739e60697bd"
+      - name: Require exact owner-authorized Living Optics continuity tree and sole parent
+        if: github.ref == 'refs/heads/candidate/native-living-optics-continuity'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$(git cat-file -p HEAD | sed '/^$/q' | grep '^parent ')" = "parent 66298296a1a45663950d62797a6d05cc89dcaafb"
+          work=$(mktemp -d)
+          trap 'rm -f -- "$work/index" "$work/index.lock"; rmdir "$work"' EXIT
+          export GIT_INDEX_FILE="$work/index"
+          git read-tree HEAD
+          git update-index --add --cacheinfo 100644,5ded9d7fa63f24a29e9cbe5b11663166b1763dda,.github/workflows/native-iphone-ipa.yml
+          test "$(git write-tree --missing-ok)" = "b939e4cad604248ea4b7dc890379c88f304a16fe"
       - name: Check GitHub identity configuration before build
         run: python3 Tests/configure-ipa-github-auth.py check
       - name: Verify source icon appearances
@@ -172,7 +186,7 @@ jobs:
           print(json.dumps({
               "workflow_run_number": os.environ["GITHUB_RUN_NUMBER"],
               **({"qualification": "manual iPhone acceptance pending", "simulator_pass_claimed": False}
-                 if os.environ["GITHUB_REF"] in ("refs/heads/fix/native-guided-learning", "refs/heads/candidate/native-20261228") else {}),
+                 if os.environ["GITHUB_REF"] in ("refs/heads/fix/native-guided-learning", "refs/heads/candidate/native-20261228", "refs/heads/candidate/native-living-optics-continuity") else {}),
               "source_commit": open("source-commit.txt").read().strip(),
               "xcode": open("xcode-version.txt").read().split(),
               "macho_sdk": macho_sdk, "dt_sdk_name": dtsdk, "dt_xcode": info.get("DTXcode"),
