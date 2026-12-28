@@ -15,7 +15,7 @@ jobs:
     if: >-
       github.event.repository.private == false &&
       (github.ref != 'refs/heads/candidate/native-20261228' ||
-       (github.event.before == '9198aacf6413dd7fddd63d2ee56aa563bab9c322' && github.run_attempt == '1' && github.event.forced == false))
+       (github.event.before == '5c059889ce0062deae0643bd748abfeb775acb78' && github.run_attempt == '1' && github.event.forced == false))
     runs-on: macos-15
     timeout-minutes: 45
     defaults:
@@ -32,6 +32,9 @@ jobs:
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then
+            test "$(git rev-parse HEAD:ios-native)" = "4a7ab77fd11728dd1880d98671d92b1bc59d58f2"
+          fi
           # Match the successful unsigned IPA setup; do not disable Homebrew sandboxing.
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
@@ -58,7 +61,7 @@ jobs:
           REC=$!
           trap 'kill -INT "$REC" 2>/dev/null || true; wait "$REC" || true' EXIT
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then
-            xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath ux-build -resultBundlePath NativeUX.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 -only-testing:VEKAIDUITests/NativeVekCompanionEvidenceTests/testVekProfileAndFiveDestinations test-without-building
+            xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath ux-build -resultBundlePath NativeUX.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 -only-testing:VEKAIDUITests/NativeOnboardingJourneyTests/testValueBeforeAnyQuestionAndOptionalBackSkip -only-testing:VEKAIDUITests/NativeVekCompanionEvidenceTests/testVekProfileAndFiveDestinations test-without-building
           else
             xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath ux-build -resultBundlePath NativeUX.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 -only-testing:VEKAIDUITests/ProductJourneyTests/testHomeMissionComposerCancelsAndSavesWithoutLeavingHome -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeAppleGlassTabBarAndFilters -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeNavigationAndMissionSurvivesRelaunch -only-testing:VEKAIDUITests/ProductJourneyTests/testCertificationCenterOpensRelatedLessonWithoutEmptySearch -only-testing:VEKAIDUITests/ProductJourneyTests/testAcademyFindsDP700AndExposesOfficialPreparation -only-testing:VEKAIDUITests/ProductJourneyTests/testAcademyCloudCareerOpensARealLesson -only-testing:VEKAIDUITests/ProductJourneyTests/testAcademyOpensTheLocalSkillsEvidenceRegister -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeGlobalSearchOpensReleaseChecklist -only-testing:VEKAIDUITests/ProductJourneyTests/testLiveOpensOfflineWindowsReportWithoutPairing -only-testing:VEKAIDUITests/ProductJourneyTests/testProfileGuideReopensIntroductionWithoutResettingOnboarding -only-testing:VEKAIDUITests/AcademySessionJourneyTests/testNetworkingPracticeContinuesAfterCorrectAndIncorrectAnswers -only-testing:VEKAIDUITests/ProductJourneyTests/testAcademyCertificationEmptySearchCanReset -only-testing:VEKAIDUITests/ProductJourneyTests/testOptionalReminderAndFeedbackWithoutAutomaticPermissionOrSend -only-testing:VEKAIDUITests/ProductJourneyTests/testLocalMetricsAreOffByDefaultAndCanBeDisabled test-without-building
           fi
