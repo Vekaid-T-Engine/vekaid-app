@@ -1,0 +1,40 @@
+{
+  "version":1,
+  "generatedAt":"2026-12-28T06:04:20.798Z",
+  "items":[
+    {
+      "ids":["DOT-llamacpp-b13737"],
+      "title":"llama.cpp regroupe deux opérations de calcul sur SYCL",
+      "source":"llama.cpp · Dot",
+      "date":"2026-12-28",
+      "category":"Intelligence artificielle",
+      "url":"https://github.com/ggml-org/llama.cpp/releases/tag/b13737",
+      "summary":"La version b13737 modifie le calcul de la fenêtre de convolution lorsque le moteur lit un état en cache. La note de version ne chiffre aucun gain.",
+      "sections":[
+        {"heading":"Contexte","body":"La modification concerne le moteur SYCL de llama.cpp, utilisé pour exécuter des modèles localement."},
+        {"heading":"Notion","body":"Lors du calcul, un cache conserve un état pour permettre sa réutilisation."},
+        {"heading":"Portée","body":"Le changement documenté vise la lecture de cet état et ne permet pas de conclure sur les autres moteurs."},
+        {"heading":"Exemple","body":"Pour comparer deux versions, conserver le même modèle, le même matériel et le même texte en entrée."},
+        {"heading":"À vérifier","body":"Relever le temps de réponse et la mémoire utilisée lors de plusieurs essais avec et sans cache."},
+        {"heading":"À retenir","body":"Une optimisation ciblée doit être mesurée dans les conditions réelles d’utilisation."}
+      ]
+    },
+    {
+      "ids":["DOT-linux-next-5c9255f1"],
+      "title":"Linux Next réutilise cinq résolutions de conflits",
+      "source":"Linux Next · Dot",
+      "date":"2026-12-27",
+      "category":"Systèmes",
+      "url":"https://kernel.googlesource.com/pub/scm/linux/kernel/git/sashal/linux-next/+/5c9255f1fc08b52094c172e197937a052ce3b552",
+      "summary":"Le rapport d’intégration du 27 décembre recense cinq interventions sur cinq arbres de développement. Toutes ont utilisé des résolutions déjà enregistrées par Git.",
+      "sections":[
+        {"heading":"Contexte","body":"La fenêtre d’intégration du noyau s’est déroulée de 15 h 17 à 15 h 34 UTC."},
+        {"heading":"Notion","body":"Git rerere mémorise la manière dont un conflit a été résolu pour pouvoir la réutiliser."},
+        {"heading":"Portée","body":"Le rapport ne recense aucune correction de compilation pendant cette fenêtre."},
+        {"heading":"Exemple","body":"Deux branches modifient les mêmes lignes. Lors d’une intégration ultérieure, Git peut reconnaître un conflit déjà traité."},
+        {"heading":"À vérifier","body":"Relire la fusion proposée et tester le résultat avant de valider les changements."},
+        {"heading":"À retenir","body":"Une résolution réutilisée économise un travail répétitif. Elle ne démontre pas à elle seule que la fusion est correcte."}
+      ]
+    }
+  ]
+}
