@@ -2,7 +2,11 @@ import SwiftUI
 import Foundation
 import UniformTypeIdentifiers
 
-enum AcademyRoute: Hashable { case certifications }
+enum AcademyRoute: Hashable {
+    case certifications
+    // Keep the session alive after its last saved answer removes the start link from the library.
+    case daily([Int], anchor: String)
+}
 
 struct AcademyView: View {
     @Environment(\.locale) private var systemLocale
@@ -27,6 +31,12 @@ struct AcademyView: View {
     @State private var focusCybersecurity: Bool
     @State private var confirmDailyRestart = false
     @AppStorage private var preferredCareerID: Int
+    @AppStorage(NativeAccounts.storageKey(NativeLearnerProfile.storageKey)) private var storedProfile = ""
+    @AppStorage(NativeAccounts.storageKey(NativeAccounts.personalPlanMinutesKey)) private var planMinutes = 15
+
+    private var profile: NativeLearnerProfile? {
+        focusCybersecurity ? .cyberSwitch : NativeLearnerProfile.stored(storedProfile)
+    }
 
     init(preselectingCybersecurity: Bool = false) {
         _focusCybersecurity = State(initialValue: preselectingCybersecurity)
@@ -66,6 +76,17 @@ struct AcademyView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: AcademyRoute.self) { route in
             switch route {
+            case let .daily(ids, anchor):
+                if let language {
+                    let byID = Dictionary(uniqueKeysWithValues: language.lessons.map { ($0.id, $0) })
+                    let sequence = ids.compactMap { byID[$0] }
+                    if let first = sequence.first {
+                        detail(first, language, sequence: sequence)
+                            .vekaidZoomDestination(anchor, in: academyMotion)
+                            .environment(\.locale, Locale(identifier: language.locale))
+                            .environment(\.layoutDirection, language.locale == "ar" ? .rightToLeft : .leftToRight)
+                    }
+                }
             case .certifications:
                 if let catalogue, let language {
                     AcademyCertificationView(index: catalogue, language: language, progress: $progress,
@@ -133,9 +154,12 @@ struct AcademyView: View {
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
                 }
             }
-            NativeEditorialPhoto(asset: "ApprovedStudent", height: 146)
+            NativeEditorialPhoto(asset: profile?.experience(language.locale).asset ?? "ApprovedStudent", height: 146)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .accessibilityHidden(true)
+            if let profile {
+                profilePractice(profile, language)
+            }
             Text(NativeCodeRuleBook.text("Commence par la révision du jour : lis l’explication, réponds, puis essaie l’exercice. Les questions étudiées et les réponses correctes sont deux indicateurs différents.", "Start with today’s review: read the explanation, answer, then try the exercise. Studied questions and correct answers are different measures.", locale: language.locale))
                 .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
             NavigationLink {
@@ -296,6 +320,27 @@ struct AcademyView: View {
         .searchable(text: $query, prompt: Text(language.text("Rechercher une compétence")))
     }
 
+    @ViewBuilder private func profilePractice(_ profile: NativeLearnerProfile, _ language: AcademyLanguage) -> some View {
+        let domains = AcademyPracticeBank.recommended(for: profile, in: practiceDomains)
+        let sequence = AcademyPracticeBank.mixed(lessons: domains.flatMap(\.questions), progress: progress,
+                                                  limit: AcademyPracticeBank.sessionSize(minutes: planMinutes))
+        if let first = sequence.first {
+            let count = sequence.count.formatted(.number.locale(Locale(identifier: language.locale)))
+            let title = NativeLearnerProfileCopy.text(.forYou, language.locale) + " · " + profile.name(language.locale)
+            let topics = domains.map { $0.title(language) }.joined(separator: " · ")
+            NavigationLink { detail(first, language, sequence: sequence) } label: {
+                NativeProductRoute(title: title, icon: profile.icon,
+                                   detail: AcademySessionCopy.text(.practice, locale: language.locale) + " (\(count))\n" + topics)
+            }
+            .buttonStyle(NativeEditorialPressStyle())
+            .accessibilityIdentifier("academy-profile-practice-\(profile.rawValue)")
+            if language.locale != "fr" && language.locale != "en" {
+                Text(language.text("Certaines fiches restent en français."))
+                    .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+            }
+        }
+    }
+
     @ViewBuilder private func practiceSection(_ language: AcademyLanguage) -> some View {
         if !practiceDomains.isEmpty {
             NativeProductGroup(AcademySessionCopy.text(.practice, locale: language.locale)) {
@@ -340,14 +385,21 @@ struct AcademyView: View {
 
     private func reviewSection(_ language: AcademyLanguage, now: Date) -> some View {
         let queue = progress.dailyQueue(in: language.lessons, now: now)
-        let due = progress.due(in: language.lessons, now: now)
-        let studied = progress.studiedToday(in: language.lessons, now: now).count
+        let studied = progress.studiedToday(in: language.lessons, now: now)
+        let mistakes = studied.filter { progress.reviews[$0.id]?.correct == false }
         let lifetime = language.lessons.filter { progress.reviews[$0.id] != nil }.count
         return VStack(alignment: .leading, spacing: 12) {
             Text(language.text("Session quotidienne"))
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            AcademyReviewCard(due: due.count, studied: studied, total: language.lessons.count, language: language)
+            AcademyReviewCard(due: queue.count, studied: studied.count, total: language.lessons.count, language: language)
+            let practiceCount = progress.studiedToday(in: practiceDomains.flatMap(\.questions), now: now).count
+            if practiceCount > 0 {
+                LabeledContent(AcademySessionCopy.text(.practice, locale: language.locale) + " · " + now.formatted(.dateTime.day().month().locale(Locale(identifier: language.locale))),
+                               value: practiceCount.formatted(.number.locale(Locale(identifier: language.locale))))
+                    .font(.footnote)
+                    .accessibilityIdentifier("academy-practice-today")
+            }
             LabeledContent(guide("Historique : fiches déjà étudiées", "Lifetime: cards studied", language), value: "\(lifetime) / \(language.lessons.count)").font(.footnote)
             Text(guide("Le compteur du jour repart à zéro à minuit. Tes acquis restent enregistrés.", "The daily counter resets at midnight. Your learning history is preserved.", language)).font(.footnote).foregroundStyle(.secondary)
             let successful = language.lessons.filter { progress.reviews[$0.id]?.correct == true }.count
@@ -356,10 +408,7 @@ struct AcademyView: View {
                 .font(.subheadline)
                 .accessibilityIdentifier("academy-successful-lessons")
             if let next = queue.first {
-                NavigationLink {
-                    detail(next, language, sequence: queue)
-                        .vekaidZoomDestination("academy-review", in: academyMotion)
-                } label: {
+                NavigationLink(value: AcademyRoute.daily(queue.map(\.id), anchor: "academy-review")) {
                     NativeProductRoute(title: language.text("Commencer une révision"),
                                        icon: "play.fill", detail: next.title)
                         .vekaidZoomSource("academy-review", in: academyMotion)
@@ -367,6 +416,15 @@ struct AcademyView: View {
                     .accessibilityIdentifier("academy-primary-review")
             } else {
                 Label(guide("Toutes les fiches du jour sont terminées.", "Today's cards are complete.", language), systemImage: "checkmark.circle")
+            }
+            if !mistakes.isEmpty {
+                NavigationLink(value: AcademyRoute.daily(mistakes.map(\.id), anchor: "academy-mistakes")) {
+                    NativeProductRoute(title: AcademySessionCopy.text(.retry, locale: language.locale) + " (\(mistakes.count))",
+                                       icon: "arrow.triangle.2.circlepath")
+                        .vekaidZoomSource("academy-mistakes", in: academyMotion)
+                }
+                .buttonStyle(NativeEditorialPressStyle())
+                .accessibilityIdentifier("academy-daily-mistakes")
             }
             Button {
                 confirmDailyRestart = true
@@ -973,7 +1031,7 @@ private struct AcademyPersonalPlan<LessonDestination: View>: View {
 
     private func tr(_ fr: String, _ en: String) -> String { language.locale == "fr" ? fr : en }
     private var selected: AcademyPracticeDomain? { domains.first { $0.id == domainID } }
-    private var size: Int { minutes == 5 ? 2 : minutes == 30 ? 10 : 5 }
+    private var size: Int { AcademyPracticeBank.sessionSize(minutes: minutes) }
 
     var body: some View {
         AcademyPaperList {

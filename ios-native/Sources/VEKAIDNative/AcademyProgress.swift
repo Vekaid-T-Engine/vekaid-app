@@ -55,7 +55,8 @@ struct AcademyProgress: Codable, Equatable {
         let start = dailyStart(now: now, calendar: calendar)
         return lessons.filter {
             guard let date = reviews[$0.id]?.reviewedAt else { return false }
-            return date >= start && date <= now
+            // The reset instant belongs to the old session, even on a coarse clock.
+            return date >= start && date <= now && date != dailyResetAt
         }
     }
 

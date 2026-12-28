@@ -34,6 +34,20 @@ final class AcademyGuidedLearningTests: XCTestCase {
         XCTAssertNil(try AcademyProgress.read(at: url).dailyResetAt)
     }
 
+    func testResetOnLastAnswerKeepsHistoryButClearsDayAndAllowsRetry() throws {
+        let now = Date()
+        let lessons = try AcademyCatalog.language("fr", index: AcademyCatalog.index()).lessons
+        let first = try XCTUnwrap(lessons.first)
+        let answer = AcademyReview.answer(correct: false, prior: nil, now: now)
+        var progress = AcademyProgress(reviews: [first.id: answer])
+        XCTAssertEqual(progress.studiedToday(in: lessons, now: now).map(\.id), [first.id])
+        XCTAssertEqual(progress.dailyQueue(in: lessons, now: now).count, lessons.count - 1)
+        progress.restartDaily(now: now)
+        XCTAssertEqual(progress.reviews[first.id], answer)
+        XCTAssertTrue(progress.studiedToday(in: lessons, now: now).isEmpty)
+        XCTAssertEqual(progress.dailyQueue(in: lessons, now: now).count, lessons.count)
+    }
+
     func testExpandedCorpusIsBilingualAndKeepsExistingIDs() throws {
         let fr = try AcademyPracticeBank.domains(locale: "fr")
         let en = try AcademyPracticeBank.domains(locale: "en")

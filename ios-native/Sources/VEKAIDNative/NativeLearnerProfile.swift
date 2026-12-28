@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The user's own profile (owner directive, §6: beginner, student, technician, developer, IT
 /// professional, moving into cybersecurity). Optional, stored on this device only, inside the
-/// active account space (`NativeAccounts.personalKeys`). It changes which existing screens Home
-/// suggests first; it never unlocks, hides or creates a module.
+/// active account space (`NativeAccounts.personalKeys`). It guides Home, Academy and Work without changing
+/// access or saving work on the learner’s behalf.
 enum NativeLearnerProfile: String, CaseIterable, Identifiable {
     case beginner, student, technician, developer, itPro, cyberSwitch
 
@@ -64,6 +64,73 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
         case .developer: [.release, .missions, .academySecurity]
         case .itPro: [.live, .academySecurity, .certifications]
         case .cyberSwitch: [.academySecurity, .certifications, .briefing]
+        }
+    }
+
+    /// Three starting points for each optional profile. The full catalog stays available.
+    var practiceDomainIDs: [String] {
+        switch self {
+        case .beginner: ["hardware", "support", "networking"]
+        case .student: ["data", "database", "data-engineering"]
+        case .technician: ["support", "networking", "itsm"]
+        case .developer: ["programming", "python", "software-design"]
+        case .itPro: ["sre", "virtual", "cloud"]
+        case .cyberSwitch: ["security", "identity", "grc"]
+        }
+    }
+
+    /// Editable drafts, never saved as completed work. No learner data is copied into the examples.
+    func project(id: UUID, locale: String) -> Mission {
+        func tr(_ french: String, _ english: String) -> String { locale == "fr" ? french : english }
+        switch self {
+        case .beginner:
+            return Mission(id: id,
+                title: tr("Créer mon premier guide du PC", "Make my first PC guide"),
+                outcome: tr("Expliquer à un proche la différence entre mémoire et stockage.", "Explain the difference between memory and storage to a friend."),
+                context: tr("Repérer la mémoire et le disque dans les réglages. Décrire ce qui se passe quand on ouvre un fichier puis qu’on l’enregistre.", "Find memory and disk information in Settings. Describe what happens when you open a file and then save it."),
+                constraints: tr("Ne relever aucun numéro de série ni nom de compte.", "Leave out serial numbers and account names."),
+                acceptance: tr("Le guide distingue les deux rôles et donne un exemple pour chacun.", "The guide distinguishes both roles and gives an example of each."),
+                tests: tr("Relire les deux exemples sans utiliser de jargon et joindre le texte.", "Read both examples in plain language and attach the text."))
+        case .student:
+            return Mission(id: id,
+                title: tr("Préparer une fiche de révision SQL", "Prepare a SQL study sheet"),
+                outcome: tr("Expliquer une requête et vérifier son résultat à la main.", "Explain a query and check its result by hand."),
+                context: tr("Inventer trois commandes avec une date et un montant. Écrire une requête qui calcule le total par jour. Dessiner le résultat attendu.", "Invent three orders with dates and amounts. Write a query to total the amounts by day. Sketch the expected result."),
+                constraints: tr("Utiliser uniquement des données fictives.", "Use fictional data only."),
+                acceptance: tr("La fiche contient le tableau initial, la requête et les totaux vérifiés.", "The sheet contains the input table, query and checked totals."),
+                tests: tr("Placer deux commandes le même jour. Vérifier la somme globale avant et après regroupement.", "Put two orders on the same day. Compare the grand total before and after grouping."))
+        case .technician:
+            return Mission(id: id,
+                title: tr("Diagnostiquer une connexion réseau", "Troubleshoot a network connection"),
+                outcome: tr("Identifier la cause et confirmer que la connexion fonctionne.", "Identify the cause and confirm connectivity works."),
+                context: tr("Un PC de test n’accède plus à Internet. Collecter les symptômes, vérifier la connexion, puis isoler le problème.", "A test PC cannot access the Internet. Collect symptoms, check connectivity, then isolate the issue."),
+                constraints: tr("Utiliser uniquement un appareil autorisé. Ne pas désactiver les protections.", "Use only an authorized device. Do not disable protections."),
+                acceptance: tr("La connexion est rétablie ou la cause est documentée avec une prochaine action.", "Connectivity is restored or the cause is documented with a next action."),
+                tests: tr("Vérifier réseau, adresse IP et résolution DNS via les outils disponibles sur le PC.", "Check network, IP address and DNS resolution using tools available on the PC."))
+        case .developer:
+            return Mission(id: id,
+                title: tr("Tester une fonction Python", "Test a Python function"),
+                outcome: tr("Produire une fonction qui calcule une moyenne et traite le cas d’une liste vide.", "Write a function that computes a mean and handles an empty list."),
+                context: tr("Définir le résultat attendu avant de coder. Écrire la fonction puis comparer les sorties dans son environnement local.", "Define expected results before coding. Write the function and compare outputs in your local environment."),
+                constraints: tr("Travailler sur des nombres fictifs dans un projet de test.", "Use fictional numbers in a test project."),
+                acceptance: tr("Les trois cas sont documentés avec les résultats attendus et observés.", "Document all three cases with expected and observed results."),
+                tests: tr("Comparer une liste vide, une valeur seule et les valeurs 2 et 5. Conserver les tests avec le code.", "Compare an empty list, a single value and the values 2 and 5. Keep the tests with the code."))
+        case .itPro:
+            return Mission(id: id,
+                title: tr("Répéter une restauration de sauvegarde", "Rehearse a backup restore"),
+                outcome: tr("Mesurer la durée de reprise et documenter les écarts.", "Measure recovery time and document gaps."),
+                context: tr("Créer des fichiers de test, en faire une sauvegarde et les restaurer dans un répertoire vide distinct. Chronométrer la reprise.", "Create sample files, back them up and restore them to a separate empty directory. Time the recovery."),
+                constraints: tr("Utiliser un environnement de test isolé et conserver les originaux.", "Use an isolated test environment and keep the originals."),
+                acceptance: tr("Le compte rendu indique la durée mesurée et le résultat de la comparaison.", "The report records elapsed time and comparison results."),
+                tests: tr("Comparer le nombre et le contenu des fichiers. Décrire les actions nécessaires en cas d’écart.", "Compare file counts and contents. Describe actions for any discrepancies."))
+        case .cyberSwitch:
+            return Mission(id: id,
+                title: tr("Construire une matrice des accès", "Build an access matrix"),
+                outcome: tr("Justifier les droits minimaux pour deux rôles fictifs.", "Justify the minimum permissions for two fictional roles."),
+                context: tr("Comparer les besoins d’un lecteur et d’un éditeur sur un dossier de formation. Tracer les actions permises pour chacun.", "Compare reader and editor needs in a training folder. Map permitted actions for each role."),
+                constraints: tr("Rester sur papier. Ne modifier aucun compte ni droit réel.", "Keep this a paper exercise. Do not modify real accounts or permissions."),
+                acceptance: tr("Chaque accès accordé est justifié. Les refus attendus sont explicites.", "Each granted permission has a reason. Expected denials are explicit."),
+                tests: tr("Vérifier dans la matrice qui peut consulter, modifier ou supprimer un document. Joindre la grille commentée.", "Check who can read, edit or delete a document in the matrix. Attach the annotated table."))
         }
     }
 

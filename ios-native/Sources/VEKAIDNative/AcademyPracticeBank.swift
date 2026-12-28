@@ -90,6 +90,19 @@ enum AcademyPracticeBank {
         }
     }
 
+    static func sessionSize(minutes: Int) -> Int {
+        switch minutes {
+        case 5: 2
+        case 30: 10
+        default: 5
+        }
+    }
+
+    /// The order is editorial and independent of the order of the JSON packs.
+    static func recommended(for profile: NativeLearnerProfile, in domains: [AcademyPracticeDomain]) -> [AcademyPracticeDomain] {
+        profile.practiceDomainIDs.compactMap { id in domains.first { $0.id == id } }
+    }
+
     /// Interleave topics; prioritize unseen material, then due reviews, then older reviews.
     /// No duplicate IDs, no external requests, and a deterministic rotation as new work is saved.
     static func mixed(lessons: [AcademyLesson], progress: AcademyProgress, limit: Int,

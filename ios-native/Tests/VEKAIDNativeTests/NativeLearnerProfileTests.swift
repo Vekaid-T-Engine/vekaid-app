@@ -40,6 +40,46 @@ final class NativeLearnerProfileTests: XCTestCase {
         }
     }
 
+    func testProjectsAreDistinctEditableDraftsAndNeverEvidence() throws {
+        for locale in ["fr", "en"] {
+            let id = UUID()
+            let examples = NativeLearnerProfile.allCases.map { $0.project(id: id, locale: locale) }
+            XCTAssertEqual(Set(examples.map(\.title)).count, 6)
+            for draft in examples {
+                XCTAssertEqual(draft.id, id)
+                XCTAssertFalse(draft.completed)
+                XCTAssertNil(draft.evidence)
+                for field in [draft.outcome, draft.context, draft.constraints, draft.acceptance, draft.tests] {
+                    XCTAssertFalse(try XCTUnwrap(field).isEmpty)
+                }
+                let saved = try XCTUnwrap(NativeMissionChanges.appendNew(draft, to: []))
+                XCTAssertEqual(saved, [draft])
+                XCTAssertNil(NativeMissionChanges.appendNew(draft, to: saved))
+            }
+        }
+    }
+
+    func testProfilesOpenDifferentTopicsAndRespectChosenTime() throws {
+        let profiles = NativeLearnerProfile.allCases
+        let domains = try AcademyPracticeBank.domains(locale: "fr")
+        XCTAssertEqual(Set(profiles.map(\.practiceDomainIDs)).count, profiles.count)
+        for profile in profiles {
+            let recommended = AcademyPracticeBank.recommended(for: profile, in: domains)
+            XCTAssertEqual(recommended.map(\.id), profile.practiceDomainIDs)
+            XCTAssertEqual(Set(recommended.map(\.id)).count, 3)
+            let lessons = recommended.flatMap(\.questions)
+            let recent = try XCTUnwrap(lessons.first)
+            let progress = AcademyProgress(reviews: [recent.id: .answer(correct: true, prior: nil, now: Date())])
+            for (minutes, count) in [(5, 2), (15, 5), (30, 10), (0, 5)] {
+                let queue = AcademyPracticeBank.mixed(lessons: lessons, progress: progress,
+                                                       limit: AcademyPracticeBank.sessionSize(minutes: minutes))
+                XCTAssertEqual(queue.count, count)
+                XCTAssertEqual(Set(queue.map(\.id)).count, count)
+                XCTAssertFalse(queue.contains { $0.id == recent.id })
+            }
+        }
+    }
+
     func testStoredValueNeverGuesses() {
         XCTAssertNil(NativeLearnerProfile.stored(""))
         XCTAssertNil(NativeLearnerProfile.stored("Developer"))
