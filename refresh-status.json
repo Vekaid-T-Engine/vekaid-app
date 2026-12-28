@@ -1,11 +1,6 @@
 {
-  "outcome": "published",
-  "at": "2026-12-28T01:59:16.346Z",
-  "generatedAt": "2026-12-27T13:04:39.080Z",
-  "items": 3,
-  "runId": 52112741933,
-  "runUrl": "https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/52112741933",
-  "artifactId": 17977373704,
-  "artifactSha256": "fa15eef04457c3eb26ce6ef7e85ec2a483efb9ee14066a8f402068215f159c43",
-  "publication": "owner-authorized-recovery"
+  "outcome": "failed",
+  "at": "2026-12-28T15:20:59.730Z",
+  "runId": 52324177447,
+  "runUrl": "https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/52324177447"
 }
