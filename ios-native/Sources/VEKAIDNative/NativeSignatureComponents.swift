@@ -339,7 +339,10 @@ struct VEKAIDSignatureList<Content: View>: View {
     @Environment(\.layoutDirection) private var direction
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @AppStorage(NativeReadingMode.preferenceKey) private var reading = false
     private var highContrast: Bool { systemContrast == .increased || appContrast }
+    private var solidRows: Bool { highContrast || reduceTransparency || reading }
     private let content: Content
     private let editorial: Bool
 
@@ -351,7 +354,7 @@ struct VEKAIDSignatureList<Content: View>: View {
     var body: some View {
         let list = List {
             Group { content }
-                .listRowBackground(editorial && !highContrast ? Color.clear
+                .listRowBackground(editorial && !solidRows ? Color.clear
                                    : (highContrast ? VEKAIDSignature.rowFillContrast : VEKAIDSignature.rowFill))
                 .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
         }
@@ -372,7 +375,10 @@ struct VEKAIDSignatureForm<Content: View>: View {
     @Environment(\.layoutDirection) private var direction
     @Environment(\.colorSchemeContrast) private var systemContrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @AppStorage(NativeReadingMode.preferenceKey) private var reading = false
     private var highContrast: Bool { systemContrast == .increased || appContrast }
+    private var solidRows: Bool { highContrast || reduceTransparency || reading }
     private let content: Content
 
     init(@ViewBuilder content: () -> Content) {
@@ -382,7 +388,8 @@ struct VEKAIDSignatureForm<Content: View>: View {
     var body: some View {
         Form {
             Group { content }
-                .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast : Color.clear)
+                .listRowBackground(highContrast ? VEKAIDSignature.rowFillContrast
+                                   : (solidRows ? VEKAIDSignature.rowFill : Color.clear))
                 .listRowSeparatorTint(highContrast ? VEKAIDSignature.hairlineContrast : VEKAIDSignature.hairline)
         }
         // Force the underlying UIKit collection to rebuild only if its writing direction changes.

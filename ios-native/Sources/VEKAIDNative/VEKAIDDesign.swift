@@ -584,8 +584,9 @@ final class LivingOpticsSpring {
     }
 }
 
-/// Smoked optical surface, not an opaque card. Dark tint protects text contrast
-/// even over highlights. Reading and accessibility modes retain solid surfaces.
+/// Apple standard material for the primary content layer, distinct from Liquid Glass
+/// navigation and controls. A graphite tint preserves Direction A and legibility.
+/// Quiet cards avoid repeated backdrop blur over the animated optical field.
 struct VEKAIDOpticalCardSurface: View {
     var raised = false
     @Environment(\.accessibilityReduceTransparency) private var opaque
@@ -596,10 +597,20 @@ struct VEKAIDOpticalCardSurface: View {
     var body: some View {
         if opaque || systemContrast == .increased || appContrast || reading || scheme == .light {
             raised ? VEKAIDTheme.surfaceRaised : VEKAIDTheme.surface
+        } else if raised {
+            // Native SwiftUI backdrop sampling, with a separate brand tint. Keep this
+            // on the leading panel only; stacking blur on each row is expensive.
+            Rectangle().fill(.thinMaterial)
+                .overlay {
+                    LinearGradient(colors: [
+                        VEKAIDTheme.Palette.surfaceRaised.color.opacity(0.76),
+                        VEKAIDTheme.Palette.graphite.color.opacity(0.79)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+                }
         } else {
             LinearGradient(colors: [
-                VEKAIDTheme.Palette.surface.color.opacity(raised ? 0.74 : 0.68),
-                VEKAIDTheme.Palette.graphite.color.opacity(raised ? 0.79 : 0.73)
+                VEKAIDTheme.Palette.surface.color.opacity(0.68),
+                VEKAIDTheme.Palette.graphite.color.opacity(0.73)
             ], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }

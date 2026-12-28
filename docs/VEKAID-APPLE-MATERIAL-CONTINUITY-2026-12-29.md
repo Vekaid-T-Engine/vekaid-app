@@ -1,0 +1,15 @@
+# VEKAID — Apple-native material continuity (29 December 2026)
+
+Baseline: build 66, 6ad723f227693607b5fa69aa4b1bf3ba31631477, candidate/native-living-optics-continuity. Existing Apple adoption record: [26 December](VEKAID-APPLE-NATIVE-GLASS-REVIEW-2026-12-26.md). Build 66's existing export is retained; this candidate is not compiled or physically qualified.
+
+## Official references and decisions
+- [Apple HIG Materials](https://developer.apple.com/design/human-interface-guidelines/materials): separate content materials from floating functional Liquid Glass. Keep native TabView, navigation and interactive controls; do not apply glass to every content card.
+- [SwiftUI Material](https://developer.apple.com/documentation/swiftui/material): native backdrop blur for the primary optical surface, with separate graphite tint. Supporting cards keep their simpler translucent treatment to avoid multiplying backdrop passes. Existing Liquid Optics Canvas/Metal artwork and palette A remain unchanged.
+- [Reduce Transparency](https://developer.apple.com/documentation/swiftui/environmentvalues/accessibilityreducetransparency): primary surfaces already become opaque; editorial list rows and form rows now also become solid when the system requests reduced transparency or VEKAID reading mode is enabled. Increased contrast retains its existing stronger row treatment.
+- [Apple motion HIG](https://developer.apple.com/design/human-interface-guidelines/motion): preserve direct gesture tracking, native tab selection, and haptics; no new gesture interception. Build 66 already implements a simultaneous non-cancelling observer for horizontal tab scrubbing and reduced-motion handling. No new assertion that this resolves physical glitches.
+- [SwiftUI performance](https://developer.apple.com/documentation/xcode/understanding-and-improving-swiftui-performance): keep existing foreground-only optical animation and avoid adding extra animation drivers. Measure actual hangs/hitches before further tuning.
+
+## Verification boundary
+The existing build 66 artifact is immutable. This source-only continuation changes two shared UI files; no data, routing, onboarding, publication, Harness, billing or dependency changes. No new compilation or simulator run. Conservative sRGB alpha-composite estimate for primary top tint over white: approximately 4.96:1 muted and 6.15:1 primary text. This is a numerical model, not a measured SwiftUI compositor result.
+
+On next owner-authorized device build, compare primary and secondary cards in all five tabs; scroll over the bright parts of the animated background; check text readability, no duplicated navigation, horizontal scrub/vertical drag, interruption and reversal, reduced motion/transparency and increased contrast, reading mode, and responsive scrolling. Use existing build 66 device feedback where applicable; count only actually verified results. Do not launch paid tooling or duplicate old tests.
