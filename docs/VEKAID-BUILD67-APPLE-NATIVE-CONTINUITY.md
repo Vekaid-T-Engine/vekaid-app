@@ -1,0 +1,8 @@
+# Build 67 — Apple native material and motion continuity
+
+Parent: 761e55e7283507a11a8dc2cdd582cd6f274afdd7 (build 66 + native content material candidate). See [material continuation](VEKAID-APPLE-MATERIAL-CONTINUITY-2026-12-29.md) and [Apple adoption](VEKAID-APPLE-NATIVE-GLASS-REVIEW-2026-12-26.md).
+
+- Preserve the approved palette A, Liquid Optics Canvas/Metal, five native tabs, data and feature routes. The primary card uses SwiftUI thin material with graphite tint; supporting cards keep simpler optical translucency. Lists and forms honor reduced transparency and reading mode.
+- Decorative dot and V animation stop when their own tab is inactive. The system tab bar still owns every selection; decorative optical scrubbing is disabled when its background is hidden by accessibility/reading mode or the scene is inactive.
+- References: [ScenePhase](https://developer.apple.com/documentation/swiftui/scenephase), [TimelineView](https://developer.apple.com/documentation/swiftui/timelineview), [scroll visibility](https://developer.apple.com/documentation/swiftui/view/onscrollvisibilitychange(threshold:_:)), [materials](https://developer.apple.com/design/human-interface-guidelines/materials), [motion](https://developer.apple.com/design/human-interface-guidelines/motion), [SwiftUI performance](https://developer.apple.com/documentation/xcode/understanding-and-improving-swiftui-performance).
+- Owner-authorized unsigned build 67 only, public hosted runner, no simulator or production release. The physical iPhone acceptance of every screen, motion/gesture synchronization, readability, glitches and performance remains pending; no assurance of zero regression before acceptance. No changes to Harness, Dot editorial workflow, account data, dependencies or main.

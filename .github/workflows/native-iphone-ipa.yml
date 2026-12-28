@@ -9,6 +9,7 @@ on:
       - fix/native-guided-learning
       - candidate/native-20261228
       - candidate/native-living-optics-continuity
+      - candidate/native-apple-material-continuity
     paths:
       - '.github/workflows/native-iphone-ipa.yml'
       - 'ios-native/Sources/VEKAIDNative/NativeMissionHero.swift'
@@ -31,7 +32,7 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && ((github.ref == 'refs/heads/candidate/native-living-optics-continuity' && github.event.before == '66298296a1a45663950d62797a6d05cc89dcaafb' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-20261228' && github.event.before == '5e5e0b89df0e602a4e4ee9c89f1d220c49846532' && github.run_number == '65' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd1feeeec0933721362ed643468f82ad3333d41a9' && github.run_number == '63' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && ((github.ref == 'refs/heads/candidate/native-apple-material-continuity' && github.event.before == '761e55e7283507a11a8dc2cdd582cd6f274afdd7' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-living-optics-continuity' && github.event.before == '66298296a1a45663950d62797a6d05cc89dcaafb' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-20261228' && github.event.before == '5e5e0b89df0e602a4e4ee9c89f1d220c49846532' && github.run_number == '65' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd1feeeec0933721362ed643468f82ad3333d41a9' && github.run_number == '63' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
     # One owner-authorized Connect candidate push only. Check the entire candidate before building.
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
@@ -103,6 +104,19 @@ jobs:
           git read-tree HEAD
           git update-index --add --cacheinfo 100644,5ded9d7fa63f24a29e9cbe5b11663166b1763dda,.github/workflows/native-iphone-ipa.yml
           test "$(git write-tree --missing-ok)" = "b939e4cad604248ea4b7dc890379c88f304a16fe"
+      - name: Require exact owner-authorized build 67 source tree and sole parent
+        if: github.ref == 'refs/heads/candidate/native-apple-material-continuity'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = "1"
+          test "$(git cat-file -p HEAD | sed '/^$/q' | grep '^parent ')" = "parent 761e55e7283507a11a8dc2cdd582cd6f274afdd7"
+          work=$(mktemp -d)
+          trap 'rm -f -- "$work/index" "$work/index.lock"; rmdir "$work"' EXIT
+          export GIT_INDEX_FILE="$work/index"
+          git read-tree HEAD
+          git update-index --add --cacheinfo 100644,b5bf4087de15880ef3bc9142e78ada9ba902f8a4,.github/workflows/native-iphone-ipa.yml
+          test "$(git write-tree --missing-ok)" = "99977408f1c120f2d8f39f33daf19855dd29fff4"
       - name: Check GitHub identity configuration before build
         run: python3 Tests/configure-ipa-github-auth.py check
       - name: Verify source icon appearances
@@ -126,6 +140,7 @@ jobs:
           device_version="$GITHUB_RUN_NUMBER"
           if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then device_version=61; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then device_version=63; fi
+          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-apple-material-continuity" ]]; then device_version=67; fi
           xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 CURRENT_PROJECT_VERSION="$device_version" build
       - name: Verify and package
         run: |
@@ -174,6 +189,7 @@ jobs:
           expected_version="$GITHUB_RUN_NUMBER"
           if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then expected_version=61; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then expected_version=63; fi
+          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-apple-material-continuity" ]]; then expected_version=67; fi
           python3 Tests/check-ipa-brand.py VEKAID.ipa "$expected_version" | tee brand-verification.txt
           xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256
@@ -186,7 +202,7 @@ jobs:
           print(json.dumps({
               "workflow_run_number": os.environ["GITHUB_RUN_NUMBER"],
               **({"qualification": "manual iPhone acceptance pending", "simulator_pass_claimed": False}
-                 if os.environ["GITHUB_REF"] in ("refs/heads/fix/native-guided-learning", "refs/heads/candidate/native-20261228", "refs/heads/candidate/native-living-optics-continuity") else {}),
+                 if os.environ["GITHUB_REF"] in ("refs/heads/fix/native-guided-learning", "refs/heads/candidate/native-20261228", "refs/heads/candidate/native-living-optics-continuity", "refs/heads/candidate/native-apple-material-continuity") else {}),
               "source_commit": open("source-commit.txt").read().strip(),
               "xcode": open("xcode-version.txt").read().split(),
               "macho_sdk": macho_sdk, "dt_sdk_name": dtsdk, "dt_xcode": info.get("DTXcode"),

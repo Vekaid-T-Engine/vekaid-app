@@ -42,9 +42,10 @@ struct VEKAIDDotField: View {
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.scenePhase) private var phase
+    @Environment(\.vekaidOpticsActive) private var tabActive
     var intensity: Double = 1
 
-    private var still: Bool { systemReduceMotion || appReduceMotion || phase != .active }
+    private var still: Bool { systemReduceMotion || appReduceMotion || phase != .active || !tabActive }
     private var hidden: Bool { systemContrast == .increased || appContrast || reduceTransparency }
 
     var body: some View {
@@ -887,11 +888,19 @@ private struct VEKAIDVerticalTabGuard: UIViewControllerRepresentable {
     var opticalEngine: LivingOpticsSpring?
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.vekaidReduceMotion) private var appReduce
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.vekaidIncreasedContrast) private var appContrast
+    @AppStorage(NativeReadingMode.preferenceKey) private var reading = false
 
     func makeUIViewController(context: Context) -> Controller { Controller() }
     func updateUIViewController(_ controller: Controller, context: Context) {
         controller.engine = opticalEngine
-        controller.motionAllowed = !reduce && !appReduce
+        // No decorative interpolation when its background is intentionally hidden.
+        // Native UIKit navigation remains available in every accessibility mode.
+        controller.motionAllowed = !reduce && !appReduce && !opaque && !reading
+            && contrast != .increased && !appContrast && phase == .active
         controller.configureScrub()
     }
 

@@ -7,6 +7,7 @@ struct NativeVekCompanion: View {
     var active = true
     var repeats = false
     @Environment(\.scenePhase) private var phase
+    @Environment(\.vekaidOpticsActive) private var tabActive
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.vekaidReduceMotion) private var appReduced
     @Environment(\.colorSchemeContrast) private var contrast
@@ -17,7 +18,7 @@ struct NativeVekCompanion: View {
     @State private var action: NativeVekMotion.Mood = .idle
 
     private var moving: Bool {
-        active && visible && phase == .active && !reduced && !appReduced && !opaque && contrast != .increased && !appContrast
+        active && tabActive && visible && phase == .active && !reduced && !appReduced && !opaque && contrast != .increased && !appContrast
     }
 
     var body: some View {
