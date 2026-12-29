@@ -16,6 +16,138 @@ JOB_TITLE = {
     'ar': 'المسمى الوظيفي', 'ru': 'Вакансия', 'hi': 'पद', 'tr': 'İş ilanı',
     'vi': 'Vị trí tuyển dụng', 'nl': 'Functie', 'id': 'Posisi',
 }
+# Standard editorial labels are deterministic rather than machine-generated.
+EDITORIAL_HEADINGS = {
+  "en": [
+    "Background",
+    "What actually changes",
+    "Technical terms",
+    "Practical impact",
+    "Accessible example",
+    "Key points and limits"
+  ],
+  "de": [
+    "Hintergrund",
+    "Was sich konkret ändert",
+    "Fachbegriffe",
+    "Praktische Auswirkungen",
+    "Verständliches Beispiel",
+    "Fazit und Grenzen"
+  ],
+  "zh-Hans": [
+    "背景",
+    "实际变化",
+    "技术术语",
+    "实际影响",
+    "易懂示例",
+    "要点与局限"
+  ],
+  "es": [
+    "Contexto",
+    "Qué cambia realmente",
+    "Términos técnicos",
+    "Impacto práctico",
+    "Ejemplo accesible",
+    "Conclusiones y límites"
+  ],
+  "it": [
+    "Contesto",
+    "Cosa cambia realmente",
+    "Termini tecnici",
+    "Impatto pratico",
+    "Esempio accessibile",
+    "Punti chiave e limiti"
+  ],
+  "pt": [
+    "Contexto",
+    "O que realmente muda",
+    "Termos técnicos",
+    "Impacto prático",
+    "Exemplo acessível",
+    "Pontos principais e limites"
+  ],
+  "ja": [
+    "背景",
+    "実際の変更点",
+    "技術用語",
+    "具体的な影響",
+    "わかりやすい例",
+    "要点と限界"
+  ],
+  "ko": [
+    "배경",
+    "실제 변경 사항",
+    "기술 용어",
+    "실질적인 영향",
+    "쉬운 예시",
+    "핵심 내용과 한계"
+  ],
+  "ar": [
+    "السياق",
+    "ما الذي يتغير فعليًا",
+    "المصطلحات التقنية",
+    "الأثر العملي",
+    "مثال مبسط",
+    "الخلاصة والحدود"
+  ],
+  "ru": [
+    "Контекст",
+    "Что действительно меняется",
+    "Технические термины",
+    "Практическое влияние",
+    "Понятный пример",
+    "Главное и ограничения"
+  ],
+  "hi": [
+    "संदर्भ",
+    "वास्तव में क्या बदलता है",
+    "तकनीकी शब्द",
+    "व्यावहारिक प्रभाव",
+    "सरल उदाहरण",
+    "मुख्य बातें और सीमाएँ"
+  ],
+  "tr": [
+    "Bağlam",
+    "Gerçekte ne değişiyor",
+    "Teknik terimler",
+    "Pratik etki",
+    "Anlaşılır örnek",
+    "Önemli noktalar ve sınırlar"
+  ],
+  "vi": [
+    "Bối cảnh",
+    "Điều thực sự thay đổi",
+    "Thuật ngữ kỹ thuật",
+    "Tác động thực tế",
+    "Ví dụ dễ hiểu",
+    "Điểm chính và giới hạn"
+  ],
+  "nl": [
+    "Context",
+    "Wat er echt verandert",
+    "Technische termen",
+    "Praktische impact",
+    "Begrijpelijk voorbeeld",
+    "Kernpunten en beperkingen"
+  ],
+  "id": [
+    "Konteks",
+    "Apa yang benar-benar berubah",
+    "Istilah teknis",
+    "Dampak praktis",
+    "Contoh yang mudah dipahami",
+    "Poin penting dan batasan"
+  ]
+}
+EDITORIAL_KEYS = ('Contexte', 'Ce qui change réellement', 'Termes techniques',
+                  'Impact concret', 'Exemple accessible', 'À retenir et limites')
+
+
+def valid_value(value, limit):
+    return (isinstance(value, str) and bool(value.strip())
+            and len(value.encode('utf-16-le')) // 2 <= limit
+            and not re.search(r'<[a-zA-Z/][^>]*>|(.{2,32})\1{5}', value))
+
 IDENTIFIER = re.compile(
     r'\b(?:CVE-\d{4}-\d{4,}|GHSA-[\w-]+|CWE-\d+|\d{4}-\d\d-\d\d|'
     r'v?\d+(?:\.\d+){1,5}(?:[-+][\w.-]*\w)?|b\d{4,}|Git rerere|Linux Next|llama\.cpp|SYCL)\b'
@@ -96,12 +228,37 @@ def translate_row(item, code, translate):
             result = checked(translate(text.strip()))
         return text[:len(text)-len(text.lstrip())] + result + text[len(text.rstrip()):]
 
-    row = {k: old.get(k) or render(item[k]) for k in ('title', 'summary', 'category')}
+    def field(original, previous, limit, label):
+        if valid_value(previous, limit):
+            return previous
+        try:
+            result = render(original)
+            if valid_value(result, limit):
+                return result
+        except ValueError:
+            pass
+        # A long paragraph may fail as a single translation. Retry only by complete
+        # sentences, preserving every sentence and the same technical-token checks.
+        sentences = re.split(r'(?<=[.!?。؟])\s+(?=[A-ZÀ-ÖØ-Þ])', original.strip())
+        if len(sentences) > 1:
+            result = ' '.join(render(sentence) for sentence in sentences)
+            if valid_value(result, limit):
+                return result
+        raise ValueError(f'Invalid translation: {code}, {item.get("ids")}, {label}')
+
+    row = {k: field(item[k], old.get(k), 6000 if k == 'summary' else 2048, k)
+           for k in ('title', 'summary', 'category')}
     row['sections'] = []
     for i, section in enumerate(sections):
-        previous = cached[i] if cached else {}
-        heading = JOB_TITLE[code] if section['heading'] == 'Poste' else previous.get('heading') or render(section['heading'])
-        row['sections'].append({'heading': heading, 'body': previous.get('body') or render(section['body'])})
+        previous = cached[i] if cached and isinstance(cached[i], dict) else {}
+        if section['heading'] == 'Poste':
+            heading = JOB_TITLE[code]
+        elif section['heading'] in EDITORIAL_KEYS:
+            heading = EDITORIAL_HEADINGS[code][EDITORIAL_KEYS.index(section['heading'])]
+        else:
+            heading = field(section['heading'], previous.get('heading'), 200, f'section {i} heading')
+        row['sections'].append({'heading': heading,
+                                'body': field(section['body'], previous.get('body'), 6000, f'section {i} body')})
     return row
 
 
