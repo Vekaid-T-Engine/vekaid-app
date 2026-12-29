@@ -714,6 +714,10 @@ public struct RootView: View {
                         quickRow(language.identifier == "fr" ? "Recherche locale" : "Local search", icon: "magnifyingglass")
                     }
                     Divider()
+                    NavigationLink { NativePortfolioPreview(language: language, entries: [], startInCV: true) } label: {
+                        quickRow(NativeCVCopy.text(.cv, language.identifier), icon: "doc.text")
+                    }
+                    .accessibilityIdentifier("native-home-cv")
                     NavigationLink { NativeCareerGoalView(language: language) } label: {
                         quickRow(language.identifier == "fr" ? "Cap professionnel" : "Career goal", icon: "target")
                     }
@@ -1109,6 +1113,10 @@ public struct RootView: View {
             NavigationLink { NativeInterviewPracticeView(language: language, profile: profile) } label: {
                 NativeProductRoute(title: language.identifier == "fr" ? "Préparer un entretien" : "Prepare for an interview", icon: "person.wave.2")
             }
+            NavigationLink { NativePortfolioPreview(language: language, entries: [], startInCV: true) } label: {
+                NativeProductRoute(title: NativeCVCopy.text(.cv, language.identifier), icon: "doc.text")
+            }
+            .accessibilityIdentifier("native-career-cv")
             NavigationLink { NativeSkillEvidenceView(language: language, portfolioOnly: true) } label: {
                 NativeProductRoute(title: language.identifier == "fr" ? "Portfolio et CV" : "Portfolio and résumé", icon: "person.text.rectangle")
             }

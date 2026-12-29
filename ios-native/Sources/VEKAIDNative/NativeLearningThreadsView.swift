@@ -173,6 +173,9 @@ struct NativeLearningThreadView: View {
                     case .prove:
                         NavigationLink { NativeSkillEvidenceView(language: language) } label: { Label(fr ? "Documenter le résultat" : "Document the outcome", systemImage: "doc.text") }
                     case .done:
+                        NavigationLink { NativeSkillEvidenceView(language: language, portfolioOnly: true) } label: {
+                            Label(NativeCVCopy.text(.open, language.identifier), systemImage: "person.text.rectangle")
+                        }
                         Text(fr ? "Ton parcours est enregistré. Il ne valide pas automatiquement une compétence." : "Your progress is recorded. It does not automatically verify a skill.").font(.subheadline)
                     }
                     if thread.stage != .done {

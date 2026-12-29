@@ -3,6 +3,8 @@ import SwiftUI
 struct NativeIncidentNotebookView: View {
     let language: NativeShellLocale
     @State private var scenario: Scenario = .slow
+    private enum Scope { case unknown, individual, shared }
+    @State private var scope: Scope = .unknown
     @State private var step = 0
     @State private var observations: [String] = Array(repeating: "", count: 4)
     @State private var context = ""
@@ -41,6 +43,27 @@ struct NativeIncidentNotebookView: View {
         }
     }
 
+    private var prompts: [String] {
+        var list = scenario.questions(fr)
+        guard scope != .unknown else { return list }
+        if scope == .shared {
+            list[1] = tr("Délimite les services touchés et l’heure de début. Consulte les alertes internes sans collecter d’identifiants.", "Record affected services and onset time. Check internal alerts without collecting identifiers.")
+            list[2] = tr("Cherche un incident collectif ouvert. Transmets l’impact au responsable du service avant toute intervention individuelle.", "Check for an existing outage. Report impact to the service owner before individual action.")
+            list[3] = tr("Le responsable confirme-t-il la reprise ? Note la vérification des utilisateurs ou la prochaine échéance de suivi.", "Has the owner confirmed recovery? Record user verification or the next follow-up time.")
+        } else {
+            list[1] = tr("Compare avec un poste fonctionnel autorisé. ", "Compare with an authorized working device. ") + list[1]
+        }
+        return list
+    }
+
+    private var scopeTitle: String {
+        switch scope {
+        case .unknown: return tr("Périmètre inconnu", "Unknown scope")
+        case .individual: return tr("Cas isolé", "Individual issue")
+        case .shared: return tr("Incident collectif", "Shared incident")
+        }
+    }
+
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
@@ -49,12 +72,17 @@ struct NativeIncidentNotebookView: View {
                 Picker(tr("Incident", "Incident"), selection: $scenario) {
                     ForEach(Scenario.allCases) { item in Text(item.title(fr)).tag(item) }
                 }.disabled(step > 0 || !observations.allSatisfy(\.isEmpty))
-                TextField(tr("Contexte non confidentiel", "Non-confidential context"), text: $context, axis: .vertical)
+                Picker(tr("Périmètre", "Scope"), selection: $scope) {
+                    Text(tr("À déterminer", "Unknown")).tag(Scope.unknown)
+                    Text(tr("Cas isolé", "Individual")).tag(Scope.individual)
+                    Text(tr("Plusieurs utilisateurs", "Multiple users")).tag(Scope.shared)
+                }.disabled(step > 0 || observations.dropFirst().contains { !$0.isEmpty })
+                TextField(tr("Contexte non confidentiel", "Non-confidential context"), text: $context, axis: .vertical).disabled(saved)
             }
             if step < 4 {
                 Section {
                     ProgressView(value: Double(step + 1), total: 4)
-                    Text(scenario.questions(fr)[step]).font(.headline)
+                    Text(prompts[step]).font(.headline)
                     TextField(tr("Observations", "Observations"), text: $observations[step], axis: .vertical)
                         .lineLimit(3...6)
                     Button(tr("Étape suivante", "Next step")) { step += 1 }
@@ -63,7 +91,7 @@ struct NativeIncidentNotebookView: View {
                 }
             } else {
                 Section {
-                    TextField(tr("Résultat, cause probable ou escalade", "Outcome, probable cause or escalation"), text: $outcome, axis: .vertical)
+                    TextField(tr("Résultat, cause probable ou escalade", "Outcome, probable cause or escalation"), text: $outcome, axis: .vertical).disabled(saved)
                     Button(tr("Enregistrer dans Workspace", "Save in Workspace")) { save() }
                         .disabled(saved || outcome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || outcome.utf16.count > 1800 || context.utf16.count > 1800)
                     if !saved { Button(tr("Revoir les observations", "Review observations")) { step = 3 } }
@@ -81,8 +109,8 @@ struct NativeIncidentNotebookView: View {
     private func save() {
         do {
             let store = try NativeWorkspaceStore.defaultStore()
-            let detail = zip(scenario.questions(fr), observations).map { $0 + "\n" + $1 }.joined(separator: "\n\n")
-            let body = context + "\n\n" + detail + "\n\n" + outcome
+            let detail = zip(prompts, observations).map { $0 + "\n" + $1 }.joined(separator: "\n\n")
+            let body = scopeTitle + "\n" + context + "\n\n" + detail + "\n\n" + outcome
             let snapshot = try NativeWorkspace.edited(store.load(), group: .audit, replacing: nil,
                                                        title: scenario.title(fr), body: body)
             try store.save(snapshot)

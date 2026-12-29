@@ -19,6 +19,9 @@ struct NativePortfolioView: View {
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
+                NavigationLink {
+                    NativePortfolioPreview(language: language, entries: chosen, startInCV: true)
+                } label: { Label(NativeCVCopy.text(.cv, language.identifier), systemImage: "doc.text") }
                 Text(t(.privateWarning)).font(.footnote).foregroundStyle(.secondary)
                 if hasDraft {
                     Button(t(.resumeDraft)) { restoreDraft() }
@@ -82,7 +85,7 @@ struct NativePortfolioView: View {
     }
 }
 
-private struct NativePortfolioPreview: View {
+struct NativePortfolioPreview: View {
     let language: NativeShellLocale
     let entries: [NativeSkillEvidence]
     @State private var document: NativePortfolioDocument?
@@ -93,6 +96,12 @@ private struct NativePortfolioPreview: View {
     @State private var cvMode = false
     @State private var cv = NativeCVProfile()
     @State private var cvNotice: String?
+
+    init(language: NativeShellLocale, entries: [NativeSkillEvidence], startInCV: Bool = false) {
+        self.language = language
+        self.entries = entries
+        _cvMode = State(initialValue: startInCV)
+    }
 
     private var ready: Bool { confirmed && (cvMode ? cv.valid : !entries.isEmpty) }
     private func c(_ key: NativeCVCopy.Key) -> String { NativeCVCopy.text(key, language.identifier) }

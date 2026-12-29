@@ -160,3 +160,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Studio persistent shooting plans
 - Base `563e57feb23c0da289653325426b550db8b3bc5e`. Video and Shortform tools now open a shared account-local storyboard library: up to 20 named plans, 40 ordered shots per plan, framing, duration, visual description, narration and sound; actual cumulative timing on the shareable shooting plan. Explicit save, guarded deletion, stale-write and active-account checks, bounded protected storage. Existing missions, scripts and video assembly remain separate and unchanged. This is a manual production storyboard, not generated artwork or video; no remote service. New labels FR/EN; native compilation, iPhone navigation and file lifecycle remain unverified. No simulator, test rerun, paid service or dispatch.
+
+
+### CV discovery and incident scope
+- Base 172b0fa25857ddbe899f5a106045050b7d80ddcd. Create a CV directly from quick access or Career without prerequisites. Portfolio can start in CV mode with the user's selected evidence. Completed learning threads link back to portfolio selection. Existing review and export checks retained.
+- Incident notebook adapts the actual questions and saved audit to individual, unknown or shared impact. No remote actions. FR/EN scope copy, existing CV translations. Source review only. No simulator, production dispatch or device validation. Still open: automatic linkage is not implied by a navigation link, incident evidence references, Connect sessions, voice engines, remaining translations and physical acceptance.
