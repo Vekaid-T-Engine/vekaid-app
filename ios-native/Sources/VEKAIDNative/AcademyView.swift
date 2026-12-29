@@ -95,7 +95,7 @@ struct AcademyView: View {
             if let catalogue, let language {
                 Group {
                     if let targetLessonID {
-                        if let lesson = language.lessons.first(where: { $0.id == targetLessonID }) {
+                        if let lesson = (language.lessons + practiceDomains.flatMap(\.questions)).first(where: { $0.id == targetLessonID }) {
                             detail(lesson, language, sequence: [lesson])
                         } else {
                             Text(NativeWorkspaceCopy.text(.noResults, language.locale))

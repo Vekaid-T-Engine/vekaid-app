@@ -11,6 +11,47 @@ struct NativeUnifiedSearchView: View {
     @State private var filter: Module?
     @State private var loading = true
     @State private var unavailable: [Module] = []
+    @State private var dateRange: DateRange = .all
+    @AppStorage(NativeAccounts.storageKey("vekaid.native.searchHistoryEnabled.v1")) private var historyEnabled = false
+    @AppStorage(NativeAccounts.storageKey("vekaid.native.searchHistory.v1")) private var historyData = Data()
+
+    private enum DateRange: Int, CaseIterable, Identifiable {
+        case all = 0, today = 1, week = 7, month = 30
+        var id: Int { rawValue }
+        func title(_ fr: Bool) -> String {
+            switch self {
+            case .all: return fr ? "Toutes les dates" : "Any date"
+            case .today: return fr ? "Aujourd’hui" : "Today"
+            case .week: return fr ? "7 derniers jours" : "Last 7 days"
+            case .month: return fr ? "30 derniers jours" : "Last 30 days"
+            }
+        }
+    }
+    private var history: [String] {
+        guard historyEnabled, let decoded = try? JSONDecoder().decode([String].self, from: historyData),
+              decoded.count <= 12, decoded.allSatisfy({ $0.count <= 120 }) else { return [] }
+        return decoded
+    }
+    private func remember() {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard historyEnabled, !term.isEmpty, term.count <= 120 else { return }
+        let next = [term] + history.filter { $0 != term }
+        if let bytes = try? JSONEncoder().encode(Array(next.prefix(12))) { historyData = bytes }
+    }
+    private func parseDate(_ value: String?) -> Date? {
+        guard let value, !value.isEmpty else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = iso.date(from: value) { return date }
+        iso.formatOptions = [.withInternetDateTime]
+        if let date = iso.date(from: value) { return date }
+        guard value.count == 10 else { return nil }
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.calendar = Calendar(identifier: .gregorian)
+        format.dateFormat = "yyyy-MM-dd"
+        return format.date(from: value)
+    }
 
     private enum Module: String, CaseIterable, Identifiable {
         case briefing, notes, academy, missions, evidence
@@ -55,8 +96,16 @@ struct NativeUnifiedSearchView: View {
     private var visible: [Hit] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return [] }
-        return Array(items.lazy.filter {
-            (filter == nil || $0.module == filter) && [$0.title, $0.body, $0.source].contains { $0.localizedStandardContains(term) }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let lower = calendar.date(byAdding: .day, value: 1 - dateRange.rawValue, to: today) ?? today
+        let upper = calendar.date(byAdding: .day, value: 1, to: today) ?? Date()
+        return Array(items.lazy.filter { item in
+            guard (filter == nil || item.module == filter),
+                  [item.title, item.body, item.source].contains(where: { $0.localizedStandardContains(term) }) else { return false }
+            guard dateRange != .all else { return true }
+            guard let date = parseDate(item.date) else { return false }
+            return date >= lower && date < upper
         }.prefix(100))
     }
 
@@ -85,6 +134,21 @@ struct NativeUnifiedSearchView: View {
                     Text(tr("Tous", "All")).tag(Module?.none)
                     ForEach(Module.allCases) { module in Text(module.title(fr)).tag(Optional(module)) }
                 }
+                Picker(tr("Date", "Date"), selection: $dateRange) {
+                    ForEach(DateRange.allCases) { range in Text(range.title(fr)).tag(range) }
+                }
+                if dateRange != .all {
+                    Text(tr("Les éléments sans date sont exclus.", "Undated items are excluded.")).font(.caption).foregroundStyle(.secondary)
+                }
+                Toggle(tr("Conserver mes recherches sur cet appareil", "Keep my searches on this device"), isOn: $historyEnabled)
+                if historyEnabled && !history.isEmpty {
+                    DisclosureGroup(tr("Recherches récentes", "Recent searches")) {
+                        ForEach(history, id: \.self) { term in
+                            Button { query = term; dateRange = .all } label: { Label(term, systemImage: "clock.arrow.circlepath") }
+                        }
+                        Button(tr("Effacer l’historique", "Clear history"), role: .destructive) { historyData = Data() }
+                    }
+                }
                 if loading { ProgressView() }
                 if !unavailable.isEmpty {
                     Text(tr("Données indisponibles : ", "Unavailable data: ") + unavailable.map { $0.title(fr) }.joined(separator: ", "))
@@ -99,12 +163,15 @@ struct NativeUnifiedSearchView: View {
             ForEach(visible) { item in
                 NavigationLink {
                     destination(for: item)
+                        .onAppear { remember() }
                 } label: {
                     resultLabel(item)
                 }
             }
         }
         .searchable(text: $query, prompt: Text(tr("Rechercher partout", "Search everywhere")))
+        .onSubmit(of: .search) { remember() }
+        .onChange(of: historyEnabled) { enabled in if !enabled { historyData = Data() } }
         .navigationTitle(tr("Recherche locale", "Local search"))
         .task { await load() }
         .refreshable { await load() }
@@ -194,7 +261,8 @@ struct NativeUnifiedSearchView: View {
             let index = try AcademyCatalog.index()
             let locale = AcademyCatalog.preferredLocale(language.identifier, supported: index.locales)
             let pack = try AcademyCatalog.language(locale, index: index)
-            for lesson in pack.lessons {
+            let practice = (try? AcademyPracticeBank.domains(locale: locale)) ?? []
+            for lesson in pack.lessons + practice.flatMap(\.questions) {
                 result.append(Hit(id: "academy-\(lesson.id)", module: .academy, title: lesson.title,
                                   body: lesson.explanation + "\n" + lesson.practice, source: lesson.reference?.absoluteString ?? lesson.source, lessonID: lesson.id))
             }
