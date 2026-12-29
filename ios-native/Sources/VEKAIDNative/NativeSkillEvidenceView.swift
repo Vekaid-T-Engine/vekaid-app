@@ -218,6 +218,14 @@ private struct SkillEvidenceDetail: View {
                             // References are displayed as literal text, never fetched or opened automatically.
                             Text(verbatim: item.ref).font(.footnote).textSelection(.enabled)
                         }
+                        #if os(iOS) && canImport(CryptoKit) && canImport(PDFKit) && canImport(Vision)
+                        NavigationLink {
+                            NativeEvidenceAttachmentView(evidence: item, language: language)
+                        } label: {
+                            Label(NativeAttachmentCopy.text(.title, language.identifier), systemImage: "paperclip")
+                        }
+                        .accessibilityIdentifier("native-evidence-attachments-" + item.id)
+                        #endif
                     }
                 }
             }
