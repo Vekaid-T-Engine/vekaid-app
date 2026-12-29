@@ -56,6 +56,7 @@ enum NativeStudioKind: String, CaseIterable, Identifiable, Sendable {
 struct NativeStudioMissions {
     let missions: [Mission]
     let available: Bool
+    var update: ((Mission, Mission) -> Bool)? = nil
     let add: (Mission) -> Bool
 }
 
@@ -70,7 +71,7 @@ struct NativeClientStudioView: View {
         let mine = kind.missions(in: store.missions)
         VEKAIDSignatureList(editorial: true) {
             Section {
-                NativeEditorialPhoto(asset: "ApprovedMetal", height: 148)
+                NativeEditorialPhoto(asset: kind == .image ? "ApprovedSilver" : kind == .video ? "ApprovedKeyboard" : kind == .shortform ? "ApprovedStudent" : "ApprovedMetal", height: 148)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
                 VStack(alignment: .leading, spacing: 10) {
                     Image(systemName: kind.icon).font(.largeTitle.weight(.light))
@@ -80,8 +81,14 @@ struct NativeClientStudioView: View {
                     Text(kind.detail(language)).foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 8)
+                NavigationLink {
+                    NativeStudioToolkit(kind: kind, language: language)
+                } label: {
+                    Label(language.identifier == "fr" ? "Ouvrir les outils de création" : "Open creation tools", systemImage: kind.icon)
+                        .font(.headline)
+                }
                 DisclosureGroup(language.identifier == "fr" ? "Comment utiliser ce Studio" : "How to use this Studio") {
-                    Text(language.identifier == "fr" ? "VEKAID prépare et organise tes projets. Il ne génère ni image, ni vidéo, ni voix directement dans cette version." : "VEKAID plans and organizes your projects. This version does not directly generate images, video or voice.")
+                    Text(language.identifier == "fr" ? "Les outils intégrés permettent de travailler sur tes fichiers et textes. Les missions servent à suivre les étapes; les générations IA distantes ne sont pas activées." : "Built-in tools work with your own files and text. Missions track progress; remote AI generation is not enabled.")
                         .font(.subheadline).foregroundStyle(.secondary)
                     ForEach(Array(kind.workflow(language).enumerated()), id: \.offset) { step in
                         Text("\(step.offset + 1). \(step.element)").font(.subheadline)
@@ -115,6 +122,11 @@ struct NativeClientStudioView: View {
                         .accessibilityIdentifier("native-studio-empty-\(kind.rawValue)")
                 }
                 ForEach(mine) { mission in
+                    NavigationLink {
+                        NativeMissionEditor(mission: mission, language: language) { changed in
+                            store.update?(mission, changed) ?? false
+                        }
+                    } label: {
                     VStack(alignment: .leading, spacing: 4) {
                         Label(mission.title, systemImage: mission.completed ? "checkmark.circle.fill" : "circle")
                         if let preview = mission.workPreview {
@@ -123,6 +135,7 @@ struct NativeClientStudioView: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("native-studio-mission")
+                    }.disabled(store.update == nil)
                 }
             }
         }
@@ -130,3 +143,234 @@ struct NativeClientStudioView: View {
     }
 }
 
+
+
+#if os(iOS)
+import AVFoundation
+import AVKit
+import CoreImage
+import CoreImage.CIFilterBuiltins
+import UniformTypeIdentifiers
+import UIKit
+
+/// Local creation: each tool has its own controls, input and tangible result. No account or paid API.
+private struct NativeStudioToolkit: View {
+    let kind: NativeStudioKind
+    let language: NativeShellLocale
+    @State private var picking = false
+    @State private var source: URL?
+    @State private var output: URL?
+    @State private var image: UIImage?
+    @State private var saturation = 1.0
+    @State private var brightness = 0.0
+    @State private var square = false
+    @State private var script = ""
+    @State private var player: AVPlayer?
+    @State private var duration = 0.0
+    @State private var start = 0.0
+    @State private var end = 0.0
+    @State private var voiceID = ""
+    @State private var rate = Double(AVSpeechUtteranceDefaultSpeechRate)
+    @State private var speech = AVSpeechSynthesizer()
+    @State private var exporting = false
+    @State private var error: String?
+    @State private var teleprompter = false
+    private var fr: Bool { language.identifier == "fr" }
+    private func t(_ f: String, _ e: String) -> String { fr ? f : e }
+    private var voices: [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(fr ? "fr" : "en") }
+            .sorted { $0.quality.rawValue > $1.quality.rawValue }
+    }
+    private var allowed: [UTType] {
+        switch kind { case .image: return [.image]; case .video: return [.movie]; case .voice: return [.audio]; case .shortform: return [.plainText] }
+    }
+
+    var body: some View {
+        VEKAIDSignatureList(editorial: true) {
+            Section {
+                Text(kind.name(language)).font(.title2.bold())
+                switch kind {
+                case .image: imageTool
+                case .video: videoTool
+                case .shortform: shortformTool
+                case .voice: voiceTool
+                }
+            }
+            if let output {
+                Section(t("Résultat", "Output")) {
+                    ShareLink(item: output) { Label(t("Exporter le fichier", "Export file"), systemImage: "square.and.arrow.up") }
+                    Text(output.lastPathComponent).font(.footnote)
+                }
+            }
+            if exporting { ProgressView() }
+            if let error { Text(error).foregroundStyle(.secondary) }
+        }
+        .navigationTitle(kind.name(language))
+        .fileImporter(isPresented: $picking, allowedContentTypes: allowed) { result in
+            do { try importFile(result.get()) }
+            catch { self.error = error.localizedDescription }
+        }
+        .sheet(isPresented: $teleprompter) {
+            NavigationStack {
+                ScrollView { Text(script).font(.system(size: 36, weight: .medium)).padding(24).frame(maxWidth: .infinity, alignment: .leading) }
+                    .background(Color.black).foregroundStyle(.white)
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Fermer", "Close")) { teleprompter = false } } }
+            }.preferredColorScheme(.dark)
+        }
+        .onDisappear { player?.pause(); speech.stopSpeaking(at: .immediate) }
+    }
+
+    private var importButton: some View {
+        Button { picking = true } label: { Label(t("Importer un fichier", "Import a file"), systemImage: "folder") }
+    }
+
+    @ViewBuilder private var imageTool: some View {
+        importButton
+        if let image {
+            if let result = rendered(image) {
+                Image(uiImage: result).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+            Toggle(t("Recadrage carré", "Square crop"), isOn: $square)
+            Text(t("Saturation", "Saturation"))
+            Slider(value: $saturation, in: 0...2)
+            Text(t("Luminosité", "Brightness"))
+            Slider(value: $brightness, in: -0.5...0.5)
+            Button(t("Réinitialiser", "Reset")) { saturation = 1; brightness = 0; square = false; output = nil }
+            Button(t("Créer le JPEG", "Create JPEG")) {
+                if let bytes = rendered(image)?.jpegData(compressionQuality: 0.92) { save(bytes, ext: "jpg") }
+            }
+        }
+    }
+
+    private func rendered(_ image: UIImage) -> UIImage? {
+        guard var ci = CIImage(image: image) else { return nil }
+        if square {
+            let extent = ci.extent
+            let size = min(extent.width, extent.height)
+            ci = ci.cropped(to: CGRect(x: extent.midX - size / 2, y: extent.midY - size / 2, width: size, height: size))
+        }
+        let filter = CIFilter.colorControls()
+        filter.inputImage = ci
+        filter.saturation = Float(saturation)
+        filter.brightness = Float(brightness)
+        guard let result = filter.outputImage, let cg = CIContext().createCGImage(result, from: result.extent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+
+    @ViewBuilder private var videoTool: some View {
+        importButton
+        if let player {
+            VideoPlayer(player: player).frame(height: 240)
+            if duration > 0 {
+                Text(t("Début", "Start") + ": " + String(format: "%.1f s", start))
+                Slider(value: $start, in: 0...duration)
+                Text(t("Fin", "End") + ": " + String(format: "%.1f s", end))
+                Slider(value: $end, in: 0...duration)
+                Button(t("Exporter la séquence", "Export clip")) { trimVideo() }.disabled(exporting || end <= start)
+            }
+        }
+    }
+
+    @ViewBuilder private var shortformTool: some View {
+        Text(t("Accroche, plans et conclusion", "Hook, shots and ending")).font(.headline)
+        TextEditor(text: $script).frame(minHeight: 180)
+        importButton
+        Button(t("Ajouter une structure", "Add structure")) {
+            script += (script.isEmpty ? "" : "\n\n") + t("Accroche —\nPlan 1 —\nPlan 2 —\nConclusion —", "Hook —\nShot 1 —\nShot 2 —\nEnding —")
+        }
+        Button(t("Téléprompteur", "Teleprompter")) { teleprompter = true }.disabled(script.isEmpty)
+        Button(t("Exporter le scénario", "Export script")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty)
+    }
+
+    @ViewBuilder private var voiceTool: some View {
+        Text(t("Narration locale de prévisualisation", "Local narration preview")).font(.headline)
+        Text(t("Les voix disponibles dépendent de l’iPhone. Ce moteur n’est pas une voix neuronale VEKAID.", "Available voices depend on the iPhone. This is not a VEKAID neural voice.")).font(.footnote).foregroundStyle(.secondary)
+        TextEditor(text: $script).frame(minHeight: 140)
+        Picker(t("Voix", "Voice"), selection: $voiceID) {
+            Text(t("Automatique", "Automatic")).tag("")
+            ForEach(voices, id: \.identifier) { voice in Text(voice.name + " · " + voice.language).tag(voice.identifier) }
+        }
+        Text(t("Vitesse", "Speed"))
+        Slider(value: $rate, in: 0.35...0.6)
+        Button(t("Écouter", "Listen")) {
+            speech.stopSpeaking(at: .immediate)
+            let utterance = AVSpeechUtterance(string: script)
+            utterance.voice = AVSpeechSynthesisVoice(identifier: voiceID) ?? voices.first
+            utterance.rate = Float(rate)
+            speech.speak(utterance)
+        }.disabled(script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        HStack {
+            Button(t("Pause", "Pause")) { speech.pauseSpeaking(at: .word) }
+            Button(t("Reprendre", "Resume")) { speech.continueSpeaking() }
+            Button(t("Arrêter", "Stop")) { speech.stopSpeaking(at: .immediate) }
+        }.buttonStyle(.borderless)
+        importButton
+        if let player {
+            HStack {
+                Button(t("Lire l’audio", "Play audio")) { player.play() }
+                Button(t("Pause audio", "Pause audio")) { player.pause() }
+            }.buttonStyle(.borderless)
+            if let source { ShareLink(item: source) { Label(t("Partager l’audio importé", "Share imported audio"), systemImage: "square.and.arrow.up") } }
+        }
+        Button(t("Exporter le texte", "Export text")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty)
+    }
+
+    private func importFile(_ original: URL) throws {
+        error = nil
+        output = nil
+        let access = original.startAccessingSecurityScopedResource()
+        defer { if access { original.stopAccessingSecurityScopedResource() } }
+        let size = try original.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        guard size <= 200 * 1024 * 1024 else { error = t("Fichier trop volumineux (200 Mo maximum).", "File too large (200 MB maximum)."); return }
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(original.pathExtension)
+        try FileManager.default.copyItem(at: original, to: destination)
+        source = destination
+        switch kind {
+        case .image:
+            image = UIImage(contentsOfFile: destination.path)
+            if image == nil { error = t("Image non lisible.", "Image could not be read.") }
+        case .video:
+            player = AVPlayer(url: destination)
+            duration = 0; start = 0; end = 0
+            Task { @MainActor in
+                if let value = try? await AVURLAsset(url: destination).load(.duration), value.seconds.isFinite, value.seconds > 0, source == destination {
+                    duration = value.seconds; end = duration
+                }
+            }
+        case .shortform: script = try String(contentsOf: destination, encoding: .utf8)
+        case .voice: player = AVPlayer(url: destination)
+        }
+    }
+
+    private func save(_ data: Data, ext: String) {
+        do {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-" + UUID().uuidString).appendingPathExtension(ext)
+            try data.write(to: url, options: .atomic)
+            output = url; error = nil
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func trimVideo() {
+        guard let source, end > start, let session = AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPresetHighestQuality) else { return }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-" + UUID().uuidString).appendingPathExtension("mp4")
+        guard session.supportedFileTypes.contains(.mp4) else { error = t("Format d’export non pris en charge.", "Unsupported output format."); return }
+        session.outputURL = url
+        session.outputFileType = .mp4
+        session.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600), end: CMTime(seconds: end, preferredTimescale: 600))
+        exporting = true; output = nil
+        session.exportAsynchronously {
+            DispatchQueue.main.async {
+                exporting = false
+                if session.status == .completed { output = url }
+                else { error = session.error?.localizedDescription ?? t("Export impossible.", "Export failed.") }
+            }
+        }
+    }
+}
+#else
+private struct NativeStudioToolkit: View {
+    let kind: NativeStudioKind
+    let language: NativeShellLocale
+    var body: some View { Text("iPhone") }
+}
+#endif

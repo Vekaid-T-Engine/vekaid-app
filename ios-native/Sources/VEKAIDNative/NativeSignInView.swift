@@ -65,18 +65,18 @@ struct NativeSignInView: View {
                         .accessibilityIdentifier("native-entry-switch-mode")
                     }
                     if primaryProvider == nil {
-                        guestButton
                         emailButton
+                        guestButton
                         inactive(text(.emailServiceInactive), id: "native-signin-email-inactive")
                     }
                     if primaryProvider != nil {
-                        // Choose whether to copy local guest data before invoking any provider.
+                        providers
+                        // Keep guest migration explicit without making it the main welcome action.
                         Toggle(text(.attachData), isOn: $attachGuestData)
                             .font(.subheadline)
                             .tint(VEKAIDTheme.accent)
                             .disabled(session.phase == .working)
                             .accessibilityIdentifier("native-signin-attach")
-                        providers
                         if session.isAvailable(.apple) || session.isAvailable(.google) {
                             Text(verbatim: NativeProviderPrivacyCopy.text(language.identifier))
                                 .font(.footnote)
@@ -113,7 +113,7 @@ struct NativeSignInView: View {
             }
             // A sheet floats above the app: the top elevation, opaque, so the system's
             // Reduce Transparency setting changes nothing here.
-            .background { Color(red: 0.045, green: 0.048, blue: 0.06).ignoresSafeArea() }
+            .background { NativeWelcomeBackdrop(animated: !systemReduceMotion && !appReduceMotion) }
             .navigationTitle(startup ? "" : (mode == .createAccount ? text(.createAccount) : text(.signInTitle)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -151,7 +151,7 @@ struct NativeSignInView: View {
                 }.padding(20)
             }
             if startup {
-                Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
+                Text(mode == .createAccount ? (language.identifier == "fr" ? "Bienvenue dans VEKAID." : "Welcome to VEKAID.") : (language.identifier == "fr" ? "Heureux de te retrouver." : "Welcome back."))
                     .font(.largeTitle.weight(.bold))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("native-signin-title")
@@ -346,3 +346,26 @@ enum NativeProviderPrivacyCopy {
     ]
 }
 
+
+
+/// A distinct graphite/silver welcome surface; no bitmap scaling or reused tab background.
+struct NativeWelcomeBackdrop: View {
+    let animated: Bool
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !animated)) { timeline in
+            let phase = animated ? sin(timeline.date.timeIntervalSinceReferenceDate / 9) : 0
+            GeometryReader { geo in
+                ZStack {
+                    Color(red: 0.045, green: 0.048, blue: 0.06)
+                    Ellipse()
+                        .fill(LinearGradient(colors: [.clear, Color(red: 0.23, green: 0.26, blue: 0.30), .clear], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: geo.size.width * 1.3, height: geo.size.height * 0.48)
+                        .rotationEffect(.degrees(-36 + phase * 9))
+                        .offset(x: geo.size.width * 0.25, y: -geo.size.height * 0.29)
+                        .opacity(0.6)
+                    LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+                }
+            }
+        }.ignoresSafeArea().accessibilityHidden(true)
+    }
+}

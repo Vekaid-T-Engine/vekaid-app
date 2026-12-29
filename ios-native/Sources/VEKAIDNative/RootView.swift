@@ -53,7 +53,7 @@ public struct RootView: View {
     @State private var academyRoutes: [AcademyRoute] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
     @AppStorage(NativeAccounts.storageKey(NativeOnboarding.completedKey)) private var onboardingCompleted = false
-    @AppStorage("vekaid.native.entryChoice.v1") private var entryChoiceMade = false
+    @AppStorage("vekaid.native.entryChoice.v2") private var entryChoiceMade = false
     @State private var entryMode: NativeSignInView.Mode = .signIn
     @AppStorage(NativeHomeWalkthrough.preferenceKey) private var homeWalkthrough: NativeHomeWalkthrough = .inactive
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
@@ -780,6 +780,7 @@ public struct RootView: View {
                 workRoleProject
             } else {
                 workRoleProject
+                if let profile { roleNextTool(profile) }
                 workIntroduction
             }
             ForEach(workRoleOrder, id: \.self) { section in
@@ -793,6 +794,7 @@ public struct RootView: View {
                 }
             }
             workSecondBrain
+            workCareerCenter
         }
         .scrollContentBackground(.hidden)
 
@@ -1094,6 +1096,20 @@ public struct RootView: View {
             }
         }
         .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84), value: results.map(\.id)))
+    }
+
+    private var workCareerCenter: AnyView {
+        AnyView(NativeProductGroup(language.identifier == "fr" ? "Carrière" : "Career") {
+            NavigationLink { NativeCareerGoalView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Mon objectif professionnel" : "My career goal", icon: "target")
+            }
+            NavigationLink { NativeSkillEvidenceView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Compétences et réalisations" : "Skills and achievements", icon: "checkmark.seal")
+            }
+            NavigationLink { NativeSkillEvidenceView(language: language, portfolioOnly: true) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Portfolio et CV" : "Portfolio and résumé", icon: "person.text.rectangle")
+            }
+        })
     }
 
     private var workQuickAccess: AnyView {
@@ -1481,7 +1497,7 @@ public struct RootView: View {
 
     /// Studio reads and adds missions through RootView only: one writer for the store.
     private var studioStore: NativeStudioMissions {
-        NativeStudioMissions(missions: missions, available: loaded && !failed) { mission in
+        NativeStudioMissions(missions: missions, available: loaded && !failed, update: updateMissionFromSource) { mission in
             guard let next = NativeMissionChanges.appendNew(mission, to: missions) else { return false }
             return save(next, measureNewMission: true)
         }

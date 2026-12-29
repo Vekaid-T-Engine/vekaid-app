@@ -47,6 +47,10 @@ struct NativeEmailAuthView: View {
                         .frame(width: 42, height: 42).accessibilityHidden(true)
                     Text("VEKAID").font(.headline.weight(.semibold)).tracking(3)
                 }.padding(.vertical, 5)
+                Text(mode == .createAccount ? (language.identifier == "fr" ? "Crée ton espace." : "Create your space.") : (language.identifier == "fr" ? "Heureux de te retrouver." : "Welcome back."))
+                    .font(.largeTitle.bold())
+                Text(language.identifier == "fr" ? "Retrouve tes projets, tes apprentissages et ta veille dans ton espace personnel." : "Return to your projects, learning and news in your personal space.")
+                    .foregroundStyle(.secondary)
             }
             if session.pendingVerification == nil {
                 VStack(alignment: .leading, spacing: 16) {
@@ -208,7 +212,7 @@ struct NativeEmailAuthView: View {
         }
             .padding(24).frame(maxWidth: 520).frame(maxWidth: .infinity)
             }
-        .background(Color(red: 0.045, green: 0.048, blue: 0.06).ignoresSafeArea())
+        .background { NativeWelcomeBackdrop(animated: false) }
         .preferredColorScheme(.dark)
         .navigationTitle(mode == .createAccount ? text(.createAccount) : text(.signInAction))
         .navigationBarTitleDisplayMode(.inline)

@@ -21,7 +21,7 @@ struct NativeBriefingView: View {
     @State private var showSourceDetails = false
     @State private var showRefreshRequest = false
     @State private var selectedCategory: String?
-    @State private var personalOnly = false
+    @State private var personalOnly = true
     @State private var focus: Focus
     @State private var history: [NativeBriefingRead] = []
     @State private var archiveDate: Date?
@@ -61,7 +61,7 @@ struct NativeBriefingView: View {
 
     private func matchesFocus(_ item: NativeBriefingArticle) -> Bool {
         switch focus {
-        case .all: return !personalOnly || priorities.isEmpty || priorities.contains(item.category)
+        case .all: return true // Priority topics are ranked, not hidden; the complete edition remains accessible.
         case .dot: return item.isDot
         case .ai: return item.isAI
         }
@@ -77,6 +77,7 @@ struct NativeBriefingView: View {
             return term.isEmpty || [content.title, content.summary, item.source, item.title, content.category]
                 .contains { $0.localizedStandardContains(term) }
         }
+        guard personalOnly && focus == .all else { return result }
         return result.filter { priorities.contains($0.element.category) }
              + result.filter { !priorities.contains($0.element.category) }
     }
@@ -144,7 +145,7 @@ struct NativeBriefingView: View {
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     }
                     if focus == .all && !priorities.isEmpty {
-                        Toggle(language == "fr" ? "Mes sujets prioritaires" : "My priority topics", isOn: $personalOnly)
+                        Toggle(language == "fr" ? "Prioriser mes sujets" : "Prioritize my topics", isOn: $personalOnly)
                             .onChange(of: personalOnly) { _ in selectedCategory = nil }
                             .onChange(of: learner) { _ in selectedCategory = nil }
                             .onChange(of: interest) { _ in selectedCategory = nil }

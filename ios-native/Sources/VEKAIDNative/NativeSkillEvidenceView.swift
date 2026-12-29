@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct NativeSkillEvidenceView: View {
     let language: NativeShellLocale
     var targetRecordID: String? = nil
+    var portfolioOnly = false
     @State private var records: [NativeSkillEvidence] = []
     @State private var store: NativeEvidenceStore?
     @State private var notice: String?
@@ -23,7 +24,11 @@ struct NativeSkillEvidenceView: View {
 
     var body: some View {
         Group {
-            if let targetRecordID {
+            if portfolioOnly {
+                if store != nil { NativePortfolioView(language: language, records: records) }
+                else if let notice { Text(notice) }
+                else { ProgressView() }
+            } else if let targetRecordID {
                 if store != nil {
                     if let record = records.first(where: { $0.id == targetRecordID }) {
                         SkillEvidenceDetail(skill: record.skill, language: language, existing: [record], recordOnly: true) { _ in
