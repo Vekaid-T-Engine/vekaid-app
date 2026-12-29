@@ -402,8 +402,38 @@ public struct RootView: View {
                         subtitle: experience.outcome, icon: experience.symbol, height: 164)
                 }.buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-home-role-primary-\(profile.rawValue)")
+                roleNextTool(profile)
             }
         })
+    }
+
+    @ViewBuilder private func roleNextTool(_ role: NativeLearnerProfile) -> some View {
+        switch role {
+        case .beginner:
+            NavigationLink { NativeLearningThreadsView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Mes fils d’apprentissage" : "My learning threads", icon: "book")
+            }
+        case .student:
+            NavigationLink { NativeCareerGoalView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Mon cap professionnel" : "My career goal", icon: "target")
+            }
+        case .technician:
+            NavigationLink { NativeIncidentNotebookView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Diagnostiquer un incident" : "Diagnose an incident", icon: "wrench.and.screwdriver")
+            }
+        case .developer:
+            NavigationLink { NativeSkillEvidenceView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Documenter mes réalisations" : "Document my outcomes", icon: "doc.text")
+            }
+        case .itPro:
+            NavigationLink { NativeVerifiedStatusView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Vérifier mes outils" : "Check my tools", icon: "checkmark.shield")
+            }
+        case .cyberSwitch:
+            NavigationLink { NativeIncidentNotebookView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Analyser un incident" : "Analyze an incident", icon: "shield")
+            }
+        }
     }
 
     private var home: some View {
@@ -677,6 +707,24 @@ public struct RootView: View {
                     // Refinement lot 4: Work and Academy rows repeated the dock one tap away and were
                     // removed; this row stays because it opens Live directly, which the dock does not.
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
+                    Divider()
+                    NavigationLink { NativeUnifiedSearchView(language: language, missions: missions) } label: {
+                        quickRow(language.identifier == "fr" ? "Recherche locale" : "Local search", icon: "magnifyingglass")
+                    }
+                    Divider()
+                    NavigationLink { NativeCareerGoalView(language: language) } label: {
+                        quickRow(language.identifier == "fr" ? "Cap professionnel" : "Career goal", icon: "target")
+                    }
+                    Divider()
+                    NavigationLink { NativeLearningThreadsView(language: language) } label: {
+                        quickRow(language.identifier == "fr" ? "Fils d’apprentissage" : "Learning threads", icon: "point.topleft.down.curvedto.point.bottomright.up")
+                    }
+                    if profile == .technician || profile == .itPro || profile == .cyberSwitch {
+                        Divider()
+                        NavigationLink { NativeIncidentNotebookView(language: language) } label: {
+                            quickRow(language.identifier == "fr" ? "Carnet d’incidents" : "Incident notebook", icon: "wrench.and.screwdriver")
+                        }
+                    }
                     if NativeInternalSpace.isOn(internalSpace) {
                         Divider()
                         // Perimeters B and C: VEKAID team tools and the owner's own projects.
@@ -1262,6 +1310,12 @@ public struct RootView: View {
                 Text(language.identifier == "fr" ? "Sécurité de cet appareil" : "Device security")
             }
             #endif
+            Section {
+                NavigationLink { NativeVerifiedStatusView(language: language) } label: {
+                    Label(language.identifier == "fr" ? "État vérifié" : "Verified status", systemImage: "checkmark.shield")
+                }
+                .accessibilityIdentifier("native-verified-status")
+            }
             if let profile {
                 NavigationLink {
                     NativePersonalSetup(language: language, editing: true) {}

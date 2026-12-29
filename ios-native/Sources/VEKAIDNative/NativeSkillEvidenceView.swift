@@ -39,6 +39,14 @@ struct NativeSkillEvidenceView: View {
                 if let notice { Text(notice).foregroundStyle(.secondary) }
             }
             if store != nil {
+                Section {
+                    NavigationLink {
+                        NativePortfolioView(language: language, records: records)
+                    } label: {
+                        Label(NativeExpansionCopy.text(.portfolio, language.identifier), systemImage: "person.text.rectangle")
+                    }
+                    .accessibilityIdentifier("native-open-portfolio")
+                }
                 ForEach(NativeSkill.allCases) { skill in
                     let selected = records.filter { $0.skill == skill }
                     NavigationLink {

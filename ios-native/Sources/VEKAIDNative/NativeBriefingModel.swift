@@ -14,9 +14,13 @@ enum NativeBriefingSource: String, Codable, Hashable, CaseIterable, Sendable {
 
     var label: String { self == .pages ? "GitHub Pages" : "GitHub · briefing-live" }
 
-    func accepts(_ resolved: URL?) -> Bool {
+    static let publicationEndpoint = URL(string: "https://api.github.com/repos/Vekaid-T-Engine/vekaid-app/contents/refresh-status.json?ref=briefing-live")!
+
+    func accepts(_ resolved: URL?) -> Bool { accepts(resolved, publication: false) }
+
+    func accepts(_ resolved: URL?, publication: Bool) -> Bool {
         guard let resolved,
-              let expected = URLComponents(url: endpoint, resolvingAgainstBaseURL: false),
+              let expected = URLComponents(url: publication ? Self.publicationEndpoint : endpoint, resolvingAgainstBaseURL: false),
               let actual = URLComponents(url: resolved, resolvingAgainstBaseURL: false) else { return false }
         return actual.scheme == "https" && actual.host == expected.host &&
             actual.percentEncodedPath == expected.percentEncodedPath &&

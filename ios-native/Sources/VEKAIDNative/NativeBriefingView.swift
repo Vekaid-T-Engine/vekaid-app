@@ -13,6 +13,7 @@ struct NativeBriefingView: View {
     @State private var reader = NativeBriefingRepository()
     @State private var reading: NativeBriefingRead?
     @State private var checkedAt: Date?
+    @State private var publication: NativeBriefingPublication?
     @State private var failures: [NativeBriefingSource: NativeBriefingFailure] = [:]
     @State private var cacheWriteFailed = false
     @State private var refreshing = false
@@ -339,6 +340,24 @@ struct NativeBriefingView: View {
                 .font(.subheadline)
                 .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.84), value: showSourceDetails)
             }
+            if archiveDate == nil, checkedAt != nil {
+                if let publication, publication.isRelevant(to: reading?.edition.generatedAt) {
+                    let key: NativeExpansionCopy.Key = publication.outcome == .failed ? .publicationFailed : (publication.outcome == .noNewItems ? .noNews : .publicationConfirmed)
+                    // A publication is not proof this device received that edition.
+                    if publication.outcome != .published || publication.generatedAt == reading?.edition.generatedAt {
+                        Label(NativeExpansionCopy.text(key, language),
+                              systemImage: publication.outcome == .failed ? "exclamationmark.triangle" : "info.circle")
+                            .font(.footnote.weight(.medium))
+                            .accessibilityIdentifier("native-briefing-publication-status")
+                        Text(publication.at.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                            .font(.caption).foregroundStyle(VEKAIDTheme.muted)
+                    } else {
+                        Text(NativeExpansionCopy.text(.publicationUnknown, language)).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                    }
+                } else {
+                    Text(NativeExpansionCopy.text(.publicationUnknown, language)).font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                }
+            }
             if reading == nil, let checkedAt {
                 Text(text("Dernière vérification"))
                     .font(.caption).foregroundStyle(.secondary)
@@ -370,6 +389,7 @@ struct NativeBriefingView: View {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
+        async let remotePublication = NativeBriefingPublication.load()
         do {
             let update = try await reader.refresh()
             let previousDate = reading?.edition.generatedAt
@@ -384,16 +404,28 @@ struct NativeBriefingView: View {
             checkedAt = update.checkedAt
             failures = update.failures
             cacheWriteFailed = update.cacheWriteFailed
+            publication = await remotePublication
         } catch { /* Cancellation leaves the last validated state unchanged. */ }
     }
 }
 
-private struct NativeBriefingDetail: View {
+struct NativeBriefingDetail: View {
     let article: NativeBriefingArticle
     let content: NativeBriefingContent
     let linkLabel: String
     let controlLanguage: String
+    init(article: NativeBriefingArticle, content: NativeBriefingContent, linkLabel: String, controlLanguage: String) {
+        self.article = article
+        self.content = content
+        self.linkLabel = linkLabel
+        self.controlLanguage = controlLanguage
+    }
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
+    private enum ReadingDepth: String, CaseIterable { case essential, explanation, sources }
+    @State private var depth: ReadingDepth = .essential
+    @State private var captureNotice: String?
+
+    private func expansion(_ key: NativeExpansionCopy.Key) -> String { NativeExpansionCopy.text(key, controlLanguage) }
     @Environment(\.vekaidIncreasedContrast) private var increasedContrast
     @Environment(\.colorSchemeContrast) private var systemContrast
     private var highContrast: Bool { increasedContrast || systemContrast == .increased }
@@ -426,7 +458,7 @@ private struct NativeBriefingDetail: View {
                 #if os(iOS) && canImport(AVFoundation)
                 if speech.isPlaying || speech.availableVoice(for: content.language) != nil {
                     Button {
-                        if speech.isPlaying { speech.togglePause() } else { speech.play(content) }
+                        if speech.isPlaying { speech.togglePause() } else { depth = .explanation; speech.play(content) }
                     } label: {
                         Label(speech.isPlaying ? NativeBriefingSpeech.playbackLabel(controlLanguage, index: speech.isPaused ? 1 : 0) : NativeBriefingSpeech.title(controlLanguage, stopping: false),
                               systemImage: speech.isPlaying ? (speech.isPaused ? "play.fill" : "pause.fill") : "speaker.wave.2")
@@ -477,9 +509,41 @@ private struct NativeBriefingDetail: View {
                     }
                 }
                 #endif
+                Picker(expansion(.explanation), selection: $depth) {
+                    Text(expansion(.essential)).tag(ReadingDepth.essential)
+                    Text(expansion(.explanation)).tag(ReadingDepth.explanation)
+                    Text(expansion(.sources)).tag(ReadingDepth.sources)
+                }
+                .pickerStyle(.segmented)
+                #if os(iOS) && canImport(AVFoundation)
+                .disabled(speech.isPlaying)
+                #endif
+                .accessibilityIdentifier("native-briefing-reading-depth")
+                .listRowBackground(articleSurface)
                 readingText(content.summary, block: 1)
+                #if canImport(CryptoKit)
+                Button {
+                    do {
+                        let result = try NativeBriefingCapture.capture(article, content: content)
+                        switch result {
+                        case .saved: captureNotice = expansion(.captured)
+                        case .alreadySaved: captureNotice = expansion(.duplicate)
+                        }
+                    } catch { captureNotice = expansion(.saveError) }
+                } label: { Label(expansion(.capture), systemImage: "bookmark") }
+                .accessibilityIdentifier("native-briefing-capture-note")
+                .listRowBackground(articleSurface)
+                if let captureNotice { Text(captureNotice).font(.footnote).listRowBackground(articleSurface) }
+                #endif
+                NavigationLink {
+                    NativeLearningThreadView(language: NativeShellLocale.resolve(controlLanguage, systemIdentifier: controlLanguage), thread: NativeLearningThread.make(article, content: content))
+                } label: {
+                    Label(controlLanguage == "fr" ? "Ouvrir un fil d’apprentissage" : "Open learning thread", systemImage: "point.topleft.down.curvedto.point.bottomright.up")
+                }
+                .listRowBackground(articleSurface)
             }
-            ForEach(Array(content.sections.enumerated()), id: \.offset) { index, section in
+            ForEach(visibleSectionIndices, id: \.self) { index in
+                let section = content.sections[index]
                 Section {
                     readingText(section.body, block: 3 + index * 2)
                 } header: {
@@ -555,6 +619,18 @@ private struct NativeBriefingDetail: View {
         }
         #endif
         return Text(verbatim: value)
+    }
+
+    private var visibleSectionIndices: [Int] {
+        switch depth {
+        case .essential: return []
+        case .explanation: return Array(content.sections.indices)
+        case .sources:
+            return article.sections.enumerated().filter {
+                let key = $0.element.heading.lowercased()
+                return key.contains("termes") || key.contains("limites") || key.contains("notion") || key.contains("source")
+            }.map(\.offset).filter { content.sections.indices.contains($0) }
+        }
     }
 
     private func readingText(_ value: String, block: Int) -> some View {
