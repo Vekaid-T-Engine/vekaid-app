@@ -462,17 +462,27 @@ public struct RootView: View {
                 NativeBriefingView()
                     .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
             } label: {
-                NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "ApprovedCity",
-                                       subtitle: NativeProductGuideCopy.instruction(.briefing, language.identifier),
-                                       icon: "newspaper", height: 156)
-                    .vekaidZoomSource("home-briefing-tile", in: homeMotion)
+                if profile?.experience(language.identifier).asset == "ApprovedCity" {
+                    NativeProductRoute(title: language.text(.dailyBriefing), icon: "newspaper")
+                        .vekaidZoomSource("home-briefing-tile", in: homeMotion)
+                } else {
+                    NativeEditorialFeature(title: language.text(.dailyBriefing), asset: "ApprovedCity",
+                                           subtitle: NativeProductGuideCopy.instruction(.briefing, language.identifier),
+                                           icon: "newspaper", height: 156)
+                        .vekaidZoomSource("home-briefing-tile", in: homeMotion)
+                }
             }
             .buttonStyle(NativeEditorialPressStyle())
             Button { openProductGuide(.code) } label: {
-                NativeEditorialFeature(title: NativeProductGuideDestination.code.title(language),
-                                       asset: "ApprovedKeyboard",
-                                       subtitle: NativeProductGuideCopy.instruction(.code, language.identifier),
-                                       icon: NativeProductGuideDestination.code.icon, height: 156)
+                if profile?.experience(language.identifier).asset == "ApprovedKeyboard" {
+                    NativeProductRoute(title: NativeProductGuideDestination.code.title(language),
+                                       icon: NativeProductGuideDestination.code.icon)
+                } else {
+                    NativeEditorialFeature(title: NativeProductGuideDestination.code.title(language),
+                                           asset: "ApprovedKeyboard",
+                                           subtitle: NativeProductGuideCopy.instruction(.code, language.identifier),
+                                           icon: NativeProductGuideDestination.code.icon, height: 156)
+                }
             }
             .buttonStyle(NativeEditorialPressStyle())
             .accessibilityIdentifier("native-home-open-code")
@@ -1069,8 +1079,13 @@ public struct RootView: View {
         AnyView(NavigationLink {
             NativeWorkspaceView(language: language)
         } label: {
-            NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard",
-                                   subtitle: language.identifier == "fr" ? "Organiser et retrouver tes ressources locales" : "Organize and find your local resources", icon: "tray.full", height: 148)
+            if let profile {
+                NativeProductRoute(title: language.text(.openWorkspace), icon: "tray.full",
+                                   detail: language.identifier == "fr" ? "Outils et modèles · " + profile.name(language.identifier) : "Tools and templates · " + profile.name(language.identifier))
+            } else {
+                NativeEditorialFeature(title: language.text(.openWorkspace), asset: "ApprovedKeyboard",
+                                       subtitle: language.identifier == "fr" ? "Organiser et retrouver tes ressources locales" : "Organize and find your local resources", icon: "tray.full", height: 148)
+            }
         }.buttonStyle(NativeEditorialPressStyle()))
     }
 
