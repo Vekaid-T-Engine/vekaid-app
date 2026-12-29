@@ -189,3 +189,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### E.5 — Portfolio from a completed thread
 - Base 6de43d5826d1cd7bf41dfb8cd5221b120c2deb5f. The scoped portfolio includes exact linked mission and lesson evidence only. No implicit selection or changes to the general portfolio draft. Added a targeted XCTest for exact scope, empty scope and ordering. Static source review only, XCTest and device acceptance pending.
+
+
+### Career — role-specific interview bank
+- Base 275b275ab3bf3dec3e085266f3a1fefb436b31f8. Preserve existing four prompt positions and account draft keys. Append three scenarios per role and three for no profile, FR/EN. Question picker and count reflect nonblank responses, never a competency score. Static check of branch source and account cleanup key only. New NativeInterviewBankTests pending Swift execution. Check switching questions and accounts on iPhone before acceptance.

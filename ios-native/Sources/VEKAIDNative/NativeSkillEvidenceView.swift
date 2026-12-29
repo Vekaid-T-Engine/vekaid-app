@@ -475,6 +475,68 @@ struct NativeLessonEvidenceView: View {
 }
 
 
+enum NativeInterviewBank {
+    // The first four offsets are persisted draft keys. Append only.
+    static func prompts(profile: NativeLearnerProfile?, fr: Bool) -> [String] {
+        let specialization: String
+        switch profile {
+        case .some(.technician): specialization = fr ? "Un utilisateur ne peut plus se connecter. Comment identifies-tu la cause ?" : "A user cannot connect. How do you diagnose the cause?"
+        case .some(.developer): specialization = fr ? "Un test échoue après une modification. Comment localises-tu la régression ?" : "A test fails after a change. How do you locate the regression?"
+        case .some(.itPro): specialization = fr ? "Un service critique tombe. Comment organises-tu la reprise et la communication ?" : "A critical service goes down. How do you organize recovery and communication?"
+        case .some(.cyberSwitch): specialization = fr ? "Une alerte inhabituelle apparaît. Comment vérifies-tu les faits et limites-tu le risque ?" : "An unusual alert appears. How do you verify the facts and limit risk?"
+        default: specialization = fr ? "Explique un concept informatique que tu as appris à quelqu’un qui débute." : "Explain an IT concept you learned to a beginner."
+        }
+        let core = [fr ? "Présente ton parcours et le poste que tu vises." : "Introduce your background and target role.", specialization, fr ? "Décris une réalisation personnelle et une preuve concrète de son résultat." : "Describe a personal project and concrete evidence of its result.", fr ? "Parle d’une difficulté, de ta démarche et de ce que tu as appris." : "Describe a challenge, your approach and what you learned."]
+
+        let scenarios: [String]
+        switch profile {
+        case .some(.beginner):
+            scenarios = [
+                fr ? "Comment as-tu vérifié que ton premier dépannage avait fonctionné ?" : "How did you confirm your first fix worked?",
+                fr ? "Comment demanderais-tu de l’aide après deux essais infructueux ?" : "How would you ask for help after two failed attempts?",
+                fr ? "Explique la différence entre Wi-Fi et accès Internet à un proche." : "Explain the difference between Wi-Fi and Internet access to a relative."
+            ]
+        case .some(.student):
+            scenarios = [
+                fr ? "Quelle partie d’un projet collectif as-tu réalisée toi-même ?" : "Which part of a group project did you deliver yourself?",
+                fr ? "Comment as-tu appliqué un cours à un problème concret ?" : "How did you apply a lesson to a real problem?",
+                fr ? "Que réduirais-tu dans un projet à rendre demain et pourquoi ?" : "What would you cut from a project due tomorrow and why?"
+            ]
+        case .some(.technician):
+            scenarios = [
+                fr ? "Un poste est lent depuis hier. Quelles observations consignes-tu avant toute modification ?" : "A workstation has been slow since yesterday. What do you record before making changes?",
+                fr ? "Une imprimante partagée est indisponible. Comment détermines-tu combien de personnes sont touchées ?" : "A shared printer is unavailable. How do you establish who is affected?",
+                fr ? "Que transmets-tu au niveau 2 pour éviter de refaire le diagnostic ?" : "What do you hand over to tier 2 to avoid repeating diagnostics?"
+            ]
+        case .some(.developer):
+            scenarios = [
+                fr ? "Comment rendrais-tu reproductible un bug intermittent ?" : "How would you reproduce an intermittent bug?",
+                fr ? "Quel cas limite ajouterais-tu aux tests de ta dernière fonctionnalité ?" : "Which edge case would you test in your latest feature?",
+                fr ? "Comment résous-tu un désaccord lors d’une revue de code ?" : "How do you resolve disagreement during code review?"
+            ]
+        case .some(.itPro):
+            scenarios = [
+                fr ? "Comment prouves-tu qu’une sauvegarde est restaurable ?" : "How do you demonstrate that a backup can be restored?",
+                fr ? "Quels critères déclenchent le retour arrière lors d’une migration ?" : "What criteria trigger rollback during a migration?",
+                fr ? "Comment distingues-tu une saturation durable d’un pic isolé ?" : "How do you distinguish sustained saturation from a single spike?"
+            ]
+        case .some(.cyberSwitch):
+            scenarios = [
+                fr ? "Comment documentes-tu une alerte sans exposer de données personnelles ?" : "How do you document an alert without exposing personal data?",
+                fr ? "Comment expliquerais-tu une demande de droits excessifs à un responsable ?" : "How would you explain an excessive permissions request to a manager?",
+                fr ? "Quel acquis de ton ancien métier t’aide à traiter un incident ?" : "Which skill from your previous role helps you handle incidents?"
+            ]
+        case .none:
+            scenarios = [
+                fr ? "Comment vérifies-tu une information technique avant de la partager ?" : "How do you verify technical information before sharing it?",
+                fr ? "Comment réagis-tu à une consigne ambiguë ?" : "How do you handle unclear instructions?",
+                fr ? "Comment documentes-tu un travail pour faciliter sa reprise ?" : "How do you document work for a handover?"
+            ]
+        }
+        return core + scenarios
+    }
+}
+
 /// Private, account-scoped interview practice. Self-assessment, not AI grading or certification.
 struct NativeInterviewPracticeView: View {
     let language: NativeShellLocale
@@ -488,16 +550,13 @@ struct NativeInterviewPracticeView: View {
         _saved = AppStorage(wrappedValue: "", NativeAccounts.storageKey("vekaid.native.interviewDraft.v1"))
     }
     private var fr: Bool { language.identifier == "fr" }
-    private var prompts: [String] {
-        let specialization: String
-        switch profile {
-        case .some(.technician): specialization = fr ? "Un utilisateur ne peut plus se connecter. Comment identifies-tu la cause ?" : "A user cannot connect. How do you diagnose the cause?"
-        case .some(.developer): specialization = fr ? "Un test échoue après une modification. Comment localises-tu la régression ?" : "A test fails after a change. How do you locate the regression?"
-        case .some(.itPro): specialization = fr ? "Un service critique tombe. Comment organises-tu la reprise et la communication ?" : "A critical service goes down. How do you organize recovery and communication?"
-        case .some(.cyberSwitch): specialization = fr ? "Une alerte inhabituelle apparaît. Comment vérifies-tu les faits et limites-tu le risque ?" : "An unusual alert appears. How do you verify the facts and limit risk?"
-        default: specialization = fr ? "Explique un concept informatique que tu as appris à quelqu’un qui débute." : "Explain an IT concept you learned to a beginner."
-        }
-        return [fr ? "Présente ton parcours et le poste que tu vises." : "Introduce your background and target role.", specialization, fr ? "Décris une réalisation personnelle et une preuve concrète de son résultat." : "Describe a personal project and concrete evidence of its result.", fr ? "Parle d’une difficulté, de ta démarche et de ce que tu as appris." : "Describe a challenge, your approach and what you learned."]
+    private var prompts: [String] { NativeInterviewBank.prompts(profile: profile, fr: fr) }
+    private var completed: Set<Int> {
+        let drafts = answers
+        let prefix = (profile?.rawValue ?? "general") + "-"
+        return Set(prompts.indices.filter { index in
+            !(drafts[prefix + String(index)] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        })
     }
     private var answers: [String: String] {
         guard let data = saved.data(using: .utf8), let value = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
@@ -516,6 +575,18 @@ struct NativeInterviewPracticeView: View {
             Section {
                 Text(fr ? "Entraîne-toi avant un entretien" : "Practice before an interview").font(.title2.bold())
                 Text(fr ? "Tes réponses restent dans ton espace sur cet appareil. Utilise des faits, pas des compétences inventées." : "Answers stay in your space on this device. Use facts rather than invented skills.").foregroundStyle(.secondary)
+                let written = completed
+                Text(fr ? "\(written.count) réponses sur \(prompts.count)" : "\(written.count) of \(prompts.count) answered")
+                Menu(fr ? "Choisir une question" : "Choose a question") {
+                    ForEach(prompts.indices, id: \.self) { index in
+                        Button {
+                            selected = index
+                            showGuide = false
+                        } label: {
+                            Label(prompts[index], systemImage: written.contains(index) ? "checkmark.circle" : "circle")
+                        }
+                    }
+                }
                 Text(prompts[selected]).font(.headline)
                 TextEditor(text: response).frame(minHeight: 180)
                 Button(fr ? "Conseils pour structurer la réponse" : "Tips to structure your answer") { showGuide.toggle() }
