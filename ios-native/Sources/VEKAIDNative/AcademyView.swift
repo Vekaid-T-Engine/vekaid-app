@@ -188,7 +188,7 @@ struct AcademyView: View {
                         .accessibilityIdentifier("academy-onboarding-clear-focus")
                 }
             }
-            NativeEditorialPhoto(asset: profile?.experience(language.locale).asset ?? "ApprovedStudent", height: 146)
+            NativeEditorialPhoto(asset: profile?.academyEditorialAsset ?? "EditorialLearning", height: 146)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .accessibilityHidden(true)
             if let profile {

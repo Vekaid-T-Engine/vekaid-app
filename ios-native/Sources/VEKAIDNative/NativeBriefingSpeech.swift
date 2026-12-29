@@ -8,7 +8,7 @@ enum NativeBriefingSpeech {
             .joined(separator: "\n\n")
     }
 
-    static func narration(for article: NativeBriefingContent) -> String {
+    static func narration(for article: NativeBriefingContent, paragraphSeparator: String = " ") -> String {
         ([article.title, article.summary] + article.sections.flatMap { [$0.heading, $0.body] })
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -16,7 +16,7 @@ enum NativeBriefingSpeech {
                 let last = value.last
                 return last == "." || last == "!" || last == "?" || last == "。" || last == "؟" ? value : value + "."
             }
-            .joined(separator: " ")
+            .joined(separator: paragraphSeparator)
     }
 
     /// Prefer the exact locale. Never substitute another spoken language or Chinese script.
@@ -77,6 +77,7 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
     @Published private(set) var isPlaying = false
     @Published private(set) var progress: Double = 0
     @Published private(set) var spokenWord = ""
+    @Published private(set) var preferredVoiceIdentifier = ""
     private let synthesizer = AVSpeechSynthesizer()
     private var current: ObjectIdentifier?
     private var lastProgressUpdate: TimeInterval = 0
@@ -86,7 +87,7 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         synthesizer.delegate = self
     }
 
-    func availableVoice(for language: String) -> AVSpeechSynthesisVoice? {
+    func voices(for language: String) -> [AVSpeechSynthesisVoice] {
         // Choose the best installed voice of the correct language/script, not the first system voice.
         let matching = AVSpeechSynthesisVoice.speechVoices().filter {
             NativeBriefingSpeech.voiceIndex(language: language, candidates: [$0.language]) != nil
@@ -100,16 +101,32 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
             let right = rhs.language.lowercased() == requested
             if left != right { return left }
             return lhs.identifier < rhs.identifier
-        }.first
+        }
+    }
+
+    func voiceSelection(for language: String) -> String {
+        UserDefaults.standard.string(forKey: "vekaid.briefing.voice." + language) ?? ""
+    }
+
+    func chooseVoice(_ identifier: String, language: String) {
+        stop()
+        let valid = voices(for: language).contains { $0.identifier == identifier }
+        preferredVoiceIdentifier = valid ? identifier : ""
+        UserDefaults.standard.set(preferredVoiceIdentifier, forKey: "vekaid.briefing.voice." + language)
+    }
+
+    func availableVoice(for language: String) -> AVSpeechSynthesisVoice? {
+        let installed = voices(for: language)
+        return installed.first { $0.identifier == voiceSelection(for: language) } ?? installed.first
     }
 
     func play(_ content: NativeBriefingContent) {
         guard !isPlaying, let voice = availableVoice(for: content.language) else { return }
-        let text = NativeBriefingSpeech.narration(for: content)
+        let text = NativeBriefingSpeech.narration(for: content, paragraphSeparator: "\n\n")
         guard !text.isEmpty else { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.98
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.93
         utterance.pitchMultiplier = 1.0
         utterance.volume = 0.9
         utterance.preUtteranceDelay = 0.12

@@ -132,7 +132,7 @@ jobs:
           xcodebuild -version | tee xcode-version.txt
           grep -Eq '^Xcode 2[6-9]' xcode-version.txt
           xcodebuild -showsdks | grep -E 'iphoneos2[6-9]'
-      - name: Ensure Metal Toolchain for build 68
+      - name: Ensure Metal Toolchain for reviewed device build
         if: github.ref == 'refs/heads/candidate/native-personal-experience-20261229'
         run: |
           set -euo pipefail
@@ -152,7 +152,7 @@ jobs:
           if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then device_version=61; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then device_version=63; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-apple-material-continuity" ]]; then device_version=67; fi
-          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-personal-experience-20261229" ]]; then device_version=68; fi
+          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-personal-experience-20261229" ]]; then device_version=69; fi
           xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 CURRENT_PROJECT_VERSION="$device_version" build
       - name: Verify and package
         run: |
@@ -202,7 +202,7 @@ jobs:
           if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then expected_version=61; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then expected_version=63; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-apple-material-continuity" ]]; then expected_version=67; fi
-          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-personal-experience-20261229" ]]; then expected_version=68; fi
+          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-personal-experience-20261229" ]]; then expected_version=69; fi
           python3 Tests/check-ipa-brand.py VEKAID.ipa "$expected_version" | tee brand-verification.txt
           xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256

@@ -418,6 +418,7 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
                     .init(color: graphite.opacity(0.70), location: 1)
                 ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
             }
+            .blur(radius: 3, opaque: true)
             .modifier(LivingOpticsMaterialFinish())
         }
         .accessibilityHidden(true)

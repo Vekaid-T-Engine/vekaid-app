@@ -2,6 +2,9 @@ import Foundation
 
 #if canImport(SwiftUI)
 import SwiftUI
+#if os(iOS) && canImport(AVFoundation)
+import AVFoundation
+#endif
 
 struct NativeBriefingView: View {
     enum Focus: String, CaseIterable { case all, dot, ai }
@@ -370,8 +373,8 @@ private struct NativeBriefingDetail: View {
     @Environment(\.vekaidIncreasedContrast) private var increasedContrast
     @Environment(\.colorSchemeContrast) private var systemContrast
     private var highContrast: Bool { increasedContrast || systemContrast == .increased }
-    private var articleCanvas: Color { Color(white: highContrast ? 0.035 : 0.105) }
-    private var articleSurface: Color { Color(white: highContrast ? 0.09 : 0.16) }
+    private var articleCanvas: Color { highContrast ? Color(white: 0.035) : Color(red: 0.075, green: 0.082, blue: 0.095) }
+    private var articleSurface: Color { highContrast ? Color(white: 0.09) : Color(red: 0.13, green: 0.14, blue: 0.155) }
     private var articleInk: Color { Color(white: highContrast ? 1 : 0.89) }
     #if os(iOS) && canImport(AVFoundation)
     @Environment(\.scenePhase) private var scenePhase
@@ -406,6 +409,24 @@ private struct NativeBriefingDetail: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("briefing-read-aloud")
+                    .listRowBackground(articleSurface)
+                    Menu {
+                        Button {
+                            speech.chooseVoice("", language: content.language)
+                        } label: {
+                            Label(controlLanguage == "fr" ? "Automatique" : "Automatic", systemImage: speech.voiceSelection(for: content.language).isEmpty ? "checkmark" : "speaker.wave.2")
+                        }
+                        ForEach(speech.voices(for: content.language), id: \.identifier) { voice in
+                            Button {
+                                speech.chooseVoice(voice.identifier, language: content.language)
+                            } label: {
+                                Label(voice.name + (voice.quality.rawValue > 1 ? " · HD" : ""), systemImage: speech.voiceSelection(for: content.language) == voice.identifier ? "checkmark" : "speaker.wave.2")
+                            }
+                        }
+                    } label: {
+                        Label(controlLanguage == "fr" ? "Choisir la voix" : "Choose voice", systemImage: "waveform")
+                            .font(.subheadline)
+                    }
                     .listRowBackground(articleSurface)
                 }
                 #endif

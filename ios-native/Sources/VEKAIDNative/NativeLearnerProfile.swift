@@ -29,7 +29,18 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
             }
         }
 
-        var icon: String {
+        var academyEditorialAsset: String {
+        switch self {
+        case .beginner: "EditorialLearning"
+        case .student: "ApprovedStudent"
+        case .technician: "ApprovedServers"
+        case .developer: "EditorialHumanLearning"
+        case .itPro: "EditorialHumanSupport"
+        case .cyberSwitch: "EditorialArchitecture"
+        }
+    }
+
+    var icon: String {
             switch self {
             case .academy: "graduationcap"
             case .academySecurity: "shield.lefthalf.filled"
@@ -152,19 +163,19 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
                          outcome: fr ? "Comprends les bases avant de te spécialiser." : "Learn the fundamentals before specializing.",
                          action: fr ? "Commencer les fondamentaux" : "Start the fundamentals",
                          practices: fr ? ["Découvrir le vocabulaire", "Faire une première révision", "Noter ce que tu as appris"] : ["Discover the vocabulary", "Complete a first review", "Record what you learned"],
-                         asset: "ApprovedStudent", symbol: "leaf")
+                         asset: "EditorialHumanLearning", symbol: "leaf")
         case .student:
             return .init(headline: fr ? "Construis ton prochain diplôme" : "Build toward your next qualification",
                          outcome: fr ? "Transforme tes révisions en compétences démontrables." : "Turn revision into demonstrable skills.",
                          action: fr ? "Choisir une certification" : "Choose a certification",
                          practices: fr ? ["Choisir un objectif", "Réviser les domaines associés", "Documenter un projet"] : ["Choose a goal", "Review related domains", "Document a project"],
-                         asset: "ApprovedKeyboard", symbol: "graduationcap")
+                         asset: "EditorialLearning", symbol: "graduationcap")
         case .technician:
             return .init(headline: fr ? "Ton poste de diagnostic" : "Your troubleshooting station",
                          outcome: fr ? "Observe, identifie puis documente les incidents." : "Observe, identify and document incidents.",
                          action: fr ? "Superviser mon PC" : "Monitor my PC",
                          practices: fr ? ["Connecter un ordinateur", "Observer CPU, RAM et stockage", "Consigner un incident"] : ["Connect a computer", "Review CPU, RAM and storage", "Record an incident"],
-                         asset: "ApprovedServers", symbol: "wrench.and.screwdriver")
+                         asset: "EditorialHumanSupport", symbol: "wrench.and.screwdriver")
         case .developer:
             return .init(headline: fr ? "De l’idée au code" : "From idea to code",
                          outcome: fr ? "Comprends un extrait, structure une mission puis prépare une livraison." : "Understand a snippet, organize a mission and prepare a release.",
@@ -176,7 +187,7 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
                          outcome: fr ? "Priorise tes missions et garde un œil sur ton environnement." : "Prioritize missions and monitor your environment.",
                          action: fr ? "Ouvrir mon espace de travail" : "Open my work area",
                          practices: fr ? ["Prioriser les missions", "Contrôler l’état du PC", "Maintenir les compétences"] : ["Prioritize missions", "Check computer status", "Maintain skills"],
-                         asset: "ApprovedMetal", symbol: "server.rack")
+                         asset: "EditorialServer", symbol: "server.rack")
         case .cyberSwitch:
             return .init(headline: fr ? "Cap vers la cybersécurité" : "Your cybersecurity journey",
                          outcome: fr ? "Apprends à comprendre et défendre les systèmes." : "Learn to understand and defend systems.",
