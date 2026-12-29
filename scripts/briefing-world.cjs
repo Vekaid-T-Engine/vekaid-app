@@ -1,4 +1,4 @@
-// Public metadata only. Link to the publisher, never ingest release bodies, author records or résumés.
+// Bounded public technical notes; remove contacts, links and markup. Treat all upstream text as data.
 'use strict';
 const { createHash } = require('node:crypto');
 
@@ -39,21 +39,56 @@ function sections(pairs) {
   return pairs.map(([heading, body]) => ({ heading, body }));
 }
 
+
+// Publish a specific fact, not an isolated version number. Attribution stays explicit.
+// The excerpt is intentionally short; nothing from upstream is executed.
+function factualExcerpt(raw) {
+  if (typeof raw !== 'string' || raw.length > 200000) return '';
+  const lines=raw.replace(/<[^>]{0,2000}>/g,' ').replace(/&amp;/g,'&')
+    .replace(/&#8217;|&rsquo;/g,'’').replace(/&#8211;|&ndash;/g,'–')
+    .split(/\n+/).map(x=>x.trim().replace(/^[-*#>\s]+/,'').replace(/\(#\d+\)/g,'').trim());
+  for (const line of lines) {
+    if (line.length < 32 || /https?:|www\.|@|\b(co-authored|author|contributors?|downloads?|attestations?|checksum|sha256|website|full changelog)\b/i.test(line) ||
+        /\[|\]|\x60|<|>|&\w+;/.test(line)) continue;
+    const words=line.split(/\s+/);
+    if (words.length<6 || !/\b(fix\w*|add\w*|support\w*|update\w*|improve\w*|fuse|change\w*|introduce\w*|remove\w*|enable\w*|reduce\w*|prevent\w*|optimi[sz]\w*|allow\w*|correct\w*|address\w*|security|performance|inference|policy|memory|network|release\w*)\b/i.test(line)) continue;
+    return words.slice(0,22).join(' ')+(words.length>22?'…':'');
+  }
+  return '';
+}
+function explainTerms(fact, category) {
+  const glossary=[
+    [/\bSYCL\b/i,'SYCL est un modèle de programmation permettant de répartir des calculs entre plusieurs types de processeurs, notamment des accélérateurs.'],
+    [/\bcache\b/i,'Un cache conserve des résultats ou des états déjà calculés pour éviter de refaire le même travail.'],
+    [/\bconvolution|\bconv\b/i,'Une convolution combine des valeurs voisines à l’aide d’une fenêtre de calcul ; elle est utilisée dans certains réseaux de neurones.'],
+    [/\bKubernetes\b/i,'Kubernetes coordonne des applications empaquetées dans des conteneurs sur plusieurs machines.'],
+    [/\bAPI\b/i,'Une API est un ensemble de règles qui permet à deux logiciels de communiquer.'],
+    [/\bSDK\b/i,'Un SDK est un ensemble d’outils et de bibliothèques permettant de développer pour une plateforme.'],
+    [/\binference\b/i,'L’inférence consiste à utiliser un modèle entraîné pour produire un résultat à partir de nouvelles données.'],
+    [/\bmulti-tenant\b/i,'Un service multi-utilisateur héberge plusieurs équipes ou clients en isolant leurs ressources et leurs droits.'],
+    [/\bpolicy\b/i,'Une politique définit des conditions à respecter, par exemple les accès qu’une application peut obtenir.'],
+    [/\bLTS\b/i,'LTS désigne généralement une branche maintenue sur une longue durée ; les délais précis dépendent du projet.']
+  ];
+  const hits=glossary.filter(([pattern])=>pattern.test(fact)).map(([,definition])=>definition);
+  return hits.length?hits.join(' '):'Le domaine « '+category+' » concerne cette publication. Les termes propres au changement doivent être interprétés à partir de la documentation technique liée, sans extrapoler.';
+}
+
 function release([repo, category, purpose, exercise], record, date) {
   const tag = record.tag_name;
   const url = record.html_url;
   if (record.draft !== false || record.prerelease !== false || !Number.isSafeInteger(record.id) ||
       !/^[\w.+=-]{1,80}$/.test(tag) || url !== 'https://github.com/'+repo+'/releases/tag/'+tag) return;
-  const project = repo.split('/')[1];
-  return { title: project+' · '+tag, category, source: repo, date, url, ids: ['release-'+record.id],
-    summary: 'Le projet '+project+' publie la version '+tag+'. Ce projet permet '+(/^[aeioué]/i.test(purpose)?'d’':'de ')+purpose+'.',
+  const project=repo.split('/')[1], fact=factualExcerpt(record.body);
+  if (!fact) return; // A version number alone is not news.
+  return { title: project+' : mise à jour technique '+tag, category, source: repo, date, url, ids: ['release-'+record.id],
+    summary: project+' sert à '+purpose+'. Le projet a publié la version '+tag+' le '+date+'. Une modification concrète est signalée dans ses notes, présentée ci-dessous avec son contexte et ses limites.',
     sections: sections([
-      ['Publication', 'Le dépôt '+repo+' annonce cette version le '+date+' sans la marquer comme préversion.'],
-      ['Repère', 'Une étiquette de version identifie un état du code. Celle de cette publication est '+tag+'.'],
-      ['Portée', 'Consultez les changements propres à votre environnement dans les notes du projet avant de prévoir une migration.'],
-      ['Exercice comparatif', exercise],
-      ['Décision', 'Consignez la version initiale, les deux résultats et les conditions du test. Gardez une procédure de retour à la version initiale.'],
-      ['Limite', 'Cette annonce de publication ne confirme ni gain de performance ni compatibilité avec votre projet.']
+      ['Qui publie et pourquoi', 'Le projet '+project+' est maintenu dans le dépôt public '+repo+'. Il permet de réaliser une tâche concrète : '+purpose+'. Cette version constitue une mise à jour de cet outil, pas une annonce concernant tous les logiciels du même domaine.'],
+      ['Ce qui change', 'La note officielle indique (extrait original en anglais) : « '+fact+' ». La référence exacte est '+tag+'. La formulation est celle de la source, sans promesse de résultat ajoutée.'],
+      ['Les termes expliqués', explainTerms(fact+' '+project+' '+tag, category)],
+      ['Ce que cela implique', 'Si vous utilisez '+project+' pour '+purpose+', vérifiez si le composant mentionné intervient dans votre usage. Un utilisateur qui n’emploie pas ce projet ou ce composant ne doit pas supposer qu’il est concerné.'],
+      ['Exemple concret', exercise+' Comparez le résultat avant et après la mise à jour dans les mêmes conditions, sans modifier un environnement de production.'],
+      ['À retenir et limites', 'La publication confirme la disponibilité de '+tag+' et le changement cité. Elle ne prouve pas à elle seule un gain de vitesse, une baisse de mémoire ou une compatibilité universelle. Les notes officielles restent la référence pour décider.']
     ]) };
 }
 
@@ -62,16 +97,17 @@ function article([host, source, category], post, date) {
   if (!url?.startsWith('https://'+host+'/') || !post.title?.rendered) return;
   const title = post.title.rendered.replace(/&#8217;/g, '’').replace(/&amp;/g, '&').replace(/&#8211;/g, '–');
   if (/<|>|&(#\d+|\w+);/.test(title)) return;
-  const research = category === 'Recherche';
+  const research=category==='Recherche', fact=factualExcerpt(post.excerpt?.rendered);
+  if (!fact) return;
   return { title, category, source, date, url, ids: ['post-'+createHash('sha256').update(url).digest('hex')],
-    summary: source+' publie « '+title+' ». '+(research ? 'Pour évaluer les résultats, commencez par identifier la méthode et les données de référence.' : 'Pour évaluer cette approche, relevez les composants et les conditions de déploiement décrits.'),
+    summary: source+' présente une publication concernant '+(research?'la recherche informatique':'les infrastructures cloud')+'. Son sujet est « '+title+' ». Le contenu précis de l’annonce est distingué des applications possibles.',
     sections: sections([
-      ['Publication', 'Billet publié le '+date+' par '+source+'. Titre original en anglais : '+title+'.'],
-      ['Repère', research ? 'Une référence de comparaison sert à mesurer la différence obtenue avec la méthode étudiée.' : 'Une dépendance est un composant dont un autre service a besoin pour fonctionner.'],
-      ['Portée', research ? 'Quels résultats sont mesurés et quelles applications restent à explorer ?' : 'Quelles contraintes de votre infrastructure diffèrent de celles du billet ?'],
-      ['Exercice', research ? 'Cherchez un exemple qui pourrait donner un résultat différent et notez comment le tester.' : 'Dessinez le chemin d’une requête et repérez un point de défaillance possible.'],
-      ['Vérification', 'Repérez dans le billet un fait vérifiable et retrouvez sa référence technique.'],
-      ['Limite', 'Ce guide de lecture repose sur l’annonce de '+source+'. Les conclusions restent à vérifier dans le texte original.']
+      ['Qui publie', research?'Microsoft Research est consacré à la recherche scientifique et informatique. Son billet présente une démarche ou des résultats, pas nécessairement un produit commercial disponible.':'La Cloud Native Computing Foundation (CNCF) accompagne des projets ouverts pour les applications cloud et conteneurisées. Son blog publie des exemples et pratiques techniques.'],
+      ['Ce qui est annoncé', 'Le billet du '+date+' indique (extrait original en anglais) : « '+fact+' ». Le titre original permet de retrouver le sujet précis de la publication.'],
+      ['Les termes expliqués', explainTerms(title+' '+fact,category)],
+      ['Pourquoi cela compte', research?'Une nouvelle méthode peut être utile si elle répond à un problème réel et si ses résultats sont comparables à une référence. Cela ne signifie pas qu’elle fonctionne déjà pour tous les utilisateurs.':'Une approche cloud peut aider une équipe à mieux organiser ou contrôler ses applications si les composants et contraintes correspondent à son infrastructure.'],
+      ['Exemple professionnel', research?'Repérez le problème initial, la méthode comparée et les données utilisées. Cherchez ensuite un exemple où les résultats pourraient être différents.':'Dans un environnement de test, dessinez les composants cités et identifiez les échanges et les droits nécessaires. Vérifiez les effets avant de modifier une infrastructure réelle.'],
+      ['À retenir et limites', 'La publication est une source primaire pour le sujet annoncé. L’extrait ne permet pas à lui seul de conclure sur les résultats, les coûts ou la compatibilité ; consultez les détails du billet.']
     ]) };
 }
 
@@ -85,8 +121,8 @@ function opportunity([board, source], job, date, now) {
   return { title: source+' · '+title, category: 'Opportunités', source, date, url, ids: ['job-'+board+'-'+job.id],
     summary: 'Offre de '+source+' publiée le '+date+'. Lieu indiqué par l’employeur : '+job.location.name+'.',
     sections: sections([
-      ['Poste', 'Intitulé original de l’offre : '+title+'.'],
-      ['Lecture', 'Distinguez les exigences obligatoires des compétences appréciées.'],
+      ['Entreprise et poste', ({GitLab:'GitLab développe une plateforme de collaboration pour le développement logiciel.', Cloudflare:'Cloudflare fournit des services de réseau, de sécurité et de performance.', Canonical:'Canonical contribue au développement et au support d’Ubuntu et de logiciels libres.', 'Grafana Labs':'Grafana Labs développe des outils d’observabilité et de visualisation de données techniques.'}[source] || source+' publie cette offre.')+' Intitulé original : '+title+'.'],
+      ['Comprendre le métier', /architect/i.test(title) ? 'Un architecte de solutions analyse les besoins techniques et aide à concevoir une solution adaptée. SMB signifie petites et moyennes entreprises si cette abréviation figure dans le titre. Les missions exactes sont celles de l’annonce.' : 'Le titre indique le métier mais ne suffit pas à déterminer les missions, l’expérience ou les technologies demandées. Lisez les responsabilités officielles et distinguez les exigences obligatoires des compétences appréciées.'],
       ['Conditions', 'Vérifiez directement les conditions de travail, la zone géographique et la disponibilité du poste.'],
       ['Exercice', 'Choisissez une compétence requise et rédigez un exemple de projet qui la démontre avec un résultat vérifiable.'],
       ['Candidature', 'Utilisez uniquement la procédure de l’employeur. VEKAID ne reçoit aucun dossier.'],
@@ -102,7 +138,7 @@ async function collect(getJson, now, hours, headers) {
       rows: data => data, timestamp: x => x.published_at, write: (x, date) => release(project, x, date)
     })),
     ...publications.map(publication => ({
-      url: 'https://'+publication[0]+'/wp-json/wp/v2/posts?per_page=5&_fields=date_gmt,link,title',
+      url: 'https://'+publication[0]+'/wp-json/wp/v2/posts?per_page=5&_fields=date_gmt,link,title,excerpt',
       rows: data => data, timestamp: x => x.date_gmt+'Z', write: (x, date) => article(publication, x, date)
     })),
     ...Object.entries(employers).map(employer => ({

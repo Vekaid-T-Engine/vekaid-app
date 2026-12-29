@@ -144,3 +144,24 @@ test('editorial input accepts fifteen distinct articles, rejects sixteen',()=>{
   assert.equal(E.fromDot(data,NOW).candidates.length,15);
   assert.equal(E.fromDot({...data,items:[...items,items[0]]},NOW).state,'structure');
 });
+
+test('editorial v2 refuses context-free notes while keeping legacy input readable',()=>{
+  const sample=E.buildItem({...all()[0],url:'https://example.org/news'});
+  const row={...sample,title:'Example',ids:['DOT-context'],url:'https://example.org/story',date:new Date(NOW).toISOString().slice(0,10),
+    summary:'Version 123',sections:sample.sections.map(s=>({...s,body:'Short label only'}))};
+  const data={version:1,generatedAt:new Date(NOW).toISOString(),items:[row]};
+  assert.equal(E.fromDot(data,NOW).state,'received');
+  assert.equal(E.fromDot({...data,editorialVersion:2},NOW).state,'insufficient-context');
+});
+test('world release needs a technical fact and explains the terms',async()=>{
+  const world=require('../scripts/briefing-world.cjs');
+  const mk=body=>({draft:false,prerelease:false,id:42,tag_name:'b42',html_url:'https://github.com/ggml-org/llama.cpp/releases/tag/b42',published_at:new Date(NOW).toISOString(),body});
+  const run=body=>world.collect(async url=>url.includes('ggml-org/llama.cpp/releases')?[mk(body)]:[],NOW,24,{});
+  assert.equal((await run('Version 42')).candidates.length,0);
+  const result=await run('sycl: fuse the convolution window when the state is read from the cache (#42)\nCo-authored-by: test <foo@example.org>');
+  assert.equal(result.candidates.length,1);
+  const item=result.candidates[0].item;
+  assert(item.sections.some(s=>s.body.includes('SYCL est')));
+  assert(item.sections.some(s=>s.body.includes('Un cache conserve')));
+  assert(!JSON.stringify(item).includes('foo@example.org'));
+});

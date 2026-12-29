@@ -82,7 +82,7 @@ function buildItem(c){
   if(c.kind==='kev'){
     const what=c.ids.length>1?c.ids.length+' vulnérabilités activement exploitées':(g?g.name:'vulnérabilité activement exploitée');
     const title=cut(`${named(c.vendor,c.product)} : ${what}`,140);
-    const summary=`La CISA a ajouté le ${c.date} ${c.ids.length>1?'les vulnérabilités '+ids:'la vulnérabilité '+ids} (${named(c.vendor,c.product)}) à son catalogue des vulnérabilités dont l’exploitation est confirmée.${c.due?' Date limite de correction fixée par la directive : '+c.due+'.':''}${c.ransomware?' Utilisation connue dans des campagnes de rançongiciel.':''}`;
+    const summary=`${named(c.vendor,c.product)} est concerné par ${c.ids.length>1?'plusieurs failles de sécurité':'une faille de sécurité'}. La CISA, l’agence américaine chargée notamment de la cybersécurité, a inscrit cette alerte le ${c.date} dans son catalogue des failles dont l’exploitation est confirmée. Cela signifie qu’un utilisateur ou une organisation qui utilise ce produit doit vérifier si sa version est concernée. Référence : ${ids}.${c.due?' Date limite de correction fixée par la directive : '+c.due+'.':''}${c.ransomware?' Utilisation connue dans des campagnes de rançongiciel.':''}`;
     return {title,category:c.domain,source:c.source,date:c.date,summary,url:c.url,ids:c.ids,sections:[
       {heading:'Contexte et fonctionnement',body:`${named(c.vendor,c.product)} est concerné par ${c.ids.length>1?c.ids.length+' vulnérabilités':'une vulnérabilité'} que la CISA considère comme activement exploitée${c.ids.length>1?'s':''}. Description officielle${c.ids.length>1?' de '+c.ids[0]:''} (en anglais) : ${cut(c.descriptions[0],600)}`},
       {heading:'Termes techniques expliqués',body:[TERMS.CVE,TERMS.KEV,...cweTerms(c.cwes)].join(' ')},
@@ -94,11 +94,11 @@ function buildItem(c){
   const what=g?g.name:(c.severity==='critical'?'vulnérabilité critique':'vulnérabilité importante');
   const title=cut(`${c.package} (${c.ecosystem}) : ${what}`,140);
   const versions=c.branches?' Plusieurs branches sont concernées (versions → correctif) : '+c.branches+'.':(c.range?' Versions concernées : '+c.range+'.':'')+(c.patched?' Version corrigée : '+c.patched+'.':' Aucune version corrigée n’est indiquée dans l’avis.');
-  const summary=`GitHub a publié le ${c.date} l’avis ${ids}, de niveau ${sev[c.severity]}, pour le paquet ${c.package} (${c.ecosystem}).${versions}`;
+  const summary=`${c.package} est une bibliothèque ou un composant logiciel distribué dans l’écosystème ${c.ecosystem}. Une faille de niveau ${sev[c.severity]} a été signalée le ${c.date} dans un avis de sécurité GitHub. Elle concerne les projets utilisant une version affectée de cette dépendance, pas automatiquement tous les projets. Référence : ${ids}.${versions}`;
   return {title,category:c.domain,source:c.source,date:c.date,summary,url:c.url,ids:c.ids,sections:[
     {heading:'Contexte et fonctionnement',body:`${c.package} est un paquet de l’écosystème ${c.ecosystem}, utilisé comme dépendance par d’autres logiciels. Résumé officiel (en anglais) : ${c.summary}${c.description&&c.description!==c.summary?' — '+cut(c.description,450):''}`},
     {heading:'Termes techniques expliqués',body:[TERMS.GHSA,TERMS.CVSS,...cweTerms(c.cwes)].join(' ')},
-    {heading:'Impact mondial et en entreprise',body:`Une dépendance vulnérable touche toutes les applications qui l’intègrent, souvent sans que leurs équipes le sachent. Le niveau ${sev[c.severity]} indiqué par l’avis justifie une vérification rapide des projets qui utilisent ${c.package}.`},
+    {heading:'Impact mondial et en entreprise',body:`Une dépendance vulnérable peut exposer les applications qui utilisent une version affectée et réunissent les conditions d’exploitation. Le niveau de gravité seul ne prouve pas que chaque application est vulnérable. Le niveau ${sev[c.severity]} indiqué par l’avis justifie une vérification rapide des projets qui utilisent ${c.package}.`},
     {heading:'Exemple professionnel',body:g?`Exemple du type de faiblesse (${first}) : ${g.ex} Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests.`:`Une équipe DevSecOps détecte la dépendance avec son outil d’analyse (SCA), met à jour la version et relance les tests.`},
     {heading:'Prévention et actions',body:`${c.branches?'Mettre à jour '+c.package+' vers la version corrigée de sa branche : '+c.branches+'.':c.patched?'Mettre à jour '+c.package+' vers la version '+c.patched+' ou ultérieure.':'Aucune version corrigée n’est encore indiquée : limiter l’exposition et suivre l’avis.'} ${g?g.prev:'Surveiller les dépendances avec des alertes automatiques.'}`},
     {heading:'À retenir',body:`${ids} : mettre à jour ${c.package} dans les projets ${c.ecosystem} concernés.`}]};
@@ -230,6 +230,8 @@ function fromDot(data, now) {
   const content = ({title,category,summary,sections}) => ({title,category,summary,
     sections:sections.map(({heading,body})=>({heading,body}))});
   for (const row of data.items) {
+    // New editorial submissions need substantive sections; older wire files remain readable.
+    if (data.editorialVersion === 2 && (row.summary.trim().split(/\s+/).length < 35 || row.sections.some(section => section.body.trim().split(/\s+/).length < 20))) return {state:'insufficient-context',candidates:[]};
     if (Date.parse(row.date)<Date.parse(data.generatedAt)-2*864e5 ||
         !row.ids.every(id=>/^[\w.:-]+$/.test(id))) return {state:'invalid-item',candidates:[]};
     const {source,date,url,ids} = row;
