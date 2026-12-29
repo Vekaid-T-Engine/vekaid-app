@@ -432,3 +432,64 @@ struct NativeLessonEvidenceView: View {
         } catch { notice = .saveFailure }
     }
 }
+
+
+/// Private, account-scoped interview practice. Self-assessment, not AI grading or certification.
+struct NativeInterviewPracticeView: View {
+    let language: NativeShellLocale
+    let profile: NativeLearnerProfile?
+    @AppStorage private var saved: String
+    @State private var selected = 0
+    @State private var showGuide = false
+    init(language: NativeShellLocale, profile: NativeLearnerProfile?) {
+        self.language = language
+        self.profile = profile
+        _saved = AppStorage(wrappedValue: "", NativeAccounts.storageKey("vekaid.native.interviewDraft.v1"))
+    }
+    private var fr: Bool { language.identifier == "fr" }
+    private var prompts: [String] {
+        let specialization: String
+        switch profile {
+        case .technician: specialization = fr ? "Un utilisateur ne peut plus se connecter. Comment identifies-tu la cause ?" : "A user cannot connect. How do you diagnose the cause?"
+        case .developer: specialization = fr ? "Un test échoue après une modification. Comment localises-tu la régression ?" : "A test fails after a change. How do you locate the regression?"
+        case .itPro: specialization = fr ? "Un service critique tombe. Comment organises-tu la reprise et la communication ?" : "A critical service goes down. How do you organize recovery and communication?"
+        case .cyberSwitch: specialization = fr ? "Une alerte inhabituelle apparaît. Comment vérifies-tu les faits et limites-tu le risque ?" : "An unusual alert appears. How do you verify the facts and limit risk?"
+        default: specialization = fr ? "Explique un concept informatique que tu as appris à quelqu’un qui débute." : "Explain an IT concept you learned to a beginner."
+        }
+        return [fr ? "Présente ton parcours et le poste que tu vises." : "Introduce your background and target role.", specialization, fr ? "Décris une réalisation personnelle et une preuve concrète de son résultat." : "Describe a personal project and concrete evidence of its result.", fr ? "Parle d’une difficulté, de ta démarche et de ce que tu as appris." : "Describe a challenge, your approach and what you learned."]
+    }
+    private var answers: [String: String] {
+        guard let data = saved.data(using: .utf8), let value = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
+        return value
+    }
+    private var key: String { (profile?.rawValue ?? "general") + "-" + String(selected) }
+    private var response: Binding<String> {
+        Binding(get: { answers[key] ?? "" }, set: { value in
+            var updated = answers
+            updated[key] = String(value.prefix(8000))
+            if let data = try? JSONEncoder().encode(updated), let string = String(data: data, encoding: .utf8) { saved = string }
+        })
+    }
+    var body: some View {
+        VEKAIDSignatureList(editorial: true) {
+            Section {
+                Text(fr ? "Entraîne-toi avant un entretien" : "Practice before an interview").font(.title2.bold())
+                Text(fr ? "Tes réponses restent dans ton espace sur cet appareil. Utilise des faits, pas des compétences inventées." : "Answers stay in your space on this device. Use facts rather than invented skills.").foregroundStyle(.secondary)
+                Text(prompts[selected]).font(.headline)
+                TextEditor(text: response).frame(minHeight: 180)
+                Button(fr ? "Conseils pour structurer la réponse" : "Tips to structure your answer") { showGuide.toggle() }
+                if showGuide {
+                    Text(fr ? "Situation : le contexte. Tâche : ton objectif. Action : ce que tu as réellement fait. Résultat : un résultat mesurable ou vérifiable, puis ce que tu ferais autrement." : "Situation: context. Task: your goal. Action: what you actually did. Result: a measurable or verifiable result, then what you would change.")
+                        .font(.subheadline)
+                }
+                HStack {
+                    Button(fr ? "Précédent" : "Previous") { selected -= 1; showGuide = false }.disabled(selected == 0)
+                    Spacer()
+                    Text("\(selected + 1) / \(prompts.count)").font(.caption.monospacedDigit())
+                    Spacer()
+                    Button(fr ? "Suivant" : "Next") { selected += 1; showGuide = false }.disabled(selected + 1 == prompts.count)
+                }.buttonStyle(.borderless)
+            }
+        }.navigationTitle(fr ? "Entretiens" : "Interviews")
+    }
+}

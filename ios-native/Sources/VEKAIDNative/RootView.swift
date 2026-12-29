@@ -367,7 +367,7 @@ public struct RootView: View {
         case .projects: NativeEcosystemView(language: language)
         case .agents: NativeEcosystemView(language: language, showAgents: true)
         case .evidence: NativeSkillEvidenceView(language: language)
-        case .studio: NativeStudioView(language: language, store: studioStore)
+        case .studio: NativeStudioView(language: language, store: studioStore, profile: profile)
         case .release: NativeReleaseView(language: language)
         case .today, .missions, .academy, .certifications, .live, .security, .profile:
             // These are reached by selecting their own tab, not by pushing.
@@ -1106,6 +1106,9 @@ public struct RootView: View {
             NavigationLink { NativeSkillEvidenceView(language: language) } label: {
                 NativeProductRoute(title: language.identifier == "fr" ? "Compétences et réalisations" : "Skills and achievements", icon: "checkmark.seal")
             }
+            NavigationLink { NativeInterviewPracticeView(language: language, profile: profile) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Préparer un entretien" : "Prepare for an interview", icon: "person.wave.2")
+            }
             NavigationLink { NativeSkillEvidenceView(language: language, portfolioOnly: true) } label: {
                 NativeProductRoute(title: language.identifier == "fr" ? "Portfolio et CV" : "Portfolio and résumé", icon: "person.text.rectangle")
             }
@@ -1132,7 +1135,7 @@ public struct RootView: View {
             }
             NativeProductGrid {
                 NavigationLink {
-                    NativeStudioView(language: language, store: studioStore)
+                    NativeStudioView(language: language, store: studioStore, profile: profile)
                         .vekaidZoomDestination("studio", in: workMotion)
                 } label: {
                     NativeEditorialFeature(title: "Studio", asset: "ApprovedMetal", subtitle: language.identifier == "fr" ? "Organiser des projets créatifs" : "Plan creative projects", icon: "film", height: 124)

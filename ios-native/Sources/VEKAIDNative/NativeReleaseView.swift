@@ -307,6 +307,28 @@ struct NativeStudioView: View {
     let language: NativeShellLocale
     /// The user's missions. Commercial app: the four cards are the user's own projects of each kind.
     var store: NativeStudioMissions? = nil
+    var profile: NativeLearnerProfile? = nil
+    private var orderedKinds: [NativeStudioKind] {
+        switch profile {
+        case .technician: return [.image, .voice, .video, .shortform]
+        case .developer: return [.video, .shortform, .image, .voice]
+        case .itPro: return [.voice, .video, .image, .shortform]
+        case .cyberSwitch: return [.video, .image, .voice, .shortform]
+        case .student: return [.shortform, .voice, .image, .video]
+        case .beginner, nil: return [.image, .shortform, .voice, .video]
+        }
+    }
+    private var rolePurpose: String {
+        let fr = language.identifier == "fr"
+        switch profile {
+        case .technician: return fr ? "Documente tes diagnostics par captures et narrations." : "Document diagnostics with screenshots and narration."
+        case .developer: return fr ? "Prépare une démonstration produit ou un tutoriel technique." : "Prepare a product demo or technical tutorial."
+        case .itPro: return fr ? "Prépare une présentation de projet et des procédures." : "Prepare project presentations and procedures."
+        case .cyberSwitch: return fr ? "Présente une analyse ou un retour d’expérience sur des données autorisées." : "Present an analysis or incident review using authorized data."
+        case .student: return fr ? "Crée une fiche visuelle ou une présentation de projet." : "Create a visual study guide or project presentation."
+        case .beginner, nil: return fr ? "Transforme une idée en image, scénario ou narration." : "Turn an idea into an image, script or narration."
+        }
+    }
     @Environment(\.dynamicTypeSize) private var type
     private func tr(_ key: NativeReleaseCopy.Key) -> String {
         NativeReleaseCopy.text(key, language: language)
@@ -329,7 +351,7 @@ struct NativeStudioView: View {
                 NativeEditorialPhoto(asset: "ApprovedMetal", height: 164)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 if !NativeInternalSpace.isAvailable {
-                    Text(language.identifier == "fr" ? "Organise tes projets créatifs : choisis un type, définis ton objectif et suis le travail. La création des médias se fait dans tes outils externes." : "Organize creative projects: choose a type, define your goal and track work. Media creation happens in your external tools.")
+                    Text(rolePurpose)
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 // Internal app: the original cards, on the owner's project catalogue (perimeter C).
@@ -365,7 +387,7 @@ struct NativeStudioView: View {
                     let columns = type.isAccessibilitySize
                         ? [GridItem(.flexible(), spacing: 12)]
                         : [GridItem(.adaptive(minimum: 146), spacing: 12)]
-                    if let featured = NativeStudioKind.allCases.first {
+                    if let featured = orderedKinds.first {
                         NavigationLink {
                             NativeClientStudioView(kind: featured, language: language, store: store)
                         } label: {
@@ -376,7 +398,7 @@ struct NativeStudioView: View {
                         }.buttonStyle(.plain).accessibilityIdentifier("native-studio-kind-\(featured.rawValue)")
                     }
                     LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
-                        ForEach(NativeStudioKind.allCases.filter { $0 != .image && $0 != .voice }) { kind in
+                        ForEach(Array(orderedKinds.dropFirst())) { kind in
                             NavigationLink {
                                 NativeClientStudioView(kind: kind, language: language, store: store)
                             } label: {
@@ -411,14 +433,7 @@ struct NativeStudioView: View {
                             .accessibilityIdentifier("native-studio-kind-\(kind.rawValue)")
                         }
                     }
-                    let voice = NativeStudioKind.voice
-                    NavigationLink {
-                            NativeClientStudioView(kind: voice, language: language, store: store)
-                        } label: {
-                            NativeProductRoute(title: voice.name(language), icon: voice.icon,
-                                               detail: voice.detail(language) + " · " +
-                                                voice.missions(in: store.missions).count.formatted(.number.locale(language.locale)))
-                    }.buttonStyle(.plain).accessibilityIdentifier("native-studio-kind-\(voice.rawValue)")
+
                 }
                 // A navigation row, styled like the rows above: a filled paper surface reads as the
                 // screen's primary action, which opening another screen is not.
