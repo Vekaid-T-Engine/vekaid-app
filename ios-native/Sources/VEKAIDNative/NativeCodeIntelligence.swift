@@ -105,9 +105,13 @@ enum NativeCodeIntelligence {
                         containsPotentialSecret: redactor?.matches(normalized) == true)
     }
 
-    // Only show terms found in the lesson; definitions are not an assessment.
-    static func learningGlossary(_ source: String, locale: String) -> String? {
-        let terms: [(String, String, String)] = [
+    struct GlossaryEntry: Identifiable {
+        let term: String
+        let definition: String
+        var id: String { term }
+    }
+
+    private static let glossary: [(String, String, String)] = [
             ("PWA", "PWA : application web installable, pouvant disposer de fonctions hors ligne.", "PWA: an installable web app that can offer offline features."),
             ("OAuth", "OAuth : délégation d’autorisation sans partager son mot de passe avec l’application cliente.", "OAuth: delegated authorization without sharing your password with the client app."),
             ("IAM", "IAM : gestion des identités et des droits d’accès.", "IAM: identity and access management."),
@@ -115,13 +119,31 @@ enum NativeCodeIntelligence {
             ("API", "API : interface définissant comment des logiciels échangent des données ou des actions.", "API: an interface defining how software exchanges data or actions."),
             ("TLS", "TLS : protocole protégeant les échanges réseau en transit.", "TLS: a protocol that protects network traffic in transit."),
             ("CI", "CI : intégration continue, vérifications automatisées à chaque changement.", "CI: continuous integration, automated checks on changes."),
-            ("MFA", "MFA : authentification avec plusieurs facteurs distincts.", "MFA: authentication using multiple distinct factors.")
+            ("MFA", "MFA : authentification avec plusieurs facteurs distincts.", "MFA: authentication using multiple distinct factors."),
+            ("DNS", "DNS : système de résolution des noms de domaine en enregistrements, notamment en adresses IP.", "DNS: resolves domain names to records, including IP addresses."),
+            ("DHCP", "DHCP : attribue les paramètres réseau, comme une adresse IP, à un client.", "DHCP: assigns network settings such as an IP address to a client."),
+            ("TCP", "TCP : protocole de transport fiable avec connexion et remise ordonnée des données.", "TCP: connection-oriented transport with reliable, ordered delivery."),
+            ("UDP", "UDP : transport sans connexion qui ne garantit pas la livraison ni l’ordre.", "UDP: connectionless transport without delivery or ordering guarantees."),
+            ("VPN", "VPN : tunnel réseau logique permettant de relier des appareils ou des réseaux.", "VPN: a logical network tunnel connecting devices or networks."),
+            ("SQL", "SQL : langage pour interroger et manipuler les données relationnelles.", "SQL: a language for querying and manipulating relational data."),
+            ("OCR", "OCR : reconnaissance optique de caractères dans des images.", "OCR: optical character recognition in images."),
+            ("LLM", "LLM : modèle de langage entraîné à traiter et générer du texte.", "LLM: a language model trained to process and generate text."),
+            ("RAG", "RAG : génération de réponses enrichie par des documents récupérés.", "RAG: generation augmented with retrieved documents."),
+            ("SRS", "SRS : révision espacée selon des intervalles planifiés.", "SRS: spaced repetition using scheduled intervals."),
+            ("MDM", "MDM : gestion centralisée des appareils mobiles et de leurs politiques.", "MDM: centralized management of mobile devices and their policies.")
         ]
-        let found = terms.compactMap { term -> String? in
-            guard source.range(of: "\\b" + term.0 + "\\b", options: [.regularExpression, .caseInsensitive]) != nil else { return nil }
-            return NativeCodeRuleBook.text(term.1, term.2, locale: locale)
+
+    static func learningGlossaryEntries(_ source: String? = nil, locale: String) -> [GlossaryEntry] {
+        glossary.compactMap { term in
+            if let source, source.range(of: "\\b" + NSRegularExpression.escapedPattern(for: term.0) + "\\b",
+                                       options: [.regularExpression, .caseInsensitive]) == nil { return nil }
+            return GlossaryEntry(term: term.0, definition: NativeCodeRuleBook.text(term.1, term.2, locale: locale))
         }
-        return found.isEmpty ? nil : found.joined(separator: "\n\n")
+    }
+
+    static func learningGlossary(_ source: String, locale: String) -> String? {
+        let found = learningGlossaryEntries(source, locale: locale)
+        return found.isEmpty ? nil : found.map(\.definition).joined(separator: "\n\n")
     }
 
     static var validRuleCount: Int { rules.count }

@@ -1036,9 +1036,14 @@ private struct AcademyLessonView: View {
                 AcademyPaperSection(title: language.text("Comprendre"), icon: "book") {
                     Text(lesson.topic).font(.subheadline).foregroundStyle(.secondary)
                     Text(lesson.explanation).font(.body).lineSpacing(6).textSelection(.enabled)
-                    if let glossary = NativeCodeIntelligence.learningGlossary(lesson.explanation + " " + lesson.question, locale: language.locale) {
+                    let terms = NativeCodeIntelligence.learningGlossaryEntries(lesson.explanation + " " + lesson.question, locale: language.locale)
+                    if !terms.isEmpty {
                         DisclosureGroup(NativeCodeRuleBook.text("Termes à connaître", "Terms to know", locale: language.locale)) {
-                            Text(glossary).font(.subheadline).textSelection(.enabled)
+                            ForEach(terms) { term in
+                                NavigationLink {
+                                    NativeGlossaryDestination(locale: language.locale, term: term.term)
+                                } label: { Text(verbatim: term.definition).font(.subheadline) }
+                            }
                         }
                     }
                 }

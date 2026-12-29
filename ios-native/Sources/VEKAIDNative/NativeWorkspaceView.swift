@@ -1,14 +1,22 @@
 import SwiftUI
 import UniformTypeIdentifiers
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 
 struct NativeWorkspaceView: View {
     let language: NativeShellLocale
     let notesOnly: Bool
+    let missions: [Mission]
+    let saveMission: ((Mission, Mission) -> Bool)?
     let target: NativeWorkspace.Entry?
     let targetGroup: NativeWorkspace.Group?
 
-    init(language: NativeShellLocale, notesOnly: Bool = false, target: NativeWorkspace.Entry? = nil, targetGroup: NativeWorkspace.Group? = nil) {
+    init(language: NativeShellLocale, missions: [Mission] = [], saveMission: ((Mission, Mission) -> Bool)? = nil,
+         notesOnly: Bool = false, target: NativeWorkspace.Entry? = nil, targetGroup: NativeWorkspace.Group? = nil) {
         self.language = language
+        self.missions = missions
+        self.saveMission = saveMission
         self.notesOnly = notesOnly
         self.target = target
         self.targetGroup = targetGroup
@@ -394,7 +402,7 @@ struct NativeWorkspaceView: View {
     }
 
     private func edit(_ group: NativeWorkspace.Group, _ entry: NativeWorkspace.Entry?, template: RoleTemplate? = nil) -> some View {
-        WorkspaceEntryEditor(section: groupTitle(group), language: language, entry: entry,
+        WorkspaceEntryEditor(section: groupTitle(group), language: language, entry: entry, missions: missions, saveMission: saveMission,
                              initialTitle: template?.title ?? "", initialBody: template?.body ?? "", remove: { expected in try remove(group, expected) }) { title, body in
             guard let store else { return false }
             do {
@@ -482,6 +490,8 @@ private struct WorkspaceEntryEditor: View {
         NativeWorkspaceCopy.text(key, language.identifier)
     }
     let entry: NativeWorkspace.Entry?
+    let missions: [Mission]
+    let saveMission: ((Mission, Mission) -> Bool)?
     let remove: (NativeWorkspace.Entry) throws -> Void
     let save: (String, String) -> Bool
     @State private var confirmRemoval = false
@@ -490,15 +500,44 @@ private struct WorkspaceEntryEditor: View {
     @State private var content: String
     @State private var failed = false
 
-    init(section: String, language: NativeShellLocale, entry: NativeWorkspace.Entry?,
+    init(section: String, language: NativeShellLocale, entry: NativeWorkspace.Entry?, missions: [Mission], saveMission: ((Mission, Mission) -> Bool)?,
          initialTitle: String = "", initialBody: String = "", remove: @escaping (NativeWorkspace.Entry) throws -> Void, save: @escaping (String, String) -> Bool) {
         self.section = section
         self.language = language
         self.entry = entry
+        self.missions = missions
+        self.saveMission = saveMission
         self.remove = remove
         self.save = save
         _title = State(initialValue: entry?.title ?? initialTitle)
         _content = State(initialValue: entry?.body ?? initialBody)
+    }
+
+    @ViewBuilder private func sourceLink(_ entry: NativeWorkspace.Entry) -> some View {
+        let label = NativeExpansionCopy.text(.sources, language.identifier)
+        if entry.id.hasPrefix("academy-"), let lesson = Int(entry.id.dropFirst("academy-".count)),
+           (0..<10_000).contains(lesson) {
+            NavigationLink { AcademyView(targetLessonID: lesson) } label: {
+                Label(label, systemImage: "book")
+            }
+        } else if entry.id.hasPrefix("mission-"),
+                  let id = UUID(uuidString: String(entry.id.dropFirst("mission-".count))),
+                  let mission = missions.first(where: { $0.id == id }), let saveMission {
+            // A captured note is a snapshot; open the live mission with its normal stale-write check.
+            NavigationLink {
+                NativeMissionEditor(mission: mission, language: language) { updated in saveMission(mission, updated) }
+            } label: { Label(label, systemImage: "checklist") }
+        }
+        #if canImport(CryptoKit)
+        if entry.id.hasPrefix("article-"),
+                let url = entry.body.split(separator: "\n", omittingEmptySubsequences: false).dropFirst(2).first.flatMap({ URL(string: String($0)) }),
+                NativeBriefingArticle.isPublicReference(url),
+                entry.id == "article-" + SHA256.hash(data: Data(url.absoluteString.utf8)).map({ String(format: "%02x", $0) }).joined() {
+            NavigationLink { NativeCapturedArticleView(url: url, language: language) } label: {
+                Label(label, systemImage: "newspaper")
+            }
+        }
+        #endif
     }
 
     private var valid: Bool {
@@ -516,6 +555,7 @@ private struct WorkspaceEntryEditor: View {
                     TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel(tr(.body))
                 }
             }
+            if let entry { sourceLink(entry) }
             if let removalError {
                 Text(tr(removalError))
                     .foregroundStyle(.secondary)
@@ -576,3 +616,37 @@ private struct WorkspaceExport: FileDocument {
     }
 }
 
+
+#if canImport(CryptoKit)
+private struct NativeCapturedArticleView: View {
+    let url: URL
+    let language: NativeShellLocale
+    @State private var reader = NativeBriefingRepository()
+    @State private var article: NativeBriefingArticle?
+    @State private var loaded = false
+
+    var body: some View {
+        Group {
+            if let article {
+                NativeBriefingDetail(article: article, content: article.localized(language.identifier),
+                                     linkLabel: NativeExpansionCopy.text(.sources, language.identifier),
+                                     controlLanguage: language.identifier)
+            } else if loaded {
+                VEKAIDSignatureList(editorial: true) {
+                    Section {
+                        Text(NativeWorkspaceCopy.text(.noResults, language.identifier))
+                        Link(NativeExpansionCopy.text(.sources, language.identifier), destination: url)
+                        Text(verbatim: url.absoluteString).font(.footnote).textSelection(.enabled)
+                    }
+                }
+            } else { ProgressView() }
+        }
+        .task {
+            let edition = await reader.offline()
+            guard !Task.isCancelled else { return }
+            article = edition?.edition.items.first(where: { $0.url == url })
+            loaded = true
+        }
+    }
+}
+#endif

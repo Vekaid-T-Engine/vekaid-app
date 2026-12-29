@@ -2,6 +2,8 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import QuickLook
+import PhotosUI
+import CoreTransferable
 
 struct NativeEvidenceAttachmentView: View {
     let evidence: NativeSkillEvidence
@@ -9,6 +11,7 @@ struct NativeEvidenceAttachmentView: View {
     @State private var store: NativeEvidenceAttachmentStore?
     @State private var archive: NativeEvidenceAttachmentArchive?
     @State private var importing = false
+    @State private var pickedPhoto: PhotosPickerItem?
     @State private var importingArchive = false
     @State private var exporting = false
     @State private var busy = false
@@ -37,6 +40,10 @@ struct NativeEvidenceAttachmentView: View {
                     Text("\(archive.items.count) / \(NativeEvidenceAttachmentArchive.maxCount)").font(.caption.monospacedDigit())
                     Button { importingArchive = false; importing = true } label: { Label(tr(.add), systemImage: "plus.circle") }
                         .disabled(busy || archive.items.count >= NativeEvidenceAttachmentArchive.maxCount)
+                    PhotosPicker(selection: $pickedPhoto, matching: .images, preferredItemEncoding: .current) {
+                        Label(tr(.addPhoto), systemImage: "photo.on.rectangle")
+                    }
+                    .disabled(busy || archive.items.count >= NativeEvidenceAttachmentArchive.maxCount)
                     Button { importingArchive = true; importing = true } label: { Label(tr(.importArchive), systemImage: "square.and.arrow.down") }
                         .disabled(busy)
                     Button(action: prepareExport) { Label(tr(.exportArchive), systemImage: "square.and.arrow.up") }
@@ -78,6 +85,9 @@ struct NativeEvidenceAttachmentView: View {
         }
         .navigationTitle(tr(.title))
         .task { if archive == nil { load() } }
+        .onChange(of: pickedPhoto) { value in
+            if let value { receivePhoto(value) }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: importingArchive ? [.json] : [.pdf, .jpeg, .png, .heic, .heif]) { result in
             guard case .success(let url) = result else { return }
             receive(url, isArchive: importingArchive)
@@ -158,6 +168,25 @@ struct NativeEvidenceAttachmentView: View {
         }
     }
 
+    private func receivePhoto(_ photo: PhotosPickerItem) {
+        guard let store, let baseline = archive, !busy else { pickedPhoto = nil; return }
+        busy = true
+        notice = nil
+        let expectedID = evidence.id
+        Task { @MainActor in
+            defer { busy = false; pickedPhoto = nil }
+            do {
+                guard let photo = try await photo.loadTransferable(type: BoundedEvidencePhoto.self)
+                else { throw NativeEvidenceAttachment.Failure.invalid }
+                try checkSpace(store)
+                let incoming = NativeEvidenceAttachmentArchive(evidenceID: expectedID, items: [photo.item])
+                let updated = try baseline.merging(incoming)
+                if updated != baseline { try store.save(updated, replacing: baseline); archive = updated }
+                notice = tr(updated == baseline ? .duplicate : .saved)
+            } catch { notice = tr(.failed) }
+        }
+    }
+
     private func remove(_ item: NativeEvidenceAttachment) {
         defer { selectedForRemoval = nil }
         guard let store, let baseline = archive else { return }
@@ -214,6 +243,20 @@ struct NativeEvidenceAttachmentView: View {
                 try checkSpace(store)
                 recognizedText = result
             } catch { notice = tr(.failed) }
+        }
+    }
+}
+
+// The system photo picker grants only the selected item. Read the file while its
+// temporary transfer URL is valid, enforcing the same byte and media limits as Files.
+private struct BoundedEvidencePhoto: Transferable, Sendable {
+    let item: NativeEvidenceAttachment
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .image) { received in
+            let data = try NativeEvidenceAttachmentStore.read(received.file, max: NativeEvidenceAttachment.maxBytes)
+            let item = try NativeEvidenceAttachment.make(bytes: data, name: received.file.lastPathComponent)
+            guard item.kind != .pdf else { throw NativeEvidenceAttachment.Failure.invalid }
+            return Self(item: item)
         }
     }
 }

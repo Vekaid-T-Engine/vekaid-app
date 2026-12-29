@@ -527,9 +527,14 @@ struct NativeBriefingDetail: View {
                 .accessibilityIdentifier("native-briefing-reading-depth")
                 .listRowBackground(articleSurface)
                 readingText(content.summary, block: 1)
-                if let glossary = NativeCodeIntelligence.learningGlossary(content.title + " " + content.summary + " " + content.sections.map(\.body).joined(separator: " "), locale: content.language) {
+                let terms = NativeCodeIntelligence.learningGlossaryEntries(content.title + " " + content.summary + " " + content.sections.map(\.body).joined(separator: " "), locale: content.language)
+                if !terms.isEmpty {
                     DisclosureGroup(NativeCodeRuleBook.text("Termes à connaître", "Terms to know", locale: controlLanguage)) {
-                        Text(glossary).font(.subheadline).textSelection(.enabled)
+                        ForEach(terms) { term in
+                            NavigationLink {
+                                NativeGlossaryDestination(locale: controlLanguage, term: term.term)
+                            } label: { Text(verbatim: term.definition).font(.subheadline) }
+                        }
                     }
                     .listRowBackground(articleSurface)
                 }

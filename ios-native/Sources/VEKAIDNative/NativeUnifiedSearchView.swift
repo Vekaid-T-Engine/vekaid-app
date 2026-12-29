@@ -102,7 +102,7 @@ struct NativeUnifiedSearchView: View {
                         NativeBriefingDetail(article: article, content: article.localized(language.identifier),
                                              linkLabel: tr("Source", "Source"), controlLanguage: language.identifier)
                     } else if let entry = item.workspaceEntry, let group = item.workspaceGroup {
-                        NativeWorkspaceView(language: language, target: entry, targetGroup: group)
+                        NativeWorkspaceView(language: language, missions: missions, saveMission: saveMission, target: entry, targetGroup: group)
                     } else if let lessonID = item.lessonID {
                         AcademyView(targetLessonID: lessonID)
                     } else if let evidenceID = item.evidenceID {

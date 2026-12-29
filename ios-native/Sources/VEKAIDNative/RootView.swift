@@ -361,8 +361,8 @@ public struct RootView: View {
         case .guardian: GuardianAuditsView(language: language)
         case .ecosystem: NativeEcosystemView(language: language)
         case .github: NativeGitHubSnapshotView(language: language, snapshot: $importedGitHubSnapshot)
-        case .workspace: NativeWorkspaceView(language: language)
-        case .secondBrain: NativeWorkspaceView(language: language, notesOnly: true)
+        case .workspace: NativeWorkspaceView(language: language, missions: missions, saveMission: updateMissionFromSource)
+        case .secondBrain: NativeWorkspaceView(language: language, missions: missions, saveMission: updateMissionFromSource, notesOnly: true)
         case .playbook: NativePublicPlaybookView()
         case .projects: NativeEcosystemView(language: language)
         case .agents: NativeEcosystemView(language: language, showAgents: true)
@@ -598,7 +598,7 @@ public struct RootView: View {
 
     private var homeWorkspaceAction: some View {
         NavigationLink {
-            NativeWorkspaceView(language: language)
+            NativeWorkspaceView(language: language, missions: missions, saveMission: updateMissionFromSource)
                 .vekaidZoomDestination("home-workspace", in: homeMotion)
         } label: {
             homeRouteLabel(language.text(.openWorkspace), icon: "tray.full")
@@ -709,13 +709,7 @@ public struct RootView: View {
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
                     Divider()
                     NavigationLink {
-                        NativeUnifiedSearchView(language: language, missions: missions, saveMission: { original, updated in
-                            guard let i = missions.firstIndex(where: { $0.id == original.id }),
-                                  missions[i] == original, updated.id == original.id else { return false }
-                            var next = missions
-                            next[i] = updated
-                            return save(next)
-                        })
+                        NativeUnifiedSearchView(language: language, missions: missions, saveMission: updateMissionFromSource)
                     } label: {
                         quickRow(language.identifier == "fr" ? "Recherche locale" : "Local search", icon: "magnifyingglass")
                     }
@@ -1141,7 +1135,7 @@ public struct RootView: View {
 
     private var workWorkspace: AnyView {
         AnyView(NavigationLink {
-            NativeWorkspaceView(language: language)
+            NativeWorkspaceView(language: language, missions: missions, saveMission: updateMissionFromSource)
         } label: {
             if let profile {
                 NativeProductRoute(title: language.text(.openWorkspace), icon: "tray.full",
@@ -1155,7 +1149,7 @@ public struct RootView: View {
 
     private var workSecondBrain: AnyView {
         AnyView(NavigationLink {
-            NativeWorkspaceView(language: language, notesOnly: true)
+            NativeWorkspaceView(language: language, missions: missions, saveMission: updateMissionFromSource, notesOnly: true)
         } label: {
             NativeProductRoute(title: "Second Brain", icon: "book", detail: language.identifier == "fr" ? "Tes notes et connaissances personnelles" : "Your personal notes and knowledge")
         }.buttonStyle(.plain))
@@ -1275,13 +1269,18 @@ public struct RootView: View {
         }
     }
 
+    private func updateMissionFromSource(_ original: Mission, _ updated: Mission) -> Bool {
+        guard original.id == updated.id,
+              let i = missions.firstIndex(where: { $0.id == original.id }),
+              missions[i] == original else { return false }
+        var next = missions
+        next[i] = updated
+        return save(next)
+    }
+
     private func missionEditor(_ mission: Mission) -> some View {
         NativeMissionEditor(mission: mission, language: language) { updated in
-            guard let i = missions.firstIndex(where: { $0.id == updated.id }),
-                  missions[i] == mission else { return false }
-            var next = missions
-            next[i] = updated
-            return save(next)
+            updateMissionFromSource(mission, updated)
         }
     }
 
@@ -1449,7 +1448,7 @@ public struct RootView: View {
             }
             VEKAIDSection(language.text(.data)) {
                 NavigationLink {
-                    NativeWorkspaceView(language: language)
+                    NativeWorkspaceView(language: language, missions: missions, saveMission: updateMissionFromSource)
                 } label: {
                     Label(language.text(.workspaceMigration), systemImage: "tray.full")
                 }
