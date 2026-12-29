@@ -1,0 +1,232 @@
+#if os(iOS)
+import SwiftUI
+
+/// A shooting plan is independent of mission tracking. No generated footage or external service.
+private struct NativeStoryboard: Codable, Identifiable, Equatable {
+    struct Shot: Codable, Identifiable, Equatable {
+        var id = UUID()
+        var seconds = 5
+        var framing = "medium"
+        var visual = ""
+        var narration = ""
+        var sound = ""
+    }
+    var id = UUID()
+    var title = ""
+    var shots: [Shot] = [Shot()]
+    var totalSeconds: Int { shots.reduce(0) { $0 + $1.seconds } }
+    var valid: Bool {
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && title.utf16.count <= 120 &&
+        (1...40).contains(shots.count) && Set(shots.map(\.id)).count == shots.count &&
+        shots.allSatisfy { (1...120).contains($0.seconds) &&
+            ["wide", "medium", "close", "detail", "screen"].contains($0.framing) &&
+            $0.visual.utf16.count <= 1000 && $0.narration.utf16.count <= 1000 && $0.sound.utf16.count <= 500 }
+    }
+}
+
+private enum NativeStoryboardStore {
+    static func url() throws -> URL {
+        try NativeAccounts.personalFolder("VEKAID-Local").appendingPathComponent("studio-storyboards-v1.json")
+    }
+    static func read(_ url: URL) throws -> [NativeStoryboard] {
+        do {
+            let bytes = try NativeWorkspace.boundedRead(url)
+            guard bytes.count <= 2_000_000 else { throw NativeWorkspace.Rejection.size }
+            let values = try JSONDecoder().decode([NativeStoryboard].self, from: bytes)
+            guard values.count <= 20, Set(values.map(\.id)).count == values.count,
+                  values.allSatisfy(\.valid) else { throw NativeWorkspace.Rejection.schema }
+            return values
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return []
+        }
+    }
+    static func write(_ values: [NativeStoryboard], at url: URL, expected: [NativeStoryboard]) throws {
+        guard try self.url() == url, try read(url) == expected,
+              values.count <= 20, Set(values.map(\.id)).count == values.count,
+              values.allSatisfy(\.valid) else { throw NativeWorkspace.Rejection.changed }
+        let bytes = try JSONEncoder().encode(values)
+        guard bytes.count <= 2_000_000 else { throw NativeWorkspace.Rejection.size }
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try bytes.write(to: url, options: [.atomic, .completeFileProtection])
+    }
+}
+
+struct NativeStudioStoryboardView: View {
+    let language: NativeShellLocale
+    @State private var projects: [NativeStoryboard] = []
+    @State private var scope: URL?
+    @State private var loaded = false
+    @State private var notice = ""
+    @State private var deletion: NativeStoryboard?
+    @State private var newPlan = NativeStoryboard()
+    private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
+
+    var body: some View {
+        VEKAIDSignatureList(editorial: true) {
+            Section {
+                Text(tr("Découpe ton scénario en plans, règle leur durée et prépare le tournage. Tu peux conserver plusieurs projets et partager le plan de production.", "Split your script into shots, set their duration and prepare filming. Save several projects and share the shooting plan."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                if loaded {
+                    NavigationLink {
+                        NativeStoryboardEditor(language: language, initial: newPlan) { value in
+                            save(value, replacing: nil)
+                        }
+                    } label: {
+                        Label(tr("Nouveau storyboard", "New storyboard"), systemImage: "plus.rectangle.on.rectangle")
+                    }.disabled(projects.count >= 20)
+                }
+                if !notice.isEmpty { Text(notice).font(.footnote) }
+            }
+            Section(tr("Mes storyboards", "My storyboards")) {
+                if loaded && projects.isEmpty {
+                    Text(tr("Aucun storyboard", "No storyboards")).foregroundStyle(.secondary)
+                }
+                ForEach(projects) { project in
+                    HStack {
+                        NavigationLink {
+                            NativeStoryboardEditor(language: language, initial: project) { value in
+                                save(value, replacing: project)
+                            }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: project.title).font(.headline)
+                                Text(tr("\(project.shots.count) plans · \(project.totalSeconds) s", "\(project.shots.count) shots · \(project.totalSeconds) s")).font(.caption)
+                            }
+                        }
+                        Button(role: .destructive) { deletion = project } label: { Image(systemName: "trash") }
+                            .buttonStyle(.borderless).accessibilityLabel(tr("Supprimer", "Delete"))
+                    }
+                }
+            }
+        }
+        .navigationTitle(tr("Storyboards", "Storyboards"))
+        .onAppear { reload() }
+        .alert(tr("Supprimer ce storyboard ?", "Delete this storyboard?"), isPresented: Binding(
+            get: { deletion != nil }, set: { if !$0 { deletion = nil } }
+        ), presenting: deletion) { project in
+            Button(tr("Supprimer", "Delete"), role: .destructive) { remove(project) }
+            Button(tr("Annuler", "Cancel"), role: .cancel) { deletion = nil }
+        } message: { project in Text(project.title) }
+    }
+
+    private func reload() {
+        do {
+            let url = try NativeStoryboardStore.url()
+            projects = try NativeStoryboardStore.read(url); scope = url; loaded = true; notice = ""
+        } catch {
+            projects = []; scope = nil; loaded = false
+            notice = tr("Données indisponibles. Aucun fichier n’a été écrasé.", "Data unavailable. No file was overwritten.")
+        }
+    }
+    private func save(_ value: NativeStoryboard, replacing original: NativeStoryboard?) -> Bool {
+        guard let scope, loaded, value.valid else { return false }
+        var next = projects
+        if let original {
+            guard let i = next.firstIndex(of: original), original.id == value.id else { return false }
+            next[i] = value
+        } else {
+            guard !next.contains(where: { $0.id == value.id }), next.count < 20 else { return false }
+            next.insert(value, at: 0)
+        }
+        do {
+            try NativeStoryboardStore.write(next, at: scope, expected: projects)
+            projects = next; newPlan = NativeStoryboard(); return true
+        } catch { return false }
+    }
+    private func remove(_ project: NativeStoryboard) {
+        deletion = nil
+        guard let scope, projects.contains(project) else { return }
+        do {
+            let next = projects.filter { $0.id != project.id }
+            try NativeStoryboardStore.write(next, at: scope, expected: projects)
+            projects = next; notice = ""
+        } catch { notice = tr("Suppression impossible. Recharge les données.", "Deletion failed. Reload data.") }
+    }
+}
+
+private struct NativeStoryboardEditor: View {
+    let language: NativeShellLocale
+    let save: (NativeStoryboard) -> Bool
+    @State private var draft: NativeStoryboard
+    @State private var notice = ""
+    @Environment(\.dismiss) private var dismiss
+
+    init(language: NativeShellLocale, initial: NativeStoryboard, save: @escaping (NativeStoryboard) -> Bool) {
+        self.language = language; self.save = save; _draft = State(initialValue: initial)
+    }
+    private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
+    private func framingLabel(_ key: String) -> String {
+        switch key {
+        case "wide": return tr("Plan large", "Wide shot")
+        case "close": return tr("Gros plan", "Close-up")
+        case "detail": return tr("Détail", "Detail")
+        case "screen": return tr("Capture d’écran", "Screen recording")
+        default: return tr("Plan moyen", "Medium shot")
+        }
+    }
+    private var shootingPlan: String {
+        var offset = 0
+        var lines = [draft.title, tr("Durée : \(draft.totalSeconds) s", "Duration: \(draft.totalSeconds) s")]
+        for (i, shot) in draft.shots.enumerated() {
+            lines.append("\n\(i + 1) · \(offset)–\(offset + shot.seconds) s · " + framingLabel(shot.framing))
+            lines.append(tr("Image : ", "Visual: ") + shot.visual)
+            lines.append(tr("Narration : ", "Narration: ") + shot.narration)
+            lines.append(tr("Son : ", "Sound: ") + shot.sound)
+            offset += shot.seconds
+        }
+        return lines.joined(separator: "\n")
+    }
+    var body: some View {
+        VEKAIDSignatureList(editorial: true) {
+            Section {
+                TextField(tr("Titre du projet", "Project title"), text: $draft.title)
+                Text(tr("Durée totale : \(draft.totalSeconds) s", "Total duration: \(draft.totalSeconds) s")).font(.headline.monospacedDigit())
+                if !notice.isEmpty { Text(notice).font(.footnote) }
+            }
+            ForEach(draft.shots) { shot in
+                if let i = draft.shots.firstIndex(where: { $0.id == shot.id }) {
+                    Section(tr("Plan \(i + 1)", "Shot \(i + 1)")) {
+                        Picker(tr("Cadrage", "Framing"), selection: $draft.shots[i].framing) {
+                            ForEach(["wide", "medium", "close", "detail", "screen"], id: \.self) { key in
+                                Text(framingLabel(key)).tag(key)
+                            }
+                        }
+                        Stepper(tr("Durée : \(draft.shots[i].seconds) s", "Duration: \(draft.shots[i].seconds) s"), value: $draft.shots[i].seconds, in: 1...120)
+                        TextField(tr("Description visuelle", "Visual description"), text: $draft.shots[i].visual, axis: .vertical)
+                        TextField(tr("Narration / dialogue", "Narration / dialogue"), text: $draft.shots[i].narration, axis: .vertical)
+                        TextField(tr("Son / ambiance", "Sound / ambience"), text: $draft.shots[i].sound, axis: .vertical)
+                        HStack {
+                            Button { draft.shots.swapAt(i, i - 1) } label: { Image(systemName: "arrow.up") }
+                                .disabled(i == 0).accessibilityLabel(tr("Monter", "Move up"))
+                            Button { draft.shots.swapAt(i, i + 1) } label: { Image(systemName: "arrow.down") }
+                                .disabled(i == draft.shots.count - 1).accessibilityLabel(tr("Descendre", "Move down"))
+                            Spacer()
+                            Button(role: .destructive) { draft.shots.removeAll { $0.id == shot.id } } label: { Image(systemName: "trash") }
+                                .disabled(draft.shots.count <= 1).accessibilityLabel(tr("Retirer le plan", "Remove shot"))
+                        }.buttonStyle(.borderless)
+                    }
+                }
+            }
+            Section {
+                Button { draft.shots.append(.init()) } label: {
+                    Label(tr("Ajouter un plan", "Add shot"), systemImage: "plus")
+                }.disabled(draft.shots.count >= 40)
+                if draft.valid {
+                    ShareLink(item: shootingPlan) { Label(tr("Partager le plan de tournage", "Share shooting plan"), systemImage: "square.and.arrow.up") }
+                } else {
+                    Text(tr("Renseigne un titre (120 caractères maximum) et limite les descriptions à 1 000 caractères, le son à 500.", "Enter a title (120 characters maximum), descriptions up to 1,000 characters and sound up to 500.")).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .navigationTitle(tr("Storyboard", "Storyboard"))
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button(tr("Enregistrer", "Save")) {
+                    if save(draft) { dismiss() }
+                    else { notice = tr("Enregistrement impossible : données modifiées ou limite atteinte.", "Unable to save: data changed or limit reached.") }
+                }.disabled(!draft.valid)
+            }
+        }
+    }
+}
+#endif

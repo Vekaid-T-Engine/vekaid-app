@@ -304,6 +304,11 @@ private struct NativeStudioToolkit: View {
 
     @ViewBuilder private var videoTool: some View {
         NavigationLink {
+            NativeStudioStoryboardView(language: language)
+        } label: {
+            Label(t("Créer un storyboard", "Create a storyboard"), systemImage: "rectangle.split.3x1")
+        }
+        NavigationLink {
             NativeVideoAssemblyView(language: language)
         } label: {
             Label(t("Assembler plusieurs clips", "Assemble multiple clips"), systemImage: "film.stack")
@@ -341,6 +346,11 @@ private struct NativeStudioToolkit: View {
     }
 
     @ViewBuilder private var shortformTool: some View {
+        NavigationLink {
+            NativeStudioStoryboardView(language: language)
+        } label: {
+            Label(t("Créer un storyboard", "Create a storyboard"), systemImage: "rectangle.split.3x1")
+        }
         Text(t("Accroche, plans et conclusion", "Hook, shots and ending")).font(.headline)
         TextEditor(text: $script).frame(minHeight: 180)
         importButton
