@@ -325,7 +325,7 @@ struct NativeBriefingView: View {
                     .accessibilityLabel(Text(text("Édition du")) + Text(": ") + Text(reading.edition.generatedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale))))
                 DisclosureGroup(text("Source") + " · " + reading.source.label, isExpanded: $showSourceDetails) {
                     if reading.location == .bundle {
-                        Text(text("Édition intégrée à l’application · briefing-live 817bed4"))
+                        Text(language == "fr" ? "Édition intégrée · briefing-live bb971d9" : "Bundled edition · briefing-live bb971d9")
                             .font(.caption).foregroundStyle(.secondary)
                     } else if reading.location != .network {
                         Text(text("Copie locale")).font(.caption).foregroundStyle(.secondary)
