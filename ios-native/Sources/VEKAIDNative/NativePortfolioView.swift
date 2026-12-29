@@ -203,6 +203,7 @@ private struct NativePortfolioDocument: FileDocument {
 enum NativePortfolioExport {
     static func shareReference(_ item: NativeSkillEvidence) -> String {
         if item.ref.hasPrefix("vekaid-mission:"), UUID(uuidString: String(item.ref.dropFirst("vekaid-mission:".count))) != nil { return "" }
+        if item.ref.hasPrefix("vekaid-lesson:"), Int(item.ref.dropFirst("vekaid-lesson:".count)) != nil { return "" }
         return item.ref
     }
 

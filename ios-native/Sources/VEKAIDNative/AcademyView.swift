@@ -1148,6 +1148,13 @@ private struct AcademyLessonView: View {
                         Label(NativeExpansionCopy.text(.capture, language.locale), systemImage: "bookmark")
                     }
                     .accessibilityIdentifier("academy-capture-note")
+                    NavigationLink {
+                        NativeLessonEvidenceView(lessonID: lesson.id, title: lesson.title, practice: lesson.practice,
+                                                 language: NativeShellLocale.resolve(language.locale, systemIdentifier: language.locale))
+                    } label: {
+                        Label(NativeExpansionCopy.text(.lessonProof, language.locale), systemImage: "checkmark.seal")
+                    }
+                    .accessibilityIdentifier("academy-document-practice")
                     if let captureNotice { Text(NativeExpansionCopy.text(captureNotice, language.locale)).font(.footnote) }
                 }
                 Divider().overlay(AcademyPaper.border)

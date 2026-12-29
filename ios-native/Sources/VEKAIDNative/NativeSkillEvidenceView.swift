@@ -67,7 +67,7 @@ struct NativeSkillEvidenceView: View {
                     NavigationLink {
                         NativePortfolioView(language: language, records: records)
                     } label: {
-                        Label(NativeExpansionCopy.text(.portfolio, language.identifier), systemImage: "person.text.rectangle")
+                        Label(NativeCVCopy.text(.open, language.identifier), systemImage: "person.text.rectangle")
                     }
                     .accessibilityIdentifier("native-open-portfolio")
                 }
@@ -346,5 +346,84 @@ struct NativeMissionProofDraft: View {
                 linked = try NativeEvidenceStore.appStore().load().filter { $0.ref == "vekaid-mission:" + mission.id.uuidString }
             } catch { failed = true }
         }
+    }
+}
+
+
+/// A lesson's practice can be documented separately from its quiz result.
+struct NativeLessonEvidenceView: View {
+    let lessonID: Int
+    let title: String
+    let practice: String
+    let language: NativeShellLocale
+    @State private var skill: NativeSkill?
+    @State private var kind: NativeEvidenceKind = .lab
+    @State private var proof = ""
+    @State private var records: [NativeSkillEvidence] = []
+    @State private var available = false
+    @State private var notice: NativeSkillEvidenceCopy.Key?
+
+    private var reference: String { "vekaid-lesson:" + String(lessonID) }
+    private func copy(_ key: NativeSkillEvidenceCopy.Key) -> String { NativeSkillEvidenceCopy.text(key, language) }
+
+    var body: some View {
+        VEKAIDSignatureForm {
+            Section {
+                Text(verbatim: title).font(.headline)
+                Text(verbatim: practice).textSelection(.enabled)
+                Text(NativeExpansionCopy.text(.missionProofWarning, language.identifier))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Picker(NativeExpansionCopy.text(.chooseSkill, language.identifier), selection: $skill) {
+                    Text("—").tag(NativeSkill?.none)
+                    ForEach(NativeSkill.allCases) { item in
+                        Text(NativeSkillEvidenceCopy.skillTitle(item, language)).tag(Optional(item))
+                    }
+                }
+                Picker(copy(.type), selection: $kind) {
+                    ForEach(NativeEvidenceKind.allCases) { item in
+                        Text(NativeSkillEvidenceCopy.kindTitle(item, language)).tag(item)
+                    }
+                }
+                NativeLabeledField(label: copy(.proofPrompt), text: $proof, axis: .vertical, lines: 2...5)
+                Button(copy(.save), action: save)
+                    .disabled(!available || skill == nil || proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                              proof.utf16.count > NativeEvidenceRegister.maxProof)
+                if let notice { Text(copy(notice)).font(.footnote).foregroundStyle(.secondary) }
+            }
+            Section {
+                if available && records.isEmpty { Text(copy(.noEvidence)).foregroundStyle(.secondary) }
+                ForEach(records.sorted { $0.createdAt > $1.createdAt }) { item in
+                    NavigationLink {
+                        NativeSkillEvidenceView(language: language, targetRecordID: item.id)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(NativeSkillEvidenceCopy.skillTitle(item.skill, language)).font(.headline)
+                            Text(verbatim: item.proof).lineLimit(4)
+                        }
+                    }
+                }
+            } header: { Text(copy(.history)) }
+        }
+        .navigationTitle(NativeExpansionCopy.text(.lessonProof, language.identifier))
+        .task { reload() }
+    }
+
+    private func reload() {
+        do {
+            records = try NativeEvidenceStore.appStore().load().filter { $0.ref == reference }
+            available = true
+        } catch { available = false; notice = .storageUnavailable }
+    }
+    private func save() {
+        guard available, let skill else { return }
+        do {
+            let store = try NativeEvidenceStore.appStore()
+            let entry = try NativeEvidenceRegister.make(skill: skill, kind: kind, proof: proof, reference: reference)
+            let next = try store.load() + [entry]
+            try store.save(next)
+            records = next.filter { $0.ref == reference }
+            proof = ""
+            notice = .saved
+        } catch { notice = .saveFailure }
     }
 }

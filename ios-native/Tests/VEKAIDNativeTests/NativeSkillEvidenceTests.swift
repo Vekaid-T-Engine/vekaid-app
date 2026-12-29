@@ -142,3 +142,14 @@ extension NativeSkillEvidenceTests {
         XCTAssertTrue(NativePortfolioExport.html([], language: language, cv: cv).isEmpty)
     }
 }
+
+
+extension NativeSkillEvidenceTests {
+    func testLessonLinkedPracticeKeepsBackupAndOmitsInternalReferenceFromShare() throws {
+        let item = try NativeEvidenceRegister.make(skill: .networks, kind: .lab, proof: "Verified local DNS test", reference: "vekaid-lesson:42")
+        XCTAssertEqual(item.ref, "vekaid-lesson:42")
+        XCTAssertEqual(NativePortfolioExport.shareReference(item), "")
+        let data = try NativeEvidenceRegister.exportBackup([item])
+        XCTAssertEqual(try NativeEvidenceRegister.importBackup(data, current: []).additions, [item])
+    }
+}
