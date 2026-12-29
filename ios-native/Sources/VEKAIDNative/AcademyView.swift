@@ -921,6 +921,7 @@ private struct AcademyLessonView: View {
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
     @State private var saveFailed = false
+    @State private var captureNotice: NativeExpansionCopy.Key?
     @AccessibilityFocusState private var resultFocused: Bool
 
     var body: some View {
@@ -1033,6 +1034,18 @@ private struct AcademyLessonView: View {
                 Divider().overlay(AcademyPaper.border)
                 AcademyPaperSection(title: language.text("Pratiquer"), icon: "terminal") {
                     Text(lesson.practice).lineSpacing(5).textSelection(.enabled)
+                    Button {
+                        do {
+                            let source = lesson.reference?.absoluteString ?? lesson.source
+                            let result = try NativeWorkspaceCapture.capture(id: "academy-\(lesson.id)", title: lesson.title,
+                                body: ["Academy · \(lesson.id)", language.locale, source, lesson.explanation, lesson.practice].joined(separator: "\n\n"))
+                            captureNotice = result == .saved ? .captured : .duplicate
+                        } catch { captureNotice = .saveError }
+                    } label: {
+                        Label(NativeExpansionCopy.text(.capture, language.locale), systemImage: "bookmark")
+                    }
+                    .accessibilityIdentifier("academy-capture-note")
+                    if let captureNotice { Text(NativeExpansionCopy.text(captureNotice, language.locale)).font(.footnote) }
                 }
                 Divider().overlay(AcademyPaper.border)
                 AcademyPaperSection(title: language.text("Source"), icon: "link") {

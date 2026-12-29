@@ -32,6 +32,15 @@ final class NativeWorkspaceTests: XCTestCase {
         XCTAssertEqual(try NativeWorkspace.decode(NativeWorkspace.encode(incoming)), incoming)
     }
 
+    func testRestorePreservesOriginalIdentityAndRejectsConflictingEntry() throws {
+        var original = NativeWorkspace.Snapshot()
+        let target = entry("restore", "original")
+        original[.notes] = [entry("first"), target, entry("last")]
+        let removed = try NativeWorkspace.removing(original, group: .notes, expected: target)
+        XCTAssertEqual(try NativeWorkspace.restoring(removed, group: .notes, entry: target, index: 1), original)
+        XCTAssertThrowsError(try NativeWorkspace.restoring(original, group: .notes, entry: target, index: 1))
+    }
+
     func testUnknownFieldsAndWrongVersionsAreRejected() {
         let cases = [
             #"{"version":20,"data":{"notes":[],"studio":[],"audit":[]}}"#,

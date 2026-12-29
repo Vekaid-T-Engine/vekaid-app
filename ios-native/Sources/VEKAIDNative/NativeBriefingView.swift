@@ -527,6 +527,12 @@ struct NativeBriefingDetail: View {
                 .accessibilityIdentifier("native-briefing-reading-depth")
                 .listRowBackground(articleSurface)
                 readingText(content.summary, block: 1)
+                if let glossary = NativeCodeIntelligence.learningGlossary(content.title + " " + content.summary + " " + content.sections.map(\.body).joined(separator: " "), locale: content.language) {
+                    DisclosureGroup(NativeCodeRuleBook.text("Termes à connaître", "Terms to know", locale: controlLanguage)) {
+                        Text(glossary).font(.subheadline).textSelection(.enabled)
+                    }
+                    .listRowBackground(articleSurface)
+                }
                 #if canImport(CryptoKit)
                 Button {
                     do {

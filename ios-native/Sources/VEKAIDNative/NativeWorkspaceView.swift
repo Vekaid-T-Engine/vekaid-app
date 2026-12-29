@@ -24,6 +24,12 @@ struct NativeWorkspaceView: View {
     @State private var message: String?
     @State private var query = ""
     @State private var selectedGroup: NativeWorkspace.Group?
+    @State private var lastRemoved: RemovedEntry?
+    private struct RemovedEntry {
+        let group: NativeWorkspace.Group
+        let entry: NativeWorkspace.Entry
+        let index: Int
+    }
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
@@ -38,6 +44,15 @@ struct NativeWorkspaceView: View {
                      ? (language.identifier == "fr" ? "Garde tes notes techniques, commandes expliquées et idées à retrouver plus tard. Touche Ajouter, donne un titre, écris la note puis enregistre." : "Keep technical notes, explained commands and ideas for later. Tap Add, enter a title, write and save.")
                      : (language.identifier == "fr" ? "Organise tes notes et éléments de travail. Choisis une catégorie, touche Ajouter, puis enregistre. Tu peux rechercher ou exporter tes données locales." : "Organize notes and work items. Choose a category, tap Add and save. You can search or export your local data."))
                     .font(.subheadline).foregroundStyle(.secondary)
+            }
+            if ready, let lastRemoved {
+                Section {
+                    Button { restore(lastRemoved) } label: {
+                        Label(language.identifier == "fr" ? "Annuler la dernière suppression" : "Undo last deletion", systemImage: "arrow.uturn.backward")
+                    }
+                    .accessibilityIdentifier("native-workspace-undo-delete")
+                    Text(verbatim: lastRemoved.entry.title).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             if ready && !notesOnly {
                 roleTools
@@ -343,10 +358,25 @@ struct NativeWorkspaceView: View {
         guard let store else { throw CocoaError(.fileWriteUnknown) }
         let fresh = try store.load()
         snapshot = fresh
+        let index = fresh[group].firstIndex(where: { $0.id == expected.id }) ?? 0
         let updated = try NativeWorkspace.removing(fresh, group: group, expected: expected)
         try store.save(updated)
         snapshot = updated
+        lastRemoved = RemovedEntry(group: group, entry: expected, index: index)
         pending = nil
+    }
+
+    private func restore(_ removed: RemovedEntry) {
+        guard let store else { return }
+        do {
+            let fresh = try store.load()
+            let restored = try NativeWorkspace.restoring(fresh, group: removed.group, entry: removed.entry, index: removed.index)
+            try store.save(restored)
+            snapshot = restored
+            pending = nil
+            lastRemoved = nil
+            message = nil
+        } catch { message = tr(.deleteChanged) }
     }
 
     private func filtered(_ entries: [NativeWorkspace.Entry]) -> [NativeWorkspace.Entry] {

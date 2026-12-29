@@ -19,6 +19,7 @@ struct NativeMissionEditor: View {
     @State private var acceptance: String
     @State private var tests: String
     @State private var failed = false
+    @State private var captureNotice: NativeExpansionCopy.Key?
     @State private var verificationExpanded = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -129,6 +130,21 @@ struct NativeMissionEditor: View {
                 if evidence.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "evidence") }
                 Text(copy.text(.linkPolicy))
                     .font(.footnote).foregroundStyle(.secondary)
+            }
+            // Capture only the saved mission, not unsaved changes, and never mark it completed.
+            if !creating && updated == mission {
+                Button {
+                    do {
+                        let body = ["Mission · \(mission.id.uuidString)", mission.context, mission.outcome, mission.evidence].compactMap { $0 }.joined(separator: "\n\n")
+                        let result = try NativeWorkspaceCapture.capture(id: "mission-" + mission.id.uuidString, title: mission.title, body: body)
+                        captureNotice = result == .saved ? .captured : .duplicate
+                    } catch { captureNotice = .saveError }
+                } label: {
+                    Label(NativeExpansionCopy.text(.capture, language.identifier), systemImage: "bookmark")
+                }
+                .vekaidSystemAction(emphasis: .quiet)
+                .accessibilityIdentifier("native-mission-capture-note")
+                if let captureNotice { Text(NativeExpansionCopy.text(captureNotice, language.identifier)).font(.footnote) }
             }
             if failed {
                 Text(copy.text(.saveFailure))

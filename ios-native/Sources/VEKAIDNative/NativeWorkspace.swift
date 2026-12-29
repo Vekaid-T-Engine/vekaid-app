@@ -139,6 +139,16 @@ enum NativeWorkspace {
         return copy
     }
 
+    /// An undo never overwrites a note restored or edited from another route/import.
+    static func restoring(_ snapshot: Snapshot, group: Group, entry: Entry, index: Int) throws -> Snapshot {
+        try validate(snapshot)
+        guard !snapshot[group].contains(where: { $0.id == entry.id }) else { throw Rejection.changed }
+        var next = snapshot
+        next[group].insert(entry, at: max(0, min(index, next[group].count)))
+        _ = try encode(next)
+        return next
+    }
+
     static func boundedRead(_ url: URL) throws -> Data {
         let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
         guard values.isRegularFile == true, let size = values.fileSize,
@@ -153,6 +163,24 @@ enum NativeWorkspace {
         }
         guard buffer.count <= maxBytes else { throw Rejection.size }
         return buffer
+    }
+}
+
+/// Explicit local capture of a saved mission or curriculum card. Existing v21 backups still work.
+enum NativeWorkspaceCapture {
+    enum Result: Equatable { case saved, alreadySaved }
+
+    @MainActor static func capture(id: String, title: String, body: String, now: Date = Date()) throws -> Result {
+        let store = try NativeWorkspaceStore.defaultStore()
+        var snapshot = try store.load()
+        guard !snapshot[.notes].contains(where: { $0.id == id }) else { return .alreadySaved }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let safeTitle = String(decoding: title.utf16.prefix(200), as: UTF16.self)
+        let entry = NativeWorkspace.Entry(id: id, date: formatter.string(from: now), title: safeTitle, body: body)
+        snapshot[.notes].insert(entry, at: 0)
+        try store.save(snapshot)
+        return .saved
     }
 }
 
