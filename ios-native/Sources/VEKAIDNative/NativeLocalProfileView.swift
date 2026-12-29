@@ -25,6 +25,7 @@ struct NativeLocalProfileView: View {
     var body: some View {
         VEKAIDSignatureForm {
             VEKAIDSection(copy(.title)) {
+                NativePersonalPhotoPicker(language: language)
                 Text(copy(.localOnly))
                     .foregroundStyle(.secondary)
                 TextField(copy(.name), text: $alias).disabled(blocked)

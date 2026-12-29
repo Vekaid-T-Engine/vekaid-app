@@ -112,7 +112,9 @@ struct NativeSignInView: View {
             }
             // A sheet floats above the app: the top elevation, opaque, so the system's
             // Reduce Transparency setting changes nothing here.
-            .background { VEKAIDAtmosphere(animated: true) }
+            .background { Color.black.ignoresSafeArea() }
+            .navigationTitle(startup ? "" : (mode == .createAccount ? text(.createAccount) : text(.signInTitle)))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if !startup {
                     ToolbarItem(placement: .cancellationAction) {
@@ -142,14 +144,15 @@ struct NativeSignInView: View {
                     .foregroundStyle(VEKAIDTheme.muted)
             }
             .padding(.vertical, 16)
-            Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
-                .font(.largeTitle.weight(.bold))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("native-signin-title")
+            if startup {
+                Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
+                    .font(.largeTitle.weight(.bold))
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("native-signin-title")
+            }
             Text(text(.signInSubtitle))
                 .font(.body)
                 .foregroundStyle(VEKAIDTheme.muted)
-            Divider()
         }
     }
 

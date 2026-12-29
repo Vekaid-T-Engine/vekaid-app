@@ -29,6 +29,14 @@ struct NativeIntelligenceHub: View {
 
     var body: some View {
         NativeProductCanvas {
+                if let profile = NativeLearnerProfile.stored(storedProfile) {
+                    switch profile {
+                    case .technician, .itPro: liveRoute
+                    case .developer: codeRoute
+                    case .cyberSwitch: row(.security, title: language.identifier == "fr" ? "Sécurité" : "Security", icon: "shield")
+                    case .student, .beginner: EmptyView()
+                    }
+                }
                 Text(NativeCodeRuleBook.text("Comprends l’actualité et le code, puis explore les sources techniques à ton rythme.", "Understand tech news and code, then explore technical sources at your own pace.", locale: language.identifier))
                     .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                  VStack(alignment: .leading, spacing: 14) {
@@ -45,7 +53,7 @@ struct NativeIntelligenceHub: View {
                                 Text(verbatim: item.title).font(.title2.weight(.semibold))
                                     .fixedSize(horizontal: false, vertical: true)
                                     .environment(\.layoutDirection, item.language == "ar" ? .rightToLeft : .leftToRight)
-                                Text(verbatim: first.source + " · " + first.date).font(.caption)
+                                Text(verbatim: first.displaySource + " · " + first.date).font(.caption)
                                     .foregroundStyle(VEKAIDTheme.muted)
                                 TimelineView(.periodic(from: .now, by: 60)) { context in
                                     let freshness = reading.edition.isCurrent(now: context.date)
@@ -74,8 +82,8 @@ struct NativeIntelligenceHub: View {
                         NavigationLink {
                             NativeBriefingView(focus: .dot)
                         } label: {
-                            NativeProductRoute(title: "Briefing Dot", icon: "sparkles",
-                                               detail: language.identifier == "fr" ? "Contributions vérifiées du briefing quotidien" : "Verified contributions from the daily briefing")
+                            NativeProductRoute(title: language.identifier == "fr" ? "Veille IA & technologies" : "AI & technology watch", icon: "sparkles",
+                                               detail: language.identifier == "fr" ? "IA, agents, développement, cloud et innovations" : "AI, agents, development, cloud and innovation")
                         }.buttonStyle(NativeEditorialPressStyle())
                             .accessibilityIdentifier("intelligence-route-dot")
                         NavigationLink {
@@ -130,7 +138,7 @@ struct NativeIntelligenceHub: View {
             guard !Task.isCancelled else { return }
             previewReading = reading
         }
-        .background { VEKAIDSignatureBackdrop() }
+
         .navigationTitle(language.text(.intel))
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: NativeIntelligenceRoute.self) { route in

@@ -107,14 +107,14 @@ struct NativeBriefingView: View {
                 NativeProductGroup(text("Veille · Actualités mondiales")) {
                     Picker(language == "fr" ? "Flux" : "Feed", selection: $focus) {
                         Text(language == "fr" ? "Tout" : "All").tag(Focus.all)
-                        Text("Dot").tag(Focus.dot)
+                        Text(language == "fr" ? "IA & Tech" : "AI & Tech").tag(Focus.dot)
                         Text(language == "fr" ? "IA" : "AI").tag(Focus.ai)
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: focus) { _ in selectedCategory = nil }
                     .accessibilityIdentifier("native-briefing-source-filter")
                     if focus == .dot {
-                        Text(language == "fr" ? "Contributions de Dot publiées dans cette édition, après vérification des sources." : "Dot contributions published in this edition after source verification.")
+                        Text(language == "fr" ? "Veille spécialisée : IA, agents, développement, cloud et innovations, avec sources vérifiées." : "Specialist watch: AI, agents, development, cloud and innovation, with verified sources.")
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     }
                     let scoped = reading.edition.items.filter { focus == .all || (focus == .dot && $0.isDot) || (focus == .ai && $0.isAI) }
@@ -129,7 +129,7 @@ struct NativeBriefingView: View {
                     let entries = self.entries(reading.edition)
                     if entries.isEmpty {
                         Text(focus == .dot && scoped.isEmpty
-                             ? (language == "fr" ? "Aucune contribution Dot publiée pour cette édition." : "No Dot contributions published in this edition.")
+                             ? (language == "fr" ? "Aucun article de la veille IA & technologies publié pour cette édition." : "No AI & technology watch articles published in this edition.")
                              : (AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "Aucun résultat"))
                             .foregroundStyle(.secondary)
                     }
@@ -158,7 +158,7 @@ struct NativeBriefingView: View {
                                             .fixedSize(horizontal: false, vertical: true)
                                         Spacer(minLength: 4)
                                         if article.isDot {
-                                            Label("Dot", systemImage: "sparkles")
+                                            Label(language == "fr" ? "IA & Tech" : "AI & Tech", systemImage: "sparkles")
                                                 .font(.caption.weight(.semibold))
                                                 .foregroundStyle(VEKAIDTheme.ink)
                                         }
@@ -177,7 +177,7 @@ struct NativeBriefingView: View {
                                             .foregroundStyle(VEKAIDTheme.muted)
                                             .lineLimit(4)
                                     }
-                                    Text(verbatim: article.source + " · " + article.date)
+                                    Text(verbatim: article.displaySource + " · " + article.date)
                                         .font(.caption).foregroundStyle(VEKAIDTheme.muted)
                                         .fixedSize(horizontal: false, vertical: true)
                                     if content.language != language {
@@ -189,14 +189,14 @@ struct NativeBriefingView: View {
                                 }
                                 .padding(position == lead ? 18 : 12)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .overlay(alignment: .bottom) { Divider().allowsHitTesting(false) }
+
                                 .contentShape(Rectangle())
                                 .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
                                 .accessibilityElement(children: .combine)
                                 .vekaidZoomSource(position, in: articleMotion)
                             }
                             .buttonStyle(NativeEditorialPressStyle())
-                            if position != lead { Divider().padding(.horizontal, 12) }
+                            if position != lead { Divider().opacity(0.35).padding(.horizontal, 12) }
                         }
                     }
                 }
@@ -368,7 +368,7 @@ private struct NativeBriefingDetail: View {
         List {
             Section {
                 Text(verbatim: content.title).font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
-                Text(verbatim: content.category + " · " + article.source + " · " + article.date)
+                Text(verbatim: content.category + " · " + article.displaySource + " · " + article.date)
                     .font(.subheadline).foregroundStyle(.secondary)
                 if content.language != controlLanguage {
                     Label(NativeBriefingLabels.lookup("Article en français : traduction non disponible", language: controlLanguage),

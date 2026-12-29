@@ -67,6 +67,9 @@ public struct RootView: View {
     public static let activeSpaceKey = NativeAccounts.activeSpaceKey
 
     @AppStorage private var learner: String
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.goalKey)) private var personalGoal = ""
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.interestKey)) private var personalInterest = ""
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.levelKey)) private var personalLevel = ""
     private var profile: NativeLearnerProfile? { NativeLearnerProfile.stored(learner) }
 
     public init() {
@@ -164,7 +167,7 @@ public struct RootView: View {
         } else if onboardingCompleted || enteredAppDuringThisLaunch {
             mainTabs
         } else {
-            NativeOnboardingView(language: language, finish: finishOnboarding)
+            NativePersonalSetup(language: language) { finishOnboarding(nil) }
         }
     }
 
@@ -371,6 +374,38 @@ public struct RootView: View {
         }
     }
 
+    private var personalHome: AnyView {
+        AnyView(VStack(alignment: .leading, spacing: 12) {
+            NativePersonalIdentity(language: language)
+            if personalGoal == "watch" || personalInterest == "ai" {
+                NavigationLink { NativeBriefingView(focus: personalInterest == "ai" ? .dot : .all) } label: {
+                    NativeProductRoute(title: language.identifier == "fr" ? "Ma veille personnalisée" : "My personalized watch", icon: "newspaper")
+                }.buttonStyle(NativeEditorialPressStyle())
+            } else if personalGoal == "job" {
+                Button { openSuggestion(.certifications) } label: {
+                    NativeProductRoute(title: language.identifier == "fr" ? "Préparer mon avenir professionnel" : "Prepare my career", icon: "rosette")
+                }.buttonStyle(NativeEditorialPressStyle())
+            } else if personalGoal == "build" {
+                Button { selection = .work } label: {
+                    NativeProductRoute(title: language.identifier == "fr" ? "Reprendre mes projets" : "Resume my projects", icon: "hammer")
+                }.buttonStyle(NativeEditorialPressStyle())
+            } else if personalLevel == "new" || personalGoal == "learn" {
+                Button { openProductGuide(.academy) } label: {
+                    NativeProductRoute(title: language.identifier == "fr" ? "Ma prochaine leçon" : "My next lesson", icon: "graduationcap")
+                }.buttonStyle(NativeEditorialPressStyle())
+            }
+            if let profile {
+                let suggestion = profile.suggestions[0]
+                Button { launchProfile(profile) } label: {
+                    NativeEditorialFeature(title: profile.experience(language.identifier).headline,
+                        asset: profile.experience(language.identifier).asset,
+                        subtitle: profile.name(language.identifier), icon: suggestion.icon, height: 164)
+                }.buttonStyle(NativeEditorialPressStyle())
+                .accessibilityIdentifier("native-home-role-primary-\(profile.rawValue)")
+            }
+        })
+    }
+
     private var home: some View {
         NativeProductCanvas(ambientMotion: selection == .home && homeCommands.isEmpty) {
             NativeMissionHero(title: NativeEditorialCopy.headline(language),
@@ -384,9 +419,10 @@ public struct RootView: View {
                               onProfile: { selection = .you }) {
                 EmptyView()
             }
+            personalHome
             NativeForYouPanel(language: language, open: openSuggestion, launch: launchProfile,
                               active: selection == .home && homeCommands.isEmpty && !productGuide && !commandSearch && !homeMissionComposer)
-            NativeProductStartCard(language: language) { pendingGuideDestination = nil; productGuide = true }
+            if profile == nil { NativeProductStartCard(language: language) { pendingGuideDestination = nil; productGuide = true } }
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
                 NativeHomeWalkthroughTip(step: .academy, language: language) {
                     homeWalkthrough = .finished
@@ -672,8 +708,13 @@ public struct RootView: View {
         // Keep section metadata bounded: deeply nested SwiftUI types caused a stack
         // guard fault on the main thread while constructing Work before the first frame.
         NativeProductCanvas(ambientMotion: selection == .work, prismForm: .stack) {
-            workIntroduction
-            workRoleProject
+            if profile == .beginner || profile == nil {
+                workIntroduction
+                workRoleProject
+            } else {
+                workRoleProject
+                workIntroduction
+            }
             workTodaySummary
             workCreateMission
             workImport
@@ -690,7 +731,7 @@ public struct RootView: View {
 
     private var workIntroduction: AnyView {
         AnyView(VStack(alignment: .leading, spacing: 8) {
-            Text(language.identifier == "fr" ? "Organise ton travail de l’objectif au résultat" : "Organize your work from goal to result")
+            Text(profile?.experience(language.identifier).headline ?? (language.identifier == "fr" ? "Organise ton travail de l’objectif au résultat" : "Organize your work from goal to result"))
                 .font(.title2.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             Text(language.identifier == "fr" ? "Une mission est une tâche ou un projet que tu réalises toi-même. VEKAID t’aide à définir la prochaine étape, suivre l’avancement et conserver les résultats." : "A mission is a task or project you carry out yourself. VEKAID helps define the next step, track progress and keep results.")
@@ -1134,6 +1175,21 @@ public struct RootView: View {
 
     private var settings: some View {
         VEKAIDSignatureList(editorial: true) {
+            Section {
+                NativePersonalIdentity(language: language)
+                NavigationLink {
+                    NativePersonalSetup(language: language, editing: true) {}
+                } label: {
+                    Label(language.identifier == "fr" ? "Personnaliser mon expérience" : "Personalize my experience", systemImage: "slider.horizontal.3")
+                }
+            }
+            #if os(iOS)
+            Section {
+                NativeDeviceLockSetting(language: language)
+            } header: {
+                Text(language.identifier == "fr" ? "Sécurité de cet appareil" : "Device security")
+            }
+            #endif
             if let profile {
                 Button { selection = .home; homeCommands.removeAll() } label: {
                     NativeProductRoute(title: profile.name(language.identifier), icon: profile.icon,

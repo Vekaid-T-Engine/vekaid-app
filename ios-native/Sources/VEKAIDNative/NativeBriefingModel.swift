@@ -66,6 +66,7 @@ struct NativeBriefingArticle: Decodable, Sendable {
     let ids: [String]?
     let contributor: String?
     var isDot: Bool { contributor == "Dot" }
+    var displaySource: String { source.replacingOccurrences(of: " · Dot", with: "") }
     var isAI: Bool {
         ["intelligence artificielle", "ia", "ai", "artificial intelligence"].contains(category.lowercased())
     }

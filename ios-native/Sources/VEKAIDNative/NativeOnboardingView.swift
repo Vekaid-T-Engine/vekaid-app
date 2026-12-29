@@ -1,4 +1,9 @@
 import SwiftUI
+#if os(iOS)
+import PhotosUI
+import UIKit
+import ImageIO
+#endif
 
 struct NativeOnboardingView: View {
     let language: NativeShellLocale
@@ -358,3 +363,217 @@ struct NativeOnboardingView: View {
     }
 }
 
+
+
+// Account-scoped, optional setup. Every selection is persisted immediately; Skip never erases it.
+struct NativePersonalSetup: View {
+    static let levelKey = "vekaid.native.personal.level.v1"
+    static let interestKey = "vekaid.native.personal.interest.v1"
+    static let goalKey = "vekaid.native.personal.goal.v1"
+    static let avatarKey = "vekaid.native.personal.avatar.v1"
+    let language: NativeShellLocale
+    var editing = false
+    let finish: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var step = 0
+    @AppStorage(NativeAccounts.storageKey(NativeLearnerProfile.storageKey)) private var role = ""
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.levelKey)) private var level = ""
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.interestKey)) private var interest = ""
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.goalKey)) private var objective = ""
+    @AppStorage(NativeAccounts.storageKey(NativeAccounts.personalPlanMinutesKey)) private var minutes = 15
+    @AppStorage(NativeAccounts.storageKey(NativeLocalProfile.storageKey)) private var profileData = Data()
+    @State private var alias = ""
+    private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
+    private var headings: [String] { [
+        tr("Quel est ton profil ?", "What describes you?"),
+        tr("Où en es-tu ?", "Where are you starting?"),
+        tr("Quel est ton objectif ?", "What is your goal?"),
+        tr("Qu’est-ce qui t’intéresse ?", "What interests you?"),
+        tr("À ton rythme", "At your own pace"),
+        tr("Comment t’appeler ?", "What should we call you?"),
+        tr("Ton espace, ton image", "Your space, your photo")
+    ] }
+    private func complete() { if editing { dismiss() } else { finish() } }
+    private func saveAlias(_ value: String) {
+        guard profileData.isEmpty || (try? NativeLocalProfile.decode(profileData)) != nil else { return }
+        let previous = try? NativeLocalProfile.decode(profileData)
+        guard let candidate = try? NativeLocalProfile.make(alias: value, focus: previous?.focus ?? ""),
+              let encoded = try? JSONEncoder().encode(candidate) else { return }
+        profileData = encoded
+    }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                HStack {
+                    Button { if step > 0 { step -= 1 } else { complete() } } label: {
+                        Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                    }.accessibilityLabel(tr("Retour", "Back"))
+                    Spacer()
+                    Text("\(step + 1) / 7").font(.subheadline.monospacedDigit())
+                    Spacer()
+                    Button(tr("Passer", "Skip"), action: complete).frame(minHeight: 44)
+                        .accessibilityIdentifier("native-personal-setup-skip")
+                }
+                ProgressView(value: Double(step + 1), total: 7).tint(VEKAIDTheme.ink)
+                NativeEditorialPhoto(asset: NativeLearnerProfile.stored(role)?.experience(language.identifier).asset ?? "ApprovedStudent", height: 136)
+                    .clipShape(RoundedRectangle(cornerRadius: 22))
+                    .accessibilityHidden(true)
+                Text(headings[step]).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text(tr("Facultatif. Modifiable à tout moment dans ton profil.", "Optional. Change your answers anytime in Profile."))
+                    .foregroundStyle(VEKAIDTheme.muted)
+                questions
+                Button { if step == 6 { complete() } else { step += 1 } } label: {
+                    Text(step == 6 ? tr("Ouvrir mon espace", "Open my space") : tr("Continuer", "Continue"))
+                        .frame(maxWidth: .infinity)
+                }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .accessibilityIdentifier("native-personal-setup-next")
+            }
+            .padding(24).frame(maxWidth: 540).frame(maxWidth: .infinity)
+        }
+        .foregroundStyle(VEKAIDTheme.ink)
+        .background(Color.black.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { alias = (try? NativeLocalProfile.decode(profileData))?.alias ?? "" }
+    }
+    @ViewBuilder private var questions: some View {
+        switch step {
+        case 0:
+            ForEach(NativeLearnerProfile.allCases) { item in
+                choice(item.name(language.identifier), icon: item.icon, selected: role == item.rawValue) { role = item.rawValue }
+            }
+        case 1:
+            choice(tr("Je découvre", "New to it"), icon: "leaf", selected: level == "new") { level = "new" }
+            choice(tr("J’ai des bases", "Some experience"), icon: "book", selected: level == "some") { level = "some" }
+            choice(tr("Je pratique déjà", "Experienced"), icon: "checkmark.seal", selected: level == "experienced") { level = "experienced" }
+        case 2:
+            choice(tr("Apprendre", "Learn"), icon: "graduationcap", selected: objective == "learn") { objective = "learn" }
+            choice(tr("Trouver un emploi", "Find a job"), icon: "briefcase", selected: objective == "job") { objective = "job" }
+            choice(tr("Construire des projets", "Build projects"), icon: "hammer", selected: objective == "build") { objective = "build" }
+            choice(tr("Rester à jour", "Stay informed"), icon: "newspaper", selected: objective == "watch") { objective = "watch" }
+        case 3:
+            choice(tr("Cybersécurité", "Cybersecurity"), icon: "shield", selected: interest == "security") { interest = "security" }
+            choice("IA / AI", icon: "brain", selected: interest == "ai") { interest = "ai" }
+            choice(tr("Développement", "Development"), icon: "chevron.left.forwardslash.chevron.right", selected: interest == "dev") { interest = "dev" }
+            choice(tr("Systèmes & réseaux", "Systems & networks"), icon: "network", selected: interest == "systems") { interest = "systems" }
+        case 4:
+            ForEach([5, 10, 15, 30], id: \.self) { time in
+                choice("\(time) min", icon: "clock", selected: minutes == time) { minutes = time }
+            }
+        case 5:
+            TextField(tr("Ton prénom ou pseudo", "Your name or nickname"), text: $alias)
+                .textContentType(.nickname).padding(14)
+                .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+                .onChange(of: alias) { saveAlias($0) }
+        default:
+            NativePersonalPhotoPicker(language: language)
+        }
+    }
+    private func choice(_ title: String, icon: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon).frame(width: 28)
+                Text(title).multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+            }
+            .padding(14).frame(minHeight: 54)
+            .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
+            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? VEKAIDTheme.ink : Color.clear, lineWidth: 1.5) }
+        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+struct NativePersonalIdentity: View {
+    let language: NativeShellLocale
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.avatarKey)) private var avatar = Data()
+    @AppStorage(NativeAccounts.storageKey(NativeLocalProfile.storageKey)) private var data = Data()
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.goalKey)) private var goal = ""
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.interestKey)) private var interest = ""
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.levelKey)) private var level = ""
+    private var name: String? { (try? NativeLocalProfile.decode(data))?.alias }
+    var body: some View {
+        if name != nil || !avatar.isEmpty || !goal.isEmpty || !interest.isEmpty || !level.isEmpty {
+            HStack(spacing: 14) {
+                NativePersonalPortrait(data: avatar, size: 54)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(name.map { (language.identifier == "fr" ? "Bonjour, " : "Hello, ") + $0 } ?? (language.identifier == "fr" ? "Ton espace" : "Your space"))
+                        .font(.title3.weight(.semibold))
+                    if !goal.isEmpty { Text(goalLabel).font(.subheadline).foregroundStyle(VEKAIDTheme.muted) }
+                }
+                Spacer()
+            }.accessibilityElement(children: .combine)
+        }
+    }
+    private var goalLabel: String {
+        let fr = language.identifier == "fr"
+        switch goal {
+        case "learn": return fr ? "Apprendre" : "Learn"
+        case "job": return fr ? "Préparer mon avenir professionnel" : "Prepare my career"
+        case "build": return fr ? "Construire mes projets" : "Build my projects"
+        case "watch": return fr ? "Rester à jour" : "Stay informed"
+        default: return ""
+        }
+    }
+}
+struct NativePersonalPortrait: View {
+    let data: Data
+    let size: CGFloat
+    var body: some View {
+        Group {
+            #if os(iOS)
+            if let image = UIImage(data: data) {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
+                Image(systemName: "person.crop.circle.fill").resizable().scaledToFit()
+            }
+            #else
+            Image(systemName: "person.crop.circle.fill").resizable().scaledToFit()
+            #endif
+        }.frame(width: size, height: size).clipShape(Circle()).accessibilityHidden(true)
+    }
+}
+struct NativePersonalPhotoPicker: View {
+    let language: NativeShellLocale
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.avatarKey)) private var avatar = Data()
+    #if os(iOS)
+    @State private var item: PhotosPickerItem?
+    @State private var failed = false
+    #endif
+    var body: some View {
+        VStack(alignment: .center, spacing: 12) {
+            NativePersonalPortrait(data: avatar, size: 100)
+            #if os(iOS)
+            PhotosPicker(selection: $item, matching: .images) {
+                Label(language.identifier == "fr" ? "Choisir une photo" : "Choose a photo", systemImage: "photo")
+            }
+            .task(id: item) {
+                guard let item else { return }
+                guard let input = try? await item.loadTransferable(type: Data.self), !Task.isCancelled,
+                      input.count <= 20_000_000,
+                      let source = CGImageSourceCreateWithData(input as CFData, nil),
+                      let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                        kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceThumbnailMaxPixelSize: 512
+                      ] as CFDictionary),
+                      let jpeg = UIImage(cgImage: thumbnail).jpegData(compressionQuality: 0.72),
+                      jpeg.count <= 512_000 else { if !Task.isCancelled { failed = true }; return }
+                guard !Task.isCancelled else { return }
+                avatar = jpeg
+                failed = false
+            }
+            if failed { Text(language.identifier == "fr" ? "Impossible de lire cette photo." : "Unable to read this photo.").font(.footnote) }
+            #endif
+            if !avatar.isEmpty {
+                Button(language.identifier == "fr" ? "Retirer la photo" : "Remove photo", role: .destructive) {
+                    #if os(iOS)
+                    item = nil
+                    #endif
+                    avatar = Data()
+                }
+            }
+            Text(language.identifier == "fr" ? "Photo conservée sur cet appareil." : "Photo stays on this device.")
+                .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+        }.frame(maxWidth: .infinity)
+    }
+}

@@ -381,8 +381,10 @@ struct VEKAIDSignatureForm<Content: View>: View {
     private var highContrast: Bool { systemContrast == .increased || appContrast }
     private var solidRows: Bool { highContrast || reduceTransparency || reading }
     private let content: Content
+    private let calm: Bool
 
-    init(@ViewBuilder content: () -> Content) {
+    init(calm: Bool = false, @ViewBuilder content: () -> Content) {
+        self.calm = calm
         self.content = content()
     }
 
@@ -397,7 +399,7 @@ struct VEKAIDSignatureForm<Content: View>: View {
         // Root state, account, draft bindings and navigation remain outside this identity.
         .id(direction)
         .scrollContentBackground(.hidden)
-        .background { VEKAIDSignatureBackdrop() }
+        .background { if calm { Color.black.ignoresSafeArea() } else { VEKAIDSignatureBackdrop() } }
     }
 }
 

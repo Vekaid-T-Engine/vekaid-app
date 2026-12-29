@@ -47,6 +47,7 @@ struct NativeDeviceLockSetting: View {
                     if ok == true { enabled = requested }
                 }
             })).disabled(verifying)
+                .accessibilityIdentifier("native-device-lock-toggle")
             Text(failed ? copy[3] : copy[2]).font(.footnote).foregroundStyle(.secondary)
         }
     }
@@ -100,7 +101,7 @@ struct NativeDeviceLock: UIViewRepresentable {
                     Text("VEKAID").font(.title.bold())
                     Text(failed ? copy[3] : copy[2]).multilineTextAlignment(.center)
                     Button(copy[1]) { [weak self] in self?.unlock() }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.borderedProminent).tint(Color(white: 0.82)).foregroundStyle(.black).controlSize(.large)
                 }
                 .padding().frame(maxWidth: .infinity, maxHeight: .infinity)
                 .foregroundStyle(.white).background(Color.black.ignoresSafeArea())

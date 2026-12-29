@@ -33,7 +33,7 @@ struct NativeEmailAuthView: View {
     private var working: Bool { session.phase == .working }
 
     var body: some View {
-        VEKAIDSignatureForm {
+        VEKAIDSignatureForm(calm: true) {
             if session.pendingVerification == nil {
                 VEKAIDSection(mode == .createAccount ? text(.createAccount) : text(.signInAction)) {
                 Picker("", selection: $mode) {

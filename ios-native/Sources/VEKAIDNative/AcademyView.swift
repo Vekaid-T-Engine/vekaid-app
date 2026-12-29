@@ -33,9 +33,10 @@ struct AcademyView: View {
     @AppStorage private var preferredCareerID: Int
     @AppStorage(NativeAccounts.storageKey(NativeLearnerProfile.storageKey)) private var storedProfile = ""
     @AppStorage(NativeAccounts.storageKey(NativeAccounts.personalPlanMinutesKey)) private var planMinutes = 15
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.interestKey)) private var personalInterest = ""
 
     private var profile: NativeLearnerProfile? {
-        focusCybersecurity ? .cyberSwitch : NativeLearnerProfile.stored(storedProfile)
+        (focusCybersecurity || (storedProfile.isEmpty && personalInterest == "security")) ? .cyberSwitch : NativeLearnerProfile.stored(storedProfile)
     }
 
     init(preselectingCybersecurity: Bool = false) {
