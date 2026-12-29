@@ -99,6 +99,11 @@ struct NativeEmailAuth {
 
     func request(_ method: String, _ body: [String: Any]) -> URLRequest {
         var request = post(Self.base.appendingPathComponent("accounts:" + method), contentType: "application/json")
+        if method == "sendOobCode" {
+            let preferred = UserDefaults.standard.string(forKey: NativeShellLocale.preferenceKey) ?? ""
+            let locale = NativeShellLocale.resolve(preferred, systemIdentifier: Locale.current.identifier)
+            request.setValue(locale.identifier, forHTTPHeaderField: "X-Firebase-Locale")
+        }
         request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
         return request
     }
