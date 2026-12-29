@@ -147,7 +147,7 @@ enum NativeAccounts {
     static let personalPlanDomainKey = "vekaid.native.personalPlan.domain.v1"
     static let personalPlanMinutesKey = "vekaid.native.personalPlan.minutes.v1"
     static let personalKeys = ["vekaid.native.missions.v1", "vekaid.native.missions.backup.v1",
-                               "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey, careerGoalKey, personalPlanGoalKey, personalPlanDomainKey, personalPlanMinutesKey, NativePersonalSetup.levelKey, NativePersonalSetup.interestKey, NativePersonalSetup.goalKey, NativePersonalSetup.avatarKey, NativeOnboarding.completedKey, "vekaid.native.interviewDraft.v1"]
+                               "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey, careerGoalKey, personalPlanGoalKey, personalPlanDomainKey, personalPlanMinutesKey, NativePersonalSetup.levelKey, NativePersonalSetup.interestKey, NativePersonalSetup.goalKey, NativePersonalSetup.avatarKey, NativeOnboarding.completedKey, "vekaid.native.interviewDraft.v1", "vekaid.native.briefing.readHistory.v1"]
 
     struct CopyReport: Equatable { let copied: [String]; let skippedEmpty: [String] }
 

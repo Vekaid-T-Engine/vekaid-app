@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 #if canImport(SwiftUI)
 import SwiftUI
@@ -22,6 +23,7 @@ struct NativeBriefingView: View {
     @State private var showRefreshRequest = false
     @State private var selectedCategory: String?
     @State private var personalOnly = true
+    @AppStorage(NativeAccounts.storageKey(NativeBriefingReadHistory.key)) private var readHistory = Data()
     @State private var focus: Focus
     @State private var history: [NativeBriefingRead] = []
     @State private var archiveDate: Date?
@@ -180,6 +182,9 @@ struct NativeBriefingView: View {
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                             .accessibilityIdentifier("native-briefing-edition-count")
                     }
+                    let unread = reading.edition.items.filter { !NativeBriefingReadHistory.contains($0.url, in: readHistory) }.count
+                    Label(language == "fr" ? "\(unread) non lues" : "\(unread) unread", systemImage: "envelope.badge")
+                        .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
                         NativeEditorialPhoto(asset: focus == .ai ? "ApprovedKeyboard" : (profile?.briefingEditorialAsset ?? "ApprovedCity"), height: 128)
@@ -200,6 +205,10 @@ struct NativeBriefingView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 9) {
                                     HStack {
+                                        if !NativeBriefingReadHistory.contains(article.url, in: readHistory) {
+                                            Circle().fill(VEKAIDTheme.accessibleAccent).frame(width: 7, height: 7)
+                                                .accessibilityLabel(language == "fr" ? "Non lue" : "Unread")
+                                        }
                                         Text(verbatim: content.category)
                                             .font(.caption.weight(.semibold))
                                             .foregroundStyle(VEKAIDTheme.accessibleAccent)
@@ -294,6 +303,13 @@ struct NativeBriefingView: View {
                 history = await reader.history().filter { $0.edition.generatedAt != reading?.edition.generatedAt }
             }
             await refresh()
+            // Retry connection failures only while this screen is visible and foregrounded.
+            for seconds in [120, 300, 900, 3600] {
+                guard reading?.location != .network, failures.values.contains(where: { if case .connection = $0 { return true }; return false }) else { break }
+                do { try await Task.sleep(nanoseconds: UInt64(seconds) * 1_000_000_000) } catch { return }
+                guard !Task.isCancelled, briefingScenePhase == .active else { return }
+                await refresh()
+            }
         }
         .onChange(of: briefingScenePhase) { phase in
             guard phase == .active, !refreshing,
@@ -418,6 +434,25 @@ struct NativeBriefingView: View {
     }
 }
 
+/// Stable public-source digests, limited to the latest 600 opened articles in this account.
+enum NativeBriefingReadHistory {
+    static let key = "vekaid.native.briefing.readHistory.v1"
+    private static func digest(_ url: URL) -> String {
+        SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+    private static func values(_ data: Data) -> [String] {
+        (try? JSONDecoder().decode([String].self, from: data)) ?? []
+    }
+    static func contains(_ url: URL, in data: Data) -> Bool { values(data).contains(digest(url)) }
+    static func mark(_ url: URL, in data: Data) -> Data? {
+        var entries = values(data)
+        let id = digest(url)
+        if entries.contains(id) { return nil }
+        entries.append(id)
+        return try? JSONEncoder().encode(Array(entries.suffix(600)))
+    }
+}
+
 struct NativeBriefingDetail: View {
     let article: NativeBriefingArticle
     let content: NativeBriefingContent
@@ -430,6 +465,7 @@ struct NativeBriefingDetail: View {
         self.controlLanguage = controlLanguage
     }
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
+    @AppStorage(NativeAccounts.storageKey(NativeBriefingReadHistory.key)) private var readHistory = Data()
     private enum ReadingDepth: String, CaseIterable { case essential, explanation, sources }
     @State private var depth: ReadingDepth = .essential
     @State private var captureNotice: String?
@@ -607,6 +643,9 @@ struct NativeBriefingDetail: View {
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            if let updated = NativeBriefingReadHistory.mark(article.url, in: readHistory) { readHistory = updated }
+        }
         #if os(iOS) && canImport(AVFoundation)
         .task(id: content.language) { speech.configure(language: content.language) }
         .onDisappear { speech.stop() }
