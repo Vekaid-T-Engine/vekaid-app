@@ -44,6 +44,11 @@ struct NativeSkillEvidence: Codable, Equatable, Identifiable, Sendable {
 }
 
 enum NativeEvidenceRegister {
+    static func filtered(_ records: [NativeSkillEvidence], references: Set<String>?) -> [NativeSkillEvidence] {
+        guard let references else { return records }
+        return records.filter { !$0.ref.isEmpty && references.contains($0.ref) }
+    }
+
     static let maxEntries = 1_000
     static let maxProof = 4_000
     static let maxReference = 1_000

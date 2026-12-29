@@ -5,6 +5,7 @@ struct NativeSkillEvidenceView: View {
     let language: NativeShellLocale
     var targetRecordID: String? = nil
     var portfolioOnly = false
+    var portfolioReferences: Set<String>? = nil
     @State private var records: [NativeSkillEvidence] = []
     @State private var store: NativeEvidenceStore?
     @State private var notice: String?
@@ -25,7 +26,11 @@ struct NativeSkillEvidenceView: View {
     var body: some View {
         Group {
             if portfolioOnly {
-                if store != nil { NativePortfolioView(language: language, records: records) }
+                if store != nil {
+                    NativePortfolioView(language: language,
+                        records: NativeEvidenceRegister.filtered(records, references: portfolioReferences),
+                        linkedOnly: portfolioReferences != nil)
+                }
                 else if let notice { Text(notice) }
                 else { ProgressView() }
             } else if let targetRecordID {

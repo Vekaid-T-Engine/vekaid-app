@@ -29,6 +29,13 @@ struct NativeLearningThread: Codable, Identifiable {
     var lessonID: Int? = nil
     var missionID: UUID? = nil
 
+    var evidenceReferences: Set<String> {
+        var references = Set<String>()
+        if let lessonID { references.insert("vekaid-lesson:" + String(lessonID)) }
+        if let missionID { references.insert("vekaid-mission:" + missionID.uuidString) }
+        return references
+    }
+
     mutating func setLinkedMission(_ id: UUID?, expected: NativeLearningThread, now: Date = Date()) throws {
         guard self.id == expected.id, missionID == expected.missionID, updatedAt == expected.updatedAt else {
             throw NativeWorkspace.Rejection.changed
@@ -235,6 +242,15 @@ struct NativeLearningThreadView: View {
                     case .prove:
                         NavigationLink { NativeSkillEvidenceView(language: language) } label: { Label(fr ? "Documenter le résultat" : "Document the outcome", systemImage: "doc.text") }
                     case .done:
+                        if !thread.evidenceReferences.isEmpty {
+                            NavigationLink {
+                                NativeSkillEvidenceView(language: language, portfolioOnly: true,
+                                                        portfolioReferences: thread.evidenceReferences)
+                            } label: {
+                                Label(NativePortfolioView.linkedTitle(language.identifier), systemImage: "link")
+                            }
+                            .accessibilityIdentifier("native-thread-linked-portfolio")
+                        }
                         NavigationLink { NativeSkillEvidenceView(language: language, portfolioOnly: true) } label: {
                             Label(NativeCVCopy.text(.open, language.identifier), systemImage: "person.text.rectangle")
                         }

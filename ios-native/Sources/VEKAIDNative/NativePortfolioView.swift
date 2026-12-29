@@ -9,6 +9,28 @@ import CoreText
 struct NativePortfolioView: View {
     let language: NativeShellLocale
     let records: [NativeSkillEvidence]
+    var linkedOnly = false
+
+    static func linkedTitle(_ language: String) -> String {
+        switch language {
+        case "fr": return "Preuves du parcours"
+        case "de": return "Nachweise im Lernpfad"
+        case "es": return "Evidencias del itinerario"
+        case "it": return "Prove del percorso"
+        case "pt": return "Evidências do percurso"
+        case "nl": return "Bewijs uit het leertraject"
+        case "ar": return "أدلة مسار التعلم"
+        case "ru": return "Подтверждения по учебному маршруту"
+        case "hi": return "सीखने के मार्ग से जुड़े प्रमाण"
+        case "tr": return "Öğrenme yolunun kanıtları"
+        case "id": return "Bukti jalur belajar"
+        case "vi": return "Minh chứng của lộ trình"
+        case "ja": return "学習コースの成果"
+        case "ko": return "학습 경로의 증빙 자료"
+        case "zh-Hans": return "学习路径成果"
+        default: return "Learning path evidence"
+        }
+    }
     @State private var selected = Set<String>()
     @State private var draftNotice: String?
     @State private var hasDraft = false
@@ -23,11 +45,13 @@ struct NativePortfolioView: View {
                     NativePortfolioPreview(language: language, entries: chosen, startInCV: true)
                 } label: { Label(NativeCVCopy.text(.cv, language.identifier), systemImage: "doc.text") }
                 Text(t(.privateWarning)).font(.footnote).foregroundStyle(.secondary)
-                if hasDraft {
-                    Button(t(.resumeDraft)) { restoreDraft() }
-                    Button(t(.clearDraft), role: .destructive) { clearDraft() }
+                if !linkedOnly {
+                    if hasDraft {
+                        Button(t(.resumeDraft)) { restoreDraft() }
+                        Button(t(.clearDraft), role: .destructive) { clearDraft() }
+                    }
+                    Button(t(.saveDraft)) { saveDraft() }.disabled(chosen.isEmpty)
                 }
-                Button(t(.saveDraft)) { saveDraft() }.disabled(chosen.isEmpty)
                 if let draftNotice { Text(draftNotice).font(.footnote).foregroundStyle(.secondary) }
                 if records.isEmpty { Text(t(.emptySelection)).foregroundStyle(.secondary) }
                 ForEach(records.sorted { $0.createdAt > $1.createdAt }) { item in
@@ -54,8 +78,8 @@ struct NativePortfolioView: View {
                 .accessibilityIdentifier("native-portfolio-preview")
             }
         }
-        .navigationTitle(t(.portfolio))
-        .task { checkDraft() }
+        .navigationTitle(linkedOnly ? Self.linkedTitle(language.identifier) : t(.portfolio))
+        .task { if !linkedOnly { checkDraft() } }
     }
 
     private func checkDraft() {
@@ -165,6 +189,7 @@ struct NativePortfolioPreview: View {
             }
         }
         .navigationTitle(cvMode ? c(.cv) : t(.preview))
+        .onChange(of: entries) { _ in confirmed = false }
         .onChange(of: cvMode) { _ in confirmed = false }
         .onChange(of: cv) { _ in confirmed = false }
         .fileExporter(isPresented: $exporting, document: document, contentType: type,

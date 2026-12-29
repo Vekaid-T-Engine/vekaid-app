@@ -185,3 +185,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### E.5 — Mission and evidence routing
 - Base 3f944848e9bfe4833232799cf09e7664219f84bd. From Apply onwards, choose an existing mission or explicitly create one through the normal validated editor. Store only its optional UUID in the local learning thread. Reopen the editor, view the recorded outcome and access mission evidence. Unlink without deleting the mission. Missing references and partial saves are signaled; no duplicate retry after successful creation. No automatic grading or inferred completion. Checked editor signatures, storage guards and source changes. Added targeted legacy, round-trip, stale edit and unlink XCTest, not executed. FR/EN interface additions. Native compilation, account switching and physical navigation remain outstanding.
+
+
+### E.5 — Portfolio from a completed thread
+- Base 6de43d5826d1cd7bf41dfb8cd5221b120c2deb5f. The scoped portfolio includes exact linked mission and lesson evidence only. No implicit selection or changes to the general portfolio draft. Added a targeted XCTest for exact scope, empty scope and ordering. Static source review only, XCTest and device acceptance pending.
