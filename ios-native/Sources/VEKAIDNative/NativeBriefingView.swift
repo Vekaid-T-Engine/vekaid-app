@@ -530,6 +530,12 @@ struct NativeBriefingDetail: View {
                 .listRowBackground(articleSurface)
                 if let captureNotice { Text(captureNotice).font(.footnote).listRowBackground(articleSurface) }
                 #endif
+                NavigationLink {
+                    NativeLearningThreadView(language: NativeShellLocale.resolve(controlLanguage, systemIdentifier: controlLanguage), thread: NativeLearningThread.make(article, content: content))
+                } label: {
+                    Label(controlLanguage == "fr" ? "Ouvrir un fil d’apprentissage" : "Open learning thread", systemImage: "point.topleft.down.curvedto.point.bottomright.up")
+                }
+                .listRowBackground(articleSurface)
             }
             ForEach(Array(visibleSections.enumerated()), id: \.offset) { _, section in
                 Section {

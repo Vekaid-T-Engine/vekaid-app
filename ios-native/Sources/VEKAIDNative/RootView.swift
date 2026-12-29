@@ -681,6 +681,14 @@ public struct RootView: View {
                     NavigationLink { NativeUnifiedSearchView(language: language, missions: missions) } label: {
                         quickRow(language.identifier == "fr" ? "Recherche locale" : "Local search", icon: "magnifyingglass")
                     }
+                    Divider()
+                    NavigationLink { NativeCareerGoalView(language: language) } label: {
+                        quickRow(language.identifier == "fr" ? "Cap professionnel" : "Career goal", icon: "target")
+                    }
+                    Divider()
+                    NavigationLink { NativeLearningThreadsView(language: language) } label: {
+                        quickRow(language.identifier == "fr" ? "Fils d’apprentissage" : "Learning threads", icon: "point.topleft.down.curvedto.point.bottomright.up")
+                    }
                     if NativeInternalSpace.isOn(internalSpace) {
                         Divider()
                         // Perimeters B and C: VEKAID team tools and the owner's own projects.
