@@ -109,8 +109,9 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         guard !text.isEmpty else { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.90
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.98
         utterance.pitchMultiplier = 1.0
+        utterance.volume = 0.9
         utterance.preUtteranceDelay = 0.12
         utterance.postUtteranceDelay = 0.15
         lastProgressUpdate = 0

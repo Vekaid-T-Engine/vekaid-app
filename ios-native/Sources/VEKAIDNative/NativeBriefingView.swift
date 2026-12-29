@@ -23,6 +23,7 @@ struct NativeBriefingView: View {
     @State private var query = ""
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
     @AppStorage private var learner: String
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.interestKey)) private var interest = ""
 
     init(focus: Focus = .all) {
         _focus = State(initialValue: focus)
@@ -42,7 +43,13 @@ struct NativeBriefingView: View {
             .itPro: ["DevOps", "DevSecOps", "Cloud"],
             .cyberSwitch: ["Cybersécurité", "DevSecOps"]
         ]
-        let priorities = NativeLearnerProfile.stored(learner).flatMap { profiles[$0] } ?? []
+        let interests: [String: Set<String>] = [
+            "ai": ["IA", "Intelligence artificielle", "Agents"],
+            "security": ["Cybersécurité", "DevSecOps"],
+            "dev": ["Développement", "Apple", "Android"],
+            "systems": ["Réseaux", "Systèmes", "Cloud", "DevOps"]
+        ]
+        let priorities = (NativeLearnerProfile.stored(learner).flatMap { profiles[$0] } ?? []).union(interests[interest] ?? [])
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let result = edition.items.enumerated().filter { _, item in
             guard focus == .all || (focus == .dot && item.isDot) || (focus == .ai && item.isAI) else { return false }
@@ -133,6 +140,10 @@ struct NativeBriefingView: View {
                              : (AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "Aucun résultat"))
                             .foregroundStyle(.secondary)
                     }
+                    if reading.edition.items.count < 15 {
+                        Text(language == "fr" ? "Édition partielle : \(reading.edition.items.count)/15 actualités publiées. Aucun article fictif n’est ajouté." : "Partial edition: \(reading.edition.items.count)/15 published stories. No invented stories are added.")
+                            .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                    }
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
                         NativeEditorialPhoto(asset: "ApprovedCity", height: 128)
@@ -171,12 +182,10 @@ struct NativeBriefingView: View {
                                         .font(position == lead ? .title2.weight(.bold) : .headline)
                                         .foregroundStyle(VEKAIDTheme.ink)
                                         .fixedSize(horizontal: false, vertical: true)
-                                    if position == lead {
-                                        Text(verbatim: content.summary)
-                                            .font(.subheadline)
-                                            .foregroundStyle(VEKAIDTheme.muted)
-                                            .lineLimit(4)
-                                    }
+                                    Text(verbatim: content.summary)
+                                        .font(.subheadline)
+                                        .foregroundStyle(VEKAIDTheme.muted)
+                                        .lineLimit(position == lead ? 4 : 3)
                                     Text(verbatim: article.displaySource + " · " + article.date)
                                         .font(.caption).foregroundStyle(VEKAIDTheme.muted)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -426,7 +435,7 @@ private struct NativeBriefingDetail: View {
             }
             Section {
                 Link(destination: article.url) {
-                    Label(article.url.host ?? linkLabel, systemImage: "arrow.up.right.square")
+                    Label(article.displaySource, systemImage: "arrow.up.right.square")
                 }
                 .listRowBackground(articleSurface)
             } header: {

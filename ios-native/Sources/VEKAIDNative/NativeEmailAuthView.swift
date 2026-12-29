@@ -18,6 +18,8 @@ struct NativeEmailAuthView: View {
     private enum Field: Hashable { case email, password }
     @Environment(\.scenePhase) private var scenePhase
     @State private var leftForVerification = false
+    @State private var verificationLink = ""
+    @State private var linkRejected = false
 
     init(language: NativeShellLocale, session: NativeAccountSession, mode: NativeSignInView.Mode,
          attachGuestData: Bool, done: @escaping () -> Void) {
@@ -150,6 +152,27 @@ struct NativeEmailAuthView: View {
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .disabled(working)
                     .accessibilityIdentifier("native-email-verified")
+                    DisclosureGroup(language.identifier == "fr" ? "Le lien ne s’ouvre pas ?" : "Link not opening?") {
+                        Text(language.identifier == "fr" ? "Vérifie aussi les indésirables. Copie le lien du dernier e-mail VEKAID et colle-le ici, sans le partager." : "Check spam too. Copy the link from the latest VEKAID email and paste it here. Do not share it.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                        SecureField(language.identifier == "fr" ? "Lien de vérification" : "Verification link", text: $verificationLink)
+                            .textContentType(.URL).autocorrectionDisabled()
+                            .padding(12).background(fieldBackground)
+                            .accessibilityIdentifier("native-email-verification-link")
+                        Button(language.identifier == "fr" ? "Vérifier dans VEKAID" : "Verify in VEKAID") {
+                            let pasted = verificationLink
+                            verificationLink = ""
+                            Task {
+                                linkRejected = !(await session.confirmVerificationLink(pasted, attachGuestData: attachGuestData))
+                                if !linkRejected { done() }
+                            }
+                        }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                            .disabled(working || verificationLink.isEmpty)
+                        if linkRejected {
+                            Text(language.identifier == "fr" ? "Vérification non confirmée. Demande un nouveau lien et réessaie." : "Verification not confirmed. Request a new link and try again.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         let remaining = max(0, Int(ceil(session.verificationResendAfter?.timeIntervalSince(context.date) ?? 0)))
                         Button {
@@ -169,6 +192,8 @@ struct NativeEmailAuthView: View {
                         session.discardPendingVerification()
                         password = ""
                         leftForVerification = false
+                        verificationLink = ""
+                        linkRejected = false
                     }
                     .disabled(working)
                     .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))

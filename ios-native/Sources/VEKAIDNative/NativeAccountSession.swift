@@ -344,6 +344,19 @@ final class NativeAccountSession: ObservableObject {
         return await openVerified(session, auth: auth, attachGuestData: attachGuestData)
     }
 
+    func confirmVerificationLink(_ link: String, attachGuestData: Bool) async -> Bool {
+        guard phase != .working, let auth = emailAuth, let session = pendingVerification else { return false }
+        phase = .working
+        defer { if phase == .working { phase = .idle } }
+        do {
+            try await auth.applyVerificationLink(link, session: session)
+            return await openVerified(session, auth: auth, attachGuestData: attachGuestData)
+        } catch let failure as NativeEmailAuth.Failure {
+            emailFailure = failure
+            return false
+        } catch { emailFailure = .network; return false }
+    }
+
     func resendVerification(now: Date = .now) async {
         guard phase != .working, let auth = emailAuth, let session = pendingVerification,
               verificationResendAfter.map({ now >= $0 }) ?? true else { return }

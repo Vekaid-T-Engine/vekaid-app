@@ -51,7 +51,7 @@ public struct RootView: View {
     @State private var homeCommands: [NativeCommand] = []
     @State private var academyRoutes: [AcademyRoute] = []
     @State private var intelligenceRoutes: [NativeIntelligenceRoute] = []
-    @AppStorage(NativeOnboarding.completedKey) private var onboardingCompleted = false
+    @AppStorage(NativeAccounts.storageKey(NativeOnboarding.completedKey)) private var onboardingCompleted = false
     @AppStorage("vekaid.native.entryChoice.v1") private var entryChoiceMade = false
     @State private var entryMode: NativeSignInView.Mode = .signIn
     @AppStorage(NativeHomeWalkthrough.preferenceKey) private var homeWalkthrough: NativeHomeWalkthrough = .inactive
@@ -378,7 +378,7 @@ public struct RootView: View {
         AnyView(VStack(alignment: .leading, spacing: 12) {
             NativePersonalIdentity(language: language)
             if personalGoal == "watch" || personalInterest == "ai" {
-                NavigationLink { NativeBriefingView(focus: personalInterest == "ai" ? .dot : .all) } label: {
+                NavigationLink { NativeBriefingView(focus: personalInterest == "ai" ? .ai : .all) } label: {
                     NativeProductRoute(title: language.identifier == "fr" ? "Ma veille personnalisée" : "My personalized watch", icon: "newspaper")
                 }.buttonStyle(NativeEditorialPressStyle())
             } else if personalGoal == "job" {
@@ -395,11 +395,10 @@ public struct RootView: View {
                 }.buttonStyle(NativeEditorialPressStyle())
             }
             if let profile {
-                let suggestion = profile.suggestions[0]
+                let experience = profile.experience(language.identifier)
                 Button { launchProfile(profile) } label: {
-                    NativeEditorialFeature(title: profile.experience(language.identifier).headline,
-                        asset: profile.experience(language.identifier).asset,
-                        subtitle: profile.name(language.identifier), icon: suggestion.icon, height: 164)
+                    NativeEditorialFeature(title: experience.action, asset: experience.asset,
+                        subtitle: experience.outcome, icon: experience.symbol, height: 164)
                 }.buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-home-role-primary-\(profile.rawValue)")
             }
@@ -428,6 +427,7 @@ public struct RootView: View {
                     homeWalkthrough = .finished
                 }
             }
+            if profile == nil {
             Button { openProductGuide(.academy) } label: {
                 NativeEditorialFeature(title: language.text(.openAcademy), asset: "ApprovedStudent",
                                        subtitle: NativeProductGuideCopy.instruction(.academy, language.identifier),
@@ -435,6 +435,12 @@ public struct RootView: View {
             }
             .buttonStyle(NativeEditorialPressStyle())
             .accessibilityIdentifier("native-home-open-academy")
+            } else {
+                Button { openProductGuide(.academy) } label: {
+                    NativeProductRoute(title: language.text(.openAcademy), icon: "graduationcap")
+                }.buttonStyle(NativeEditorialPressStyle())
+                .accessibilityIdentifier("native-home-open-academy")
+            }
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .missions {
                 NativeHomeWalkthroughTip(step: .missions, language: language) {
                     homeWalkthrough = .finished
@@ -715,12 +721,28 @@ public struct RootView: View {
                 workRoleProject
                 workIntroduction
             }
-            workTodaySummary
-            workCreateMission
-            workImport
-            workMissionGroup
-            workQuickAccess
-            workWorkspace
+            if profile == .technician || profile == .itPro {
+                workWorkspace
+                workQuickAccess
+                workTodaySummary
+                workMissionGroup
+                workCreateMission
+                workImport
+            } else if profile == .developer || personalGoal == "build" {
+                workQuickAccess
+                workCreateMission
+                workMissionGroup
+                workWorkspace
+                workTodaySummary
+                workImport
+            } else {
+                workTodaySummary
+                workCreateMission
+                workMissionGroup
+                workImport
+                workQuickAccess
+                workWorkspace
+            }
             workSecondBrain
         }
         .scrollContentBackground(.hidden)
@@ -1191,7 +1213,9 @@ public struct RootView: View {
             }
             #endif
             if let profile {
-                Button { selection = .home; homeCommands.removeAll() } label: {
+                NavigationLink {
+                    NativePersonalSetup(language: language, editing: true) {}
+                } label: {
                     NativeProductRoute(title: profile.name(language.identifier), icon: profile.icon,
                         detail: NativeLearnerProfileCopy.text(.change, language.identifier))
                 }

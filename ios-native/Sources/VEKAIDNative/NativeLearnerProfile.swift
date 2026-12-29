@@ -158,7 +158,7 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
                          outcome: fr ? "Transforme tes révisions en compétences démontrables." : "Turn revision into demonstrable skills.",
                          action: fr ? "Choisir une certification" : "Choose a certification",
                          practices: fr ? ["Choisir un objectif", "Réviser les domaines associés", "Documenter un projet"] : ["Choose a goal", "Review related domains", "Document a project"],
-                         asset: "ApprovedStudent", symbol: "graduationcap")
+                         asset: "ApprovedKeyboard", symbol: "graduationcap")
         case .technician:
             return .init(headline: fr ? "Ton poste de diagnostic" : "Your troubleshooting station",
                          outcome: fr ? "Observe, identifie puis documente les incidents." : "Observe, identify and document incidents.",
@@ -176,7 +176,7 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
                          outcome: fr ? "Priorise tes missions et garde un œil sur ton environnement." : "Prioritize missions and monitor your environment.",
                          action: fr ? "Ouvrir mon espace de travail" : "Open my work area",
                          practices: fr ? ["Prioriser les missions", "Contrôler l’état du PC", "Maintenir les compétences"] : ["Prioritize missions", "Check computer status", "Maintain skills"],
-                         asset: "ApprovedServers", symbol: "server.rack")
+                         asset: "ApprovedMetal", symbol: "server.rack")
         case .cyberSwitch:
             return .init(headline: fr ? "Cap vers la cybersécurité" : "Your cybersecurity journey",
                          outcome: fr ? "Apprends à comprendre et défendre les systèmes." : "Learn to understand and defend systems.",
@@ -331,7 +331,7 @@ struct NativeForYouPanel: View {
                     let plan = profile.experience(language.identifier)
                     introduction(plan.headline, plan.outcome, id: "native-vek-welcome")
                     Button { launch(profile) } label: {
-                        NativeEditorialFeature(title: plan.action, asset: plan.asset, icon: plan.symbol, height: 148)
+                        NativeProductRoute(title: plan.action, icon: plan.symbol)
                     }
                     .buttonStyle(NativeEditorialPressStyle())
                     .accessibilityIdentifier("native-profile-primary-\(profile.rawValue)")

@@ -35,6 +35,39 @@ struct AcademyView: View {
     @AppStorage(NativeAccounts.storageKey(NativeAccounts.personalPlanMinutesKey)) private var planMinutes = 15
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.interestKey)) private var personalInterest = ""
 
+    @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.levelKey)) private var personalLevel = ""
+    @State private var allStudyCards = false
+
+    private var preferredLessonIDs: [Int] {
+        let roleIDs: [Int]
+        switch profile {
+        case .beginner: roleIDs = [0, 28, 29, 2, 3, 5]
+        case .student: roleIDs = [35, 41, 45, 48, 3, 13]
+        case .technician: roleIDs = [0, 29, 28, 30, 33, 34, 2]
+        case .developer: roleIDs = [3, 8, 13, 14, 15, 6, 7]
+        case .itPro: roleIDs = [19, 20, 21, 22, 9, 33, 34]
+        case .cyberSwitch: roleIDs = [31, 25, 5, 7, 26, 27, 32]
+        case nil: roleIDs = []
+        }
+        let interestIDs: [Int]
+        switch personalInterest {
+        case "security": interestIDs = [5, 7, 31, 32, 25]
+        case "ai": interestIDs = [13, 14, 16]
+        case "dev": interestIDs = [3, 8, 15]
+        case "systems": interestIDs = [28, 29, 30, 33, 34]
+        default: interestIDs = []
+        }
+        let ids = roleIDs + interestIDs
+        return ids.reduce(into: [Int]()) { if !$0.contains($1) { $0.append($1) } }
+    }
+
+    private func personalLessons(_ lessons: [AcademyLesson]) -> [AcademyLesson] {
+        let ids = preferredLessonIDs
+        guard !ids.isEmpty else { return lessons }
+        let matches = ids.compactMap { id in lessons.first { $0.id == id } }
+        return matches.isEmpty ? lessons : matches
+    }
+
     private var profile: NativeLearnerProfile? {
         (focusCybersecurity || (storedProfile.isEmpty && personalInterest == "security")) ? .cyberSwitch : NativeLearnerProfile.stored(storedProfile)
     }
@@ -261,7 +294,13 @@ struct AcademyView: View {
             .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 12))
             NativeProductGroup(language.text(focusCybersecurity ? "Sécurité" : "Fiche pédagogique")) {
                 let results = language.results(query)
-                let hits = focusCybersecurity ? results.filter { NativeOnboarding.isCybersecurityLesson($0.id) } : results
+                let hits = focusCybersecurity ? results.filter { NativeOnboarding.isCybersecurityLesson($0.id) } :
+                    (allStudyCards || !query.isEmpty ? results : personalLessons(results))
+                if !focusCybersecurity && !preferredLessonIDs.isEmpty {
+                    Button(allStudyCards ? guide("Afficher mon parcours", "Show my path", language) : guide("Afficher toutes les fiches", "Show all cards", language)) {
+                        allStudyCards.toggle()
+                    }.vekaidSystemAction(emphasis: .quiet)
+                }
                 if hits.isEmpty {
                     HStack(alignment: .center, spacing: 12) {
                         NativeVekCompanion(mood: .searching, size: 48)
@@ -407,7 +446,10 @@ struct AcademyView: View {
     }
 
     private func reviewSection(_ language: AcademyLanguage, now: Date) -> some View {
-        let queue = progress.dailyQueue(in: language.lessons, now: now)
+        let focus = personalLessons(language.lessons)
+        let capacity = AcademyPracticeBank.sessionSize(minutes: planMinutes)
+        let limit = personalLevel == "new" ? min(capacity, 3) : capacity
+        let queue = Array(progress.dailyQueue(in: focus, now: now).prefix(limit))
         let studied = progress.studiedToday(in: language.lessons, now: now)
         let mistakes = studied.filter { progress.reviews[$0.id]?.correct == false }
         let lifetime = language.lessons.filter { progress.reviews[$0.id] != nil }.count
@@ -438,7 +480,7 @@ struct AcademyView: View {
                 }.buttonStyle(NativeEditorialPressStyle())
                     .accessibilityIdentifier("academy-primary-review")
             } else {
-                Label(guide("Toutes les fiches du jour sont terminées.", "Today's cards are complete.", language), systemImage: "checkmark.circle")
+                Label(guide("Ton parcours du jour est terminé.", "Your daily path is complete.", language), systemImage: "checkmark.circle")
             }
             if !mistakes.isEmpty {
                 NavigationLink(value: AcademyRoute.daily(mistakes.map(\.id), anchor: "academy-mistakes")) {

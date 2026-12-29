@@ -46,11 +46,11 @@ function release([repo, category, purpose, exercise], record, date) {
       !/^[\w.+=-]{1,80}$/.test(tag) || url !== 'https://github.com/'+repo+'/releases/tag/'+tag) return;
   const project = repo.split('/')[1];
   return { title: project+' · '+tag, category, source: repo, date, url, ids: ['release-'+record.id],
-    summary: 'Le projet '+project+' publie la version '+tag+'. Ce projet permet '+(/^[aeioué]/i.test(purpose)?'d’':'de ')+purpose+'.',
+    summary: 'Pourquoi ce projet existe : il permet '+(/^[aeioué]/i.test(purpose)?'d’':'de ')+purpose+'. Une nouvelle version stable ('+tag+') a été publiée le '+date+'. Le détail des changements doit être confirmé dans les notes officielles.',
     sections: sections([
-      ['Publication', 'Le dépôt '+repo+' annonce cette version le '+date+' sans la marquer comme préversion.'],
-      ['Repère', 'Une étiquette de version identifie un état du code. Celle de cette publication est '+tag+'.'],
-      ['Portée', 'Consultez les changements propres à votre environnement dans les notes du projet avant de prévoir une migration.'],
+      ['Contexte', project+' est le nom du projet maintenu dans le dépôt '+repo+'. Il sert à '+purpose+'. La publication du '+date+' correspond à une version stable, pas à une annonce de performances.'],
+      ['Notion', 'Une version stable est un état identifié du logiciel proposé aux utilisateurs. Le numéro '+tag+' permet de retrouver les notes, mais ne suffit pas à connaître les modifications.'],
+      ['Impact concret', 'Ce sujet concerne les personnes qui utilisent ce projet pour '+purpose+'. Si vous l’utilisez déjà, comparez les notes de mise à jour à votre version actuelle. Si vous ne l’utilisez pas, cette publication n’implique aucune action immédiate.'],
       ['Exercice comparatif', exercise],
       ['Décision', 'Consignez la version initiale, les deux résultats et les conditions du test. Gardez une procédure de retour à la version initiale.'],
       ['Limite', 'Cette annonce de publication ne confirme ni gain de performance ni compatibilité avec votre projet.']

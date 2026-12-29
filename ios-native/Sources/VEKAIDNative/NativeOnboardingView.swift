@@ -406,7 +406,7 @@ struct NativePersonalSetup: View {
     @FocusState private var aliasFocused: Bool
     private var explanations: [String] { [
         tr("Les outils et contenus de ton espace s’adaptent à ton métier.", "Your workspace and content adapt to your profession."),
-        tr("On ajuste la difficulté des explications et des exercices.", "We adjust the difficulty of explanations and exercises."),
+        tr("On ajuste le volume de la première révision à ton niveau.", "We adjust the size of the first review to your experience."),
         tr("Ton accueil mettra en avant ce qui te rapproche de ton objectif.", "Your home prioritizes what helps you reach your goal."),
         tr("Tes recommandations et ta veille donnent la priorité à ce sujet.", "Your recommendations and briefing prioritize this topic."),
         tr("Choisis un objectif de temps réaliste. Tu pourras le modifier.", "Choose a realistic time goal. You can change it later."),

@@ -49,6 +49,10 @@ struct NativeDeviceLockSetting: View {
             })).disabled(verifying)
                 .accessibilityIdentifier("native-device-lock-toggle")
             Text(failed ? copy[3] : copy[2]).font(.footnote).foregroundStyle(.secondary)
+            if enabled {
+                Text(language.identifier == "fr" ? "Verrouillage VEKAID actif. Pour le désactiver, utilise ce bouton après déverrouillage. Le réglage Face ID de l’iPhone est indépendant." : "VEKAID lock is active. To turn it off, use this switch after unlocking. The iPhone Face ID setting is separate.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 }

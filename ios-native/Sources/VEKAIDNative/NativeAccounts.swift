@@ -139,7 +139,7 @@ enum NativeAccounts {
     /// - these `UserDefaults` keys;
     /// - files: Academy progress (`AcademyProgress.url`), legacy workshop (`NativeLegacyWorkshopStore`);
     /// - keychain: GitHub identity, GitHub App, Live device pairing.
-    /// Device settings stay global: language, accessibility, reduced motion, onboarding seen,
+    /// Device settings stay global: language, accessibility, reduced motion,
     /// internal-space setting, and the public briefing cache.
     /// The `UserDefaults` keys that belong to a person:
     static let careerGoalKey = "vekaid.native.careerGoal.v1"
@@ -147,7 +147,7 @@ enum NativeAccounts {
     static let personalPlanDomainKey = "vekaid.native.personalPlan.domain.v1"
     static let personalPlanMinutesKey = "vekaid.native.personalPlan.minutes.v1"
     static let personalKeys = ["vekaid.native.missions.v1", "vekaid.native.missions.backup.v1",
-                               "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey, careerGoalKey, personalPlanGoalKey, personalPlanDomainKey, personalPlanMinutesKey, NativePersonalSetup.levelKey, NativePersonalSetup.interestKey, NativePersonalSetup.goalKey, NativePersonalSetup.avatarKey]
+                               "vekaid.native.local-profile.v1", NativeLearnerProfile.storageKey, careerGoalKey, personalPlanGoalKey, personalPlanDomainKey, personalPlanMinutesKey, NativePersonalSetup.levelKey, NativePersonalSetup.interestKey, NativePersonalSetup.goalKey, NativePersonalSetup.avatarKey, NativeOnboarding.completedKey]
 
     struct CopyReport: Equatable { let copied: [String]; let skippedEmpty: [String] }
 

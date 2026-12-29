@@ -130,6 +130,26 @@ struct NativeEmailAuth {
         return uid
     }
 
+    /// Accept only this Firebase project's HTTPS verification links; never browse or log the code.
+    func applyVerificationLink(_ input: String, session: Session) async throws {
+        guard input.count <= 8192,
+              let link = URLComponents(string: input.trimmingCharacters(in: .whitespacesAndNewlines)),
+              link.scheme == "https", link.host == "vekaid-3c84f.firebaseapp.com",
+              link.path == "/__/auth/action", link.user == nil, link.password == nil, link.port == nil,
+              let query = link.queryItems,
+              query.filter({ $0.name == "mode" }).count == 1,
+              query.first(where: { $0.name == "mode" })?.value == "verifyEmail",
+              query.filter({ $0.name == "oobCode" }).count == 1,
+              let code = query.first(where: { $0.name == "oobCode" })?.value,
+              (1...2048).contains(code.count), !code.contains(where: \.isWhitespace) else { throw Failure.notVerified }
+        if let key = query.first(where: { $0.name == "apiKey" })?.value, key != apiKey { throw Failure.notVerified }
+        if (try? await verifiedUID(session)) == session.uid { return }
+        let response = try await send("update", ["oobCode": code])
+        guard let json = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
+              json["localId"] as? String == session.uid else { throw Failure.notVerified }
+        _ = try await verifiedUID(session)
+    }
+
     func resendVerification(_ session: Session) async throws {
         _ = try await send("sendOobCode", ["requestType": "VERIFY_EMAIL", "idToken": session.idToken])
     }
