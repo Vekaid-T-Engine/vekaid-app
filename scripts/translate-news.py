@@ -192,48 +192,82 @@ def translate_row(item, code, translate):
     pattern = '|'.join(re.escape(x) for x in sorted(filter(None, literals), key=len, reverse=True))
     tokens = re.compile('(' + (pattern + '|' if pattern else '') + IDENTIFIER.pattern + ')')
 
+    from collections import Counter
+
+    def preserves(original, translated):
+        # CJK characters are Unicode word characters. A translated token immediately
+        # next to Chinese/Japanese text must not be mistaken for a missing identifier.
+        expected = Counter(tokens.findall(original))
+        if not expected:
+            return True
+        alternatives = '|'.join(re.escape(x) for x in sorted(expected, key=len, reverse=True))
+        exact = re.compile(r'(?<![A-Za-z0-9_])(' + alternatives + r')(?![A-Za-z0-9_])')
+        return Counter(exact.findall(translated)) == expected
+
     def render(text):
-        # Preserve technical literals without translating fragments of a sentence separately.
-        # Fragmented translation produced strings such as "increase response time" instead
-        # of "measure response time", and sometimes discarded the entire context.
-        if tokens.fullmatch(text.strip()):
+        stripped = text.strip()
+        if tokens.fullmatch(stripped) or not any(ch.isalpha() for ch in text):
             return text
-        protected = tokens.findall(text)
-        if not any(ch.isalpha() for ch in text):
-            return text
+
         def checked(value):
             result = html.unescape(value).strip()
-            if not result or re.search(r'<[a-zA-Z/][^>]*>|(.{2,32})\1{5}', result):
+            if not valid_value(result, 6000):
                 raise ValueError('Invalid machine translation for ' + code)
             return result
-        # Keep the sentence intact and protect tokens with indexed placeholders.
-        if protected:
+
+        protected = tokens.findall(text)
+        if not protected:
+            result = checked(translate(stripped))
+        else:
             mapping = []
             def substitute(match):
                 mapping.append(match.group(0))
                 return 'VKI%04dTOKEN' % (len(mapping) - 1)
-            masked = tokens.sub(substitute, text)
-            result = checked(translate(masked.strip()))
-            marker = re.compile(r'VKI(\d{4})TOKEN', re.I)
-            seen = sorted(int(m.group(1)) for m in marker.finditer(result))
-            if seen != list(range(len(mapping))):
-                # A model may alter the placeholders; try the full original sentence once.
-                result = checked(translate(text.strip()))
-                from collections import Counter
-                if Counter(tokens.findall(result)) != Counter(protected):
-                    raise ValueError('Technical identifiers lost in translation for ' + code)
-            else:
-                result = marker.sub(lambda m: mapping[int(m.group(1))], result)
-        else:
-            result = checked(translate(text.strip()))
+            masked = tokens.sub(substitute, stripped)
+            # Some engines insert spaces or use full-width digits inside markers.
+            marker = re.compile(r'V\s*K\s*I\s*([0-9０-９](?:\s*[0-9０-９]){3})\s*T\s*O\s*K\s*E\s*N', re.I)
+            def marker_index(match):
+                return int(re.sub(r'\s+', '', match.group(1)))
+            result = None
+            try:
+                translated = checked(translate(masked))
+                seen = sorted(marker_index(m) for m in marker.finditer(translated))
+                if seen == list(range(len(mapping))):
+                    repaired = marker.sub(lambda m: mapping[marker_index(m)], translated)
+                    if preserves(stripped, repaired):
+                        result = repaired
+            except ValueError:
+                pass
+            if result is None:
+                try:
+                    direct = checked(translate(stripped))
+                    if preserves(stripped, direct):
+                        result = direct
+                except ValueError:
+                    pass
+            if result is None:
+                # Last resort: preserve original technical literals verbatim and translate
+                # only the surrounding prose, in order. Never silently omit a clause.
+                chunks = []
+                for part in tokens.split(stripped):
+                    if not part or tokens.fullmatch(part) or not any(ch.isalpha() for ch in part):
+                        chunks.append(part)
+                    else:
+                        chunks.append(part[:len(part)-len(part.lstrip())]
+                                      + checked(translate(part.strip()))
+                                      + part[len(part.rstrip()):])
+                result = ''.join(chunks).strip()
+            if not preserves(stripped, result):
+                raise ValueError('Technical identifiers lost in translation for ' + code)
+            result = checked(result)
         return text[:len(text)-len(text.lstrip())] + result + text[len(text.rstrip()):]
 
     def field(original, previous, limit, label):
-        if valid_value(previous, limit):
+        if valid_value(previous, limit) and preserves(original, previous):
             return previous
         try:
             result = render(original)
-            if valid_value(result, limit):
+            if valid_value(result, limit) and preserves(original, result):
                 return result
         except ValueError:
             pass
