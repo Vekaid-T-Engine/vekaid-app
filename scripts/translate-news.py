@@ -81,17 +81,36 @@ def translate_row(item, code, translate):
                 mapping.append(match.group(0))
                 return 'VKI%04dTOKEN' % (len(mapping) - 1)
             masked = tokens.sub(substitute, text)
-            result = checked(translate(masked.strip()))
-            marker = re.compile(r'VKI(\d{4})TOKEN', re.I)
-            seen = sorted(int(m.group(1)) for m in marker.finditer(result))
-            if seen != list(range(len(mapping))):
-                # A model may alter the placeholders; try the full original sentence once.
-                result = checked(translate(text.strip()))
-                from collections import Counter
-                if Counter(tokens.findall(result)) != Counter(protected):
+            # Chinese models may separate Latin characters with spaces or use full-width
+            # digits. Do not normalize the translated prose itself, only the marker.
+            import unicodedata
+            from collections import Counter
+            marker = re.compile(r'V\s*K\s*I\s*([0-9０-９](?:\s*[0-9０-９]){3})\s*T\s*O\s*K\s*E\s*N', re.I)
+            alternate = re.compile(r'[\[［]\s*([0-9０-９](?:\s*[0-9０-９]){3})\s*[\]］]')
+            def restore(value, pattern):
+                def index(match):
+                    return int(unicodedata.normalize('NFKC', re.sub(r'\s+', '', match.group(1))))
+                if sorted(index(m) for m in pattern.finditer(value)) != list(range(len(mapping))):
+                    return None
+                return pattern.sub(lambda m: mapping[index(m)], value)
+
+            result = restore(checked(translate(masked.strip())), marker)
+            if result is None:
+                # A second placeholder format keeps the sentence intact.
+                iterator = iter(range(len(mapping)))
+                bracketed = tokens.sub(lambda _: '[%04d]' % next(iterator), text)
+                result = restore(checked(translate(bracketed.strip())), alternate)
+            if result is None:
+                # Raw sentence retry: use ASCII-specific boundaries, because a
+                # Chinese word adjacent to an identifier is not a Python word boundary.
+                raw = checked(translate(text.strip()))
+                expected = Counter(protected)
+                if all(len(re.findall(r'(?<![A-Za-z0-9_])' + re.escape(token) + r'(?![A-Za-z0-9_])', raw)) == count
+                       for token, count in expected.items()):
+                    result = raw
+                else:
+                    # Fail closed rather than publish an inaccurate technical translation.
                     raise ValueError('Technical identifiers lost in translation for ' + code)
-            else:
-                result = marker.sub(lambda m: mapping[int(m.group(1))], result)
         else:
             result = checked(translate(text.strip()))
         return text[:len(text)-len(text.lstrip())] + result + text[len(text.rstrip()):]
