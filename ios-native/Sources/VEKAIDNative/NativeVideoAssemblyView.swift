@@ -87,7 +87,8 @@ struct NativeVideoAssemblyView: View {
         busy = true; notice = ""
         let token = UUID(); operation = token
         Task { @MainActor in
-            let local = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-assembly-" + UUID().uuidString).appendingPathExtension("mov")
+            let suffix = original.pathExtension.lowercased()
+            let local = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-assembly-" + UUID().uuidString).appendingPathExtension(["mov", "mp4", "m4v"].contains(suffix) ? suffix : "mov")
             do {
                 let access = original.startAccessingSecurityScopedResource()
                 defer { if access { original.stopAccessingSecurityScopedResource() } }
@@ -152,6 +153,10 @@ struct NativeVideoAssemblyView: View {
                         if CMTimeCompare(end, start) > 0 {
                             let common = CMTimeRange(start: start, end: end)
                             let position = CMTimeAdd(cursor, CMTimeSubtract(start, range.start))
+                            let audioEnd = CMTimeRangeGetEnd(audio.timeRange)
+                            if CMTimeCompare(position, audioEnd) > 0 {
+                                audio.insertEmptyTimeRange(CMTimeRange(start: audioEnd, end: position))
+                            }
                             try audio.insertTimeRange(common, of: sound, at: position)
                         }
                     }

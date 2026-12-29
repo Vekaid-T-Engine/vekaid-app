@@ -66,7 +66,25 @@ struct NativeWorkspaceActivityView: View {
         return notes.filter { (date($0.date) ?? .distantPast) >= start }
     }
     private var due: [NativeWorkspace.Entry] {
-        notes.filter { (reviews[$0.id]?.next ?? .distantPast) <= Date() }
+        let now = Date()
+        return notes.filter { (reviews[$0.id]?.next ?? .distantPast) <= now }
+            .sorted {
+                let left = reviews[$0.id]?.next ?? date($0.date) ?? .distantPast
+                let right = reviews[$1.id]?.next ?? date($1.date) ?? .distantPast
+                if left != right { return left < right }
+                return $0.id < $1.id
+            }
+    }
+    private var reviewedThisWeek: Int {
+        let start = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
+        return notes.filter { (reviews[$0.id]?.at ?? .distantPast) >= start }.count
+    }
+    @State private var weeklyExpanded: Set<String> = []
+
+    private func reviewBinding(_ id: String) -> Binding<Bool> {
+        Binding(get: { weeklyExpanded.contains(id) }, set: { expanded in
+            if expanded { weeklyExpanded.insert(id) } else { weeklyExpanded.remove(id) }
+        })
     }
 
     var body: some View {
@@ -83,6 +101,29 @@ struct NativeWorkspaceActivityView: View {
                         }
                     }
                 } header: { Text(tr("Cette semaine", "This week")) }
+                Section {
+                    Text(tr("\(reviewedThisWeek) notes relues en sept jours · \(due.count) à revoir", "\(reviewedThisWeek) notes reviewed in seven days · \(due.count) due"))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    if due.isEmpty {
+                        Text(tr("Tu es à jour. Capture une nouvelle notion ou relis une note récente si nécessaire.", "You are up to date. Capture a new concept or revisit a recent note if useful."))
+                    } else {
+                        Text(tr("Commence par les trois notes les plus anciennes ou en retard. Essaie de résumer chacune avant de dévoiler son contenu.", "Start with the three oldest or overdue notes. Try summarizing each before revealing its content."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                        ForEach(Array(due.prefix(3))) { note in
+                            DisclosureGroup(isExpanded: reviewBinding(note.id)) {
+                                Text(verbatim: note.body).textSelection(.enabled)
+                                Button(tr("Relu", "Reviewed")) { mark(note, repeatSoon: false); weeklyExpanded.remove(note.id) }
+                                Button(tr("À revoir", "Review again")) { mark(note, repeatSoon: true); weeklyExpanded.remove(note.id) }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(verbatim: note.title)
+                                    Text(reviews[note.id] == nil ? tr("Jamais relue", "Never reviewed") : tr("Révision arrivée à échéance", "Review due"))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                } header: { Text(tr("Priorités de la semaine", "Weekly priorities")) }
                 Section {
                     if due.isEmpty { Text(tr("Aucune note à revoir", "No notes due")).foregroundStyle(.secondary) }
                     ForEach(due) { note in
