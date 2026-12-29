@@ -132,6 +132,14 @@ jobs:
           xcodebuild -version | tee xcode-version.txt
           grep -Eq '^Xcode 2[6-9]' xcode-version.txt
           xcodebuild -showsdks | grep -E 'iphoneos2[6-9]'
+      - name: Ensure Metal Toolchain for build 68
+        if: github.ref == 'refs/heads/candidate/native-personal-experience-20261229'
+        run: |
+          set -euo pipefail
+          if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then
+            xcodebuild -downloadComponent metalToolchain
+          fi
+          xcrun -sdk iphoneos metal --version
       - name: Generate project
         run: |
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
