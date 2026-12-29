@@ -58,7 +58,7 @@ struct AcademyView: View {
         case "systems": interestIDs = [28, 29, 30, 33, 34]
         default: interestIDs = []
         }
-        let ids = roleIDs + interestIDs
+        let ids = focusCybersecurity ? (roleIDs + interestIDs) : (interestIDs + roleIDs)
         return ids.reduce(into: [Int]()) { if !$0.contains($1) { $0.append($1) } }
     }
 
@@ -70,7 +70,7 @@ struct AcademyView: View {
     }
 
     private var profile: NativeLearnerProfile? {
-        (focusCybersecurity || (storedProfile.isEmpty && personalInterest == "security")) ? .cyberSwitch : NativeLearnerProfile.stored(storedProfile)
+        focusCybersecurity ? .cyberSwitch : NativeLearnerProfile.stored(storedProfile)
     }
 
     init(preselectingCybersecurity: Bool = false, targetLessonID: Int? = nil) {
@@ -206,9 +206,10 @@ struct AcademyView: View {
             NativeEditorialPhoto(asset: profile?.academyEditorialAsset ?? "EditorialLearning", height: 146)
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .accessibilityHidden(true)
-            if let profile {
-                profilePractice(profile, language)
-                roleDomains(profile, language)
+            let recommendedDomains = AcademyPracticeBank.personalizedDomains(profile: profile, interest: personalInterest, in: practiceDomains)
+            if !recommendedDomains.isEmpty {
+                profilePractice(profile, language, domains: recommendedDomains)
+                roleDomains(language, domains: recommendedDomains)
             }
             Text(NativeCodeRuleBook.text("Commence par la révision du jour : lis l’explication, réponds, puis essaie l’exercice. Les questions étudiées et les réponses correctes sont deux indicateurs différents.", "Start with today’s review: read the explanation, answer, then try the exercise. Studied questions and correct answers are different measures.", locale: language.locale))
                 .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
@@ -376,20 +377,19 @@ struct AcademyView: View {
         .searchable(text: $query, prompt: Text(language.text("Rechercher une compétence")))
     }
 
-    @ViewBuilder private func profilePractice(_ profile: NativeLearnerProfile, _ language: AcademyLanguage) -> some View {
-        let domains = AcademyPracticeBank.recommended(for: profile, in: practiceDomains)
+    @ViewBuilder private func profilePractice(_ profile: NativeLearnerProfile?, _ language: AcademyLanguage, domains: [AcademyPracticeDomain]) -> some View {
         let sequence = AcademyPracticeBank.mixed(lessons: domains.flatMap(\.questions), progress: progress,
-                                                  limit: AcademyPracticeBank.sessionSize(minutes: planMinutes))
+                                                  limit: AcademyPracticeBank.personalizedSessionSize(minutes: planMinutes, level: personalLevel))
         if let first = sequence.first {
             let count = sequence.count.formatted(.number.locale(Locale(identifier: language.locale)))
-            let title = NativeLearnerProfileCopy.text(.forYou, language.locale) + " · " + profile.name(language.locale)
+            let title = NativeLearnerProfileCopy.text(.forYou, language.locale) + (profile.map { " · " + $0.name(language.locale) } ?? "")
             let topics = domains.map { $0.title(language) }.joined(separator: " · ")
             NavigationLink { detail(first, language, sequence: sequence) } label: {
-                NativeProductRoute(title: title, icon: profile.icon,
+                NativeProductRoute(title: title, icon: profile?.icon ?? "book.closed",
                                    detail: AcademySessionCopy.text(.practice, locale: language.locale) + " (\(count))\n" + topics)
             }
             .buttonStyle(NativeEditorialPressStyle())
-            .accessibilityIdentifier("academy-profile-practice-\(profile.rawValue)")
+            .accessibilityIdentifier("academy-profile-practice-\(profile?.rawValue ?? "interest")")
             if language.locale != "fr" && language.locale != "en" {
                 Text(language.text("Certaines fiches restent en français."))
                     .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
@@ -397,15 +397,14 @@ struct AcademyView: View {
         }
     }
 
-    @ViewBuilder private func roleDomains(_ profile: NativeLearnerProfile, _ language: AcademyLanguage) -> some View {
-        let domains = AcademyPracticeBank.recommended(for: profile, in: practiceDomains)
+    @ViewBuilder private func roleDomains(_ language: AcademyLanguage, domains: [AcademyPracticeDomain]) -> some View {
         if !domains.isEmpty {
             NativeProductGroup(guide("Tes ateliers prioritaires", "Your priority workshops", language)) {
                 ForEach(domains) { domain in
                     let questions = domain.questions
                     let studied = questions.filter { progress.reviews[$0.id] != nil }.count
                     let sequence = AcademyPracticeBank.mixed(lessons: questions, progress: progress,
-                                                           limit: AcademyPracticeBank.sessionSize(minutes: planMinutes))
+                                                           limit: AcademyPracticeBank.personalizedSessionSize(minutes: planMinutes, level: personalLevel))
                     if let first = sequence.first {
                         NavigationLink { detail(first, language, sequence: sequence) } label: {
                             NativeProductRoute(title: domain.title(language), icon: "book.closed",
@@ -461,8 +460,7 @@ struct AcademyView: View {
     }
 
     private func reviewSection(_ language: AcademyLanguage, now: Date) -> some View {
-        let capacity = AcademyPracticeBank.sessionSize(minutes: planMinutes)
-        let limit = personalLevel == "new" ? min(capacity, 3) : capacity
+        let limit = AcademyPracticeBank.personalizedSessionSize(minutes: planMinutes, level: personalLevel)
         let queue = Array(progress.adaptiveDailyQueue(in: language.lessons, preferredIDs: preferredLessonIDs, now: now).prefix(limit))
         let byID = Dictionary(uniqueKeysWithValues: language.lessons.map { ($0.id, $0) })
         let checkpoint = progress.dailyCheckpoint.flatMap { value in
@@ -1218,7 +1216,7 @@ private struct AcademyPersonalPlan<LessonDestination: View>: View {
 
     private func tr(_ fr: String, _ en: String) -> String { language.locale == "fr" ? fr : en }
     private var selected: AcademyPracticeDomain? { domains.first { $0.id == domainID } }
-    private var size: Int { AcademyPracticeBank.sessionSize(minutes: minutes) }
+    private var size: Int { AcademyPracticeBank.personalizedSessionSize(minutes: minutes, level: "") }
 
     var body: some View {
         AcademyPaperList {
@@ -1230,7 +1228,7 @@ private struct AcademyPersonalPlan<LessonDestination: View>: View {
                     ForEach(domains) { domain in Text(domain.title(language)).tag(domain.id) }
                 }
                 Picker(tr("Temps disponible", "Available time"), selection: $minutes) {
-                    ForEach([5, 15, 30], id: \.self) { value in Text("\(value) min").tag(value) }
+                    ForEach([5, 10, 15, 30], id: \.self) { value in Text("\(value) min").tag(value) }
                 }
                 Text(tr("Ce parcours est enregistré dans ton espace. Le domaine sélectionné détermine les ressources ; le texte de l’objectif est ton repère personnel, pas une recherche web automatique.", "This plan is saved in your space. The selected topic determines resources; your goal text is a personal reminder, not an automatic web search."))
                     .font(.footnote).foregroundStyle(.secondary)

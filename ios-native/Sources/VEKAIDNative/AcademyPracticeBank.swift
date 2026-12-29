@@ -103,6 +103,34 @@ enum AcademyPracticeBank {
         profile.practiceDomainIDs.compactMap { id in domains.first { $0.id == id } }
     }
 
+    /// The onboarding topic is an explicit preference, not an inferred profession.
+    /// Keep the role workshops available and never synthesize a missing catalogue domain.
+    static func personalizedDomains(profile: NativeLearnerProfile?, interest: String,
+                                    in domains: [AcademyPracticeDomain]) -> [AcademyPracticeDomain] {
+        let topic: [String]
+        switch interest {
+        case "security": topic = ["security", "identity", "security-ops", "grc"]
+        case "ai": topic = ["ai", "ml", "agents", "python"]
+        case "dev": topic = ["programming", "software-design", "web", "python"]
+        case "systems": topic = ["networking", "linux", "windows-server", "support"]
+        case "cloud": topic = ["cloud", "containers", "devops", "cicd", "sre"]
+        case "data": topic = ["data", "database", "data-engineering", "ml"]
+        case "mobile": topic = ["mobile", "software-design", "accessibility", "programming"]
+        default: topic = []
+        }
+        var seen = Set<String>()
+        return (topic + (profile?.practiceDomainIDs ?? []))
+            .filter { seen.insert($0).inserted }
+            .compactMap { id in domains.first { $0.id == id } }
+    }
+
+    /// Leave the historic session-size contract unchanged for manual practice.
+    /// Apply the onboarding's time and experience choices to recommended sessions.
+    static func personalizedSessionSize(minutes: Int, level: String) -> Int {
+        let capacity = minutes == 10 ? 3 : sessionSize(minutes: minutes)
+        return level == "new" ? min(capacity, 3) : capacity
+    }
+
     /// An empty selection preserves the complete quiz, including the 49 original lessons.
     static func quizPool(core: [AcademyLesson], domains: [AcademyPracticeDomain],
                          selected: Set<String>) -> [AcademyLesson] {
