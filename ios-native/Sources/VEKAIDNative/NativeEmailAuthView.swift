@@ -13,6 +13,9 @@ struct NativeEmailAuthView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var resetSent = false
+    @State private var revealPassword = false
+    @FocusState private var field: Field?
+    private enum Field: Hashable { case email, password }
     @Environment(\.scenePhase) private var scenePhase
     @State private var leftForVerification = false
 
@@ -33,9 +36,18 @@ struct NativeEmailAuthView: View {
     private var working: Bool { session.phase == .working }
 
     var body: some View {
-        VEKAIDSignatureForm(calm: true) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
             if session.pendingVerification == nil {
-                VEKAIDSection(mode == .createAccount ? text(.createAccount) : text(.signInAction)) {
+                HStack(spacing: 12) {
+                    VEKAIDMark()
+                        .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                        .frame(width: 42, height: 42).accessibilityHidden(true)
+                    Text("VEKAID").font(.headline.weight(.semibold)).tracking(3)
+                }.padding(.vertical, 5)
+            }
+            if session.pendingVerification == nil {
+                VStack(alignment: .leading, spacing: 16) {
                 Picker("", selection: $mode) {
                     Text(text(.createAccount)).tag(NativeSignInView.Mode.createAccount)
                     Text(text(.signInAction)).tag(NativeSignInView.Mode.signIn)
@@ -50,25 +62,52 @@ struct NativeEmailAuthView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("native-email-inactive")
                 }
-                NativeLabeledField(label: text(.emailLabel), text: $email)
-                    .textContentType(.username)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("native-email-address")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(text(.passwordLabel)).font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
-                    SecureField(text(.passwordLabel), text: $password)
-                        .textContentType(mode == .createAccount ? .newPassword : .password)
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(text(.emailLabel)).font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
+                    TextField(text(.emailLabel), text: $email)
+                        .textContentType(.username)
+                        .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .accessibilityIdentifier("native-email-password")
+                        .focused($field, equals: .email)
+                        .submitLabel(.next)
+                        .onSubmit { field = .password }
+                        .accessibilityIdentifier("native-email-address")
+                }.padding(14).background(fieldBackground)
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(text(.passwordLabel)).font(.footnote).foregroundStyle(.secondary).accessibilityHidden(true)
+                        HStack {
+                            Group {
+                                if revealPassword {
+                                    TextField(text(.passwordLabel), text: $password)
+                                } else {
+                                    SecureField(text(.passwordLabel), text: $password)
+                                }
+                            }
+                            .textContentType(mode == .createAccount ? .newPassword : .password)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($field, equals: .password)
+                            .submitLabel(.go)
+                            .onSubmit { if configured && !working && !email.isEmpty && !password.isEmpty { field = nil; Task { await submit() } } }
+                            .accessibilityIdentifier("native-email-password")
+                            Button {
+                                revealPassword.toggle()
+                            } label: {
+                                Image(systemName: revealPassword ? "eye.slash" : "eye")
+                                    .frame(width: 44, height: 44)
+                            }.buttonStyle(.plain)
+                             .accessibilityLabel(language.identifier == "fr" ? (revealPassword ? "Masquer le mot de passe" : "Afficher le mot de passe") : (revealPassword ? "Hide password" : "Show password"))
+                        }
+                    }.padding(.horizontal, 14).padding(.vertical, 8).background(fieldBackground)
                     if mode == .createAccount {
                         Text(text(.passwordRule)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Text(text(.signInPrivacy)).font(.footnote).foregroundStyle(.secondary)
                 Button {
+                    field = nil
                     Task { await submit() }
                 } label: {
                     HStack(spacing: 8) {
@@ -90,7 +129,8 @@ struct NativeEmailAuthView: View {
                 }
             }
             } else {
-                VEKAIDSection(text(.verifyCheck)) {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(text(.verifyCheck)).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                     if let address = session.verificationAddress {
                         Label(address, systemImage: "envelope")
                             .font(.body.weight(.medium))
@@ -141,6 +181,10 @@ struct NativeEmailAuthView: View {
                     .accessibilityIdentifier("native-email-message")
             }
         }
+            .padding(24).frame(maxWidth: 520).frame(maxWidth: .infinity)
+            }
+        .background(Color(red: 0.045, green: 0.048, blue: 0.06).ignoresSafeArea())
+        .preferredColorScheme(.dark)
         .navigationTitle(mode == .createAccount ? text(.createAccount) : text(.signInAction))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: scenePhase) { next in
@@ -154,8 +198,14 @@ struct NativeEmailAuthView: View {
             }
         }
         .onChange(of: session.pendingVerification) { pending in
-            if pending != nil { password = "" }
+            if pending != nil { password = ""; revealPassword = false }
         }
+    }
+
+    private var fieldBackground: some View {
+        RoundedRectangle(cornerRadius: 16)
+            .fill(Color.white.opacity(0.055))
+            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.20), lineWidth: 1) }
     }
 
     private func checkVerification() async {
@@ -187,3 +237,4 @@ struct NativeEmailAuthView: View {
         }
     }
 }
+

@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       reviewed_sha:
-        description: "Optional full SHA for a reviewed PR 177 auth IPA. Public artifact contains extractable client identifiers. Leave empty for ordinary builds."
+        description: "Optional full SHA for a maintainer-reviewed auth IPA. Public artifact contains extractable client identifiers. Leave empty for ordinary builds."
         required: false
         type: string
         default: ""
@@ -32,7 +32,7 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && ((github.ref == 'refs/heads/candidate/native-apple-material-continuity' && github.event.before == '761e55e7283507a11a8dc2cdd582cd6f274afdd7' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-living-optics-continuity' && github.event.before == '66298296a1a45663950d62797a6d05cc89dcaafb' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-20261228' && github.event.before == '5e5e0b89df0e602a4e4ee9c89f1d220c49846532' && github.run_number == '65' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd1feeeec0933721362ed643468f82ad3333d41a9' && github.run_number == '63' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || (github.ref == 'refs/heads/candidate/native-personal-experience-20261229' && inputs.reviewed_sha != '') || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && ((github.ref == 'refs/heads/candidate/native-apple-material-continuity' && github.event.before == '761e55e7283507a11a8dc2cdd582cd6f274afdd7' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-living-optics-continuity' && github.event.before == '66298296a1a45663950d62797a6d05cc89dcaafb' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-20261228' && github.event.before == '5e5e0b89df0e602a4e4ee9c89f1d220c49846532' && github.run_number == '65' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd1feeeec0933721362ed643468f82ad3333d41a9' && github.run_number == '63' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
     # One owner-authorized Connect candidate push only. Check the entire candidate before building.
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
@@ -55,7 +55,10 @@ jobs:
         working-directory: .
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn'
+          case "$GITHUB_REF" in
+            'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn'|'refs/heads/candidate/native-personal-experience-20261229') ;;
+            *) exit 1 ;;
+          esac
           test "$GITHUB_SHA" = "$REQUESTED"
           test "$GITHUB_SHA" = "$APPROVED"
       - uses: actions/checkout@v4
@@ -141,6 +144,7 @@ jobs:
           if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then device_version=61; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then device_version=63; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-apple-material-continuity" ]]; then device_version=67; fi
+          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-personal-experience-20261229" ]]; then device_version=68; fi
           xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos -derivedDataPath device-build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO ARCHS=arm64 CURRENT_PROJECT_VERSION="$device_version" build
       - name: Verify and package
         run: |
@@ -163,7 +167,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
           python3 Tests/configure-ipa-github-auth.py inject "$APP/Info.plist"
       - name: Configure reviewed iPhone authentication
-        if: inputs.reviewed_sha != '' && inputs.reviewed_sha == github.sha && vars.VEKAID_REVIEWED_NATIVE_SHA == github.sha && github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn'
+        if: inputs.reviewed_sha != '' && inputs.reviewed_sha == github.sha && vars.VEKAID_REVIEWED_NATIVE_SHA == github.sha && (github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/candidate/native-personal-experience-20261229')
         env:
           VEKAID_FIREBASE_API_KEY: ${{ secrets.VEKAID_FIREBASE_API_KEY }}
           VEKAID_GOOGLE_CLIENT_ID: ${{ secrets.VEKAID_GOOGLE_CLIENT_ID }}
@@ -190,6 +194,7 @@ jobs:
           if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then expected_version=61; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then expected_version=63; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-apple-material-continuity" ]]; then expected_version=67; fi
+          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-personal-experience-20261229" ]]; then expected_version=68; fi
           python3 Tests/check-ipa-brand.py VEKAID.ipa "$expected_version" | tee brand-verification.txt
           xcrun assetutil --info "$APP/Assets.car" > asset-catalog.json
           shasum -a 256 VEKAID.ipa > VEKAID.ipa.sha256
@@ -202,7 +207,7 @@ jobs:
           print(json.dumps({
               "workflow_run_number": os.environ["GITHUB_RUN_NUMBER"],
               **({"qualification": "manual iPhone acceptance pending", "simulator_pass_claimed": False}
-                 if os.environ["GITHUB_REF"] in ("refs/heads/fix/native-guided-learning", "refs/heads/candidate/native-20261228", "refs/heads/candidate/native-living-optics-continuity", "refs/heads/candidate/native-apple-material-continuity") else {}),
+                 if os.environ["GITHUB_REF"] in ("refs/heads/fix/native-guided-learning", "refs/heads/candidate/native-20261228", "refs/heads/candidate/native-living-optics-continuity", "refs/heads/candidate/native-apple-material-continuity", "refs/heads/candidate/native-personal-experience-20261229") else {}),
               "source_commit": open("source-commit.txt").read().strip(),
               "xcode": open("xcode-version.txt").read().split(),
               "macho_sdk": macho_sdk, "dt_sdk_name": dtsdk, "dt_xcode": info.get("DTXcode"),

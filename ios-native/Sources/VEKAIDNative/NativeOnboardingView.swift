@@ -401,37 +401,82 @@ struct NativePersonalSetup: View {
               let encoded = try? JSONEncoder().encode(candidate) else { return }
         profileData = encoded
     }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @FocusState private var aliasFocused: Bool
+    private var explanations: [String] { [
+        tr("Les outils et contenus de ton espace s’adaptent à ton métier.", "Your workspace and content adapt to your profession."),
+        tr("On ajuste la difficulté des explications et des exercices.", "We adjust the difficulty of explanations and exercises."),
+        tr("Ton accueil mettra en avant ce qui te rapproche de ton objectif.", "Your home prioritizes what helps you reach your goal."),
+        tr("Tes recommandations et ta veille donnent la priorité à ce sujet.", "Your recommendations and briefing prioritize this topic."),
+        tr("Choisis un objectif de temps réaliste. Tu pourras le modifier.", "Choose a realistic time goal. You can change it later."),
+        tr("Un prénom ou un pseudo suffit. Tu peux aussi ne rien indiquer.", "A first name or nickname is enough. You can also leave it blank."),
+        tr("Personnalise ton profil avec une photo ou garde ton avatar par défaut.", "Make your profile yours with a photo or keep the default avatar.")
+    ] }
+    private func move(_ next: Int) {
+        aliasFocused = false
+        withAnimation(reduceMotion || appReduceMotion ? nil : .easeInOut(duration: 0.22)) { step = next }
+    }
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+        VStack(spacing: 0) {
+            VStack(spacing: 12) {
                 HStack {
-                    Button { if step > 0 { step -= 1 } else { complete() } } label: {
-                        Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                    Button { if step > 0 { move(step - 1) } else { complete() } } label: {
+                        Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+                            .background(.white.opacity(0.09), in: Circle())
                     }.accessibilityLabel(tr("Retour", "Back"))
                     Spacer()
-                    Text("\(step + 1) / 7").font(.subheadline.monospacedDigit())
+                    Text("\(step + 1) / 7").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     Spacer()
-                    Button(tr("Passer", "Skip"), action: complete).frame(minHeight: 44)
+                    Button(tr("Passer", "Skip"), action: complete)
+                        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
                         .accessibilityIdentifier("native-personal-setup-skip")
                 }
-                ProgressView(value: Double(step + 1), total: 7).tint(VEKAIDTheme.ink)
-                NativeEditorialPhoto(asset: NativeLearnerProfile.stored(role)?.experience(language.identifier).asset ?? "ApprovedStudent", height: 136)
-                    .clipShape(RoundedRectangle(cornerRadius: 22))
-                    .accessibilityHidden(true)
-                Text(headings[step]).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                Text(tr("Facultatif. Modifiable à tout moment dans ton profil.", "Optional. Change your answers anytime in Profile."))
-                    .foregroundStyle(VEKAIDTheme.muted)
-                questions
-                Button { if step == 6 { complete() } else { step += 1 } } label: {
+                HStack(spacing: 5) {
+                    ForEach(0..<7, id: \.self) { index in
+                        Capsule().fill(index <= step ? VEKAIDTheme.accessibleAccent : Color.white.opacity(0.13))
+                            .frame(height: 4)
+                    }
+                }.accessibilityHidden(true)
+            }.padding(.horizontal, 24).padding(.bottom, 12)
+             .frame(maxWidth: 540)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        if step == 0 {
+                            NativeEditorialPhoto(asset: NativeLearnerProfile.stored(role)?.experience(language.identifier).asset ?? "ApprovedStudent", height: 116)
+                                .clipShape(RoundedRectangle(cornerRadius: 20))
+                                .accessibilityHidden(true)
+                        }
+                        Text(headings[step]).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        Text(explanations[step]).font(.body).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        questions
+                    }
+                    .id("personal-question-\(step)")
+                    .padding(.horizontal, 24).padding(.vertical, 10)
+                    .frame(maxWidth: 540).frame(maxWidth: .infinity)
+                }
+                .onChange(of: step) { value in proxy.scrollTo("personal-question-\(value)", anchor: .top) }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 8) {
+                Button { if step == 6 { complete() } else { move(step + 1) } } label: {
                     Text(step == 6 ? tr("Ouvrir mon espace", "Open my space") : tr("Continuer", "Continue"))
                         .frame(maxWidth: .infinity)
                 }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .accessibilityIdentifier("native-personal-setup-next")
-            }
-            .padding(24).frame(maxWidth: 540).frame(maxWidth: .infinity)
+                Text(tr("Facultatif · Modifiable dans ton profil", "Optional · Editable in Profile"))
+                    .font(.caption).foregroundStyle(.secondary)
+            }.padding(.horizontal, 24).padding(.vertical, 10)
+             .frame(maxWidth: 540).frame(maxWidth: .infinity)
+             .background(Color(red: 0.075, green: 0.08, blue: 0.095))
         }
         .foregroundStyle(VEKAIDTheme.ink)
-        .background(Color.black.ignoresSafeArea())
+        .background(Color(red: 0.045, green: 0.048, blue: 0.06).ignoresSafeArea())
+        .preferredColorScheme(.dark)
+        .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { alias = (try? NativeLocalProfile.decode(profileData))?.alias ?? "" }
     }
@@ -461,7 +506,7 @@ struct NativePersonalSetup: View {
             }
         case 5:
             TextField(tr("Ton prénom ou pseudo", "Your name or nickname"), text: $alias)
-                .textContentType(.nickname).padding(14)
+                .textContentType(.nickname).focused($aliasFocused).submitLabel(.done).onSubmit { aliasFocused = false }.padding(14)
                 .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
                 .onChange(of: alias) { saveAlias($0) }
         default:
@@ -474,11 +519,11 @@ struct NativePersonalSetup: View {
                 Image(systemName: icon).frame(width: 28)
                 Text(title).multilineTextAlignment(.leading)
                 Spacer()
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? VEKAIDTheme.accessibleAccent : Color.secondary)
             }
             .padding(14).frame(minHeight: 54)
             .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
-            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? VEKAIDTheme.ink : Color.clear, lineWidth: 1.5) }
+            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? VEKAIDTheme.accessibleAccent : Color.white.opacity(0.12), lineWidth: 1.5) }
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -577,3 +622,4 @@ struct NativePersonalPhotoPicker: View {
         }.frame(maxWidth: .infinity)
     }
 }
+

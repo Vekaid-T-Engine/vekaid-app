@@ -52,7 +52,7 @@ struct NativeSignInView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 22) {
                     header
                     if startup {
                         Button {
@@ -65,7 +65,9 @@ struct NativeSignInView: View {
                         .accessibilityIdentifier("native-entry-switch-mode")
                     }
                     if primaryProvider == nil {
-                        guestButton.padding(.bottom, 8)
+                        guestButton
+                        emailButton
+                        inactive(text(.emailServiceInactive), id: "native-signin-email-inactive")
                     }
                     if primaryProvider != nil {
                         // Choose whether to copy local guest data before invoking any provider.
@@ -82,7 +84,6 @@ struct NativeSignInView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("native-signin-provider-privacy")
                         }
-                        divider
                         guestButton
                     }
                     if session.phase == .failed {
@@ -112,7 +113,7 @@ struct NativeSignInView: View {
             }
             // A sheet floats above the app: the top elevation, opaque, so the system's
             // Reduce Transparency setting changes nothing here.
-            .background { Color.black.ignoresSafeArea() }
+            .background { Color(red: 0.045, green: 0.048, blue: 0.06).ignoresSafeArea() }
             .navigationTitle(startup ? "" : (mode == .createAccount ? text(.createAccount) : text(.signInTitle)))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -124,6 +125,7 @@ struct NativeSignInView: View {
                 }
             }
         }
+        .preferredColorScheme(.dark)
         .onAppear {
             withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.9)) {
                 appeared = true
@@ -132,18 +134,22 @@ struct NativeSignInView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 16) {
-                VEKAIDMark()
-                    .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 52 * 18 / 160, lineCap: .round, lineJoin: .round))
-                    .frame(width: 52, height: 52)
-                    .accessibilityHidden(true)
-                Text("VEKAID")
-                    .font(.headline.monospaced().weight(.semibold))
-                    .tracking(4)
-                    .foregroundStyle(VEKAIDTheme.muted)
+        VStack(alignment: .leading, spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 24)
+                    .fill(LinearGradient(colors: [Color.white.opacity(0.085), Color.white.opacity(0.015)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .overlay { RoundedRectangle(cornerRadius: 24).strokeBorder(Color.white.opacity(0.11), lineWidth: 1) }
+                HStack(spacing: 16) {
+                    VEKAIDMark()
+                        .stroke(VEKAIDMark.silver, style: StrokeStyle(lineWidth: 60 * 18 / 160, lineCap: .round, lineJoin: .round))
+                        .frame(width: 60, height: 60)
+                        .accessibilityHidden(true)
+                    Text("VEKAID")
+                        .font(.title2.weight(.semibold)).tracking(4)
+                        .foregroundStyle(VEKAIDTheme.ink)
+                    Spacer(minLength: 0)
+                }.padding(20)
             }
-            .padding(.vertical, 16)
             if startup {
                 Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
                     .font(.largeTitle.weight(.bold))
@@ -153,6 +159,7 @@ struct NativeSignInView: View {
             Text(text(.signInSubtitle))
                 .font(.body)
                 .foregroundStyle(VEKAIDTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -174,7 +181,7 @@ struct NativeSignInView: View {
         VStack(alignment: .leading, spacing: 12) {
             // Guest is above all unavailable controls. Preserve the existing
             // informational email screen and honest disabled-provider explanations.
-            if !session.isAvailable(.email) {
+            if primaryProvider != nil && !session.isAvailable(.email) {
                 emailButton
                 inactive(text(.emailServiceInactive), id: "native-signin-email-inactive")
             }
@@ -338,3 +345,4 @@ enum NativeProviderPrivacyCopy {
         "zh-Hans": "使用 Apple 或 Google 时，VEKAID 不会要求提供姓名或电子邮件地址。请使用相同的登录方式重新打开本地账户。"
     ]
 }
+
