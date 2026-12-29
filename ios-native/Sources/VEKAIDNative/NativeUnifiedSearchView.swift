@@ -98,46 +98,9 @@ struct NativeUnifiedSearchView: View {
             }
             ForEach(visible) { item in
                 NavigationLink {
-                    if let article = item.article {
-                        NativeBriefingDetail(article: article, content: article.localized(language.identifier),
-                                             linkLabel: tr("Source", "Source"), controlLanguage: language.identifier)
-                    } else if let entry = item.workspaceEntry, let group = item.workspaceGroup {
-                        NativeWorkspaceView(language: language, missions: missions, saveMission: saveMission, target: entry, targetGroup: group)
-                    } else if let lessonID = item.lessonID {
-                        AcademyView(targetLessonID: lessonID)
-                    } else if let evidenceID = item.evidenceID {
-                        NativeSkillEvidenceView(language: language, targetRecordID: evidenceID)
-                    } else if let missionID = item.missionID, let mission = missions.first(where: { $0.id == missionID }), let saveMission {
-                        NativeMissionEditor(mission: mission, language: language) { updated in
-                            saveMission(mission, updated)
-                        }
-                    } else {
-                        VEKAIDSignatureList(editorial: true) {
-                            Section {
-                                Text(verbatim: item.body).textSelection(.enabled)
-                                Text(verbatim: item.source + (item.date.map { " · " + $0 } ?? ""))
-                                    .font(.footnote).foregroundStyle(.secondary)
-                                ShareLink(item: item.title + "\n" + item.source + "\n" + (item.date ?? "") + "\n" + String(item.body.prefix(280))) {
-                                    Label(tr("Citer", "Cite"), systemImage: "square.and.arrow.up")
-                                }
-                            }
-                            if item.module == .notes {
-                                NavigationLink(tr("Ouvrir Workspace", "Open Workspace")) { NativeWorkspaceView(language: language) }
-                            } else if item.module == .evidence {
-                                NavigationLink(tr("Ouvrir les preuves", "Open evidence")) { NativeSkillEvidenceView(language: language) }
-                            } else if item.module == .academy {
-                                NavigationLink(tr("Ouvrir Academy", "Open Academy")) { AcademyView() }
-                            }
-                        }.navigationTitle(item.title)
-                    }
+                    destination(for: item)
                 } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Label(item.module.title(fr), systemImage: item.module.icon).font(.caption).foregroundStyle(.secondary)
-                        highlighted(item.title).font(.headline)
-                        highlighted(excerpt(item)).font(.subheadline).lineLimit(3)
-                        Text(verbatim: item.source + (item.date.map { " · " + $0 } ?? ""))
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    }
+                    resultLabel(item)
                 }
             }
         }
@@ -145,6 +108,63 @@ struct NativeUnifiedSearchView: View {
         .navigationTitle(tr("Recherche locale", "Local search"))
         .task { await load() }
         .refreshable { await load() }
+    }
+
+    private func resultLabel(_ item: Hit) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(item.module.title(fr), systemImage: item.module.icon)
+                .font(.caption).foregroundStyle(.secondary)
+            highlighted(item.title).font(.headline)
+            highlighted(excerpt(item)).font(.subheadline).lineLimit(3)
+            Text(verbatim: item.source + (item.date.map { " · " + $0 } ?? ""))
+                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+        }
+    }
+
+    // Type erase the independent destinations to keep the SwiftUI compiler from
+    // constructing one enormous nested generic NavigationLink expression.
+    private func destination(for item: Hit) -> AnyView {
+        if let article = item.article {
+            return AnyView(NativeBriefingDetail(article: article, content: article.localized(language.identifier),
+                linkLabel: tr("Source", "Source"), controlLanguage: language.identifier))
+        }
+        if let entry = item.workspaceEntry, let group = item.workspaceGroup {
+            return AnyView(NativeWorkspaceView(language: language, missions: missions, saveMission: saveMission,
+                target: entry, targetGroup: group))
+        }
+        if let lessonID = item.lessonID {
+            return AnyView(AcademyView(targetLessonID: lessonID))
+        }
+        if let evidenceID = item.evidenceID {
+            return AnyView(NativeSkillEvidenceView(language: language, targetRecordID: evidenceID))
+        }
+        if let missionID = item.missionID, let mission = missions.first(where: { $0.id == missionID }), let saveMission {
+            return AnyView(NativeMissionEditor(mission: mission, language: language) { updated in
+                saveMission(mission, updated)
+            })
+        }
+        return AnyView(fallbackDetail(item))
+    }
+
+    private func fallbackDetail(_ item: Hit) -> some View {
+        let reference = item.source + (item.date.map { " · " + $0 } ?? "")
+        let citation = [item.title, item.source, item.date ?? "", String(item.body.prefix(280))].joined(separator: "\n")
+        return VEKAIDSignatureList(editorial: true) {
+            Section {
+                Text(verbatim: item.body).textSelection(.enabled)
+                Text(verbatim: reference).font(.footnote).foregroundStyle(.secondary)
+                ShareLink(item: citation) {
+                    Label(tr("Citer", "Cite"), systemImage: "square.and.arrow.up")
+                }
+            }
+            if item.module == .notes {
+                NavigationLink(tr("Ouvrir Workspace", "Open Workspace")) { NativeWorkspaceView(language: language) }
+            } else if item.module == .evidence {
+                NavigationLink(tr("Ouvrir les preuves", "Open evidence")) { NativeSkillEvidenceView(language: language) }
+            } else if item.module == .academy {
+                NavigationLink(tr("Ouvrir Academy", "Open Academy")) { AcademyView() }
+            }
+        }.navigationTitle(item.title)
     }
 
     @MainActor private func load() async {

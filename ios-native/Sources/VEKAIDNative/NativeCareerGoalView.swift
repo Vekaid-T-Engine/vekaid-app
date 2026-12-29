@@ -158,7 +158,7 @@ struct NativeCareerGoalView: View {
 
     private func reload() {
         do { plan = try NativeCareerPlanStore.load(); loaded = true; error = false }
-        catch { error = true; loaded = false }
+        catch { self.error = true; loaded = false }
         do { evidence = try NativeEvidenceStore.appStore().load(); evidenceAvailable = true }
         catch { evidenceAvailable = false; evidence = [] }
     }
@@ -190,6 +190,6 @@ struct NativeCareerGoalView: View {
             try NativeCareerPlanStore.save(fresh)
             plan = fresh; editing = false; error = false
             if fresh.active == nil { title = ""; skills = [] }
-        } catch { error = true }
+        } catch { self.error = true }
     }
 }

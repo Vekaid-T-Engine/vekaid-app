@@ -117,7 +117,7 @@ struct NativeWorkspaceActivityView: View {
             notes = try NativeWorkspaceStore.defaultStore().load()[.notes]
             reviews = try NativeNoteReviews.load()
             error = false
-        } catch { error = true }
+        } catch { self.error = true }
         loading = false
     }
     private func mark(_ note: NativeWorkspace.Entry, repeatSoon: Bool) {
@@ -126,7 +126,7 @@ struct NativeWorkspaceActivityView: View {
             guard current.contains(note) else { throw NativeWorkspace.Rejection.changed }
             reviews = try NativeNoteReviews.mark(note.id, validIDs: Set(current.map(\.id)), repeatSoon: repeatSoon)
             notes = current
-        } catch { error = true }
+        } catch { self.error = true }
     }
     private func export() {
         do {
@@ -136,7 +136,7 @@ struct NativeWorkspaceActivityView: View {
             }.joined(separator: "\n---\n\n")
             document = NativeWorkspaceMarkdownDocument(data: Data(text.utf8))
             exporting = true
-        } catch { error = true }
+        } catch { self.error = true }
     }
 }
 
