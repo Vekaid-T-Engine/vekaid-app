@@ -120,3 +120,25 @@ extension NativeSkillEvidenceTests {
     }
 
 }
+
+
+extension NativeSkillEvidenceTests {
+    func testCVContainsOnlyDeclaredFieldsAndEscapesHTML() throws {
+        var cv = NativeCVProfile()
+        XCTAssertFalse(cv.valid)
+        cv.name = "Test & <name>"
+        cv.role = "IT"
+        cv.summary = "<script>alert(1)</script>"
+        XCTAssertTrue(cv.valid)
+        let language = NativeShellLocale.resolve("en", systemIdentifier: "en")
+        let html = try XCTUnwrap(String(data: NativePortfolioExport.html([], language: language, cv: cv), encoding: .utf8))
+        XCTAssertTrue(html.contains("Test &amp; &lt;name&gt;"))
+        XCTAssertTrue(html.contains("&lt;script&gt;"))
+        XCTAssertFalse(html.contains("<script>"))
+        XCTAssertFalse(html.contains("Work experience"))
+        XCTAssertEqual(try JSONDecoder().decode(NativeCVProfile.self, from: JSONEncoder().encode(cv)), cv)
+        cv.name = String(repeating: "x", count: 4_001)
+        XCTAssertFalse(cv.valid)
+        XCTAssertTrue(NativePortfolioExport.html([], language: language, cv: cv).isEmpty)
+    }
+}
