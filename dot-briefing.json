@@ -1,39 +1,561 @@
 {
-  "version":1,
-  "generatedAt":"2026-12-28T06:04:20.798Z",
-  "items":[
+  "version": 1,
+  "editorialVersion": 2,
+  "generatedAt": "2026-12-29T10:07:49.460Z",
+  "items": [
     {
-      "ids":["DOT-llamacpp-b13737"],
-      "title":"llama.cpp regroupe deux opérations de calcul sur SYCL",
-      "source":"llama.cpp · Dot",
-      "date":"2026-12-28",
-      "category":"Intelligence artificielle",
-      "url":"https://github.com/ggml-org/llama.cpp/releases/tag/b13737",
-      "summary":"La version b13737 modifie le calcul de la fenêtre de convolution lorsque le moteur lit un état en cache. La note de version ne chiffre aucun gain.",
-      "sections":[
-        {"heading":"Contexte","body":"La modification concerne le moteur SYCL de llama.cpp, utilisé pour exécuter des modèles localement."},
-        {"heading":"Notion","body":"Lors du calcul, un cache conserve un état pour permettre sa réutilisation."},
-        {"heading":"Portée","body":"Le changement documenté vise la lecture de cet état et ne permet pas de conclure sur les autres moteurs."},
-        {"heading":"Exemple","body":"Pour comparer deux versions, conserver le même modèle, le même matériel et le même texte en entrée."},
-        {"heading":"À vérifier","body":"Relever le temps de réponse et la mémoire utilisée lors de plusieurs essais avec et sans cache."},
-        {"heading":"À retenir","body":"Une optimisation ciblée doit être mesurée dans les conditions réelles d’utilisation."}
+      "ids": [
+        "DOT-DM1-FLASH-2026-12-28"
+      ],
+      "title": "DM1-Flash rapproche le raisonnement et la manipulation robotique",
+      "category": "IA",
+      "source": "Dexmal · Dot",
+      "date": "2026-12-28",
+      "summary": "Dexmal présente DM1-Flash, un modèle d’intelligence artificielle destiné à commander des robots à partir d’images et de consignes. La prise en charge annoncée dans vLLM-Omni le 28 décembre rend plus accessible l’expérimentation de deux modes de décision sur un seul processeur graphique.",
+      "url": "https://github.com/dexmal/opendm",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Dexmal travaille sur l’intelligence incarnée, où une machine doit interpréter son environnement et effectuer des actions physiques plutôt que produire uniquement du texte."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "Le dépôt annonce la prise en charge native de DM1-Flash par vLLM-Omni, avec deux modes permettant de choisir entre raisonnement explicite et génération directe des actions."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Un modèle vision-langage-action associe les images, les instructions écrites et les commandes motrices. Les paramètres sont les valeurs internes apprises pendant son entraînement."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les chercheurs et intégrateurs peuvent comparer les compromis entre temps de décision et qualité du geste dans un environnement contrôlé, avec un matériel compatible."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Un robot expérimental reçoit la consigne de ranger des objets. Le développeur observe si le système ajuste sa trajectoire après un changement visuel."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Le dépôt officiel décrit les capacités annoncées mais ne garantit pas la fiabilité dans un atelier réel. Chaque robot nécessite une validation adaptée."
+        }
       ]
     },
     {
-      "ids":["DOT-linux-next-5c9255f1"],
-      "title":"Linux Next réutilise cinq résolutions de conflits",
-      "source":"Linux Next · Dot",
-      "date":"2026-12-27",
-      "category":"Systèmes",
-      "url":"https://kernel.googlesource.com/pub/scm/linux/kernel/git/sashal/linux-next/+/5c9255f1fc08b52094c172e197937a052ce3b552",
-      "summary":"Le rapport d’intégration du 27 décembre recense cinq interventions sur cinq arbres de développement. Toutes ont utilisé des résolutions déjà enregistrées par Git.",
-      "sections":[
-        {"heading":"Contexte","body":"La fenêtre d’intégration du noyau s’est déroulée de 15 h 17 à 15 h 34 UTC."},
-        {"heading":"Notion","body":"Git rerere mémorise la manière dont un conflit a été résolu pour pouvoir la réutiliser."},
-        {"heading":"Portée","body":"Le rapport ne recense aucune correction de compilation pendant cette fenêtre."},
-        {"heading":"Exemple","body":"Deux branches modifient les mêmes lignes. Lors d’une intégration ultérieure, Git peut reconnaître un conflit déjà traité."},
-        {"heading":"À vérifier","body":"Relire la fusion proposée et tester le résultat avant de valider les changements."},
-        {"heading":"À retenir","body":"Une résolution réutilisée économise un travail répétitif. Elle ne démontre pas à elle seule que la fusion est correcte."}
+      "ids": [
+        "DOT-DT-OCR-2026-12-28"
+      ],
+      "title": "DT-OCR-1.0 cherche à extraire les éléments complexes des documents",
+      "category": "IA",
+      "source": "inclusionAI · Dot",
+      "date": "2026-12-28",
+      "summary": "inclusionAI, associé à Ant Digital Technologies, met à disposition DT-OCR-1.0, un modèle compact destiné à reconnaître les textes, les tableaux et les formules dans des images de documents. Cette spécialisation peut aider à convertir des fichiers difficiles à exploiter en données structurées.",
+      "url": "https://huggingface.co/inclusionAI/DT-OCR-1.0",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Le traitement documentaire concerne les entreprises et chercheurs qui doivent récupérer des informations depuis des scans, des rapports, des cours ou des documents administratifs."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "Le modèle propose des modes distincts pour reconnaître les caractères, reconstruire une structure de tableau et transformer une formule visible en représentation mathématique textuelle."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "La reconnaissance optique de caractères, ou OCR, transforme une image de texte en caractères exploitables. LaTeX représente les formules avec une syntaxe textuelle."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Un développeur peut intégrer la reconnaissance dans un outil documentaire puis contrôler les cellules et les formules avant de les transmettre à un autre programme."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Pour un cours de mathématiques scanné, le système peut proposer une transcription des équations sans imposer de ressaisir manuellement chacune des expressions visibles."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "La fiche technique décrit les conditions de fonctionnement. Les résultats doivent être contrôlés sur les documents réels, particulièrement les tableaux complexes et les données confidentielles."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-DUO-12-2026-12-28"
+      ],
+      "title": "Duo 1.2 publie des poids distillés pour les interactions audiovisuelles",
+      "category": "IA",
+      "source": "inclusionAI · Dot",
+      "date": "2026-12-28",
+      "summary": "inclusionAI publie une variante distillée de Duo 1.2, un modèle conçu pour des interactions multimodales audiovisuelles. Le paquet dépend des poids de base causaux et comporte une version de la composante de génération optimisée pour fonctionner en quatre étapes.",
+      "url": "https://huggingface.co/inclusionAI/Duo-1.2-distill",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Duo s’inscrit dans les travaux visant à permettre aux systèmes interactifs de prendre en compte plusieurs modalités, notamment le son et les images, pendant une interaction."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "La version distillée fournit une composante de génération en quatre étapes. Elle utilise les autres éléments du modèle de base au lieu de constituer un système autonome."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "La distillation transfère des comportements appris vers une variante optimisée. Un point de contrôle contient les valeurs nécessaires pour reprendre ou exécuter un modèle entraîné."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les équipes qui expérimentent des interfaces audiovisuelles peuvent comparer la qualité et le délai des interactions en conservant les mêmes entrées et les mêmes réglages."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Un prototype de dialogue vidéo pourrait comparer deux variantes sur une séquence fictive et observer la cohérence entre la parole, les images et les réponses."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Les poids sont consultables mais leur exécution nécessite les dépendances décrites par le projet. Quatre étapes ne constituent pas une garantie de latence sur tout matériel."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-SCI-LLM-JP-2026-12-28"
+      ],
+      "title": "Le Japon présente un modèle de raisonnement spécialisé en recherche académique",
+      "category": "Recherche",
+      "source": "National Institute of Informatics · Dot",
+      "date": "2026-12-28",
+      "summary": "Le groupe universitaire LLM-jp, piloté par le National Institute of Informatics japonais, annonce un modèle de huit milliards de paramètres orienté vers la recherche. Il couvre le japonais et l’anglais et vise notamment le raisonnement scientifique, la programmation et l’utilisation d’outils.",
+      "url": "https://llmc.nii.ac.jp/en/llm-jp/blog/sci-llm-jp-4-8b-thinking/",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Le programme LLM-jp développe des modèles de langage et soutient la recherche au Japon. Ce modèle est présenté comme sa première variante publique spécialement destinée aux scientifiques."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "Les auteurs décrivent un entraînement progressif à partir d’un modèle existant, enrichi de textes académiques puis ajusté à l’aide de tâches et de récompenses vérifiables."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Un modèle de raisonnement est entraîné pour résoudre des problèmes complexes. Un jeu d’évaluation rassemble des questions permettant de comparer les résultats selon une méthode définie."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les laboratoires peuvent examiner un outil bilingue plus spécialisé que les assistants généralistes, notamment pour l’étude de documents et la résolution de problèmes techniques."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Un étudiant pourrait soumettre une question scientifique accompagnée de données fictives, puis comparer la réponse avec la méthode expliquée dans son cours et les calculs."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Les auteurs rapportent un score moyen de 64,9 sur leur ensemble de onze évaluations. Ce résultat ne remplace ni la vérification des références ni la validation scientifique."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-GITHUB-DNS-2026-12-28"
+      ],
+      "title": "GitHub décrit une architecture DNS interne simplifiée",
+      "category": "Réseaux",
+      "source": "GitHub · Dot",
+      "date": "2026-12-28",
+      "summary": "GitHub explique comment son équipe d’infrastructure a remanié la résolution des noms au sein de ses services, en consolidant plusieurs composants autour de PowerDNS. La plateforme décrit également une phase de comparaison avec des requêtes réelles avant de basculer le trafic.",
+      "url": "https://blog.github.com/engineering/architecture-optimization/re-architecting-githubs-dns-building-a-simpler-more-resilient-stack/",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "GitHub héberge des projets logiciels et exploite des infrastructures distribuées. La résolution des noms permet à ses composants de localiser les services dont ils dépendent."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "L’équipe a réduit la fragmentation de sa pile interne et rendu les données de résolution disponibles localement sur les hôtes. Elle décrit des validations avant migration."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Le système de noms de domaine, ou DNS, associe des noms à des informations réseau. Un serveur faisant autorité fournit les enregistrements dont il est responsable."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les administrateurs peuvent tirer des enseignements sur la réduction des dépendances critiques et la comparaison de réponses avant un changement d’infrastructure affectant plusieurs applications."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Une équipe pourrait répliquer quelques enregistrements dans un laboratoire, envoyer les mêmes requêtes aux deux configurations et examiner les écarts avant de changer de configuration."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Il s’agit du retour d’expérience de GitHub, non d’une prescription universelle. Les contraintes de sécurité, de disponibilité et de synchronisation varient selon les organisations."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-MCP-REGISTRY-2026-12-29"
+      ],
+      "title": "Le registre MCP ajoute des contrôles de publication plus précis",
+      "category": "Agents",
+      "source": "Model Context Protocol · Dot",
+      "date": "2026-12-29",
+      "summary": "Le projet de registre du Model Context Protocol publie la version 1.8.48. Elle permet aux exploitants d’exiger une autorisation GitHub précise et de réserver des noms de serveurs, tout en conservant le comportement antérieur lorsque les nouvelles options ne sont pas activées.",
+      "url": "https://github.com/modelcontextprotocol/registry/releases/tag/v1.8.48",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Le Model Context Protocol facilite la connexion entre des assistants et des outils externes. Un registre sert à référencer les serveurs et leurs informations de publication."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "Les exploitants peuvent désormais activer des contrôles associant les autorisations de publication à des identités précises et réserver certains noms à des éditeurs déterminés."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Une autorisation, parfois appelée grant, définit les droits accordés à une identité. La réservation d’un nom réduit le risque de publication sous une identité inattendue."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les équipes administrant un registre privé ou public disposent de mécanismes plus ciblés pour gérer les éditeurs et les noms sans modifier automatiquement les règles existantes."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Un administrateur peut réserver le nom d’un serveur interne dans un environnement de test, puis vérifier qu’un compte non autorisé ne peut pas le publier."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Le projet demande de mettre à niveau tous les composants qui écrivent dans le registre avant d’activer ces contrôles. La configuration doit rester adaptée au modèle de confiance."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-N8N-25021-2026-12-29"
+      ],
+      "title": "n8n améliore le nettoyage des versions de workflows",
+      "category": "Agents",
+      "source": "n8n · Dot",
+      "date": "2026-12-29",
+      "summary": "n8n publie la version 2.50.21 de sa plateforme d’automatisation. La modification annoncée permet à son mécanisme de nettoyage de supprimer aussi les versions de workflows enregistrées par le Model Context Protocol, ce qui concerne la gestion de l’historique des automatisations.",
+      "url": "https://github.com/n8n-io/n8n/releases/tag/n8n%402.50.21",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "n8n permet d’assembler des automatisations en reliant des étapes, des services et des données. Les versions enregistrées peuvent s’accumuler lorsqu’un workflow est modifié régulièrement."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "La version rend les versions sauvegardées par le protocole MCP éligibles au mécanisme de nettoyage. La note ne décrit pas un changement général de politique de conservation."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Un workflow est une succession d’actions automatisées. Le nettoyage, appelé pruning, retire des données anciennes selon des règles de rétention afin de limiter leur accumulation."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les opérateurs de plateformes qui utilisent des assistants pour modifier leurs workflows peuvent examiner si l’historique est désormais entretenu de manière plus cohérente."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Dans une instance de laboratoire, enregistrer plusieurs versions d’une automatisation fictive permettrait de vérifier lesquelles restent accessibles après un nettoyage configuré par son administrateur."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "La note confirme une correction ciblée. Avant une mise à niveau, il faut vérifier les règles de rétention pertinentes et les besoins de restauration de l’organisation."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-GROK-BUILD-V541-2026-12-29"
+      ],
+      "title": "Grok Build Desktop rend les liens des sorties de commandes utilisables",
+      "category": "Développement",
+      "source": "phuryn · Dot",
+      "date": "2026-12-29",
+      "summary": "Le projet grok-build-vscode publie une version 5.4.1 de son interface de développement. Les adresses web reconnues dans les résultats de commandes peuvent être ouvertes ou copiées directement, notamment pendant l’exécution pour plusieurs assistants pris en charge.",
+      "url": "https://github.com/phuryn/grok-build-vscode/releases/tag/v5.4.1",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Les assistants de programmation lancent souvent des commandes qui produisent des journaux, des résultats ou des liens. Une interface lisible facilite le suivi du travail."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "La nouvelle version ajoute des actions sur les adresses reconnues dans les sorties. Les liens que le logiciel ne peut pas identifier complètement restent en texte."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Une sortie de commande est le texte produit par un programme pendant son exécution. Une adresse URL indique la localisation d’une ressource sur le Web."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les développeurs peuvent accéder plus facilement aux rapports ou documentations générés sans devoir sélectionner manuellement toute une ligne de texte dans la sortie du terminal."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Lorsqu’un test local affiche un lien vers un rapport, l’utilisateur peut le copier depuis la carte de commande avant de l’examiner dans un navigateur approprié."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Cette mise à jour concerne l’interface et ne garantit pas la fiabilité des destinations. Il convient de contrôler les adresses avant d’ouvrir un lien inconnu."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-OPENIDEA-NIGHTLY-2026-12-29"
+      ],
+      "title": "OpenIDEA expérimente une meilleure gestion des modifications d’agents",
+      "category": "Développement",
+      "source": "OpenIDEA · Dot",
+      "date": "2026-12-29",
+      "summary": "OpenIDEA met en ligne une version nocturne de son environnement de développement. Parmi les changements annoncés figurent une limite appliquée à la file de revue des modifications et la conservation des changements en attente lorsqu’un renommage de fichier est annulé.",
+      "url": "https://github.com/l0ng-ai/openidea/releases/tag/v0.1.64-nightly.20261228",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Un environnement de développement intégrant des agents doit distinguer les fichiers modifiés automatiquement de ceux que le développeur souhaite conserver ou revoir avant enregistrement."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "La préversion modifie la gestion des propositions de changement, l’attribution des lignes refactorisées et plusieurs interactions de l’éditeur, notamment le comportement sur Windows."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Une file de revue rassemble les modifications à examiner. La refactorisation réorganise le code pour améliorer sa structure sans nécessairement changer son comportement attendu."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Ces corrections intéressent les développeurs utilisant un agent dans un projet partagé, car les erreurs d’attribution et la perte d’une proposition compliquent le contrôle du travail."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Sur un dépôt jetable, un développeur pourrait demander une modification, renommer puis restaurer un fichier et vérifier que les propositions en attente restent bien visibles."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Il s’agit d’une version nocturne, donc expérimentale. Le projet indique les changements envisagés mais ne présente pas cette version comme une mise à jour stable."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-BULWARK-1263-2026-12-29"
+      ],
+      "title": "Bulwark corrige une séparation insuffisante des boîtes partagées",
+      "category": "Cybersécurité",
+      "source": "Bulwark · Dot",
+      "date": "2026-12-29",
+      "summary": "Bulwark publie un correctif de sécurité de gravité moyenne pour son interface de messagerie. Le projet indique que certaines opérations impliquant une boîte partagée pouvaient toucher un message dans une autre boîte et annonce également la compatibilité avec Stalwart 1.4.",
+      "url": "https://github.com/bulwarkmail/webmail/releases/tag/1.26.3",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Une interface de messagerie expose les messages et les dossiers accessibles à un utilisateur. Les boîtes partagées sont destinées à plusieurs membres d’une même équipe."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "Le correctif vise des opérations susceptibles d’atteindre le mauvais message dans une configuration comprenant une boîte partagée. Les mainteneurs recommandent une mise à jour rapide."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "L’isolation des données consiste à maintenir des frontières correctes entre les comptes et leurs ressources. Une boîte partagée donne des droits définis à plusieurs utilisateurs."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les organisations utilisant ce webmail ont intérêt à examiner leurs installations et leurs procédures de mise à jour. La correction concerne la protection des messages privés."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Une équipe informatique peut vérifier les droits et les opérations sur des boîtes de test contenant uniquement des messages fictifs avant de mettre en production."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Le projet ne rapporte pas de personne affectée dont il aurait connaissance. La note officielle ne suffit pas à exclure un incident dans chaque installation."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-LOBE-CANARY-2026-12-29"
+      ],
+      "title": "LobeHub teste un arrêt d’agent plus réactif",
+      "category": "Agents",
+      "source": "LobeHub · Dot",
+      "date": "2026-12-29",
+      "summary": "LobeHub publie une version expérimentale de son application de bureau. Une correction vise à éviter qu’une demande d’arrêt doive attendre la lecture d’un gros message, tandis que d’autres modifications concernent la maintenance distante et certaines requêtes de base de données.",
+      "url": "https://github.com/lobehub/lobehub/releases/tag/v2.3.13-canary.4",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Les applications d’assistants doivent gérer des messages parfois volumineux et des tâches longues. Le contrôle utilisateur implique notamment de pouvoir demander l’arrêt d’un traitement."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "Cette préversion modifie le comportement du moteur d’agents lors de l’arrêt d’une tâche. Elle comporte aussi des changements liés aux appareils gérés et au démarrage."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Un moteur d’exécution orchestre les opérations d’un agent. Une version canary permet d’exposer des changements à un public limité avant une diffusion plus large."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les utilisateurs qui interrompent régulièrement des travaux longs pourraient bénéficier d’une interface plus réactive, sous réserve que la correction soit confirmée dans leur environnement."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Un test de laboratoire pourrait envoyer un document fictif volumineux, demander l’arrêt du traitement et chronométrer le retour à l’état disponible dans chaque version."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Le changelog annonce une correction et non une mesure de gain universelle. Cette version canary doit être évaluée avant tout déploiement sur un poste de travail."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-HYPERFRAMES-2026-12-28"
+      ],
+      "title": "HyperFrames évite les collisions de noms lors des rendus simultanés",
+      "category": "Développement",
+      "source": "HyperFrames · Dot",
+      "date": "2026-12-28",
+      "summary": "HeyGen publie HyperFrames 0.10.80, une mise à jour de son outil de production vidéo. Les rendus lancés dans la même seconde obtiennent des noms distincts et les modifications réalisées pendant certaines opérations de sauvegarde ou de vérification sont mieux préservées.",
+      "url": "https://github.com/heygen-com/hyperframes/releases/tag/v0.10.80",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "La production vidéo automatisée implique souvent plusieurs tâches lancées ensemble. Des collisions de noms de fichiers peuvent compliquer le suivi des résultats et leur conservation."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "La version ajoute un suffixe aux noms générés par défaut pour différencier les rendus simultanés. Les scripts qui prédisaient ces noms doivent être adaptés."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Un rendu transforme une composition en fichier final. Un suffixe est une partie ajoutée au nom pour rendre chaque résultat distinct des autres fichiers."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les équipes de création qui automatisent leurs exports doivent contrôler les chemins de sortie pour éviter de s’appuyer sur l’ancien format de nommage implicite."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Un développeur pourrait lancer deux exports d’animations de test, puis vérifier que chaque fichier possède un nom propre et que les chemins sont bien récupérés."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "La note décrit aussi une modification des sorties du comparateur vidéo. Examiner les scripts existants avant la mise à jour permet de limiter les problèmes de compatibilité."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-HAPPY-PREVIEW23-2026-12-29"
+      ],
+      "title": "Happy Desktop améliore la connexion mobile et la continuité réseau",
+      "category": "Agents",
+      "source": "Happy Desktop · Dot",
+      "date": "2026-12-29",
+      "summary": "Happy Desktop annonce une préversion qui simplifie la connexion du téléphone à Happy Cloud via un code QR et améliore le comportement de l’interface en cas de réseau instable. Le projet décrit également des améliorations au chargement différé et à la récupération de connexions.",
+      "url": "https://github.com/slopus/happy-desktop/releases/tag/v2026.12.7-preview.23",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Happy Desktop propose une interface de suivi de travaux et de connexions à distance. Les interruptions réseau peuvent rendre difficile la reprise d’une activité déjà engagée."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "La préversion apporte une connexion mobile par code QR, un chargement initial plus ciblé et des améliorations évitant de bloquer la connexion sur certaines lectures."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Un code QR encode des données sous forme graphique. Le chargement différé consiste à ne récupérer certaines informations que lorsqu’elles deviennent utiles à l’utilisateur."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les personnes qui passent du poste de développement au téléphone peuvent bénéficier d’une continuité améliorée, à condition de vérifier les accès et la sécurité de leur compte."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Dans une configuration de test, un utilisateur peut observer la reprise d’une session après une courte coupure réseau sans utiliser de données professionnelles sensibles."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Il s’agit d’une préversion et les changements ne garantissent pas la récupération de toutes les sessions. Les modalités de connexion et les données synchronisées restent à contrôler."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-NOMAD-137-2026-12-29"
+      ],
+      "title": "Project NOMAD rend les téléchargements de contenus plus visibles",
+      "category": "Systèmes",
+      "source": "Project NOMAD · Dot",
+      "date": "2026-12-29",
+      "summary": "Project NOMAD publie la version 1.37.0, qui affiche davantage de types de contenus dans la liste des téléchargements actifs. Les notes décrivent aussi l’utilisation d’un miroir du projet pour réduire la charge du service de données publiques concerné.",
+      "url": "https://github.com/Crosstalk-Solutions/project-nomad/releases/tag/v1.37.0",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Project NOMAD est un projet de mise à disposition de ressources et contenus téléchargeables. La gestion des téléchargements est importante lorsqu’un utilisateur dispose d’une connexion limitée."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "Le projet affiche désormais tous les types de téléchargements actifs dans son explorateur. Il modifie également le circuit de récupération de certaines ressources de référence."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Un miroir héberge une copie de données disponibles ailleurs. Il peut répartir la charge et faciliter le téléchargement sans solliciter systématiquement le serveur d’origine."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les personnes préparant des ressources pour une utilisation locale peuvent mieux comprendre quelles opérations sont en cours et identifier les transferts qui ne sont pas terminés."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Avant de se déconnecter du réseau, un utilisateur peut consulter la liste des téléchargements et vérifier que les ressources de documentation nécessaires ont été entièrement récupérées."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "Les notes ne garantissent ni la disponibilité permanente ni l’actualité de chaque ressource téléchargée. Les informations sensibles doivent toujours être vérifiées auprès de leur source officielle."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOT-UCM-NIGHTLY-2026-12-29"
+      ],
+      "title": "Unified Cache Management publie une nouvelle build expérimentale d’inférence",
+      "category": "IA",
+      "source": "ModelEngine Group · Dot",
+      "date": "2026-12-29",
+      "summary": "ModelEngine Group publie un assemblage nocturne de son projet de gestion unifiée du cache, destiné aux environnements d’inférence de modèles. Les notes présentent les combinaisons de versions de vLLM, CUDA et Python prises en compte par les paquets disponibles.",
+      "url": "https://github.com/ModelEngine-Group/unified-cache-management/releases",
+      "sections": [
+        {
+          "heading": "Contexte",
+          "body": "Les services d’inférence exécutent les modèles préentraînés pour répondre aux requêtes. Le projet Unified Cache Management se situe dans l’écosystème des outils de gestion du cache."
+        },
+        {
+          "heading": "Ce qui change réellement",
+          "body": "La build du 29 décembre documente des combinaisons de composants d’exécution et de paquets Python pour différents environnements. Elle est présentée comme une version nocturne."
+        },
+        {
+          "heading": "Termes techniques",
+          "body": "Un cache conserve des informations réutilisables afin d’éviter certains calculs répétés. CUDA est une plateforme de calcul sur processeurs graphiques développée par NVIDIA pour les applications compatibles."
+        },
+        {
+          "heading": "Impact concret",
+          "body": "Les équipes exploitant des modèles peuvent examiner la matrice de compatibilité avant de tester une mise à niveau, notamment lorsqu’elles utilisent plusieurs versions de Python ou CUDA."
+        },
+        {
+          "heading": "Exemple accessible",
+          "body": "Dans un environnement d’essai, un technicien pourrait relever ses versions de Python et de CUDA puis les comparer aux paquets indiqués dans la note de publication."
+        },
+        {
+          "heading": "À retenir et limites",
+          "body": "La publication ne fournit pas à elle seule une preuve de performance ou de stabilité. Les assemblages nocturnes sont à réserver aux environnements adaptés aux expérimentations."
+        }
       ]
     }
   ]
