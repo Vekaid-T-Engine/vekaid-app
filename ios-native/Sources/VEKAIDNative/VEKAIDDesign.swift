@@ -407,10 +407,7 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
                     optical.fill(pane, with: .radialGradient(Gradient(colors: [
                         white.opacity(a*0.28), silver.opacity(a*0.12), .clear]),
                         center: CGPoint(x: excursion+q*20,y: shineY+q*19), startRadius: 0, endRadius: 112))
-                    optical.stroke(pane, with: .linearGradient(Gradient(colors: [
-                        silver.opacity(a*0.10), white.opacity(a*0.65),
-                        silver.opacity(a*0.08), white.opacity(a*0.72), silver.opacity(a*0.22)]),
-                        startPoint: start, endPoint: end), lineWidth: 0.46)
+                    // Keep the optical fill and remove the hard contour that can look like a vertical seam.
                 }
                 // Optical contrast veil stays behind the foreground, not over controls.
                 graphics.fill(rect, with: .linearGradient(Gradient(stops: [
