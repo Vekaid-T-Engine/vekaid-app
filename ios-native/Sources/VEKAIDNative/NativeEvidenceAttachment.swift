@@ -10,7 +10,7 @@ import UIKit
 /// Private attachment sidecar: the v1 proof register and older backups are unchanged.
 struct NativeEvidenceAttachment: Codable, Equatable, Identifiable, Sendable {
     enum Kind: String, Codable, Sendable {
-        case pdf, jpeg, png, heic, heif
+        case pdf, jpeg, png, heic, heif, txt
         var fileExtension: String { self == .jpeg ? "jpg" : rawValue }
     }
     let id: UUID
@@ -51,6 +51,12 @@ struct NativeEvidenceAttachment: Codable, Equatable, Identifiable, Sendable {
             else { throw Failure.invalid }
             return .pdf
         }
+        // Plain UTF-8 text is accepted as inert text, never interpreted as markup or commands.
+        if data.count <= 256 * 1024, let text = String(data: data, encoding: .utf8),
+           !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           !text.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) && ![9, 10, 13].contains(Int($0.value)) }) {
+            return .txt
+        }
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               CGImageSourceGetCount(source) == 1,
               let raw = CGImageSourceGetType(source), let type = UTType(raw as String),
@@ -77,6 +83,10 @@ struct NativeEvidenceAttachment: Codable, Equatable, Identifiable, Sendable {
     func extractedText() throws -> String {
         try validate()
         var parts: [String] = []
+        if kind == .txt {
+            guard let text = String(data: bytes, encoding: .utf8) else { throw Failure.invalid }
+            return String(text.prefix(12_000))
+        }
         if kind == .pdf {
             guard let doc = PDFDocument(data: bytes) else { throw Failure.invalid }
             for index in 0..<min(doc.pageCount, 5) {

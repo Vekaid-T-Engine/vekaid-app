@@ -58,7 +58,7 @@ struct NativeEvidenceAttachmentView: View {
             if let archive {
                 ForEach(archive.items) { item in
                     Section {
-                        Label(item.name, systemImage: item.kind == .pdf ? "doc.richtext" : "photo")
+                        Label(item.name, systemImage: item.kind == .pdf || item.kind == .txt ? "doc.text" : "photo")
                             .font(.headline)
                         Text(ByteCountFormatter.string(fromByteCount: Int64(item.bytes.count), countStyle: .file))
                             .font(.caption).foregroundStyle(.secondary)
@@ -79,6 +79,16 @@ struct NativeEvidenceAttachmentView: View {
                 Section {
                     Text(tr(.ocrLimit)).font(.footnote).foregroundStyle(.secondary)
                     Text(verbatim: recognizedText.isEmpty ? tr(.noText) : recognizedText).textSelection(.enabled)
+                    if !recognizedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        NavigationLink {
+                            NativeEvidenceReviewView(evidence: evidence, language: language, suggestedText: recognizedText)
+                        } label: {
+                            Label(language.identifier == "fr" ? "Utiliser un extrait dans mon examen" : "Use an excerpt in my review", systemImage: "square.and.pencil")
+                        }
+                        Button(language.identifier == "fr" ? "Conserver une copie texte" : "Keep a text copy") {
+                            saveExtract(recognizedText)
+                        }.disabled(busy || (archive?.items.count ?? NativeEvidenceAttachmentArchive.maxCount) >= NativeEvidenceAttachmentArchive.maxCount)
+                    }
                     Button(tr(.closeText)) { self.recognizedText = nil }
                 } header: { Text(tr(.ocr)) }
             }
@@ -88,7 +98,7 @@ struct NativeEvidenceAttachmentView: View {
         .onChange(of: pickedPhoto) { value in
             if let value { receivePhoto(value) }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: importingArchive ? [.json] : [.pdf, .jpeg, .png, .heic, .heif]) { result in
+        .fileImporter(isPresented: $importing, allowedContentTypes: importingArchive ? [.json] : [.pdf, .jpeg, .png, .heic, .heif, .plainText]) { result in
             guard case .success(let url) = result else { return }
             receive(url, isArchive: importingArchive)
         }
@@ -231,6 +241,19 @@ struct NativeEvidenceAttachmentView: View {
         previewDirectory = nil
     }
 
+    private func saveExtract(_ text: String) {
+        guard let store, let baseline = archive, !busy else { return }
+        do {
+            try checkSpace(store)
+            let item = try NativeEvidenceAttachment.make(bytes: Data(text.utf8), name: "extraction.txt")
+            guard item.kind == .txt else { throw NativeEvidenceAttachment.Failure.invalid }
+            var next = baseline
+            try next.add(item)
+            if next != baseline { try store.save(next, replacing: baseline); archive = next }
+            notice = tr(next == baseline ? .duplicate : .saved)
+        } catch { notice = tr(.failed) }
+    }
+
     private func recognize(_ item: NativeEvidenceAttachment) {
         guard !busy, let store else { return }
         busy = true
@@ -255,7 +278,7 @@ private struct BoundedEvidencePhoto: Transferable, Sendable {
         FileRepresentation(importedContentType: .image) { received in
             let data = try NativeEvidenceAttachmentStore.read(received.file, max: NativeEvidenceAttachment.maxBytes)
             let item = try NativeEvidenceAttachment.make(bytes: data, name: received.file.lastPathComponent)
-            guard item.kind != .pdf else { throw NativeEvidenceAttachment.Failure.invalid }
+            guard item.kind != .pdf, item.kind != .txt else { throw NativeEvidenceAttachment.Failure.invalid }
             return Self(item: item)
         }
     }

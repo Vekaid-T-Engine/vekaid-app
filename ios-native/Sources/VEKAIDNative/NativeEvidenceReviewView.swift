@@ -51,6 +51,7 @@ struct NativeEvidenceReviewBadge: View {
 struct NativeEvidenceReviewView: View {
     let evidence: NativeSkillEvidence
     let language: NativeShellLocale
+    var suggestedText: String? = nil
     @AppStorage(NativeAccounts.storageKey(NativeEvidenceReviews.key)) private var data = Data()
     @State private var status = "self"
     @State private var note = ""
@@ -70,6 +71,19 @@ struct NativeEvidenceReviewView: View {
                 }
                 Text(tr("Qu’as-tu vérifié ? Quel résultat réel as-tu constaté ?", "What did you check? What did you actually observe?")).font(.headline)
                 TextEditor(text: $note).frame(minHeight: 110)
+                if let suggestedText, !suggestedText.isEmpty {
+                    Button(tr("Insérer un extrait (à relire)", "Insert an excerpt (review it)")) {
+                        let separator = note.isEmpty ? "" : "\n\n"
+                        let room = max(0, 1000 - note.utf16.count - separator.utf16.count)
+                        var excerpt = ""
+                        for character in suggestedText {
+                            guard excerpt.utf16.count + String(character).utf16.count <= room else { break }
+                            excerpt.append(character)
+                        }
+                        if !excerpt.isEmpty { note += separator + excerpt }
+                    }.disabled(note.utf16.count >= 998)
+                    Text(tr("Le texte extrait peut contenir des erreurs. Aucun résultat ne sera enregistré sans ta validation.", "Extracted text may contain errors. Nothing is saved until you validate it.")).font(.caption).foregroundStyle(.secondary)
+                }
                 Button(tr("Enregistrer l’examen", "Save review")) { save() }
                     .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || note.utf16.count > 1000 || NativeEvidenceReviews.read(data) == nil)
                 if NativeEvidenceReviews.review(evidence, data) != nil {
