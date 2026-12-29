@@ -8,6 +8,17 @@ enum NativeBriefingSpeech {
             .joined(separator: "\n\n")
     }
 
+    static func narration(for article: NativeBriefingContent) -> String {
+        ([article.title, article.summary] + article.sections.flatMap { [$0.heading, $0.body] })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .map { value in
+                let last = value.last
+                return last == "." || last == "!" || last == "?" || last == "。" || last == "؟" ? value : value + "."
+            }
+            .joined(separator: " ")
+    }
+
     /// Prefer the exact locale. Never substitute another spoken language or Chinese script.
     static func voiceIndex(language: String, candidates: [String]) -> Int? {
         func tag(_ value: String) -> String {
@@ -68,6 +79,7 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
     @Published private(set) var spokenWord = ""
     private let synthesizer = AVSpeechSynthesizer()
     private var current: ObjectIdentifier?
+    private var lastProgressUpdate: TimeInterval = 0
 
     override init() {
         super.init()
@@ -75,19 +87,33 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
     }
 
     func availableVoice(for language: String) -> AVSpeechSynthesisVoice? {
-        // Select an available iOS voice; this app never requests a voice download.
-        let voices = AVSpeechSynthesisVoice.speechVoices()
-        guard let index = NativeBriefingSpeech.voiceIndex(language: language, candidates: voices.map(\.language))
-        else { return nil }
-        return voices[index]
+        // Choose the best installed voice of the correct language/script, not the first system voice.
+        let matching = AVSpeechSynthesisVoice.speechVoices().filter {
+            NativeBriefingSpeech.voiceIndex(language: language, candidates: [$0.language]) != nil
+        }
+        let requested = language.lowercased().replacingOccurrences(of: "_", with: "-")
+        return matching.sorted { lhs, rhs in
+            if lhs.quality.rawValue != rhs.quality.rawValue {
+                return lhs.quality.rawValue > rhs.quality.rawValue
+            }
+            let left = lhs.language.lowercased() == requested
+            let right = rhs.language.lowercased() == requested
+            if left != right { return left }
+            return lhs.identifier < rhs.identifier
+        }.first
     }
 
     func play(_ content: NativeBriefingContent) {
         guard !isPlaying, let voice = availableVoice(for: content.language) else { return }
-        let text = NativeBriefingSpeech.text(for: content)
+        let text = NativeBriefingSpeech.narration(for: content)
         guard !text.isEmpty else { return }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.90
+        utterance.pitchMultiplier = 1.0
+        utterance.preUtteranceDelay = 0.12
+        utterance.postUtteranceDelay = 0.15
+        lastProgressUpdate = 0
         current = ObjectIdentifier(utterance)
         progress = 0
         spokenWord = ""
@@ -114,6 +140,9 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         let position = Double(NSMaxRange(characterRange)) / Double(max(1, text.length))
         Task { @MainActor [weak self] in
             guard let self, self.current == id else { return }
+            let now = ProcessInfo.processInfo.systemUptime
+            guard now - self.lastProgressUpdate >= 0.25 || position >= 1 else { return }
+            self.lastProgressUpdate = now
             self.progress = position
             self.spokenWord = word
         }

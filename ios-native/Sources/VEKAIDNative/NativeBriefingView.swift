@@ -359,6 +359,11 @@ private struct NativeBriefingDetail: View {
     let controlLanguage: String
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
     @Environment(\.vekaidIncreasedContrast) private var increasedContrast
+    @Environment(\.colorSchemeContrast) private var systemContrast
+    private var highContrast: Bool { increasedContrast || systemContrast == .increased }
+    private var articleCanvas: Color { Color(white: highContrast ? 0.035 : 0.105) }
+    private var articleSurface: Color { Color(white: highContrast ? 0.09 : 0.16) }
+    private var articleInk: Color { Color(white: highContrast ? 1 : 0.89) }
     #if os(iOS) && canImport(AVFoundation)
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var speech = NativeBriefingSpeechPlayer()
@@ -367,9 +372,11 @@ private struct NativeBriefingDetail: View {
     var body: some View {
         List {
             Section {
-                Text(verbatim: content.title).font(.largeTitle.weight(.bold)).accessibilityAddTraits(.isHeader)
+                Text(verbatim: content.title).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
+                    .listRowBackground(articleSurface)
                 Text(verbatim: content.category + " · " + article.displaySource + " · " + article.date)
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(Color(white: 0.72))
+                    .listRowBackground(articleSurface)
                 if content.language != controlLanguage {
                     Label(NativeBriefingLabels.lookup("Article en français : traduction non disponible", language: controlLanguage),
                           systemImage: "globe")
@@ -390,17 +397,18 @@ private struct NativeBriefingDetail: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("briefing-read-aloud")
+                    .listRowBackground(articleSurface)
                 }
                 #endif
                 #if os(iOS) && canImport(AVFoundation)
                 if speech.isPlaying {
                     VStack(alignment: .leading, spacing: 9) {
                         ProgressView(value: speech.progress)
-                            .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.readingAccent)
+                            .tint(articleInk)
                         if !speech.spokenWord.isEmpty {
                             Text(verbatim: speech.spokenWord)
                                 .font(.title3.weight(.semibold))
-                                .foregroundStyle(simplifiedReading ? VEKAIDTheme.ink : VEKAIDTheme.readingInk)
+                                .foregroundStyle(articleInk)
                                 .padding(.vertical, 5)
                         }
                     }
@@ -420,18 +428,19 @@ private struct NativeBriefingDetail: View {
                 Link(destination: article.url) {
                     Label(article.url.host ?? linkLabel, systemImage: "arrow.up.right.square")
                 }
+                .listRowBackground(articleSurface)
             } header: {
                 Text(verbatim: linkLabel)
             }
         }
         .scrollContentBackground(.hidden)
-        .background(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : VEKAIDTheme.readingCanvas)
-        .foregroundStyle(simplifiedReading ? Color.white : VEKAIDTheme.readingInk)
-        .tint(simplifiedReading ? VEKAIDTheme.accessibleAccent : VEKAIDTheme.readingAccent)
-        .environment(\.colorScheme, simplifiedReading ? .dark : .light)
-        .toolbarBackground(simplifiedReading ? VEKAIDTheme.onPaper : VEKAIDTheme.readingCanvas, for: .navigationBar)
+        .background(articleCanvas.ignoresSafeArea())
+        .foregroundStyle(articleInk)
+        .tint(articleInk)
+        .environment(\.colorScheme, .dark)
+        .toolbarBackground(articleCanvas, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(simplifiedReading ? .dark : .light, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS) && canImport(AVFoundation)
         .onDisappear { speech.stop() }
@@ -447,7 +456,7 @@ private struct NativeBriefingDetail: View {
         Text(verbatim: value)
             .lineSpacing(simplifiedReading ? NativeReadingMode.lineSpacing(true) : 6)
             .textSelection(.enabled)
-            .listRowBackground(simplifiedReading ? Color(white: increasedContrast ? 0 : 0.071) : nil)
+            .listRowBackground(articleSurface)
     }
 }
 
