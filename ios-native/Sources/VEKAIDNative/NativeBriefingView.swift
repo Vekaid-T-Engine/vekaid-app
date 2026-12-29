@@ -602,6 +602,8 @@ struct NativeBriefingDetail: View {
                         case .saved: captureNotice = expansion(.captured)
                         case .alreadySaved: captureNotice = expansion(.duplicate)
                         }
+                    } catch NativeBriefingCapture.Conflict.inTrash {
+                        captureNotice = expansion(.inTrash)
                     } catch { captureNotice = expansion(.saveError) }
                 } label: { Label(expansion(.capture), systemImage: "bookmark") }
                 .accessibilityIdentifier("native-briefing-capture-note")

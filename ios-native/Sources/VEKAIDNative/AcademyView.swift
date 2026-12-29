@@ -1141,7 +1141,8 @@ private struct AcademyLessonView: View {
                             let result = try NativeWorkspaceCapture.capture(id: "academy-\(lesson.id)", title: lesson.title,
                                 body: ["Academy · \(lesson.id)", language.locale, source, lesson.explanation, lesson.practice].joined(separator: "\n\n"))
                             captureNotice = result == .saved ? .captured : .duplicate
-                        } catch { captureNotice = .saveError }
+                        } catch NativeWorkspaceCapture.Conflict.inTrash { captureNotice = .inTrash }
+                        catch { captureNotice = .saveError }
                     } label: {
                         Label(NativeExpansionCopy.text(.capture, language.locale), systemImage: "bookmark")
                     }

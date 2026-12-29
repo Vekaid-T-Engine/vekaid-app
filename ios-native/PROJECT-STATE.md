@@ -173,3 +173,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### B.6 — Connect lifecycle
 - Base 6064e9dbb05a52148f9e6aacccd0ab8d4e847125. Live screen now offers in-memory pause/resume with labels for 16 locales. Poll only when visible and active. Cancel manual refresh/pairing on departure and discard invalidated results. Clear pending invitation on background transition. Manual disconnect invalidates readings before Keychain removal, so removal failure blocks in-memory retries and retains removal controls. No server, protocol or authorization changes. Failed removal may still leave a stored key across relaunch. Checked source guards and label count. Actual Windows+iPhone connectivity, Keychain failures and native build remain unverified.
+
+
+### Learning thread to Second Brain
+- Base 96ee40c283e3334fa8c8b40e1668710cfb1ffc21. Saved threads now open the matching live note by URL digest and support explicit capture of the stored summary without requiring today's edition. No language is inferred for archived summaries. Restore the original from the thread if trashed. Shared capture prevents reusing an ID still in trash for briefing, Academy or missions; translated recovery prompt in 16 languages. Existing Workspace schema and manual stage transitions unchanged. Reviewed source and 16 × 28 copy row lengths. iPhone navigation, restore and build checks outstanding.

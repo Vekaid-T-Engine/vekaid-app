@@ -138,7 +138,8 @@ struct NativeMissionEditor: View {
                         let body = ["Mission · \(mission.id.uuidString)", mission.context, mission.outcome, mission.evidence].compactMap { $0 }.joined(separator: "\n\n")
                         let result = try NativeWorkspaceCapture.capture(id: "mission-" + mission.id.uuidString, title: mission.title, body: body)
                         captureNotice = result == .saved ? .captured : .duplicate
-                    } catch { captureNotice = .saveError }
+                    } catch NativeWorkspaceCapture.Conflict.inTrash { captureNotice = .inTrash }
+                    catch { captureNotice = .saveError }
                 } label: {
                     Label(NativeExpansionCopy.text(.capture, language.identifier), systemImage: "bookmark")
                 }

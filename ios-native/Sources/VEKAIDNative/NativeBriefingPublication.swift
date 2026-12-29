@@ -56,23 +56,25 @@ struct NativeBriefingPublication: Decodable, Sendable {
 #if canImport(CryptoKit)
 /// Reuse the existing, strictly validated Workspace v21 format. No schema migration.
 enum NativeBriefingCapture {
-    enum Result { case saved, alreadySaved }
+    typealias Result = NativeWorkspaceCapture.Result
+    typealias Conflict = NativeWorkspaceCapture.Conflict
+
+    static func digest(_ url: URL) -> String {
+        SHA256.hash(data: Data(url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
 
     @MainActor static func capture(_ article: NativeBriefingArticle, content: NativeBriefingContent) throws -> Result {
-        let store = try NativeWorkspaceStore.defaultStore()
-        var snapshot = try store.load()
-        let digest = SHA256.hash(data: Data(article.url.absoluteString.utf8))
-        let id = "article-" + digest.map { String(format: "%02x", $0) }.joined()
-        if snapshot[.notes].contains(where: { $0.id == id }) { return .alreadySaved }
-        let title = String(decoding: content.title.utf16.prefix(200), as: UTF16.self)
-        let body = [article.displaySource, article.date, article.url.absoluteString, content.language,
-                    "", String(content.summary.prefix(280))].joined(separator: "\n")
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let entry = NativeWorkspace.Entry(id: id, date: formatter.string(from: Date()), title: title, body: body)
-        snapshot[.notes].insert(entry, at: 0)
-        try store.save(snapshot)
-        return .saved
+        try capture(url: article.url, title: content.title, source: article.displaySource,
+                    date: article.date, language: content.language, summary: String(content.summary.prefix(280)))
+    }
+
+    @MainActor static func capture(url: URL, title: String, source: String, date: String,
+                                   language: String, summary: String) throws -> Result {
+        guard NativeBriefingArticle.isPublicReference(url) else { throw NativeWorkspace.Rejection.schema }
+        let id = "article-" + digest(url)
+        let header = [source, date].map { $0.components(separatedBy: .newlines).joined(separator: " ") }
+        let body = (header + [url.absoluteString, language, "", summary]).joined(separator: "\n")
+        return try NativeWorkspaceCapture.capture(id: id, title: title, body: body)
     }
 }
 #endif

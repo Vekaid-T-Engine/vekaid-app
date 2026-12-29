@@ -28,7 +28,7 @@ struct NativeLearningThread: Codable, Identifiable {
     var updatedAt = Date()
 
     static func make(_ article: NativeBriefingArticle, content: NativeBriefingContent) -> Self {
-        let digest = SHA256.hash(data: Data(article.url.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        let digest = NativeBriefingCapture.digest(article.url)
         return .init(id: digest, title: content.title, source: article.displaySource, url: article.url, summary: content.summary, date: article.date)
     }
 }
@@ -133,6 +133,9 @@ struct NativeLearningThreadView: View {
         self.language = language
         _thread = State(initialValue: thread)
     }
+    @State private var note: NativeWorkspace.Entry?
+    @State private var deletedNote: NativeWorkspace.TrashRecord?
+    @State private var noteFailed = false
     @State private var saved = false
     @State private var failed = false
     @State private var confirmDelete = false
@@ -157,15 +160,34 @@ struct NativeLearningThreadView: View {
                 if failed { Text(fr ? "Enregistrement impossible" : "Unable to save").foregroundStyle(.secondary) }
             }
             if saved {
+                if thread.stage == .note || note != nil || deletedNote != nil || noteFailed {
+                    Section {
+                        if let note {
+                            NavigationLink {
+                                NativeWorkspaceView(language: language, notesOnly: true, target: note, targetGroup: .notes)
+                            } label: { Label(note.title, systemImage: "note.text") }
+                        } else if let deletedNote {
+                            Button(fr ? "Restaurer ma note supprimée" : "Restore my deleted note") {
+                                do {
+                                    _ = try NativeWorkspaceStore.defaultStore().restoreTrash(deletedNote)
+                                    refreshNote()
+                                } catch { noteFailed = true }
+                            }
+                        } else if !noteFailed {
+                            Button(NativeExpansionCopy.text(.capture, language.identifier)) { captureNote() }
+                                .accessibilityIdentifier("native-thread-capture")
+                        }
+                        if noteFailed {
+                            Button(fr ? "Réessayer de charger la note" : "Retry loading note") { refreshNote() }
+                        }
+                    } header: { Text("Second Brain") }
+                }
                 Section {
                     switch thread.stage {
                     case .understand:
                         Text(verbatim: thread.summary).textSelection(.enabled)
                     case .note:
-                        NavigationLink { NativeWorkspaceView(language: language, notesOnly: true) } label: {
-                            Label("Second Brain", systemImage: "note.text")
-                        }
-                        Text(fr ? "Enregistre une note liée à la source ou utilise Capturer dans l’article." : "Save a note linked to the source or use Capture on the article.").font(.footnote)
+                        Text(verbatim: thread.summary).font(.subheadline)
                     case .learn:
                         NavigationLink { AcademyView() } label: { Label("Academy", systemImage: "graduationcap") }
                     case .apply:
@@ -191,6 +213,7 @@ struct NativeLearningThreadView: View {
             do { if let current = try NativeLearningThreadStore.load().first(where: { $0.id == thread.id }) { thread = current; saved = true } }
             catch { failed = true }
         }
+        .onAppear { refreshNote() }
         .confirmationDialog(fr ? "Supprimer ce fil ?" : "Delete this thread?", isPresented: $confirmDelete) {
             Button(fr ? "Supprimer" : "Delete", role: .destructive) {
                 do { try NativeLearningThreadStore.remove(thread.id); dismiss() }
@@ -198,6 +221,32 @@ struct NativeLearningThreadView: View {
             }
         }
     }
+    private func refreshNote() {
+        note = nil
+        deletedNote = nil
+        do {
+            guard NativeBriefingCapture.digest(thread.url) == thread.id else { throw NativeWorkspace.Rejection.schema }
+            let store = try NativeWorkspaceStore.defaultStore()
+            let snapshot = try store.load()
+            let id = "article-" + thread.id
+            note = snapshot[.notes].first { $0.id == id }
+            if note == nil {
+                deletedNote = try store.trash(in: snapshot).first { $0.group == .notes && $0.entry.id == id }
+            }
+            noteFailed = false
+        } catch { noteFailed = true }
+    }
+
+    @MainActor private func captureNote() {
+        do {
+            guard NativeBriefingCapture.digest(thread.url) == thread.id else { throw NativeWorkspace.Rejection.schema }
+            _ = try NativeBriefingCapture.capture(url: thread.url, title: thread.title, source: thread.source,
+                                                  date: thread.date, language: "", summary: thread.summary)
+            refreshNote()
+        } catch NativeBriefingCapture.Conflict.inTrash { refreshNote() }
+        catch { noteFailed = true }
+    }
+
     private func start() {
         do { thread = try NativeLearningThreadStore.start(thread); saved = true; failed = false }
         catch { failed = true }

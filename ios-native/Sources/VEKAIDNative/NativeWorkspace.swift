@@ -179,11 +179,15 @@ enum NativeWorkspace {
 /// Explicit local capture of a saved mission or curriculum card. Existing v21 backups still work.
 enum NativeWorkspaceCapture {
     enum Result: Equatable { case saved, alreadySaved }
+    enum Conflict: Error { case inTrash }
 
     @MainActor static func capture(id: String, title: String, body: String, now: Date = Date()) throws -> Result {
         let store = try NativeWorkspaceStore.defaultStore()
         var snapshot = try store.load()
         guard !snapshot[.notes].contains(where: { $0.id == id }) else { return .alreadySaved }
+        if try store.trash(in: snapshot).contains(where: { $0.group == .notes && $0.entry.id == id }) {
+            throw Conflict.inTrash
+        }
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let safeTitle = String(decoding: title.utf16.prefix(200), as: UTF16.self)
