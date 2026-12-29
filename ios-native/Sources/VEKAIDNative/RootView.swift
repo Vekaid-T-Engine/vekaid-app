@@ -31,6 +31,7 @@ public struct RootView: View {
     @State private var homeMissionDraftID = UUID()
     @State private var title = ""
     @State private var structuredDraftID = UUID()
+    @State private var followupDraftID = UUID()
     @State private var missionFilter: NativeMissionFilter = .all
     @State private var missionSearch = ""
     @FocusState private var workTitleFocused: Bool
@@ -778,7 +779,8 @@ public struct RootView: View {
         AnyView(Group {
             if let profile {
                 let example = profile.project(id: structuredDraftID, locale: language.identifier)
-                NativeProductGroup(language.identifier == "fr" ? "Ton projet de départ" : "Your starter project") {
+                let followup = profile.followupProject(id: followupDraftID, locale: language.identifier)
+                NativeProductGroup(language.identifier == "fr" ? "Tes projets guidés" : "Your guided projects") {
                     NavigationLink {
                         NativeMissionEditor(mission: example, language: language, creating: true) { draft in
                             guard let next = NativeMissionChanges.appendNew(draft, to: missions),
@@ -794,6 +796,20 @@ public struct RootView: View {
                     }.buttonStyle(NativeEditorialPressStyle())
                         .disabled(!canCreateMission)
                         .accessibilityIdentifier("native-work-role-project-\(profile.rawValue)")
+                    NavigationLink {
+                        NativeMissionEditor(mission: followup, language: language, creating: true) { draft in
+                            guard let next = NativeMissionChanges.appendNew(draft, to: missions),
+                                  save(next, measureNewMission: true) else { return false }
+                            followupDraftID = UUID()
+                            missionSearch = ""
+                            missionFilter = .active
+                            return true
+                        }
+                    } label: {
+                        NativeProductRoute(title: followup.title, icon: "checklist", detail: followup.outcome)
+                    }.buttonStyle(NativeEditorialPressStyle())
+                        .disabled(!canCreateMission)
+                        .accessibilityIdentifier("native-work-role-followup-\(profile.rawValue)")
                 }
             }
         })
