@@ -198,3 +198,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Encrypted evidence register export and restore
 - Base e92beeab009eebb44d5245d40f69189893ee3eca. Optional CryptoKit AES-GCM envelope with separately generated recovery key and explicit confirmation. Restore uses existing size limits, record validation, preview and merge. Plain JSON remains available. Scope is evidence records only, excluding attached files and other modules. Encoding overhead reduces the maximum exportable record set. FR/EN. No key stored in the file or account preferences.
 - Static review only. NativeEvidenceEnvelopeTests added, not executed. Verify on device with Files, cancellation, incorrect key, preview, account switching and size limits before release. No final build triggered.
+
+
+### Encrypted mission backup
+- Base 8de33dac8082c565f4cf581f784e6e7a8420b0f7. Missions and evidence now share a recovery form with distinct authenticated formats. Mission restore accepts native mission data only and returns the existing preview for manual confirmation and stale-state checks. Empty lists can restore. Existing JSON actions remain separate. Evidence format unchanged.
+- Static scope and routing review only. Added mission round-trip and wrong-scope XCTest, pending execution. Verify cancellation, preview, duplicates and actual Files restore on iPhone. No compilation requested.

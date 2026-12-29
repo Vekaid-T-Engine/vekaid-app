@@ -5,6 +5,7 @@ struct NativeMissionImportView: View {
     let missions: [Mission]
     let language: NativeShellLocale
     let write: (NativeMissionWebImport.Preview) -> Bool
+    @State private var secureBackup = false
     @State private var choosing = false
     @State private var exporting = false
     @State private var exportDocument: MissionBackupDocument?
@@ -42,6 +43,12 @@ struct NativeMissionImportView: View {
                 }
                 .disabled(reading || missions.isEmpty)
                 .accessibilityIdentifier("native-mission-export")
+                Button(language.identifier == "fr" ? "Sauvegarde chiffrée des missions" : "Encrypted mission backup") {
+                    notice = nil
+                    secureBackup = true
+                }
+                .disabled(reading || exporting || preview != nil)
+                .accessibilityIdentifier("native-mission-secure-backup")
             }
             if let preview {
                 VEKAIDSection(copy.text(.preview)) {
@@ -69,6 +76,16 @@ struct NativeMissionImportView: View {
         }
         .navigationTitle(Self.title(language))
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $secureBackup) {
+            NativeSecureBackupView<NativeMissionWebImport.Preview>(
+                french: language.identifier == "fr", scope: .missions, canExport: !missions.isEmpty,
+                encode: { try NativeMissionBackup.encode(missions) },
+                decode: { [missions] in try NativeMissionBackup.plan($0, current: missions) }
+            ) { plan in
+                preview = plan
+                secureBackup = false
+            }
+        }
         .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .json,
                       defaultFilename: "VEKAID-missions") { result in
             defer { exportDocument = nil }

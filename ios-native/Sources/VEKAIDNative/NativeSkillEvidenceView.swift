@@ -116,7 +116,11 @@ struct NativeSkillEvidenceView: View {
                 preview = plan
             }
         }) {
-            NativeSecureEvidenceView(french: language.identifier == "fr", records: records) { plan in
+            NativeSecureBackupView<NativeEvidenceRegister.Import>(
+                french: language.identifier == "fr", scope: .evidence, canExport: true,
+                encode: { try NativeEvidenceRegister.exportBackup(records) },
+                decode: { [records] in try NativeEvidenceRegister.importBackup($0, current: records) }
+            ) { plan in
                 pendingSecureImport = plan
                 secureBackup = false
             }

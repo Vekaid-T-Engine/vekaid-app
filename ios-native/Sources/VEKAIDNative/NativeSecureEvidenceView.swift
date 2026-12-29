@@ -7,7 +7,10 @@ enum NativeEvidenceEnvelope {
         let format: String
         let ciphertext: Data
     }
-    private static let format = "vekaid.evidence.aesgcm.v1"
+    enum Scope: String, Sendable {
+        case evidence = "vekaid.evidence.aesgcm.v1"
+        case missions = "vekaid.missions.aesgcm.v1"
+    }
 
     static func generate() -> String {
         SymmetricKey(size: .bits256).withUnsafeBytes { Data($0).base64EncodedString() }
@@ -21,7 +24,8 @@ enum NativeEvidenceEnvelope {
         return SymmetricKey(data: data)
     }
 
-    static func seal(_ bytes: Data, code: String) throws -> Data {
+    static func seal(_ bytes: Data, code: String, scope: Scope = .evidence) throws -> Data {
+        let format = scope.rawValue
         guard !bytes.isEmpty, bytes.count <= AcademyWebImport.maxBytes else {
             throw NativeEvidenceRegister.Failure.limit
         }
@@ -32,7 +36,8 @@ enum NativeEvidenceEnvelope {
         return data
     }
 
-    static func open(_ data: Data, code: String) throws -> Data {
+    static func open(_ data: Data, code: String, scope: Scope = .evidence) throws -> Data {
+        let format = scope.rawValue
         guard !data.isEmpty, data.count <= AcademyWebImport.maxBytes else {
             throw NativeEvidenceRegister.Failure.limit
         }
@@ -43,10 +48,16 @@ enum NativeEvidenceEnvelope {
     }
 }
 
-struct NativeSecureEvidenceView: View {
+struct NativeSecureBackupView<Plan: Sendable>: View {
     let french: Bool
-    let records: [NativeSkillEvidence]
-    let review: (NativeEvidenceRegister.Import) -> Void
+    let scope: NativeEvidenceEnvelope.Scope
+    let canExport: Bool
+    let encode: () throws -> Data
+    let decode: @Sendable (Data) throws -> Plan
+    let review: (Plan) -> Void
+    private var title: String {
+        scope == .missions ? "Missions" : (french ? "Preuves" : "Evidence")
+    }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @State private var generated = ""
@@ -61,8 +72,12 @@ struct NativeSecureEvidenceView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(french ? "Exporter le registre" : "Export register") {
-                    Text(french ? "Seules les fiches de preuve sont incluses. Garde la clé séparément dans un gestionnaire de mots de passe. Sans elle, la récupération est impossible." : "Only evidence records are included. Store the key separately in a password manager. Recovery is impossible without it.")
+                Section(french ? "Exporter" : "Export") {
+                    if scope == .missions {
+                        Text(french ? "Seules les missions sont incluses. Conserve la clé séparément. Sans elle, la récupération est impossible." : "Only missions are included. Keep the key separately. Recovery is impossible without it.")
+                    } else {
+                        Text(french ? "Seules les fiches de preuve sont incluses. Garde la clé séparément dans un gestionnaire de mots de passe. Sans elle, la récupération est impossible." : "Only evidence records are included. Store the key separately in a password manager. Recovery is impossible without it.")
+                    }
                     if generated.isEmpty {
                         Button(french ? "Créer une clé" : "Generate key") {
                             generated = NativeEvidenceEnvelope.generate()
@@ -78,6 +93,7 @@ struct NativeSecureEvidenceView: View {
                             .disabled(confirmation != generated)
                     }
                 }
+                .disabled(!canExport)
                 Section(french ? "Restaurer une sauvegarde chiffrée" : "Restore encrypted backup") {
                     SecureField(french ? "Clé de récupération" : "Recovery key", text: $recovery)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -89,14 +105,14 @@ struct NativeSecureEvidenceView: View {
                 if !status.isEmpty { Text(status) }
             }
             .disabled(busy)
-            .navigationTitle(french ? "Preuves" : "Evidence")
+            .navigationTitle(title)
             .toolbar {
                 Button(french ? "Fermer" : "Close") { dismiss() }.disabled(busy)
             }
         }
         .interactiveDismissDisabled(busy)
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
-                      defaultFilename: "vekaid-evidence-encrypted") { result in
+                      defaultFilename: scope == .missions ? "vekaid-missions-encrypted" : "vekaid-evidence-encrypted") { result in
             document = nil
             switch result {
             case .success:
@@ -116,8 +132,8 @@ struct NativeSecureEvidenceView: View {
     private func export() {
         guard !generated.isEmpty, confirmation == generated else { return }
         do {
-            let bytes = try NativeEvidenceRegister.exportBackup(records)
-            document = SkillEvidenceBackupDocument(bytes: try NativeEvidenceEnvelope.seal(bytes, code: generated))
+            let bytes = try encode()
+            document = SkillEvidenceBackupDocument(bytes: try NativeEvidenceEnvelope.seal(bytes, code: generated, scope: scope))
             exporting = true
         } catch {
             status = french ? "Export impossible. Vérifie la taille du registre." : "Export failed. Check the register size."
@@ -126,7 +142,8 @@ struct NativeSecureEvidenceView: View {
 
     private func restore(_ url: URL) {
         let code = recovery
-        let baseline = records
+        let parse = decode
+        let kind = scope
         recovery = ""
         busy = true
         status = ""
@@ -137,7 +154,7 @@ struct NativeSecureEvidenceView: View {
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                     let data = try AcademyWebImport.readSelectedFile(url)
-                    return try NativeEvidenceRegister.importBackup(NativeEvidenceEnvelope.open(data, code: code), current: baseline)
+                    return try parse(NativeEvidenceEnvelope.open(data, code: code, scope: kind))
                 }.value
                 review(plan)
             } catch {
