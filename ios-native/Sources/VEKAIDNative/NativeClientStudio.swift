@@ -153,6 +153,10 @@ import CoreImage.CIFilterBuiltins
 import ImageIO
 import UniformTypeIdentifiers
 import UIKit
+import Speech
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 /// Local creation: each tool has its own controls, input and tangible result. No account or paid API.
 private struct NativeStudioToolkit: View {
@@ -167,6 +171,21 @@ private struct NativeStudioToolkit: View {
     @State private var brightness = 0.0
     @State private var square = false
     @State private var script = ""
+    @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.shortDraft.v1")) private var shortDraft = ""
+    @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.voiceDraft.v1")) private var voiceDraft = ""
+    @State private var restoredDraft = false
+    @State private var generatedDraft = ""
+    @State private var generatingDraft = false
+    @State private var captions: [NativeStudioCaption] = []
+    @State private var captionText = ""
+    @State private var recorder: AVAudioRecorder?
+    @State private var recording = false
+    @State private var isVisible = false
+    @State private var speechRecognizer: SFSpeechRecognizer?
+    @State private var recognition: SFSpeechRecognitionTask?
+    @State private var recognizing = false
+    @State private var recognitionToken = UUID()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var player: AVPlayer?
     @State private var duration = 0.0
     @State private var start = 0.0
@@ -220,7 +239,30 @@ private struct NativeStudioToolkit: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Fermer", "Close")) { teleprompter = false } } }
             }.preferredColorScheme(.dark)
         }
-        .onDisappear { player?.pause(); speech.stopSpeaking(at: .immediate) }
+        .onAppear {
+            isVisible = true
+            guard !restoredDraft else { return }
+            if kind == .shortform { script = shortDraft }
+            if kind == .voice { script = voiceDraft }
+            restoredDraft = true
+        }
+        .onChange(of: script) { value in
+            guard restoredDraft else { return }
+            let bounded = String(value.prefix(20_000))
+            if bounded != value { script = bounded }
+            if kind == .shortform { shortDraft = bounded }
+            if kind == .voice { voiceDraft = bounded }
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { if recording { finishRecording() }; stopRecognition() }
+        }
+        .onDisappear {
+            isVisible = false
+            player?.pause()
+            speech.stopSpeaking(at: .immediate)
+            if recording { finishRecording() }
+            stopRecognition()
+        }
     }
 
     private var importButton: some View {
@@ -270,6 +312,25 @@ private struct NativeStudioToolkit: View {
                 Text(t("Fin", "End") + ": " + String(format: "%.1f s", end))
                 Slider(value: $end, in: 0...duration)
                 Button(t("Exporter la séquence", "Export clip")) { trimVideo() }.disabled(exporting || end <= start)
+                Text(t("Sous-titres", "Captions")).font(.headline)
+                TextField(t("Texte entre début et fin", "Text between start and end"), text: $captionText)
+                Button(t("Ajouter ce sous-titre", "Add caption")) {
+                    captions.append(NativeStudioCaption(start: start, end: end, text: String(captionText.prefix(500))))
+                    captionText = ""
+                }.disabled(end <= start || captionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || captions.count >= 200)
+                ForEach(captions.sorted { $0.start < $1.start }) { caption in
+                    HStack {
+                        Text(String(format: "%.1f–%.1f s", caption.start, caption.end)).font(.caption.monospacedDigit())
+                        Text(caption.text)
+                        Spacer()
+                        Button(role: .destructive) { captions.removeAll { $0.id == caption.id } } label: { Image(systemName: "trash") }
+                            .buttonStyle(.borderless)
+                    }
+                }
+                Button(t("Exporter les sous-titres SRT", "Export SRT captions")) {
+                    let content = NativeStudioCaption.srt(captions)
+                    save(Data(content.utf8), ext: "srt")
+                }.disabled(captions.isEmpty)
             }
         }
     }
@@ -281,6 +342,25 @@ private struct NativeStudioToolkit: View {
         Button(t("Ajouter une structure", "Add structure")) {
             script += (script.isEmpty ? "" : "\n\n") + t("Accroche —\nPlan 1 —\nPlan 2 —\nConclusion —", "Hook —\nShot 1 —\nShot 2 —\nEnding —")
         }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
+            Button(t("Proposer un scénario avec l’IA locale", "Suggest a script with on-device AI")) {
+                generateScript()
+            }.disabled(generatingDraft || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            if generatingDraft { ProgressView() }
+            if !generatedDraft.isEmpty {
+                Text(t("Proposition à vérifier", "Suggestion to review")).font(.headline)
+                Text(generatedDraft).textSelection(.enabled)
+                Button(t("Ajouter à mon brouillon", "Add to my draft")) {
+                    script = String((script + "\n\n" + generatedDraft).prefix(20_000)); generatedDraft = ""
+                }
+                Button(t("Ignorer la proposition", "Discard suggestion")) { generatedDraft = "" }
+            }
+        } else {
+            Text(t("Le modèle Apple local n’est pas disponible ; les outils manuels restent utilisables.", "The on-device Apple model is unavailable; manual tools remain usable."))
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+        #endif
         Button(t("Téléprompteur", "Teleprompter")) { teleprompter = true }.disabled(script.isEmpty)
         Button(t("Exporter le scénario", "Export script")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty)
     }
@@ -307,13 +387,29 @@ private struct NativeStudioToolkit: View {
             Button(t("Reprendre", "Resume")) { speech.continueSpeaking() }
             Button(t("Arrêter", "Stop")) { speech.stopSpeaking(at: .immediate) }
         }.buttonStyle(.borderless)
-        importButton
+        importButton.disabled(recording || recognizing)
+        if recording {
+            TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                ProgressView(value: Double(max(0, min(1, (recorder?.averagePower(forChannel: 0) ?? -60) / 60 + 1))))
+                    .accessibilityLabel(t("Niveau sonore", "Audio level"))
+                    .onChange(of: context.date) { _ in recorder?.updateMeters() }
+            }
+            Button(t("Terminer l’enregistrement", "Finish recording")) { finishRecording() }
+        } else {
+            Button(t("Enregistrer ma voix", "Record my voice")) { beginRecording() }.disabled(recognizing || exporting)
+        }
         if let player {
             HStack {
                 Button(t("Lire l’audio", "Play audio")) { player.play() }
                 Button(t("Pause audio", "Pause audio")) { player.pause() }
             }.buttonStyle(.borderless)
-            if let source { ShareLink(item: source) { Label(t("Partager l’audio importé", "Share imported audio"), systemImage: "square.and.arrow.up") } }
+            if let source {
+                ShareLink(item: source) { Label(t("Partager l’audio", "Share audio"), systemImage: "square.and.arrow.up") }
+                Button(recognizing ? t("Annuler la transcription", "Cancel transcription") : t("Transcrire sur cet appareil", "Transcribe on this device")) {
+                    if recognizing { stopRecognition() } else { transcribe(source) }
+                }.disabled(recording)
+                if recognizing { ProgressView() }
+            }
         }
         Button(t("Générer un fichier audio", "Generate audio file")) {
             speech.stopSpeaking(at: .immediate)
@@ -330,6 +426,102 @@ private struct NativeStudioToolkit: View {
             }
         }.disabled(exporting || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || voices.isEmpty)
         Button(t("Exporter le texte", "Export text")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty)
+    }
+
+    #if canImport(FoundationModels)
+    @available(iOS 26.0, *)
+    private func generateScript() {
+        guard SystemLanguageModel.default.isAvailable, !generatingDraft else { return }
+        let brief = String(script.prefix(6500))
+        generatingDraft = true; error = nil
+        Task { @MainActor in
+            defer { generatingDraft = false }
+            do {
+                let session = LanguageModelSession(instructions: fr ?
+                    "Propose un scénario vidéo original et court, structuré en accroche, plans, narration et conclusion. Ne présente aucune invention factuelle comme vraie. Réponds en français." :
+                    "Suggest a short original video script with hook, shots, narration and ending. Never present invented facts as true. Respond in English.")
+                let response = try await session.respond(to: brief)
+                generatedDraft = String(response.content.prefix(12_000))
+            } catch { self.error = error.localizedDescription }
+        }
+    }
+    #endif
+
+    private func beginRecording() {
+        guard !recording, !recognizing else { return }
+        AVAudioSession.sharedInstance().requestRecordPermission { allowed in
+            DispatchQueue.main.async {
+                guard isVisible, allowed, scenePhase == .active else {
+                    error = t("Autorisation microphone non accordée.", "Microphone permission not granted."); return
+                }
+                do {
+                    player?.pause(); speech.stopSpeaking(at: .immediate)
+                    let audio = AVAudioSession.sharedInstance()
+                    try audio.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+                    try audio.setActive(true)
+                    let url = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-recording-" + UUID().uuidString).appendingPathExtension("m4a")
+                    let item = try AVAudioRecorder(url: url, settings: [
+                        AVFormatIDKey: Int(kAudioFormatMPEG4AAC), AVSampleRateKey: 44100,
+                        AVNumberOfChannelsKey: 1, AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue
+                    ])
+                    item.isMeteringEnabled = true
+                    guard item.record() else { throw NSError(domain: "VEKAIDStudio", code: 2) }
+                    recorder = item; recording = true; error = nil
+                } catch {
+                    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                    self.error = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    private func finishRecording() {
+        guard let item = recorder else { return }
+        item.stop()
+        recording = false; recorder = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        source = item.url; output = item.url
+        player = AVPlayer(url: item.url)
+    }
+
+    private func stopRecognition() {
+        recognitionToken = UUID()
+        recognition?.cancel(); recognition = nil; speechRecognizer = nil; recognizing = false
+    }
+
+    private func transcribe(_ url: URL) {
+        stopRecognition()
+        let token = recognitionToken
+        recognizing = true; error = nil
+        SFSpeechRecognizer.requestAuthorization { status in
+            DispatchQueue.main.async {
+                guard recognizing, token == recognitionToken else { return }
+                guard status == .authorized,
+                      let recognizer = SFSpeechRecognizer(locale: Locale(identifier: fr ? "fr-FR" : "en-US")),
+                      recognizer.supportsOnDeviceRecognition, recognizer.isAvailable else {
+                    recognizing = false
+                    error = t("Reconnaissance locale indisponible ou non autorisée. Aucun audio envoyé.", "On-device recognition unavailable or not authorized. No audio uploaded.")
+                    return
+                }
+                player?.pause()
+                let request = SFSpeechURLRecognitionRequest(url: url)
+                request.requiresOnDeviceRecognition = true
+                request.shouldReportPartialResults = false
+                speechRecognizer = recognizer
+                recognition = recognizer.recognitionTask(with: request) { result, failure in
+                    DispatchQueue.main.async {
+                        guard token == recognitionToken else { return }
+                        if let result, result.isFinal {
+                            let transcript = result.bestTranscription.formattedString
+                            script = String((script.isEmpty ? transcript : script + "\n\n" + transcript).prefix(20_000))
+                            recognizing = false; recognition = nil; speechRecognizer = nil
+                        } else if let failure {
+                            error = failure.localizedDescription; recognizing = false; recognition = nil; speechRecognizer = nil
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private func importFile(_ original: URL) throws {
@@ -352,6 +544,7 @@ private struct NativeStudioToolkit: View {
             } else { image = nil }
             if image == nil { error = t("Image non lisible.", "Image could not be read.") }
         case .video:
+            captions = []
             player = AVPlayer(url: destination)
             duration = 0; start = 0; end = 0
             Task { @MainActor in
@@ -387,6 +580,21 @@ private struct NativeStudioToolkit: View {
                 else { error = session.error?.localizedDescription ?? t("Export impossible.", "Export failed.") }
             }
         }
+    }
+}
+private struct NativeStudioCaption: Identifiable {
+    let id = UUID()
+    let start: Double
+    let end: Double
+    let text: String
+    private static func stamp(_ seconds: Double) -> String {
+        let ms = max(0, Int((seconds * 1000).rounded()))
+        return String(format: "%02d:%02d:%02d,%03d", ms / 3_600_000, (ms / 60_000) % 60, (ms / 1000) % 60, ms % 1000)
+    }
+    static func srt(_ captions: [Self]) -> String {
+        captions.sorted { $0.start < $1.start }.enumerated().map { index, entry in
+            "\(index + 1)\n\(stamp(entry.start)) --> \(stamp(entry.end))\n\(entry.text)\n"
+        }.joined(separator: "\n")
     }
 }
 /// AVSpeechSynthesizer's documented buffer stream ends with an empty PCM buffer.

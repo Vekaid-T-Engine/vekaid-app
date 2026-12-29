@@ -24,6 +24,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: NO
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
         INFOPLIST_KEY_NSCameraUsageDescription: "VEKAID uses the camera to scan an invitation QR code to pair your device."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Record your voice locally when you explicitly choose to record in Studio."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Transcribe selected audio on this device only."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Unlock VEKAID on this device when you enable the app lock."
         # HTTPS through Apple's system APIs only: exempt from export documentation.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
@@ -78,6 +80,8 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: NO
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
         INFOPLIST_KEY_NSCameraUsageDescription: "VEKAID uses the camera to scan an invitation QR code to pair your device."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Record your voice locally when you explicitly choose to record in Studio."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Transcribe selected audio on this device only."
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Unlock VEKAID on this device when you enable the app lock."
         # HTTPS through Apple's system APIs only: exempt from export documentation.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
