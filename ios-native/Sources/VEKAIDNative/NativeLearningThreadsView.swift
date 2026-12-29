@@ -27,6 +27,15 @@ struct NativeLearningThread: Codable, Identifiable {
     var skipped: [Stage] = []
     var updatedAt = Date()
     var lessonID: Int? = nil
+    var missionID: UUID? = nil
+
+    mutating func setLinkedMission(_ id: UUID?, expected: NativeLearningThread, now: Date = Date()) throws {
+        guard self.id == expected.id, missionID == expected.missionID, updatedAt == expected.updatedAt else {
+            throw NativeWorkspace.Rejection.changed
+        }
+        missionID = id
+        updatedAt = now
+    }
 
     mutating func setLinkedLesson(_ id: Int?, expected: NativeLearningThread, now: Date = Date()) throws {
         guard self.id == expected.id, lessonID == expected.lessonID, updatedAt == expected.updatedAt else {
@@ -87,6 +96,14 @@ enum NativeLearningThreadStore {
         values.append(thread)
         try save(values)
         return thread
+    }
+
+    @MainActor static func linkMission(_ id: UUID?, to thread: NativeLearningThread) throws -> NativeLearningThread {
+        var values = try load()
+        guard let index = values.firstIndex(where: { $0.id == thread.id }) else { throw NativeWorkspace.Rejection.changed }
+        try values[index].setLinkedMission(id, expected: thread)
+        try save(values)
+        return values[index]
     }
 
     @MainActor static func linkLesson(_ id: Int?, to thread: NativeLearningThread) throws -> NativeLearningThread {
@@ -179,6 +196,9 @@ struct NativeLearningThreadView: View {
             if saved {
                 if thread.lessonID != nil || thread.stage.rawValue >= NativeLearningThread.Stage.learn.rawValue {
                     NativeThreadLessonSection(language: language, thread: $thread)
+                }
+                if thread.missionID != nil || thread.stage.rawValue >= NativeLearningThread.Stage.apply.rawValue {
+                    NativeThreadMissionSection(language: language, thread: $thread)
                 }
                 if thread.stage == .note || note != nil || deletedNote != nil || noteFailed {
                     Section {
@@ -385,5 +405,110 @@ private struct NativeThreadLessonSection: View {
             saveFailed = false
             choosing = false
         } catch { saveFailed = true }
+    }
+}
+
+struct ThreadMissionAccess {
+    let missions: [Mission]
+    let update: (Mission, Mission) -> Bool
+    let create: (Mission) -> Bool
+}
+
+private enum ThreadMissionKey: EnvironmentKey {
+    static let defaultValue: ThreadMissionAccess? = nil
+}
+
+extension EnvironmentValues {
+    var threadMissionAccess: ThreadMissionAccess? {
+        get { self[ThreadMissionKey.self] }
+        set { self[ThreadMissionKey.self] = newValue }
+    }
+}
+
+private struct NativeThreadMissionSection: View {
+    let language: NativeShellLocale
+    @Binding var thread: NativeLearningThread
+    @Environment(\.threadMissionAccess) private var access
+    @State private var draftID = UUID()
+    @State private var savedWithoutLink = false
+    @State private var failed = false
+    private var fr: Bool { language.identifier == "fr" }
+
+    var body: some View {
+        Section {
+            if let access {
+                if let id = thread.missionID {
+                    if let mission = access.missions.first(where: { $0.id == id }) {
+                        NavigationLink {
+                            NativeMissionEditor(mission: mission, language: language) { updated in
+                                access.update(mission, updated)
+                            }
+                        } label: {
+                            Label(mission.title, systemImage: mission.completed ? "checkmark.circle" : "circle")
+                        }
+                        if let outcome = mission.outcome, !outcome.isEmpty {
+                            Text(verbatim: outcome).font(.subheadline).textSelection(.enabled)
+                        }
+                        NavigationLink {
+                            NativeMissionProofDraft(mission: mission, language: language)
+                        } label: {
+                            Label(NativeExpansionCopy.text(.documentMission, language.identifier), systemImage: "doc.text")
+                        }
+                    } else {
+                        Text(fr ? "Mission introuvable dans cet espace." : "Mission not found in this space.")
+                    }
+                    Button(fr ? "Détacher la mission" : "Unlink mission") { link(nil) }
+                }
+                if thread.missionID == nil && !savedWithoutLink {
+                    NavigationLink {
+                        NativeMissionEditor(mission: Mission(id: draftID, title: ""),
+                                            language: language, creating: true) { draft in
+                            guard access.create(draft) else { return false }
+                            draftID = UUID()
+                            do {
+                                thread = try NativeLearningThreadStore.linkMission(draft.id, to: thread)
+                                failed = false
+                            } catch { savedWithoutLink = true }
+                            return true
+                        }
+                    } label: {
+                        Label(fr ? "Créer et associer une mission" : "Create and link a mission", systemImage: "plus.circle")
+                    }
+                }
+                if savedWithoutLink {
+                    Text(fr ? "Mission enregistrée sans lien. Rouvre le fil et choisis la mission existante." :
+                         "Mission saved but not linked. Reopen the thread and select the existing mission.")
+                }
+                if !access.missions.isEmpty {
+                    Menu {
+                        ForEach(access.missions) { mission in
+                            Button { link(mission.id) } label: {
+                                Label(mission.title, systemImage: mission.id == thread.missionID ? "checkmark" : "doc")
+                            }
+                        }
+                    } label: {
+                        Label(fr ? "Choisir une mission" : "Choose a mission", systemImage: "link")
+                    }
+                    .accessibilityIdentifier("native-thread-choose-mission")
+                }
+                if failed {
+                    Text(fr ? "Rouvre le fil pour vérifier la mission associée." : "Reopen the thread to check the linked mission.")
+                }
+            } else {
+                Text(fr ? "Missions indisponibles." : "Missions unavailable.")
+            }
+        } header: { Text("Missions") }
+    }
+
+    @MainActor private func link(_ id: UUID?) {
+        guard let access, id == nil || access.missions.contains(where: { $0.id == id }) else {
+            failed = true
+            return
+        }
+        do {
+            thread = try NativeLearningThreadStore.linkMission(id, to: thread)
+            savedWithoutLink = false
+            failed = false
+        } catch { failed = true }
     }
 }

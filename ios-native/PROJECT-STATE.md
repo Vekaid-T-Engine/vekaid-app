@@ -181,3 +181,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### E.5 — Academy lesson selection
 - Base eaf7163435b6a91391458a3c467bb7189865043e. Saved learning threads at Learn or later can link, change and unlink one lesson by ID, search the localized catalogue and practice bank, reopen the exact Academy destination and access its existing evidence form. No scores, stage transitions or qualifications inferred. Older records decode without an ID. Stale source edits rejected. FR/EN picker labels. Added targeted legacy/round-trip/stale-write XCTest, not executed. Native navigation, remaining locales and device validation outstanding.
+
+
+### E.5 — Mission and evidence routing
+- Base 3f944848e9bfe4833232799cf09e7664219f84bd. From Apply onwards, choose an existing mission or explicitly create one through the normal validated editor. Store only its optional UUID in the local learning thread. Reopen the editor, view the recorded outcome and access mission evidence. Unlink without deleting the mission. Missing references and partial saves are signaled; no duplicate retry after successful creation. No automatic grading or inferred completion. Checked editor signatures, storage guards and source changes. Added targeted legacy, round-trip, stale edit and unlink XCTest, not executed. FR/EN interface additions. Native compilation, account switching and physical navigation remain outstanding.

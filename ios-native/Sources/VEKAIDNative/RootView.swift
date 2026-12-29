@@ -94,6 +94,8 @@ public struct RootView: View {
         // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
         // articles stayed in French under another interface language (build 26 physical review).
         .environment(\.locale, language.locale)
+        .environment(\.threadMissionAccess, loaded && !failed
+            ? ThreadMissionAccess(missions: missions, update: updateMissionFromSource, create: createThreadMission) : nil)
         #if os(iOS)
         .background { NativeDeviceLock(language: language) }
         #endif
@@ -1294,6 +1296,11 @@ public struct RootView: View {
             missionStatusSaveFailed = !save(next)
             if !missionStatusSaveFailed { lastMissionChange = nil }
         }
+    }
+
+    private func createThreadMission(_ draft: Mission) -> Bool {
+        guard loaded, !failed, let next = NativeMissionChanges.appendNew(draft, to: missions) else { return false }
+        return save(next, measureNewMission: true)
     }
 
     private func updateMissionFromSource(_ original: Mission, _ updated: Mission) -> Bool {
