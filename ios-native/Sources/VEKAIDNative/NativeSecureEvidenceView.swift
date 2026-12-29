@@ -9,6 +9,7 @@ enum NativeEvidenceEnvelope {
     }
     enum Scope: String, Sendable {
         case evidence = "vekaid.evidence.aesgcm.v1"
+        case workspace = "vekaid.workspace.aesgcm.v1"
         case missions = "vekaid.missions.aesgcm.v1"
     }
 
@@ -56,7 +57,8 @@ struct NativeSecureBackupView<Plan: Sendable>: View {
     let decode: @Sendable (Data) throws -> Plan
     let review: (Plan) -> Void
     private var title: String {
-        scope == .missions ? "Missions" : (french ? "Preuves" : "Evidence")
+        if scope == .workspace { return french ? "Espace de travail" : "Workspace" }
+        return scope == .missions ? "Missions" : (french ? "Preuves" : "Evidence")
     }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -73,7 +75,9 @@ struct NativeSecureBackupView<Plan: Sendable>: View {
         NavigationStack {
             Form {
                 Section(french ? "Exporter" : "Export") {
-                    if scope == .missions {
+                    if scope == .workspace {
+                        Text(french ? "Inclut toutes les entrées Notes, Studio et Audit, hors corbeille et fichiers joints. Conserve la clé séparément. Sans elle, la récupération est impossible." : "Includes all Notes, Studio and Audit entries, excluding trash and attachments. Store the key separately. Recovery is impossible without it.")
+                    } else if scope == .missions {
                         Text(french ? "Seules les missions sont incluses. Conserve la clé séparément. Sans elle, la récupération est impossible." : "Only missions are included. Keep the key separately. Recovery is impossible without it.")
                     } else {
                         Text(french ? "Seules les fiches de preuve sont incluses. Garde la clé séparément dans un gestionnaire de mots de passe. Sans elle, la récupération est impossible." : "Only evidence records are included. Store the key separately in a password manager. Recovery is impossible without it.")
@@ -112,7 +116,7 @@ struct NativeSecureBackupView<Plan: Sendable>: View {
         }
         .interactiveDismissDisabled(busy)
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
-                      defaultFilename: scope == .missions ? "vekaid-missions-encrypted" : "vekaid-evidence-encrypted") { result in
+                      defaultFilename: "vekaid-" + (scope == .workspace ? "workspace" : (scope == .missions ? "missions" : "evidence")) + "-encrypted") { result in
             document = nil
             switch result {
             case .success:

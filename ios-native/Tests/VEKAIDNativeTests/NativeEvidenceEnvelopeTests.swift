@@ -22,6 +22,19 @@ final class NativeEvidenceEnvelopeTests: XCTestCase {
         XCTAssertTrue(plan.additions.isEmpty)
     }
 
+    func testWorkspaceRestoresWithoutAddingDuplicates() throws {
+        var original = NativeWorkspace.Snapshot()
+        original[.notes] = [.init(id: "note-1", date: "2026-12-30", title: "Lab", body: "Notes")]
+        let key = NativeEvidenceEnvelope.generate()
+        let data = try NativeWorkspace.encode(original)
+        let file = try NativeEvidenceEnvelope.seal(data, code: key, scope: .workspace)
+        let bytes = try NativeEvidenceEnvelope.open(file, code: key, scope: .workspace)
+        let restored = try NativeWorkspace.decode(bytes)
+        XCTAssertEqual(original, restored)
+        XCTAssertEqual(try NativeWorkspace.merge(local: original, incoming: restored).added, 0)
+        XCTAssertThrowsError(try NativeEvidenceEnvelope.open(file, code: key, scope: .missions))
+    }
+
     func testRejectsMalformedKeyAndEmptyInput() {
         XCTAssertThrowsError(try NativeEvidenceEnvelope.seal(Data([1]), code: "invalid"))
         XCTAssertThrowsError(try NativeEvidenceEnvelope.seal(Data(), code: NativeEvidenceEnvelope.generate()))

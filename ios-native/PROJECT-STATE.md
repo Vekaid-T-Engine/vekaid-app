@@ -203,3 +203,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Encrypted mission backup
 - Base 8de33dac8082c565f4cf581f784e6e7a8420b0f7. Missions and evidence now share a recovery form with distinct authenticated formats. Mission restore accepts native mission data only and returns the existing preview for manual confirmation and stale-state checks. Empty lists can restore. Existing JSON actions remain separate. Evidence format unchanged.
 - Static scope and routing review only. Added mission round-trip and wrong-scope XCTest, pending execution. Verify cancellation, preview, duplicates and actual Files restore on iPhone. No compilation requested.
+
+
+### Workspace backup
+- Base 41749496061488a5fd121062821d356159e8f985. Optional workspace-specific encrypted envelope for Notes, Studio and Audit entries. Excludes trash and attachment files. Both JSON and encrypted paths share preview, merge and stale-state check. Added workspace round-trip and duplicate XCTest. Static review only. Compilation and device checks pending.

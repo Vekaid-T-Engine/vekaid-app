@@ -29,6 +29,8 @@ struct NativeWorkspaceView: View {
     @State private var snapshot = NativeWorkspace.Snapshot()
     @State private var store: NativeWorkspaceStore?
     @State private var ready = false
+    @State private var secureBackup = false
+    @State private var restoredWorkspace: NativeWorkspace.Snapshot?
     @State private var importing = false
     @State private var exporting = false
     @State private var exportDocument: WorkspaceExport?
@@ -120,6 +122,11 @@ struct NativeWorkspaceView: View {
                 VEKAIDSection(tr(.local)) {
                     Text(tr(.migration))
                         .foregroundStyle(.secondary)
+                    Button(language.identifier == "fr" ? "Sauvegarde chiffrée de l’espace de travail" : "Encrypted workspace backup") {
+                        restoredWorkspace = nil
+                        secureBackup = true
+                    }
+                    .disabled(!ready || pending != nil || exporting || importing)
                     Button { importing = true } label: {
                         NativeProductRoute(title: tr(.importBackup), icon: "square.and.arrow.down")
                     }
@@ -240,6 +247,24 @@ struct NativeWorkspaceView: View {
                 } catch { message = tr(.storageError) }
             }
         }
+        .sheet(isPresented: $secureBackup, onDismiss: {
+            guard let restored = restoredWorkspace else { return }
+            restoredWorkspace = nil
+            guard ready, let store else { return }
+            do { try reviewImport(restored, store: store) }
+            catch { message = tr(.invalidImport) }
+        }) {
+            if let store {
+                NativeSecureBackupView<NativeWorkspace.Snapshot>(
+                    french: language.identifier == "fr", scope: .workspace, canExport: true,
+                    encode: { try NativeWorkspace.encode(store.load()) },
+                    decode: { try NativeWorkspace.decode($0) }
+                ) { incoming in
+                    restoredWorkspace = incoming
+                    secureBackup = false
+                }
+            }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
                 guard ready, let store else { return }
@@ -248,13 +273,7 @@ struct NativeWorkspaceView: View {
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 let source = try NativeWorkspace.boundedRead(url)
                 let imported = try NativeWorkspace.decode(source)
-                snapshot = try store.load()
-                let preview = try NativeWorkspace.merge(local: snapshot, incoming: imported)
-                if preview.added == 0 {
-                    message = tr(.noChanges)
-                } else {
-                    pending = preview
-                }
+                try reviewImport(imported, store: store)
             } catch {
                 if (error as? CocoaError)?.code != .userCancelled {
                     message = tr(.invalidImport)
@@ -460,6 +479,13 @@ struct NativeWorkspaceView: View {
         case .audit: return NativeWorkspaceCopy.auditTitle(language.identifier)
         }
     }
+    private func reviewImport(_ incoming: NativeWorkspace.Snapshot, store: NativeWorkspaceStore) throws {
+        snapshot = try store.load()
+        let plan = try NativeWorkspace.merge(local: snapshot, incoming: incoming)
+        pending = plan.added == 0 ? nil : plan
+        message = plan.added == 0 ? tr(.noChanges) : nil
+    }
+
     private func save(_ preview: NativeWorkspace.Merge) {
         do {
             guard let store else { return }
