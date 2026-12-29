@@ -249,6 +249,14 @@ private struct SkillEvidenceDetail: View {
                             // References are displayed as literal text, never fetched or opened automatically.
                             Text(verbatim: item.ref).font(.footnote).textSelection(.enabled)
                         }
+                        #if canImport(CryptoKit)
+                        NativeEvidenceReviewBadge(evidence: item, language: language)
+                        NavigationLink {
+                            NativeEvidenceReviewView(evidence: item, language: language)
+                        } label: {
+                            Label(language.identifier == "fr" ? "Documenter ma vérification" : "Document my review", systemImage: "checkmark.shield")
+                        }
+                        #endif
                         #if os(iOS) && canImport(CryptoKit) && canImport(PDFKit) && canImport(Vision)
                         NavigationLink {
                             NativeEvidenceAttachmentView(evidence: item, language: language)
@@ -404,6 +412,9 @@ struct NativeLessonEvidenceView: View {
                         VStack(alignment: .leading) {
                             Text(NativeSkillEvidenceCopy.skillTitle(item.skill, language)).font(.headline)
                             Text(verbatim: item.proof).lineLimit(4)
+                            #if canImport(CryptoKit)
+                            NativeEvidenceReviewBadge(evidence: item, language: language)
+                            #endif
                         }
                     }
                 }
