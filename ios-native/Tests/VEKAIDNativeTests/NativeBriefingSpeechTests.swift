@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import VEKAIDNative
 
@@ -27,5 +28,30 @@ final class NativeBriefingSpeechTests: XCTestCase {
         }
         XCTAssertEqual(NativeBriefingSpeech.title("zh-Hans", stopping: false), "朗读")
         XCTAssertEqual(NativeBriefingSpeech.title("fr", stopping: true), "Arrêter")
+    }
+    func testNaturalBlockQueueKeepsCanonicalIDsAndUTF16Offsets() {
+        let content = NativeBriefingContent(title: "标题", category: "Excluded", summary: "概要。",
+            sections: [.init(heading: " ", body: "中文和😀。"), .init(heading: "En bref", body: "À retenir !")],
+            language: "zh-Hans")
+        let blocks = NativeBriefingSpeech.blocks(for: content)
+        XCTAssertEqual(blocks.map(\.id), [0, 1, 3, 4, 5])
+        XCTAssertEqual(blocks[0].visibleLength, 2)
+        XCTAssertEqual(blocks[1].text, "概要。")
+        XCTAssertEqual(blocks[2].visibleLength, ("中文和😀。" as NSString).length)
+        XCTAssertTrue(blocks[3].heading)
+        XCTAssertFalse(blocks[2].heading)
+        for index in 1..<blocks.count {
+            XCTAssertEqual(blocks[index].offset, blocks[index - 1].offset + (blocks[index - 1].text as NSString).length + 2)
+        }
+    }
+
+    func testVoiceSampleAndQualityLabelsForEverySupportedLanguage() {
+        for language in NativeShellLocale.supported {
+            for index in 0...8 {
+                XCTAssertFalse(NativeBriefingSpeech.voiceLabel(language, index: index).isEmpty)
+            }
+        }
+        XCTAssertEqual(NativeBriefingSpeech.voiceLabel("fr", index: 3), "Voix premium")
+        XCTAssertTrue(NativeBriefingSpeech.voiceLabel("zh-Hans", index: 8).contains("欢迎"))
     }
 }

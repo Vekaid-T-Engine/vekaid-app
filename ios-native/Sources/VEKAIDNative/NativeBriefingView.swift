@@ -462,7 +462,9 @@ struct NativeBriefingDetail: View {
                         .environment(\.layoutDirection, controlLanguage == "ar" ? .rightToLeft : .leftToRight)
                 }
                 #if os(iOS) && canImport(AVFoundation)
-                if speech.isPlaying || speech.availableVoice(for: content.language) != nil {
+                let installedVoices = speech.voices(for: content.language)
+                let selectedVoice = speech.voiceSelection(for: content.language)
+                if speech.isPlaying || !installedVoices.isEmpty {
                     Button {
                         if speech.isPlaying { speech.togglePause() } else { depth = .explanation; speech.play(content) }
                     } label: {
@@ -479,19 +481,29 @@ struct NativeBriefingDetail: View {
                         Button {
                             speech.chooseVoice("", language: content.language)
                         } label: {
-                            Label(controlLanguage == "fr" ? "Automatique" : "Automatic", systemImage: speech.voiceSelection(for: content.language).isEmpty ? "checkmark" : "speaker.wave.2")
+                            Label(NativeBriefingSpeech.voiceLabel(controlLanguage, index: 0), systemImage: selectedVoice.isEmpty ? "checkmark" : "speaker.wave.2")
                         }
-                        ForEach(speech.voices(for: content.language), id: \.identifier) { voice in
+                        ForEach(installedVoices, id: \.identifier) { voice in
                             Button {
                                 speech.chooseVoice(voice.identifier, language: content.language)
                             } label: {
-                                Label(voice.name + (voice.quality.rawValue > 1 ? " · HD" : ""), systemImage: speech.voiceSelection(for: content.language) == voice.identifier ? "checkmark" : "speaker.wave.2")
+                                Label(voice.name + " · " + NativeBriefingSpeech.voiceLabel(controlLanguage, index: voice.quality == .premium ? 3 : (voice.quality == .enhanced ? 4 : 5)), systemImage: selectedVoice == voice.identifier ? "checkmark" : "speaker.wave.2")
                             }
                         }
                     } label: {
-                        Label(controlLanguage == "fr" ? "Choisir la voix" : "Choose voice", systemImage: "waveform")
+                        Label(NativeBriefingSpeech.voiceLabel(controlLanguage, index: 1), systemImage: "waveform")
                             .font(.subheadline)
                     }
+                    .disabled(speech.isPlaying)
+                    .listRowBackground(articleSurface)
+                    Button {
+                        if speech.isPreviewing { speech.stop() } else { speech.preview(language: content.language) }
+                    } label: {
+                        Label(speech.isPreviewing ? NativeBriefingSpeech.title(controlLanguage, stopping: true) : NativeBriefingSpeech.voiceLabel(controlLanguage, index: 2),
+                              systemImage: speech.isPreviewing ? "stop.fill" : "waveform.circle")
+                    }
+                    .disabled(speech.isPlaying)
+                    .accessibilityIdentifier("briefing-voice-preview")
                     .listRowBackground(articleSurface)
                     Menu {
                         ForEach([0.75, 0.93, 1.0, 1.15], id: \.self) { rate in
@@ -505,14 +517,18 @@ struct NativeBriefingDetail: View {
                     } label: {
                         Label(NativeBriefingSpeech.playbackLabel(controlLanguage, index: 2), systemImage: "speedometer")
                     }
-                    .disabled(speech.isPlaying)
+                    .disabled(speech.isPlaying || speech.isPreviewing)
                     .listRowBackground(articleSurface)
-                    if !speech.voices(for: content.language).contains(where: { $0.quality.rawValue > 1 }) {
-                        Text(controlLanguage == "fr" ? "Pour une lecture plus naturelle, tu peux télécharger une voix améliorée dans les réglages d’accessibilité de ton iPhone. VEKAID utilisera les voix disponibles sur ton appareil." : "For more natural narration, you can download an enhanced voice in your iPhone accessibility settings. VEKAID uses voices available on your device.")
+                    if !installedVoices.contains(where: { $0.quality == .premium || $0.quality == .enhanced }) {
+                        Text(NativeBriefingSpeech.voiceLabel(controlLanguage, index: 6))
                             .font(.footnote)
                             .foregroundStyle(articleInk)
                             .listRowBackground(articleSurface)
                     }
+                } else {
+                    Text(NativeBriefingSpeech.voiceLabel(controlLanguage, index: 7))
+                        .font(.footnote).foregroundStyle(articleInk)
+                        .listRowBackground(articleSurface)
                 }
                 #endif
                 Picker(expansion(.explanation), selection: $depth) {
@@ -588,6 +604,7 @@ struct NativeBriefingDetail: View {
         .toolbarColorScheme(.dark, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS) && canImport(AVFoundation)
+        .task(id: content.language) { speech.configure(language: content.language) }
         .onDisappear { speech.stop() }
         .onChange(of: scenePhase) { phase in
             if phase != .active { speech.stop() }
