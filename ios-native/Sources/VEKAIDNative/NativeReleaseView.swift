@@ -310,23 +310,23 @@ struct NativeStudioView: View {
     var profile: NativeLearnerProfile? = nil
     private var orderedKinds: [NativeStudioKind] {
         switch profile {
-        case .technician: return [.image, .voice, .video, .shortform]
-        case .developer: return [.video, .shortform, .image, .voice]
-        case .itPro: return [.voice, .video, .image, .shortform]
-        case .cyberSwitch: return [.video, .image, .voice, .shortform]
-        case .student: return [.shortform, .voice, .image, .video]
-        case .beginner, nil: return [.image, .shortform, .voice, .video]
+        case .some(.technician): return [.image, .voice, .video, .shortform]
+        case .some(.developer): return [.video, .shortform, .image, .voice]
+        case .some(.itPro): return [.voice, .video, .image, .shortform]
+        case .some(.cyberSwitch): return [.video, .image, .voice, .shortform]
+        case .some(.student): return [.shortform, .voice, .image, .video]
+        case .some(.beginner), nil: return [.image, .shortform, .voice, .video]
         }
     }
     private var rolePurpose: String {
         let fr = language.identifier == "fr"
         switch profile {
-        case .technician: return fr ? "Documente tes diagnostics par captures et narrations." : "Document diagnostics with screenshots and narration."
-        case .developer: return fr ? "Prépare une démonstration produit ou un tutoriel technique." : "Prepare a product demo or technical tutorial."
-        case .itPro: return fr ? "Prépare une présentation de projet et des procédures." : "Prepare project presentations and procedures."
-        case .cyberSwitch: return fr ? "Présente une analyse ou un retour d’expérience sur des données autorisées." : "Present an analysis or incident review using authorized data."
-        case .student: return fr ? "Crée une fiche visuelle ou une présentation de projet." : "Create a visual study guide or project presentation."
-        case .beginner, nil: return fr ? "Transforme une idée en image, scénario ou narration." : "Turn an idea into an image, script or narration."
+        case .some(.technician): return fr ? "Documente tes diagnostics par captures et narrations." : "Document diagnostics with screenshots and narration."
+        case .some(.developer): return fr ? "Prépare une démonstration produit ou un tutoriel technique." : "Prepare a product demo or technical tutorial."
+        case .some(.itPro): return fr ? "Prépare une présentation de projet et des procédures." : "Prepare project presentations and procedures."
+        case .some(.cyberSwitch): return fr ? "Présente une analyse ou un retour d’expérience sur des données autorisées." : "Present an analysis or incident review using authorized data."
+        case .some(.student): return fr ? "Crée une fiche visuelle ou une présentation de projet." : "Create a visual study guide or project presentation."
+        case .some(.beginner), nil: return fr ? "Transforme une idée en image, scénario ou narration." : "Turn an idea into an image, script or narration."
         }
     }
     @Environment(\.dynamicTypeSize) private var type

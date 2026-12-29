@@ -450,10 +450,10 @@ struct NativeInterviewPracticeView: View {
     private var prompts: [String] {
         let specialization: String
         switch profile {
-        case .technician: specialization = fr ? "Un utilisateur ne peut plus se connecter. Comment identifies-tu la cause ?" : "A user cannot connect. How do you diagnose the cause?"
-        case .developer: specialization = fr ? "Un test échoue après une modification. Comment localises-tu la régression ?" : "A test fails after a change. How do you locate the regression?"
-        case .itPro: specialization = fr ? "Un service critique tombe. Comment organises-tu la reprise et la communication ?" : "A critical service goes down. How do you organize recovery and communication?"
-        case .cyberSwitch: specialization = fr ? "Une alerte inhabituelle apparaît. Comment vérifies-tu les faits et limites-tu le risque ?" : "An unusual alert appears. How do you verify the facts and limit risk?"
+        case .some(.technician): specialization = fr ? "Un utilisateur ne peut plus se connecter. Comment identifies-tu la cause ?" : "A user cannot connect. How do you diagnose the cause?"
+        case .some(.developer): specialization = fr ? "Un test échoue après une modification. Comment localises-tu la régression ?" : "A test fails after a change. How do you locate the regression?"
+        case .some(.itPro): specialization = fr ? "Un service critique tombe. Comment organises-tu la reprise et la communication ?" : "A critical service goes down. How do you organize recovery and communication?"
+        case .some(.cyberSwitch): specialization = fr ? "Une alerte inhabituelle apparaît. Comment vérifies-tu les faits et limites-tu le risque ?" : "An unusual alert appears. How do you verify the facts and limit risk?"
         default: specialization = fr ? "Explique un concept informatique que tu as appris à quelqu’un qui débute." : "Explain an IT concept you learned to a beginner."
         }
         return [fr ? "Présente ton parcours et le poste que tu vises." : "Introduce your background and target role.", specialization, fr ? "Décris une réalisation personnelle et une preuve concrète de son résultat." : "Describe a personal project and concrete evidence of its result.", fr ? "Parle d’une difficulté, de ta démarche et de ce que tu as appris." : "Describe a challenge, your approach and what you learned."]
