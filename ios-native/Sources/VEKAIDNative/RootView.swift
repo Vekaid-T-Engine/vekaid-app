@@ -402,8 +402,38 @@ public struct RootView: View {
                         subtitle: experience.outcome, icon: experience.symbol, height: 164)
                 }.buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-home-role-primary-\(profile.rawValue)")
+                roleNextTool(profile)
             }
         })
+    }
+
+    @ViewBuilder private func roleNextTool(_ role: NativeLearnerProfile) -> some View {
+        switch role {
+        case .beginner:
+            NavigationLink { NativeLearningThreadsView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Mes fils d’apprentissage" : "My learning threads", icon: "book")
+            }
+        case .student:
+            NavigationLink { NativeCareerGoalView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Mon cap professionnel" : "My career goal", icon: "target")
+            }
+        case .technician:
+            NavigationLink { NativeIncidentNotebookView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Diagnostiquer un incident" : "Diagnose an incident", icon: "wrench.and.screwdriver")
+            }
+        case .developer:
+            NavigationLink { NativeSkillEvidenceView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Documenter mes réalisations" : "Document my outcomes", icon: "doc.text")
+            }
+        case .itPro:
+            NavigationLink { NativeVerifiedStatusView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Vérifier mes outils" : "Check my tools", icon: "checkmark.shield")
+            }
+        case .cyberSwitch:
+            NavigationLink { NativeIncidentNotebookView(language: language) } label: {
+                NativeProductRoute(title: language.identifier == "fr" ? "Analyser un incident" : "Analyze an incident", icon: "shield")
+            }
+        }
     }
 
     private var home: some View {
@@ -688,6 +718,12 @@ public struct RootView: View {
                     Divider()
                     NavigationLink { NativeLearningThreadsView(language: language) } label: {
                         quickRow(language.identifier == "fr" ? "Fils d’apprentissage" : "Learning threads", icon: "point.topleft.down.curvedto.point.bottomright.up")
+                    }
+                    if profile == .technician || profile == .itPro || profile == .cyberSwitch {
+                        Divider()
+                        NavigationLink { NativeIncidentNotebookView(language: language) } label: {
+                            quickRow(language.identifier == "fr" ? "Carnet d’incidents" : "Incident notebook", icon: "wrench.and.screwdriver")
+                        }
                     }
                     if NativeInternalSpace.isOn(internalSpace) {
                         Divider()
