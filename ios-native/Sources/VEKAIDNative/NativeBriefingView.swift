@@ -39,13 +39,15 @@ struct NativeBriefingView: View {
         history.first { $0.edition.generatedAt == archiveDate } ?? reading
     }
 
+    private var profile: NativeLearnerProfile? { NativeLearnerProfile.stored(learner) }
+
     private var priorities: Set<String> {
         let profiles: [NativeLearnerProfile: Set<String>] = [
             .beginner: ["Informatique", "Intelligence artificielle", "IA"],
             .student: ["Recherche", "Opportunités", "Données"],
             .technician: ["Réseaux", "Systèmes", "Infrastructures"],
             .developer: ["Développement", "Apple", "Android", "Agents"],
-            .itPro: ["DevOps", "DevSecOps", "Cloud"],
+            .itPro: ["DevOps", "DevSecOps", "Cloud", "Systèmes", "Réseaux", "Infrastructures"],
             .cyberSwitch: ["Cybersécurité", "DevSecOps"]
         ]
         let interests: [String: Set<String>] = [
@@ -54,7 +56,7 @@ struct NativeBriefingView: View {
             "dev": ["Développement", "Apple", "Android"],
             "systems": ["Réseaux", "Systèmes", "Cloud", "DevOps"]
         ]
-        return (NativeLearnerProfile.stored(learner).flatMap { profiles[$0] } ?? []).union(interests[interest] ?? [])
+        return (profile.flatMap { profiles[$0] } ?? []).union(interests[interest] ?? [])
     }
 
     private func matchesFocus(_ item: NativeBriefingArticle) -> Bool {
@@ -144,6 +146,8 @@ struct NativeBriefingView: View {
                     if focus == .all && !priorities.isEmpty {
                         Toggle(language == "fr" ? "Mes sujets prioritaires" : "My priority topics", isOn: $personalOnly)
                             .onChange(of: personalOnly) { _ in selectedCategory = nil }
+                            .onChange(of: learner) { _ in selectedCategory = nil }
+                            .onChange(of: interest) { _ in selectedCategory = nil }
                             .accessibilityIdentifier("native-briefing-personal-filter")
                     }
                     let scoped = reading.edition.items.filter { matchesFocus($0) }
@@ -174,7 +178,8 @@ struct NativeBriefingView: View {
                     }
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
-                        NativeEditorialPhoto(asset: "ApprovedCity", height: 128)
+                        NativeEditorialPhoto(asset: focus == .ai ? "ApprovedKeyboard" : (profile?.briefingEditorialAsset ?? "ApprovedCity"), height: 128)
+                            .accessibilityHidden(true)
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         NativeUXCount(value: entries.count, total: scoped.count,
                                       locale: Locale(identifier: language))
@@ -435,6 +440,7 @@ struct NativeBriefingDetail: View {
     #if os(iOS) && canImport(AVFoundation)
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @StateObject private var speech = NativeBriefingSpeechPlayer()
     #endif
 
@@ -577,7 +583,7 @@ struct NativeBriefingDetail: View {
         }
         .onChange(of: speech.activeBlock) { block in
             guard let block else { return }
-            if reduceMotion { proxy.scrollTo(block, anchor: .center) }
+            if reduceMotion || appReduceMotion { proxy.scrollTo(block, anchor: .center) }
             else { withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(block, anchor: .center) } }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {

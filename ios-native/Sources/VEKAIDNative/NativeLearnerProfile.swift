@@ -67,6 +67,18 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Editorial photography is selected from the already approved local assets.
+    var briefingEditorialAsset: String {
+        switch self {
+        case .beginner: "EditorialHumanLearning"
+        case .student: "ApprovedStudent"
+        case .technician: "EditorialHumanSupport"
+        case .developer: "ApprovedKeyboard"
+        case .itPro: "EditorialServer"
+        case .cyberSwitch: "EditorialArchitecture"
+        }
+    }
+
     var academyEditorialAsset: String {
         switch self {
         case .beginner: "EditorialLearning"
@@ -101,7 +113,7 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
                 outcome: tr("Expliquer à un proche la différence entre mémoire et stockage.", "Explain the difference between memory and storage to a friend."),
                 context: tr("Repérer la mémoire et le disque dans les réglages. Décrire ce qui se passe quand on ouvre un fichier puis qu’on l’enregistre.", "Find memory and disk information in Settings. Describe what happens when you open a file and then save it."),
                 constraints: tr("Ne relever aucun numéro de série ni nom de compte.", "Leave out serial numbers and account names."),
-                acceptance: tr("Le guide distingue les deux rôles et donne un exemple pour chacun.", "The guide distinguishes both roles and gives an example of each."),
+                acceptance: tr("Le guide distingue la mémoire du stockage et donne un exemple concret pour chacun.", "The guide distinguishes memory from storage and gives a concrete example of each."),
                 tests: tr("Relire les deux exemples sans utiliser de jargon et joindre le texte.", "Read both examples in plain language and attach the text."))
         case .student:
             return Mission(id: id,

@@ -1317,11 +1317,16 @@ public struct RootView: View {
                 .accessibilityIdentifier("native-verified-status")
             }
             if let profile {
-                NavigationLink {
-                    NativePersonalSetup(language: language, editing: true) {}
-                } label: {
-                    NativeProductRoute(title: profile.name(language.identifier), icon: profile.icon,
-                        detail: NativeLearnerProfileCopy.text(.change, language.identifier))
+                Section {
+                    NavigationLink {
+                        NativePersonalSetup(language: language, editing: true) {}
+                    } label: {
+                        NativeProductRoute(title: profile.name(language.identifier), icon: profile.icon,
+                            detail: NativeLearnerProfileCopy.text(.change, language.identifier))
+                    }
+                    roleNextTool(profile)
+                } header: {
+                    Text(NativeLearnerProfileCopy.text(.forYou, language.identifier))
                 }
             }
             Section {

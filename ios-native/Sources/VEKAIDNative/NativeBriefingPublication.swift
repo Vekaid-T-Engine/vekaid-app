@@ -36,6 +36,15 @@ struct NativeBriefingPublication: Decodable, Sendable {
 
     static func load() async -> Self? {
         do { return try decode(await NativeBriefingTransport.get(.live, publication: true)) }
+        catch NativeBriefingFailure.connection {
+            // Retry a transient transport interruption once; never retry a rate limit,
+            // invalid metadata or a rejected origin. The edition cache stays independent.
+            do {
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+                try Task.checkCancellation()
+                return try decode(await NativeBriefingTransport.get(.live, publication: true))
+            } catch { return nil }
+        }
         catch { return nil } // unavailable metadata never invalidates the available edition
     }
 

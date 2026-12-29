@@ -42,6 +42,18 @@ final class AcademySessionTests: XCTestCase {
         XCTAssertTrue(session.finished)
     }
 
+    func testAdaptiveQueuePrioritizesPastMistakesThenRoleAndRetainsOtherCards() throws {
+        let index = try AcademyCatalog.index()
+        let lessons = Array(try AcademyCatalog.language("fr", index: index).lessons.prefix(4))
+        let now = Date()
+        let previous = now.addingTimeInterval(-172_800)
+        let wrong = AcademyReview.answer(correct: false, prior: nil, now: previous)
+        let today = AcademyReview.answer(correct: true, prior: nil, now: now)
+        let progress = AcademyProgress(reviews: [lessons[2].id: wrong, lessons[3].id: today])
+        XCTAssertEqual(progress.adaptiveDailyQueue(in: lessons, preferredIDs: [lessons[1].id], now: now).map(\.id),
+                       [lessons[2].id, lessons[1].id, lessons[0].id])
+    }
+
     func testNetworkingBankHasFortyNineDistinctOriginalQuestionsAndStableLocaleIDs() throws {
         let fr = try XCTUnwrap(AcademyPracticeBank.domains(locale: "fr").first)
         let en = try XCTUnwrap(AcademyPracticeBank.domains(locale: "en").first)

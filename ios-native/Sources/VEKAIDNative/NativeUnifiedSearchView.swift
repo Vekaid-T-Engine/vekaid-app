@@ -54,6 +54,24 @@ struct NativeUnifiedSearchView: View {
         }.prefix(100))
     }
 
+    /// Center the preview on the matching text rather than always clipping the first lines.
+    private func excerpt(_ item: Hit) -> String {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let body = item.body
+        guard !term.isEmpty, let match = body.localizedStandardRange(of: term) else { return String(body.prefix(180)) }
+        let start = body.index(match.lowerBound, offsetBy: -55, limitedBy: body.startIndex) ?? body.startIndex
+        let end = body.index(match.upperBound, offsetBy: 110, limitedBy: body.endIndex) ?? body.endIndex
+        return (start == body.startIndex ? "" : "…") + String(body[start..<end]) + (end == body.endIndex ? "" : "…")
+    }
+
+    private func highlighted(_ value: String) -> Text {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty, let match = value.localizedStandardRange(of: term) else { return Text(verbatim: value) }
+        return Text(verbatim: String(value[..<match.lowerBound]))
+            + Text(verbatim: String(value[match])).bold().underline()
+            + Text(verbatim: String(value[match.upperBound...]))
+    }
+
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
@@ -99,8 +117,8 @@ struct NativeUnifiedSearchView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 5) {
                         Label(item.module.title(fr), systemImage: item.module.icon).font(.caption).foregroundStyle(.secondary)
-                        Text(verbatim: item.title).font(.headline)
-                        Text(verbatim: item.body).font(.subheadline).lineLimit(3)
+                        highlighted(item.title).font(.headline)
+                        highlighted(excerpt(item)).font(.subheadline).lineLimit(3)
                         Text(verbatim: item.source + (item.date.map { " · " + $0 } ?? ""))
                             .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }

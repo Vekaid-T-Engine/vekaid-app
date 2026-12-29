@@ -11,13 +11,29 @@ struct NativeVerifiedStatusView: View {
     let language: NativeShellLocale
     @State private var rows: [Observation] = []
     @State private var checking = false
+    @State private var checkedAt: Date?
+    // Device-local observations only; never records account identifiers or credentials.
+    @AppStorage("vekaid.native.deviceObservations.v1") private var historyData = Data()
+    @State private var historyWriteFailed = false
+    @State private var confirmClearHistory = false
 
-    private struct Observation: Identifiable {
+    private struct Observation: Codable, Identifiable {
         let id: String
         let label: String
         let value: String
         let observedAt: Date?
         let available: Bool?
+    }
+
+    private struct Snapshot: Codable, Identifiable {
+        let id: UUID
+        let at: Date
+        let rows: [Observation]
+    }
+
+    private var history: [Snapshot] {
+        guard historyData.count <= 64 * 1024 else { return [] }
+        return (try? JSONDecoder().decode([Snapshot].self, from: historyData)) ?? []
     }
 
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
@@ -33,7 +49,18 @@ struct NativeVerifiedStatusView: View {
             Section {
                 Text(tr("Contrôles locaux, sans connexion ni authentification. Une disponibilité ne prouve pas qu’un service fonctionne de bout en bout.", "Local checks without a connection or authentication attempt. Availability does not prove a service works end to end."))
                     .font(.footnote).foregroundStyle(.secondary)
-                Button { Task { await observe() } } label: {
+                if let checkedAt {
+                    TimelineView(.periodic(from: .now, by: 60)) { context in
+                        VStack(alignment: .leading, spacing: 4) {
+                        Label(context.date.timeIntervalSince(checkedAt) > 3600 ? tr("Observation à renouveler", "Observation needs refreshing") : tr("Observation récente", "Recent observation"),
+                              systemImage: "clock")
+                            .font(.footnote)
+                        Text(checkedAt.formatted(.dateTime.year().month().day().hour().minute().locale(language.locale)))
+                            .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Button { Task { await observe(recordHistory: true) } } label: {
                     Label(tr("Vérifier maintenant", "Check now"), systemImage: "arrow.clockwise")
                 }.disabled(checking)
                 if checking { ProgressView() }
@@ -50,12 +77,40 @@ struct NativeVerifiedStatusView: View {
                     }
                 }
             }
+            Section {
+                if historyWriteFailed || (!historyData.isEmpty && history.isEmpty) {
+                    Text(tr("Historique illisible ou non enregistré. Les données existantes ne sont pas remplacées.", "History could not be read or saved. Existing data is not overwritten."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if history.isEmpty {
+                    Text(tr("Les vérifications manuelles sont conservées ici, sur cet appareil.", "Manual checks are kept here, on this device."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(history) { snapshot in
+                    DisclosureGroup(snapshot.at.formatted(.dateTime.year().month().day().hour().minute().locale(language.locale))) {
+                        ForEach(snapshot.rows) { item in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: item.label).font(.subheadline.weight(.semibold))
+                                Text(verbatim: item.value).font(.footnote)
+                            }
+                        }
+                    }
+                }
+                if !historyData.isEmpty {
+                    Button(tr("Effacer l’historique des observations", "Clear observation history"), role: .destructive) { confirmClearHistory = true }
+                        .confirmationDialog(tr("Effacer uniquement cet historique local ?", "Clear only this local history?"), isPresented: $confirmClearHistory) {
+                            Button(tr("Effacer", "Clear"), role: .destructive) { historyData = Data(); historyWriteFailed = false }
+                        }
+                }
+            } header: {
+                Text(tr("Historique des vérifications", "Check history"))
+            }
         }
         .navigationTitle(tr("État vérifié", "Verified status"))
-        .task { if rows.isEmpty { await observe() } }
+        .task { if rows.isEmpty { await observe(recordHistory: false) } }
     }
 
-    @MainActor private func observe() async {
+    @MainActor private func observe(recordHistory: Bool) async {
         guard !checking else { return }
         checking = true
         defer { checking = false }
@@ -97,6 +152,16 @@ struct NativeVerifiedStatusView: View {
         if let crash = NativeReleaseDiagnostics.shared.summary {
             add("crash", "MetricKit", "\(crash.crashReportCount) · " + tr("Dernier lot reçu, pas un taux de crash", "Last received batch, not a crash rate"), crash.receivedAt, nil)
         } else { add("crash", "MetricKit", unknown, nil, nil) }
+        guard !Task.isCancelled else { return }
         rows = result
+        checkedAt = now
+        if recordHistory {
+            // Corrupt data is left untouched until the user explicitly clears it.
+            if !historyData.isEmpty && history.isEmpty { historyWriteFailed = true; return }
+            let updated = Array(([Snapshot(id: UUID(), at: now, rows: result)] + history).prefix(12))
+            guard let data = try? JSONEncoder().encode(updated), data.count <= 64 * 1024 else { historyWriteFailed = true; return }
+            historyData = data
+            historyWriteFailed = false
+        }
     }
 }

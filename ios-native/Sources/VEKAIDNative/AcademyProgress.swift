@@ -68,6 +68,22 @@ struct AcademyProgress: Codable, Equatable {
         return due.isEmpty ? remaining : due
     }
 
+    /// Prioritize due mistakes, then role-specific due cards, then other due cards.
+    /// Existing binary grading, review intervals, history and certifications are unchanged.
+    func adaptiveDailyQueue(in lessons: [AcademyLesson], preferredIDs: [Int], now: Date,
+                            calendar: Calendar = .current) -> [AcademyLesson] {
+        let pending = dailyQueue(in: lessons, now: now, calendar: calendar)
+        let preferred = Set(preferredIDs)
+        let mistakes = pending.filter { reviews[$0.id]?.correct == false }
+            .sorted { (reviews[$0.id]?.due ?? .distantPast) < (reviews[$1.id]?.due ?? .distantPast) }
+        let mistakeIDs = Set(mistakes.map(\.id))
+        let others = pending.filter { !mistakeIDs.contains($0.id) }
+        var seen = Set<Int>()
+        let roleCards = preferredIDs.filter { seen.insert($0).inserted }.compactMap { id in others.first { $0.id == id } }
+        let remaining = others.filter { !preferred.contains($0.id) }
+        return mistakes + roleCards + remaining
+    }
+
     mutating func restartDaily(now: Date) { dailyResetAt = now }
 
     static func url() throws -> URL {

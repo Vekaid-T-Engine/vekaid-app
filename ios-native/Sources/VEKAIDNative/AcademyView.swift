@@ -446,10 +446,9 @@ struct AcademyView: View {
     }
 
     private func reviewSection(_ language: AcademyLanguage, now: Date) -> some View {
-        let focus = personalLessons(language.lessons)
         let capacity = AcademyPracticeBank.sessionSize(minutes: planMinutes)
         let limit = personalLevel == "new" ? min(capacity, 3) : capacity
-        let queue = Array(progress.dailyQueue(in: focus, now: now).prefix(limit))
+        let queue = Array(progress.adaptiveDailyQueue(in: language.lessons, preferredIDs: preferredLessonIDs, now: now).prefix(limit))
         let studied = progress.studiedToday(in: language.lessons, now: now)
         let mistakes = studied.filter { progress.reviews[$0.id]?.correct == false }
         let lifetime = language.lessons.filter { progress.reviews[$0.id] != nil }.count
