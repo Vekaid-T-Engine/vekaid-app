@@ -45,6 +45,30 @@ enum NativeBriefingSpeech {
         return stopping ? copy.1 : copy.0
     }
 
+    static func playbackLabel(_ language: String, index: Int) -> String {
+        let copy = playbackControls[language] ?? playbackControls["en"]!
+        return copy[index]
+    }
+
+    private static let playbackControls: [String: [String]] = [
+        "en": ["Pause", "Resume", "Reading speed"],
+        "fr": ["Pause", "Reprendre", "Vitesse de lecture"],
+        "de": ["Pause", "Fortsetzen", "Lesegeschwindigkeit"],
+        "es": ["Pausar", "Reanudar", "Velocidad de lectura"],
+        "it": ["Pausa", "Riprendi", "Velocità di lettura"],
+        "pt": ["Pausar", "Retomar", "Velocidade de leitura"],
+        "nl": ["Pauzeren", "Hervatten", "Leessnelheid"],
+        "ar": ["إيقاف مؤقت", "استئناف", "سرعة القراءة"],
+        "hi": ["रोकें", "फिर शुरू करें", "पढ़ने की गति"],
+        "id": ["Jeda", "Lanjutkan", "Kecepatan membaca"],
+        "ja": ["一時停止", "再開", "読み上げ速度"],
+        "ko": ["일시 정지", "계속", "읽기 속도"],
+        "ru": ["Пауза", "Продолжить", "Скорость чтения"],
+        "tr": ["Duraklat", "Sürdür", "Okuma hızı"],
+        "vi": ["Tạm dừng", "Tiếp tục", "Tốc độ đọc"],
+        "zh-Hans": ["暂停", "继续", "朗读速度"]
+    ]
+
     static func hasCopy(_ language: String) -> Bool { controls[language] != nil }
 
     // Labels 10–11 of the pinned Web accessibility.js; no change to article text/provenance.
@@ -71,11 +95,18 @@ enum NativeBriefingSpeech {
 #if os(iOS) && canImport(AVFoundation)
 import AVFoundation
 import Combine
+import NaturalLanguage
 
 @MainActor
 final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     @Published private(set) var isPlaying = false
+    @Published private(set) var isPaused = false
     @Published private(set) var progress: Double = 0
+    @Published private(set) var activeBlock: Int?
+    @Published private(set) var activeRange: NSRange?
+    @Published private(set) var rateMultiplier: Double = 0.93
+    private var blocks: [(id: Int, range: NSRange)] = []
+    private var sentences: [NSRange] = []
     @Published private(set) var spokenWord = ""
     @Published private(set) var preferredVoiceIdentifier = ""
     private let synthesizer = AVSpeechSynthesizer()
@@ -120,13 +151,43 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         return installed.first { $0.identifier == voiceSelection(for: language) } ?? installed.first
     }
 
+    func setRate(_ value: Double) {
+        guard !isPlaying else { return }
+        rateMultiplier = min(1.15, max(0.75, value))
+    }
+
+    func togglePause() {
+        guard isPlaying else { return }
+        if isPaused {
+            if synthesizer.continueSpeaking() { isPaused = false }
+        } else if synthesizer.pauseSpeaking(at: .word) {
+            isPaused = true
+        }
+    }
+
     func play(_ content: NativeBriefingContent) {
         guard !isPlaying, let voice = availableVoice(for: content.language) else { return }
-        let text = NativeBriefingSpeech.narration(for: content, paragraphSeparator: "\n\n")
+        let values = [content.title, content.summary] + content.sections.flatMap { [$0.heading, $0.body] }
+        var pieces: [String] = []
+        var cursor = 0
+        blocks = []
+        for (index, value) in values.enumerated() {
+            let plain = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !plain.isEmpty else { continue }
+            let complete = [".", "!", "?", "。", "؟"].contains(String(plain.last ?? ".")) ? plain : plain + "."
+            if !pieces.isEmpty { cursor += 2 }
+            blocks.append((id: index, range: NSRange(location: cursor, length: (complete as NSString).length)))
+            pieces.append(complete)
+            cursor += (complete as NSString).length
+        }
+        let text = pieces.joined(separator: "\n\n")
         guard !text.isEmpty else { return }
+        let tokenizer = NLTokenizer(unit: .sentence)
+        tokenizer.string = text
+        sentences = tokenizer.tokens(for: text.startIndex..<text.endIndex).map { NSRange($0, in: text) }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.93
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(rateMultiplier)
         utterance.pitchMultiplier = 1.0
         utterance.volume = 0.9
         utterance.preUtteranceDelay = 0.12
@@ -135,6 +196,9 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         current = ObjectIdentifier(utterance)
         progress = 0
         spokenWord = ""
+        isPaused = false
+        activeBlock = nil
+        activeRange = nil
         isPlaying = true
         synthesizer.speak(utterance)
     }
@@ -144,6 +208,9 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         _ = synthesizer.stopSpeaking(at: .immediate)
         progress = 0
         spokenWord = ""
+        activeBlock = nil
+        activeRange = nil
+        isPaused = false
         isPlaying = false
     }
 
@@ -158,6 +225,16 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         let position = Double(NSMaxRange(characterRange)) / Double(max(1, text.length))
         Task { @MainActor [weak self] in
             guard let self, self.current == id else { return }
+            // Map the actual UTF-16 delegate location to the spoken sentence and article block.
+            if let block = self.blocks.first(where: { NSLocationInRange(characterRange.location, $0.range) }) {
+                let sentence = self.sentences.first(where: { NSLocationInRange(characterRange.location, $0) }) ?? characterRange
+                let visible = NSIntersectionRange(sentence, block.range)
+                if visible.length > 0 {
+                    let local = NSRange(location: visible.location - block.range.location, length: visible.length)
+                    if self.activeBlock != block.id { self.activeBlock = block.id }
+                    if self.activeRange != local { self.activeRange = local }
+                }
+            }
             let now = ProcessInfo.processInfo.systemUptime
             guard now - self.lastProgressUpdate >= 0.25 || position >= 1 else { return }
             self.lastProgressUpdate = now
@@ -182,6 +259,9 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
             self.current = nil
             self.progress = 0
             self.spokenWord = ""
+            self.activeBlock = nil
+            self.activeRange = nil
+            self.isPaused = false
             self.isPlaying = false
         }
     }

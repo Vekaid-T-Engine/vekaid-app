@@ -402,14 +402,17 @@ private struct NativeBriefingDetail: View {
     private var articleInk: Color { Color(white: highContrast ? 1 : 0.89) }
     #if os(iOS) && canImport(AVFoundation)
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var speech = NativeBriefingSpeechPlayer()
     #endif
 
     var body: some View {
+        ScrollViewReader { proxy in
         List {
             Section {
-                Text(verbatim: content.title).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
+                highlighted(content.title, block: 0).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
                     .listRowBackground(articleSurface)
+                    .id(0)
                 Text(verbatim: content.category + " · " + article.displaySource + " · " + article.date)
                     .font(.subheadline).foregroundStyle(Color(white: 0.72))
                     .listRowBackground(articleSurface)
@@ -423,10 +426,10 @@ private struct NativeBriefingDetail: View {
                 #if os(iOS) && canImport(AVFoundation)
                 if speech.isPlaying || speech.availableVoice(for: content.language) != nil {
                     Button {
-                        if speech.isPlaying { speech.stop() } else { speech.play(content) }
+                        if speech.isPlaying { speech.togglePause() } else { speech.play(content) }
                     } label: {
-                        Label(NativeBriefingSpeech.title(controlLanguage, stopping: speech.isPlaying),
-                              systemImage: speech.isPlaying ? "stop.fill" : "speaker.wave.2")
+                        Label(speech.isPlaying ? NativeBriefingSpeech.playbackLabel(controlLanguage, index: speech.isPaused ? 1 : 0) : NativeBriefingSpeech.title(controlLanguage, stopping: false),
+                              systemImage: speech.isPlaying ? (speech.isPaused ? "play.fill" : "pause.fill") : "speaker.wave.2")
                             .font(.body.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
@@ -452,6 +455,20 @@ private struct NativeBriefingDetail: View {
                             .font(.subheadline)
                     }
                     .listRowBackground(articleSurface)
+                    Menu {
+                        ForEach([0.75, 0.93, 1.0, 1.15], id: \.self) { rate in
+                            Button {
+                                speech.setRate(rate)
+                            } label: {
+                                Label(rate.formatted(.number.precision(.fractionLength(2))) + "×",
+                                      systemImage: speech.rateMultiplier == rate ? "checkmark" : "speedometer")
+                            }
+                        }
+                    } label: {
+                        Label(NativeBriefingSpeech.playbackLabel(controlLanguage, index: 2), systemImage: "speedometer")
+                    }
+                    .disabled(speech.isPlaying)
+                    .listRowBackground(articleSurface)
                     if !speech.voices(for: content.language).contains(where: { $0.quality.rawValue > 1 }) {
                         Text(controlLanguage == "fr" ? "Pour une lecture plus naturelle, tu peux télécharger une voix améliorée dans les réglages d’accessibilité de ton iPhone. VEKAID utilisera les voix disponibles sur ton appareil." : "For more natural narration, you can download an enhanced voice in your iPhone accessibility settings. VEKAID uses voices available on your device.")
                             .font(.footnote)
@@ -460,28 +477,15 @@ private struct NativeBriefingDetail: View {
                     }
                 }
                 #endif
-                #if os(iOS) && canImport(AVFoundation)
-                if speech.isPlaying {
-                    VStack(alignment: .leading, spacing: 9) {
-                        ProgressView(value: speech.progress)
-                            .tint(articleInk)
-                        if !speech.spokenWord.isEmpty {
-                            Text(verbatim: speech.spokenWord)
-                                .font(.title3.weight(.semibold))
-                                .foregroundStyle(articleInk)
-                                .padding(.vertical, 5)
-                        }
-                    }
-                    .accessibilityHidden(true) // The article and play/stop remain accessible; avoid announcing every word.
-                }
-                #endif
-                readingText(content.summary)
+                readingText(content.summary, block: 1)
             }
-            ForEach(Array(content.sections.enumerated()), id: \.offset) { _, section in
+            ForEach(Array(content.sections.enumerated()), id: \.offset) { index, section in
                 Section {
-                    readingText(section.body)
+                    readingText(section.body, block: 3 + index * 2)
                 } header: {
-                    Text(verbatim: section.heading).accessibilityAddTraits(.isHeader)
+                    highlighted(section.heading, block: 2 + index * 2)
+                        .accessibilityAddTraits(.isHeader)
+                        .id(2 + index * 2)
                 }
             }
             Section {
@@ -507,16 +511,58 @@ private struct NativeBriefingDetail: View {
         .onChange(of: scenePhase) { phase in
             if phase != .active { speech.stop() }
         }
+        .onChange(of: speech.activeBlock) { block in
+            guard let block else { return }
+            if reduceMotion { proxy.scrollTo(block, anchor: .center) }
+            else { withAnimation(.easeInOut(duration: 0.25)) { proxy.scrollTo(block, anchor: .center) } }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if speech.isPlaying {
+                HStack {
+                    Button { speech.togglePause() } label: {
+                        Image(systemName: speech.isPaused ? "play.fill" : "pause.fill")
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel(NativeBriefingSpeech.playbackLabel(controlLanguage, index: speech.isPaused ? 1 : 0))
+                    ProgressView(value: speech.progress)
+                        .accessibilityLabel(NativeBriefingSpeech.title(controlLanguage, stopping: false))
+                    Button { speech.stop() } label: {
+                        Image(systemName: "stop.fill").frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel(NativeBriefingSpeech.title(controlLanguage, stopping: true))
+                }
+                .buttonStyle(.borderless)
+                .padding(.horizontal)
+                .background(articleSurface)
+            }
+        }
         #endif
         .environment(\.locale, Locale(identifier: content.language))
         .environment(\.layoutDirection, content.language == "ar" ? .rightToLeft : .leftToRight)
+        }
     }
 
-    private func readingText(_ value: String) -> some View {
-        Text(verbatim: value)
+    private func highlighted(_ value: String, block: Int) -> Text {
+        #if os(iOS) && canImport(AVFoundation)
+        if speech.activeBlock == block, let active = speech.activeRange {
+            let plain = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            let clipped = NSIntersectionRange(active, NSRange(location: 0, length: (plain as NSString).length))
+            if clipped.length > 0, let range = Range(clipped, in: plain) {
+                return Text(verbatim: String(plain[..<range.lowerBound]))
+                    + Text(verbatim: String(plain[range])).bold().foregroundColor(Color(red: 0.65, green: 0.81, blue: 1))
+                    + Text(verbatim: String(plain[range.upperBound...]))
+            }
+        }
+        #endif
+        return Text(verbatim: value)
+    }
+
+    private func readingText(_ value: String, block: Int) -> some View {
+        highlighted(value, block: block)
             .lineSpacing(simplifiedReading ? NativeReadingMode.lineSpacing(true) : 6)
             .textSelection(.enabled)
             .listRowBackground(articleSurface)
+            .id(block)
     }
 }
 
