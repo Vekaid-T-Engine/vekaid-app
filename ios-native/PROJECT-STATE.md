@@ -169,3 +169,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Incident and Workspace evidence
 - Base 4a30e639cfaca920449b73a2b352aed1e8c1ee88. Saved incidents and unchanged Workspace audit entries reopen the same proof form and filtered history, using a stable private audit reference. Source equality checked on load and before save. No incident body copied into the proof. Public portfolio/CV reference rendering excludes the audit namespace. Existing lesson initializer and evidence schema retained. Manual evidence only, no grading or automatic certification. Checked call labels, insertion order and export guard in source. Native compilation and device acceptance outstanding.
+
+
+### B.6 — Connect lifecycle
+- Base 6064e9dbb05a52148f9e6aacccd0ab8d4e847125. Live screen now offers in-memory pause/resume with labels for 16 locales. Poll only when visible and active. Cancel manual refresh/pairing on departure and discard invalidated results. Clear pending invitation on background transition. Manual disconnect invalidates readings before Keychain removal, so removal failure blocks in-memory retries and retains removal controls. No server, protocol or authorization changes. Failed removal may still leave a stored key across relaunch. Checked source guards and label count. Actual Windows+iPhone connectivity, Keychain failures and native build remain unverified.

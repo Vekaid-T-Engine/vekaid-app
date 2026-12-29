@@ -173,3 +173,30 @@ enum NativeLiveCopy {
         "zh-Hans": ["私密邀请链接", "用相机扫描二维码", "从照片读取二维码", "配对此设备", "已识别邀请。请确认配对。", "二维码中没有有效的 VEKAID 邀请。", "无法从钥匙串删除密钥。", "配对失败。请检查 Tailscale 并使用新邀请。", "已在此 iPhone 上解除配对。", "相机访问权限", "轻点取景框中的邀请二维码。", "扫描邀请", "关闭", "相机不可用。关闭此页面后，可以选择二维码照片或粘贴私密链接。"],
     ]
 }
+
+struct NativeLiveSessionLabels {
+    let pause: String
+    let resume: String
+    let paused: String
+
+    static func localized(_ locale: String) -> Self {
+        switch locale {
+        case "fr": return Self(pause: "Suspendre les actualisations", resume: "Reprendre les actualisations", paused: "Actualisations suspendues")
+        case "de": return Self(pause: "Aktualisierungen pausieren", resume: "Aktualisierungen fortsetzen", paused: "Aktualisierungen pausiert")
+        case "es": return Self(pause: "Pausar actualizaciones", resume: "Reanudar actualizaciones", paused: "Actualizaciones en pausa")
+        case "it": return Self(pause: "Sospendi aggiornamenti", resume: "Riprendi aggiornamenti", paused: "Aggiornamenti sospesi")
+        case "pt": return Self(pause: "Pausar atualizações", resume: "Retomar atualizações", paused: "Atualizações pausadas")
+        case "nl": return Self(pause: "Updates pauzeren", resume: "Updates hervatten", paused: "Updates gepauzeerd")
+        case "ru": return Self(pause: "Приостановить обновления", resume: "Возобновить обновления", paused: "Обновления приостановлены")
+        case "ar": return Self(pause: "إيقاف التحديثات مؤقتًا", resume: "استئناف التحديثات", paused: "التحديثات متوقفة مؤقتًا")
+        case "ja": return Self(pause: "更新を一時停止", resume: "更新を再開", paused: "更新を一時停止中")
+        case "ko": return Self(pause: "업데이트 일시 중지", resume: "업데이트 재개", paused: "업데이트 일시 중지됨")
+        case "zh-Hans": return Self(pause: "暂停刷新", resume: "恢复刷新", paused: "已暂停刷新")
+        case "hi": return Self(pause: "अपडेट रोकें", resume: "अपडेट फिर शुरू करें", paused: "अपडेट रुके हुए हैं")
+        case "tr": return Self(pause: "Güncellemeleri duraklat", resume: "Güncellemeleri sürdür", paused: "Güncellemeler duraklatıldı")
+        case "vi": return Self(pause: "Tạm dừng cập nhật", resume: "Tiếp tục cập nhật", paused: "Đã tạm dừng cập nhật")
+        case "id": return Self(pause: "Jeda pembaruan", resume: "Lanjutkan pembaruan", paused: "Pembaruan dijeda")
+        default: return Self(pause: "Pause updates", resume: "Resume updates", paused: "Updates paused")
+        }
+    }
+}

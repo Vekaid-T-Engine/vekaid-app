@@ -70,10 +70,46 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     private var generation = 0
     @Published private var refreshingGeneration: Int?
     private var retry = NativeBridgeRetry()
-    var canRefresh: Bool {
-        !busy && credential != nil && !observations.requiresNewInvitation && refreshingGeneration != generation
+    @Published private(set) var paused = false
+    @Published private(set) var visible = false
+    private var operation: Task<Void, Never>?
+
+    func setVisible(_ value: Bool) {
+        guard visible != value else { return }
+        visible = value
+        if !value {
+            generation += 1
+            operation?.cancel()
+            operation = nil
+            busy = false
+        }
     }
-    var shouldPoll: Bool { credential != nil && !observations.requiresNewInvitation }
+
+    func togglePolling() {
+        guard visible, !busy, credential != nil, !observations.requiresNewInvitation else { return }
+        generation += 1
+        operation?.cancel()
+        operation = nil
+        paused.toggle()
+        if !paused { retry.recovered() }
+    }
+
+    func manualRefresh() {
+        guard canRefresh else { return }
+        operation = Task { await self.refresh() }
+    }
+
+    func submit(_ raw: String) {
+        guard visible, !busy else { return }
+        operation?.cancel()
+        operation = Task { await self.pair(raw) }
+    }
+
+    var canRefresh: Bool {
+        !busy && shouldPoll && refreshingGeneration != generation
+    }
+    var canToggle: Bool { credential != nil && !observations.requiresNewInvitation }
+    var shouldPoll: Bool { visible && !paused && canToggle }
     var refreshDelay: UInt64 { retry.delayNanoseconds }
     private nonisolated func request(host: URL, path: String, token: String? = nil, code: String? = nil) async throws -> Data {
         guard let base = DeviceInvitation.validHost(host.absoluteString), let url = URL(string: path, relativeTo: base)?.absoluteURL else { throw DeviceError.invalid }
@@ -90,19 +126,22 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         return data
     }
     func pair(_ raw: String) async {
-        guard !busy else { return }; busy = true; defer { busy = false }
+        guard visible, !busy, !Task.isCancelled else { return }
+        busy = true
+        defer { if !Task.isCancelled { busy = false } }
         do {
             let invite = try DeviceInvitation(raw)
             let data = try await request(host: invite.host, path: "/v1/pair", code: invite.code)
+            guard visible, !Task.isCancelled else { return }
             let response = try JSONDecoder().decode([String:String].self, from: data)
             guard let token = response["credential"], token.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil else { throw DeviceError.invalid }
             let next = DeviceCredential(host: invite.host, token: token)
-            try DeviceVault.save(next); generation += 1; credential = next; observations.reset(); retry.recovered()
+            try DeviceVault.save(next); paused = false; generation += 1; credential = next; observations.reset(); retry.recovered()
             status = .paired; await refresh(whenPairing: true)
-        } catch { status = .pairFailed }
+        } catch { if !Task.isCancelled { status = .pairFailed } }
     }
     func refresh(whenPairing: Bool = false) async {
-        guard (!busy || whenPairing), let c = credential,
+        guard shouldPoll, !Task.isCancelled, (!busy || whenPairing), let c = credential,
               !observations.requiresNewInvitation, refreshingGeneration != generation else { return }
         let ticket = generation
         refreshingGeneration = ticket
@@ -133,12 +172,19 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         }
     }
     func disconnect() {
-        do { try DeviceVault.clear(); generation += 1; credential = nil; observations.reset(); retry.recovered(); status = .disconnected }
+        generation += 1
+        operation?.cancel()
+        operation = nil
+        paused = false
+        observations.invalidateCredential()
+        retry.recovered()
+        do { try DeviceVault.clear(); credential = nil; observations.reset(); status = .disconnected }
         catch { status = .keyRemovalFailed }
     }
 }
 struct NativeLiveView: View {
     @StateObject private var device = LiveDevice()
+    @State private var onScreen = false
     @State private var invitation = ""
     @State private var qrStatus: Bool?
     @State private var photo: PhotosPickerItem?
@@ -153,8 +199,10 @@ struct NativeLiveView: View {
     @State private var metricFocus: String?
     @Environment(\.accessibilityReduceMotion) private var metricSystemMotion
     @Environment(\.vekaidReduceMotion) private var metricAppMotion
+    private var sessionLabels: NativeLiveSessionLabels { .localized(language.identifier) }
     private var connectionStatus: String {
         if device.busy { return copy(.connecting) }
+        if device.paused && device.canToggle { return sessionLabels.paused }
         switch device.status {
         case .idle: return copy(device.credential == nil ? .unpaired : .connecting)
         case .paired: return copy(.connecting)
@@ -210,9 +258,19 @@ struct NativeLiveView: View {
                 }
                 if let c = device.credential {
                     Text(c.host.host ?? "").font(.caption).privacySensitive()
-                    Text(language.identifier == "fr" ? "Actualisation automatique tant que cet écran est ouvert et le PC accessible." : "Automatic updates while this screen is open and the PC is reachable.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    Button(copy(.refresh)) { Task { await device.refresh() } }.disabled(!device.canRefresh)
+                    if device.canToggle {
+                        Button {
+                            device.togglePolling()
+                        } label: {
+                            Label(device.paused ? sessionLabels.resume : sessionLabels.pause,
+                                  systemImage: device.paused ? "play.circle" : "pause.circle")
+                        }
+                        .disabled(device.busy)
+                        .accessibilityIdentifier("native-live-toggle")
+                        if !device.paused {
+                            Button(copy(.refresh)) { device.manualRefresh() }.disabled(!device.canRefresh)
+                        }
+                    }
                     Button(copy(.disconnect), role: .destructive) { device.disconnect(); showReplacement = false }.disabled(device.busy)
                     Button(language.identifier == "fr" ? "Associer un autre PC" : "Pair another PC") { showReplacement.toggle() }.disabled(device.busy)
                 }
@@ -264,7 +322,7 @@ struct NativeLiveView: View {
                         let value = invitation
                         invitation = ""
                         qrStatus = nil
-                        Task { await device.pair(value) }
+                        device.submit(value)
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(NativeInvitationCandidate.accepted(invitation) == nil || device.busy || photo != nil)
@@ -355,6 +413,16 @@ struct NativeLiveView: View {
             }
         }.navigationTitle("Live Intelligence")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { onScreen = true; device.setVisible(phase == .active) }
+        .onDisappear { onScreen = false; device.setVisible(false) }
+        .onChange(of: phase) { next in
+            device.setVisible(onScreen && next == .active)
+            if next == .background {
+                invitation = ""
+                qrStatus = nil
+                photo = nil
+            }
+        }
         .task(id: phase == .active && device.shouldPoll) {
             guard phase == .active, device.shouldPoll else { return }
             while !Task.isCancelled && device.shouldPoll {
@@ -379,7 +447,7 @@ struct NativeLiveView: View {
             invitation = ""
             qrStatus = nil
             Task {
-                defer { photo = nil }
+                defer { if photo == item { photo = nil } }
                 guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else { qrStatus = false; return }
                 let value = await Task.detached(priority: .userInitiated) { () -> String? in
                     let request = VNDetectBarcodesRequest(); request.symbologies = [.qr]
@@ -387,6 +455,7 @@ struct NativeLiveView: View {
                           let results = request.results, results.count == 1 else { return nil }
                     return NativeInvitationCandidate.accepted(results.first?.payloadStringValue)
                 }.value
+                guard photo == item, phase != .background else { return }
                 guard let value else { qrStatus = false; return }
                 invitation = value; qrStatus = true
             }
