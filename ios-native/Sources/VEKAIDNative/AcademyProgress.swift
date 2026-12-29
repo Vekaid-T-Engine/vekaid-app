@@ -32,6 +32,8 @@ struct AcademyProgress: Codable, Equatable {
     var certifications: [String: AcademyCertificationStatus]
     // A restart resets the daily counter, not spaced-repetition or certification history.
     var dailyResetAt: Date?
+    // Optional on-disk field: absent in all older progress-v1 files and independent of grading.
+    var dailyCheckpoint: AcademyDailyCheckpoint?
 
     init(schema: Int = 1, reviews: [Int: AcademyReview] = [:],
          certifications: [String: AcademyCertificationStatus] = [:]) {
@@ -39,6 +41,7 @@ struct AcademyProgress: Codable, Equatable {
         self.reviews = reviews
         self.certifications = certifications
         self.dailyResetAt = nil
+        self.dailyCheckpoint = nil
     }
 
     func due(in lessons: [AcademyLesson], now: Date = Date()) -> [AcademyLesson] {
@@ -84,7 +87,7 @@ struct AcademyProgress: Codable, Equatable {
         return mistakes + roleCards + remaining
     }
 
-    mutating func restartDaily(now: Date) { dailyResetAt = now }
+    mutating func restartDaily(now: Date) { dailyResetAt = now; dailyCheckpoint = nil }
 
     static func url() throws -> URL {
         try NativeAccounts.personalFolder("VEKAIDAcademy")
@@ -132,7 +135,8 @@ struct AcademyProgress: Codable, Equatable {
     }
 
     private func validate() throws {
-        guard schema == 1, dailyResetAt?.timeIntervalSinceReferenceDate.isFinite != false, reviews.count <= 1_000, certifications.count <= 1_000,
+        guard schema == 1, dailyResetAt?.timeIntervalSinceReferenceDate.isFinite != false,
+              dailyCheckpoint?.valid != false, reviews.count <= 1_000, certifications.count <= 1_000,
               reviews.allSatisfy({ (0..<10_000).contains($0.key) && (0...1_000).contains($0.value.streak)
                   && $0.value.reviewedAt.timeIntervalSinceReferenceDate.isFinite
                   && $0.value.due.timeIntervalSinceReferenceDate.isFinite && $0.value.due >= $0.value.reviewedAt }),

@@ -84,4 +84,37 @@ final class AcademySessionTests: XCTestCase {
         XCTAssertEqual(imported.proposed, original)
         XCTAssertEqual(imported.reviewAdditions, 2)
     }
+    func testDailyCheckpointRestoresFeedbackAndPreservesSavedScore() throws {
+        let index = try AcademyCatalog.index()
+        let lessons = Array(try AcademyCatalog.language("fr", index: index).lessons.prefix(3))
+        var session = AcademySession(lessons: lessons)
+        let answerOrder = session.correctFirst
+        let now = Date()
+        let review = AcademyReview.answer(correct: false, prior: nil, now: now)
+        XCTAssertTrue(session.recordSavedAnswer(correct: false))
+        let checkpoint = session.checkpoint(review: review)
+        XCTAssertTrue(checkpoint.valid)
+        var progress = AcademyProgress(reviews: [lessons[0].id: review])
+        progress.dailyCheckpoint = checkpoint
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let url = scratch.appendingPathComponent("progress-v1.json")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        try progress.write(at: url)
+        var restoredProgress = try AcademyProgress.read(at: url)
+        let restoredCheckpoint = try XCTUnwrap(restoredProgress.dailyCheckpoint)
+        var restored = try XCTUnwrap(AcademySession(lessons: lessons, checkpoint: restoredCheckpoint))
+        XCTAssertEqual(restored.correctFirst, answerOrder)
+        XCTAssertEqual(restoredCheckpoint.currentReview, review)
+        XCTAssertEqual(restored.current?.id, lessons[0].id)
+        XCTAssertTrue(restored.canAdvance)
+        XCTAssertFalse(restored.recordSavedAnswer(correct: true))
+        restored.advance()
+        XCTAssertEqual(restored.current?.id, lessons[1].id)
+        XCTAssertEqual(restored.answeredCount, 1)
+        XCTAssertEqual(restored.correctCount, 0)
+        XCTAssertTrue(restored.checkpoint(review: nil).valid)
+        restoredProgress.restartDaily(now: now)
+        XCTAssertNil(restoredProgress.dailyCheckpoint)
+        XCTAssertEqual(restoredProgress.reviews, progress.reviews)
+    }
 }

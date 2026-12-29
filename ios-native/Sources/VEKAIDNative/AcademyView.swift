@@ -115,7 +115,9 @@ struct AcademyView: View {
                     let byID = Dictionary(uniqueKeysWithValues: language.lessons.map { ($0.id, $0) })
                     let sequence = ids.compactMap { byID[$0] }
                     if let first = sequence.first {
-                        detail(first, language, sequence: sequence)
+                        detail(first, language, sequence: sequence,
+                               daily: anchor == "academy-review" || anchor == "academy-resume",
+                               resuming: anchor == "academy-resume")
                             .vekaidZoomDestination(anchor, in: academyMotion)
                             .environment(\.locale, Locale(identifier: language.locale))
                             .environment(\.layoutDirection, language.locale == "ar" ? .rightToLeft : .leftToRight)
@@ -449,6 +451,10 @@ struct AcademyView: View {
         let capacity = AcademyPracticeBank.sessionSize(minutes: planMinutes)
         let limit = personalLevel == "new" ? min(capacity, 3) : capacity
         let queue = Array(progress.adaptiveDailyQueue(in: language.lessons, preferredIDs: preferredLessonIDs, now: now).prefix(limit))
+        let byID = Dictionary(uniqueKeysWithValues: language.lessons.map { ($0.id, $0) })
+        let checkpoint = progress.dailyCheckpoint.flatMap { value in
+            value.valid && value.lessonIDs.allSatisfy { byID[$0] != nil } ? value : nil
+        }
         let studied = progress.studiedToday(in: language.lessons, now: now)
         let mistakes = studied.filter { progress.reviews[$0.id]?.correct == false }
         let lifetime = language.lessons.filter { progress.reviews[$0.id] != nil }.count
@@ -471,7 +477,13 @@ struct AcademyView: View {
                            value: "\(successful.formatted(.number.locale(Locale(identifier: language.locale)))) / \(language.lessons.count.formatted(.number.locale(Locale(identifier: language.locale))))")
                 .font(.subheadline)
                 .accessibilityIdentifier("academy-successful-lessons")
-            if let next = queue.first {
+            if let checkpoint, !checkpoint.finished, let next = byID[checkpoint.lessonIDs[checkpoint.position]] {
+                NavigationLink(value: AcademyRoute.daily(checkpoint.lessonIDs, anchor: "academy-resume")) {
+                    NativeProductRoute(title: AcademySessionCopy.text(.resume, locale: language.locale), icon: "play.fill", detail: next.title)
+                        .vekaidZoomSource("academy-resume", in: academyMotion)
+                }.buttonStyle(NativeEditorialPressStyle())
+                    .accessibilityIdentifier("academy-primary-review")
+            } else if let next = queue.first {
                 NavigationLink(value: AcademyRoute.daily(queue.map(\.id), anchor: "academy-review")) {
                     NativeProductRoute(title: language.text("Commencer une révision"),
                                        icon: "play.fill", detail: next.title)
@@ -480,6 +492,12 @@ struct AcademyView: View {
                     .accessibilityIdentifier("academy-primary-review")
             } else {
                 Label(guide("Ton parcours du jour est terminé.", "Your daily path is complete.", language), systemImage: "checkmark.circle")
+            }
+            if let checkpoint, checkpoint.finished {
+                NavigationLink(value: AcademyRoute.daily(checkpoint.lessonIDs, anchor: "academy-resume")) {
+                    NativeProductRoute(title: AcademySessionCopy.text(.lastResults, locale: language.locale), icon: "chart.bar")
+                        .vekaidZoomSource("academy-resume", in: academyMotion)
+                }.buttonStyle(NativeEditorialPressStyle())
             }
             if !mistakes.isEmpty {
                 NavigationLink(value: AcademyRoute.daily(mistakes.map(\.id), anchor: "academy-mistakes")) {
@@ -520,18 +538,29 @@ struct AcademyView: View {
     }
 
     private func detail(_ lesson: AcademyLesson, _ language: AcademyLanguage,
-                        sequence: [AcademyLesson]) -> some View {
+                        sequence: [AcademyLesson], daily: Bool = false, resuming: Bool = false) -> some View {
         AcademySessionView(lessons: sequence, startingAt: lesson.id, language: language,
                            disabled: persistenceFailed || storeURL == nil,
+                           daily: daily, checkpoint: resuming ? progress.dailyCheckpoint : nil,
+                           saveCheckpoint: { checkpoint in
+                               guard daily else { return true }
+                               if progress.dailyCheckpoint == checkpoint { return true }
+                               var next = progress
+                               next.dailyCheckpoint = checkpoint
+                               return save(next)
+                           },
                            hasReview: { progress.reviews[$0] != nil },
                            forget: { id in
                                var next = progress
                                next.reviews.removeValue(forKey: id)
+                               if next.dailyCheckpoint?.lessonIDs.contains(id) == true { next.dailyCheckpoint = nil }
                                return save(next)
-                           }) { current, isCorrect in
+                           }) { current, isCorrect, proposed in
             var next = progress
             let review = AcademyReview.answer(correct: isCorrect, prior: next.reviews[current.id], now: Date())
             next.reviews[current.id] = review
+            // Persist grading and the answered checkpoint in the same atomic progress write.
+            if daily { next.dailyCheckpoint = proposed.checkpoint(review: review) }
             return save(next) ? review : nil
         }
     }
@@ -769,7 +798,9 @@ private struct AcademyPaperSection<Content: View>: View {
 private struct AcademySessionView: View {
     private let language: AcademyLanguage
     private let disabled: Bool
-    private let submit: (AcademyLesson, Bool) -> AcademyReview?
+    private let submit: (AcademyLesson, Bool, AcademySession) -> AcademyReview?
+    private let daily: Bool
+    private let saveCheckpoint: (AcademyDailyCheckpoint) -> Bool
     private let hasReview: (Int) -> Bool
     private let forget: (Int) -> Bool
     @Environment(\.dismiss) private var dismiss
@@ -777,6 +808,8 @@ private struct AcademySessionView: View {
     @State private var confirmForget = false
     @State private var forgetFailed = false
     @State private var session: AcademySession
+    @State private var currentReview: AcademyReview?
+    @State private var checkpointFailed = false
     @State private var originalLessons: [AcademyLesson]
     @State private var sessionRevision = UUID()
     @State private var confirmRestart = false
@@ -784,14 +817,20 @@ private struct AcademySessionView: View {
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     init(lessons: [AcademyLesson], startingAt: Int, language: AcademyLanguage,
-         disabled: Bool, hasReview: @escaping (Int) -> Bool,
-         forget: @escaping (Int) -> Bool, submit: @escaping (AcademyLesson, Bool) -> AcademyReview?) {
+         disabled: Bool, daily: Bool, checkpoint: AcademyDailyCheckpoint?,
+         saveCheckpoint: @escaping (AcademyDailyCheckpoint) -> Bool,
+         hasReview: @escaping (Int) -> Bool,
+         forget: @escaping (Int) -> Bool, submit: @escaping (AcademyLesson, Bool, AcademySession) -> AcademyReview?) {
         self.language = language
         self.disabled = disabled
         self.submit = submit
         self.hasReview = hasReview
         self.forget = forget
-        let queue = AcademySession(lessons: lessons, startingAt: startingAt)
+        self.daily = daily
+        self.saveCheckpoint = saveCheckpoint
+        let restored = checkpoint.flatMap { AcademySession(lessons: lessons, checkpoint: $0) }
+        let queue = restored ?? AcademySession(lessons: lessons, startingAt: startingAt)
+        _currentReview = State(initialValue: restored == nil ? nil : checkpoint?.currentReview)
         _session = State(initialValue: queue)
         _originalLessons = State(initialValue: queue.lessons)
     }
@@ -800,10 +839,24 @@ private struct AcademySessionView: View {
         AcademySessionCopy.text(key, locale: language.locale)
     }
 
+    private func persist(_ proposed: AcademySession, review: AcademyReview?) -> Bool {
+        guard daily else { return true }
+        guard saveCheckpoint(proposed.checkpoint(review: review)) else {
+            checkpointFailed = true
+            return false
+        }
+        return true
+    }
+
     private func advance() {
+        guard session.canAdvance else { return }
+        var proposed = session
+        proposed.advance()
+        guard persist(proposed, review: nil) else { return }
         withAnimation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85)) {
             let wasFinished = session.finished
-            session.advance()
+            session = proposed
+            currentReview = nil
             if !wasFinished && session.finished { NativeProductMetrics().record(.academySummaryViewed) }
         }
     }
@@ -814,10 +867,14 @@ private struct AcademySessionView: View {
                 AcademyLessonView(lesson: lesson, language: language, disabled: disabled,
                                   position: session.position + 1, total: session.lessons.count,
                                   nextTitle: text(session.position + 1 == session.lessons.count ? .finish : .next),
-                                  next: advance) { isCorrect in
-                    guard session.current?.id == lesson.id, !session.canAdvance,
-                          let review = submit(lesson, isCorrect) else { return nil }
-                    guard session.recordSavedAnswer(correct: isCorrect) else { return nil }
+                                  next: advance, correctFirst: session.correctFirst[session.position],
+                                  initialReview: currentReview) { isCorrect in
+                    guard session.current?.id == lesson.id, !session.canAdvance else { return nil }
+                    var proposed = session
+                    guard proposed.recordSavedAnswer(correct: isCorrect),
+                          let review = submit(lesson, isCorrect, proposed) else { return nil }
+                    session = proposed
+                    currentReview = review
                     if session.answeredCount == 1 { NativeProductMetrics().record(.academySessionStarted) }
                     if session.answeredCount == session.lessons.count { NativeProductMetrics().record(.academySessionCompleted) }
                     return review
@@ -840,7 +897,10 @@ private struct AcademySessionView: View {
                         if !session.wrongIDs.isEmpty {
                             Button(text(.retry)) {
                                 let wrong = session.lessons.filter { session.wrongIDs.contains($0.id) }
-                                session = AcademySession(lessons: wrong)
+                                let proposed = AcademySession(lessons: wrong)
+                                guard persist(proposed, review: nil) else { return }
+                                session = proposed
+                                currentReview = nil
                                 sessionRevision = UUID()
                             }
                             .vekaidSystemAction(emphasis: .primary)
@@ -891,6 +951,12 @@ private struct AcademySessionView: View {
         .alert(language.locale == "fr" ? "Enregistrement impossible" : "Could not save", isPresented: $forgetFailed) {
             Button("OK", role: .cancel) {}
         }
+        .onAppear {
+            if daily { _ = persist(session, review: currentReview) }
+        }
+        .alert(text(.checkpointFailed), isPresented: $checkpointFailed) {
+            Button("OK", role: .cancel) {}
+        }
         .alert(text(.restart), isPresented: $confirmRestart) {
             Button(text(.restart)) { restart() }
             Button(language.locale == "fr" ? "Annuler" : "Cancel", role: .cancel) {}
@@ -900,7 +966,10 @@ private struct AcademySessionView: View {
     }
 
     private func restart() {
-        session = AcademySession(lessons: originalLessons)
+        let proposed = AcademySession(lessons: originalLessons)
+        guard persist(proposed, review: nil) else { return }
+        session = proposed
+        currentReview = nil
         sessionRevision = UUID()
     }
 }
@@ -914,7 +983,7 @@ private struct AcademyLessonView: View {
     let nextTitle: String
     let next: () -> Void
     let submit: (Bool) -> AcademyReview?
-    @State private var correctFirst = Bool.random()
+    let correctFirst: Bool
     @State private var review: AcademyReview?
     @State private var selectedAnswer: Bool?
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -923,6 +992,22 @@ private struct AcademyLessonView: View {
     @State private var saveFailed = false
     @State private var captureNotice: NativeExpansionCopy.Key?
     @AccessibilityFocusState private var resultFocused: Bool
+
+    init(lesson: AcademyLesson, language: AcademyLanguage, disabled: Bool, position: Int,
+         total: Int, nextTitle: String, next: @escaping () -> Void,
+         correctFirst: Bool, initialReview: AcademyReview?, submit: @escaping (Bool) -> AcademyReview?) {
+        self.lesson = lesson
+        self.language = language
+        self.disabled = disabled
+        self.position = position
+        self.total = total
+        self.nextTitle = nextTitle
+        self.next = next
+        self.correctFirst = correctFirst
+        self.submit = submit
+        _review = State(initialValue: initialReview)
+        _selectedAnswer = State(initialValue: initialReview?.correct)
+    }
 
     var body: some View {
         NativeProductCanvas {
