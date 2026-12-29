@@ -378,13 +378,13 @@ public struct RootView: View {
     private var personalHome: AnyView {
         AnyView(VStack(alignment: .leading, spacing: 12) {
             NativePersonalIdentity(language: language)
-            if personalGoal == "watch" || personalInterest == "ai" {
-                NavigationLink { NativeBriefingView(focus: personalInterest == "ai" ? .ai : .all) } label: {
+            if personalGoal == "watch" {
+                NavigationLink { NativeBriefingView() } label: {
                     NativeProductRoute(title: language.identifier == "fr" ? "Ma veille personnalisée" : "My personalized watch", icon: "newspaper")
                 }.buttonStyle(NativeEditorialPressStyle())
             } else if personalGoal == "job" {
-                Button { openSuggestion(.certifications) } label: {
-                    NativeProductRoute(title: language.identifier == "fr" ? "Préparer mon avenir professionnel" : "Prepare my career", icon: "rosette")
+                NavigationLink { NativeCareerGoalView(language: language) } label: {
+                    NativeProductRoute(title: language.identifier == "fr" ? "Préparer mon avenir professionnel" : "Prepare my career", icon: "target")
                 }.buttonStyle(NativeEditorialPressStyle())
             } else if personalGoal == "build" {
                 Button { selection = .work } label: {

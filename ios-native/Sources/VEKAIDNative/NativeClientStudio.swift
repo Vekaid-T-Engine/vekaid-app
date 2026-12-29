@@ -150,6 +150,7 @@ import AVFoundation
 import AVKit
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import ImageIO
 import UniformTypeIdentifiers
 import UIKit
 
@@ -161,6 +162,7 @@ private struct NativeStudioToolkit: View {
     @State private var source: URL?
     @State private var output: URL?
     @State private var image: UIImage?
+    private static let imageContext = CIContext()
     @State private var saturation = 1.0
     @State private var brightness = 0.0
     @State private var square = false
@@ -253,7 +255,7 @@ private struct NativeStudioToolkit: View {
         filter.inputImage = ci
         filter.saturation = Float(saturation)
         filter.brightness = Float(brightness)
-        guard let result = filter.outputImage, let cg = CIContext().createCGImage(result, from: result.extent) else { return nil }
+        guard let result = filter.outputImage, let cg = Self.imageContext.createCGImage(result, from: result.extent) else { return nil }
         return UIImage(cgImage: cg)
     }
 
@@ -321,13 +323,18 @@ private struct NativeStudioToolkit: View {
         let access = original.startAccessingSecurityScopedResource()
         defer { if access { original.stopAccessingSecurityScopedResource() } }
         let size = try original.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size <= 200 * 1024 * 1024 else { error = t("Fichier trop volumineux (200 Mo maximum).", "File too large (200 MB maximum)."); return }
+        let limit = kind == .image ? 25 * 1024 * 1024 : kind == .shortform ? 100_000 : 200 * 1024 * 1024
+        guard size > 0 && size <= limit else { error = t("Fichier vide ou trop volumineux pour cet outil.", "File empty or too large for this tool."); return }
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(original.pathExtension)
         try FileManager.default.copyItem(at: original, to: destination)
         source = destination
         switch kind {
         case .image:
-            image = UIImage(contentsOfFile: destination.path)
+            // Downsample the editable preview/output to bound memory on older iPhones.
+            if let input = CGImageSourceCreateWithURL(destination as CFURL, nil),
+               let cg = CGImageSourceCreateThumbnailAtIndex(input, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 3072] as CFDictionary) {
+                image = UIImage(cgImage: cg)
+            } else { image = nil }
             if image == nil { error = t("Image non lisible.", "Image could not be read.") }
         case .video:
             player = AVPlayer(url: destination)

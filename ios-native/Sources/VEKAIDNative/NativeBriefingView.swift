@@ -54,7 +54,10 @@ struct NativeBriefingView: View {
             "ai": ["IA", "Intelligence artificielle", "Agents"],
             "security": ["Cybersécurité", "DevSecOps"],
             "dev": ["Développement", "Apple", "Android"],
-            "systems": ["Réseaux", "Systèmes", "Cloud", "DevOps"]
+            "systems": ["Réseaux", "Systèmes", "Cloud", "DevOps", "Infrastructures"],
+            "cloud": ["Cloud", "DevOps", "DevSecOps", "Infrastructures"],
+            "data": ["Données", "Recherche"],
+            "mobile": ["Apple", "Android", "Développement"]
         ]
         return (profile.flatMap { profiles[$0] } ?? []).union(interests[interest] ?? [])
     }

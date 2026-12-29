@@ -474,7 +474,7 @@ struct NativePersonalSetup: View {
              .background(Color(red: 0.075, green: 0.08, blue: 0.095))
         }
         .foregroundStyle(VEKAIDTheme.ink)
-        .background(Color(red: 0.045, green: 0.048, blue: 0.06).ignoresSafeArea())
+        .background { NativeWelcomeBackdrop(animated: !reduceMotion && !appReduceMotion) }
         .preferredColorScheme(.dark)
         .navigationBarBackButtonHidden(true)
         .navigationBarTitleDisplayMode(.inline)
@@ -500,6 +500,10 @@ struct NativePersonalSetup: View {
             choice("IA / AI", icon: "brain", selected: interest == "ai") { interest = "ai" }
             choice(tr("Développement", "Development"), icon: "chevron.left.forwardslash.chevron.right", selected: interest == "dev") { interest = "dev" }
             choice(tr("Systèmes & réseaux", "Systems & networks"), icon: "network", selected: interest == "systems") { interest = "systems" }
+            choice(tr("Cloud & DevOps", "Cloud & DevOps"), icon: "cloud", selected: interest == "cloud") { interest = "cloud" }
+            choice(tr("Données & recherche", "Data & research"), icon: "chart.bar", selected: interest == "data") { interest = "data" }
+            choice(tr("Mobile & logiciels", "Mobile & software"), icon: "iphone", selected: interest == "mobile") { interest = "mobile" }
+            choice(tr("Toute la tech", "All tech"), icon: "globe", selected: interest == "all") { interest = "all" }
         case 4:
             ForEach([5, 10, 15, 30], id: \.self) { time in
                 choice("\(time) min", icon: "clock", selected: minutes == time) { minutes = time }
