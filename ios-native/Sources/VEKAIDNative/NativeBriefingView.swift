@@ -20,6 +20,7 @@ struct NativeBriefingView: View {
     @State private var showSourceDetails = false
     @State private var showRefreshRequest = false
     @State private var selectedCategory: String?
+    @State private var personalOnly = false
     @State private var focus: Focus
     @State private var history: [NativeBriefingRead] = []
     @State private var archiveDate: Date?
@@ -37,7 +38,7 @@ struct NativeBriefingView: View {
         history.first { $0.edition.generatedAt == archiveDate } ?? reading
     }
 
-    private func entries(_ edition: NativeBriefingEdition) -> [(offset: Int, element: NativeBriefingArticle)] {
+    private var priorities: Set<String> {
         let profiles: [NativeLearnerProfile: Set<String>] = [
             .beginner: ["Informatique", "Intelligence artificielle", "IA"],
             .student: ["Recherche", "Opportunités", "Données"],
@@ -52,10 +53,22 @@ struct NativeBriefingView: View {
             "dev": ["Développement", "Apple", "Android"],
             "systems": ["Réseaux", "Systèmes", "Cloud", "DevOps"]
         ]
-        let priorities = (NativeLearnerProfile.stored(learner).flatMap { profiles[$0] } ?? []).union(interests[interest] ?? [])
+        return (NativeLearnerProfile.stored(learner).flatMap { profiles[$0] } ?? []).union(interests[interest] ?? [])
+    }
+
+    private func matchesFocus(_ item: NativeBriefingArticle) -> Bool {
+        switch focus {
+        case .all: return !personalOnly || priorities.isEmpty || priorities.contains(item.category)
+        case .dot: return item.isDot
+        case .ai: return item.isAI
+        }
+    }
+
+    private func entries(_ edition: NativeBriefingEdition) -> [(offset: Int, element: NativeBriefingArticle)] {
+        let priorities = self.priorities
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let result = edition.items.enumerated().filter { _, item in
-            guard focus == .all || (focus == .dot && item.isDot) || (focus == .ai && item.isAI) else { return false }
+            guard matchesFocus(item) else { return false }
             let content = item.localized(language)
             guard selectedCategory == nil || content.category == selectedCategory else { return false }
             return term.isEmpty || [content.title, content.summary, item.source, item.title, content.category]
@@ -127,7 +140,12 @@ struct NativeBriefingView: View {
                         Text(language == "fr" ? "Veille spécialisée : IA, agents, développement, cloud et innovations, avec sources vérifiées." : "Specialist watch: AI, agents, development, cloud and innovation, with verified sources.")
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     }
-                    let scoped = reading.edition.items.filter { focus == .all || (focus == .dot && $0.isDot) || (focus == .ai && $0.isAI) }
+                    if focus == .all && !priorities.isEmpty {
+                        Toggle(language == "fr" ? "Mes sujets prioritaires" : "My priority topics", isOn: $personalOnly)
+                            .onChange(of: personalOnly) { _ in selectedCategory = nil }
+                            .accessibilityIdentifier("native-briefing-personal-filter")
+                    }
+                    let scoped = reading.edition.items.filter { matchesFocus($0) }
                     let categories = Array(Set(scoped.map { $0.localized(language).category })).sorted()
                     if categories.count > 1 {
                         NativeAnchoredFilterBar(items: [nil as String?] + categories.map { Optional($0) },
@@ -138,7 +156,9 @@ struct NativeBriefingView: View {
                     }
                     let entries = self.entries(reading.edition)
                     if entries.isEmpty {
-                        Text(focus == .dot && scoped.isEmpty
+                        Text(focus == .all && personalOnly && scoped.isEmpty
+                             ? (language == "fr" ? "Aucun sujet prioritaire dans cette édition. Désactive le filtre pour lire toutes les actualités." : "No priority topics in this edition. Turn off the filter to read all stories.")
+                             : focus == .dot && scoped.isEmpty
                              ? (language == "fr" ? "Aucun article de la veille IA & technologies publié pour cette édition." : "No AI & technology watch articles published in this edition.")
                              : (AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "Aucun résultat"))
                             .foregroundStyle(.secondary)
