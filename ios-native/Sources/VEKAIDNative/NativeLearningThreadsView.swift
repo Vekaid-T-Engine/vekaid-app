@@ -26,6 +26,15 @@ struct NativeLearningThread: Codable, Identifiable {
     var stage: Stage = .understand
     var skipped: [Stage] = []
     var updatedAt = Date()
+    var lessonID: Int? = nil
+
+    mutating func setLinkedLesson(_ id: Int?, expected: NativeLearningThread, now: Date = Date()) throws {
+        guard self.id == expected.id, lessonID == expected.lessonID, updatedAt == expected.updatedAt else {
+            throw NativeWorkspace.Rejection.changed
+        }
+        lessonID = id
+        updatedAt = now
+    }
 
     static func make(_ article: NativeBriefingArticle, content: NativeBriefingContent) -> Self {
         let digest = NativeBriefingCapture.digest(article.url)
@@ -78,6 +87,14 @@ enum NativeLearningThreadStore {
         values.append(thread)
         try save(values)
         return thread
+    }
+
+    @MainActor static func linkLesson(_ id: Int?, to thread: NativeLearningThread) throws -> NativeLearningThread {
+        var values = try load()
+        guard let index = values.firstIndex(where: { $0.id == thread.id }) else { throw NativeWorkspace.Rejection.changed }
+        try values[index].setLinkedLesson(id, expected: thread)
+        try save(values)
+        return values[index]
     }
 
     @MainActor static func advance(_ thread: NativeLearningThread, skip: Bool) throws -> NativeLearningThread {
@@ -160,6 +177,9 @@ struct NativeLearningThreadView: View {
                 if failed { Text(fr ? "Enregistrement impossible" : "Unable to save").foregroundStyle(.secondary) }
             }
             if saved {
+                if thread.lessonID != nil || thread.stage.rawValue >= NativeLearningThread.Stage.learn.rawValue {
+                    NativeThreadLessonSection(language: language, thread: $thread)
+                }
                 if thread.stage == .note || note != nil || deletedNote != nil || noteFailed {
                     Section {
                         if let note {
@@ -254,5 +274,116 @@ struct NativeLearningThreadView: View {
     private func advance(_ skip: Bool) {
         do { thread = try NativeLearningThreadStore.advance(thread, skip: skip); failed = false }
         catch { failed = true }
+    }
+}
+
+private struct NativeThreadLessonSection: View {
+    let language: NativeShellLocale
+    @Binding var thread: NativeLearningThread
+    @State private var lessons: [AcademyLesson] = []
+    @State private var loaded = false
+    @State private var failed = false
+    @State private var choosing = false
+    @State private var query = ""
+    @State private var saveFailed = false
+    private var fr: Bool { language.identifier == "fr" }
+
+    private var matches: [AcademyLesson] {
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return lessons }
+        return lessons.filter { lesson in
+            lesson.title.localizedStandardContains(term) ||
+            lesson.topic.localizedStandardContains(term) ||
+            lesson.searchTerms.contains { $0.localizedStandardContains(term) }
+        }
+    }
+
+    var body: some View {
+        Section {
+            if failed {
+                Button(fr ? "Réessayer de charger Academy" : "Retry loading Academy") { load() }
+            } else if !loaded {
+                ProgressView()
+            } else {
+                if let id = thread.lessonID {
+                    if let lesson = lessons.first(where: { $0.id == id }) {
+                        NavigationLink { AcademyView(targetLessonID: id) } label: {
+                            Label(lesson.title, systemImage: "graduationcap")
+                        }
+                        Text(verbatim: lesson.practice).font(.subheadline).textSelection(.enabled)
+                        NavigationLink {
+                            NativeLessonEvidenceView(lessonID: id, title: lesson.title,
+                                                     practice: lesson.practice, language: language)
+                        } label: {
+                            Label(NativeExpansionCopy.text(.lessonProof, language.identifier), systemImage: "doc.text")
+                        }
+                    } else {
+                        Text(fr ? "Leçon indisponible dans ce catalogue." : "Lesson unavailable in this catalog.")
+                    }
+                    Button(fr ? "Détacher la leçon" : "Unlink lesson") { link(nil) }
+                }
+                Button(thread.lessonID == nil ? (fr ? "Associer une leçon" : "Link a lesson") :
+                       (fr ? "Changer de leçon" : "Change lesson")) {
+                    query = ""
+                    saveFailed = false
+                    choosing = true
+                }
+                .accessibilityIdentifier("native-thread-choose-lesson")
+                if saveFailed { failureLabel }
+            }
+        } header: { Text("Academy") }
+        .task(id: language.identifier) { load() }
+        .sheet(isPresented: $choosing) {
+            NavigationStack {
+                List {
+                    if saveFailed { failureLabel }
+                    let results = matches
+                    if results.isEmpty { Text(fr ? "Aucune leçon trouvée" : "No lessons found") }
+                    ForEach(results) { lesson in
+                        Button {
+                            link(lesson.id)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(verbatim: lesson.title)
+                                Text(verbatim: lesson.topic).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .searchable(text: $query, prompt: Text(fr ? "Sujet ou mot-clé" : "Topic or keyword"))
+                .navigationTitle("Academy")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(fr ? "Annuler" : "Cancel") { choosing = false }
+                    }
+                }
+            }
+        }
+    }
+
+    private var failureLabel: some View {
+        Text(fr ? "Modification impossible. Rouvre le fil pour vérifier son état." :
+             "Unable to save. Reopen the thread to check its state.").font(.footnote)
+    }
+
+    private func load() {
+        do {
+            let index = try AcademyCatalog.index()
+            let locale = AcademyCatalog.preferredLocale(language.identifier, supported: index.locales)
+            let pack = try AcademyCatalog.language(locale, index: index)
+            let practice = (try? AcademyPracticeBank.domains(locale: locale)) ?? []
+            var seen = Set<Int>()
+            lessons = (pack.lessons + practice.flatMap(\.questions)).filter { seen.insert($0.id).inserted }
+            failed = false
+            loaded = true
+        } catch { failed = true }
+    }
+
+    @MainActor private func link(_ id: Int?) {
+        do {
+            thread = try NativeLearningThreadStore.linkLesson(id, to: thread)
+            saveFailed = false
+            choosing = false
+        } catch { saveFailed = true }
     }
 }

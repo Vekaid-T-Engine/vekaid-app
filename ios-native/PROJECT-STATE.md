@@ -177,3 +177,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Learning thread to Second Brain
 - Base 96ee40c283e3334fa8c8b40e1668710cfb1ffc21. Saved threads now open the matching live note by URL digest and support explicit capture of the stored summary without requiring today's edition. No language is inferred for archived summaries. Restore the original from the thread if trashed. Shared capture prevents reusing an ID still in trash for briefing, Academy or missions; translated recovery prompt in 16 languages. Existing Workspace schema and manual stage transitions unchanged. Reviewed source and 16 × 28 copy row lengths. iPhone navigation, restore and build checks outstanding.
+
+
+### E.5 — Academy lesson selection
+- Base eaf7163435b6a91391458a3c467bb7189865043e. Saved learning threads at Learn or later can link, change and unlink one lesson by ID, search the localized catalogue and practice bank, reopen the exact Academy destination and access its existing evidence form. No scores, stage transitions or qualifications inferred. Older records decode without an ID. Stale source edits rejected. FR/EN picker labels. Added targeted legacy/round-trip/stale-write XCTest, not executed. Native navigation, remaining locales and device validation outstanding.
