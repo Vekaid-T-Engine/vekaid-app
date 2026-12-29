@@ -163,4 +163,41 @@ extension NativeWorkspaceTests {
         XCTAssertEqual(groups.map { $0.compactMap(\.wholeNumberValue) }, [[1, 2], [3], [5]])
         XCTAssertEqual(NativeWorkspaceCopy.text(.save, "unknown"), "Save")
     }
+    func testPersistentTrashRestoresExactEntryAcrossStoreInstances() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let path = dir.appendingPathComponent("workspace.json")
+        let first = NativeWorkspaceStore(path: path)
+        var initial = NativeWorkspace.Snapshot()
+        initial[.notes] = [entry("keep"), entry("deleted", "original")]
+        try first.save(initial)
+        let updated = try first.moveToTrash(group: .notes, expected: initial[.notes][1])
+        XCTAssertEqual(updated[.notes], [entry("keep")])
+        let second = NativeWorkspaceStore(path: path)
+        let record = try XCTUnwrap(second.trash(in: second.load()).first)
+        XCTAssertEqual(record.entry, initial[.notes][1])
+        XCTAssertEqual(try second.restoreTrash(record), initial)
+        XCTAssertTrue(try second.trash(in: second.load()).isEmpty)
+        XCTAssertThrowsError(try second.restoreTrash(record))
+    }
+
+    func testTrashConflictDoesNotOverwriteLiveEntryAndExplicitDiscardKeepsLiveData() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = NativeWorkspaceStore(path: dir.appendingPathComponent("workspace.json"))
+        var initial = NativeWorkspace.Snapshot()
+        initial[.notes] = [entry("same", "original")]
+        try store.save(initial)
+        _ = try store.moveToTrash(group: .notes, expected: initial[.notes][0])
+        let record = try XCTUnwrap(store.trash(in: store.load()).first)
+        initial[.notes] = [entry("same", "newer")]
+        try store.save(initial)
+        XCTAssertThrowsError(try store.restoreTrash(record))
+        XCTAssertEqual(try store.load(), initial)
+        try store.discardTrash(record)
+        XCTAssertTrue(try store.trash(in: store.load()).isEmpty)
+        XCTAssertEqual(try store.load(), initial)
+    }
 }

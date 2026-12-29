@@ -4,6 +4,7 @@ import SwiftUI
 struct NativeUnifiedSearchView: View {
     let language: NativeShellLocale
     let missions: [Mission]
+    var saveMission: ((Mission, Mission) -> Bool)? = nil
     @State private var reader = NativeBriefingRepository()
     @State private var items: [Hit] = []
     @State private var query = ""
@@ -42,6 +43,11 @@ struct NativeUnifiedSearchView: View {
         let source: String
         var date: String? = nil
         var article: NativeBriefingArticle? = nil
+        var workspaceEntry: NativeWorkspace.Entry? = nil
+        var workspaceGroup: NativeWorkspace.Group? = nil
+        var lessonID: Int? = nil
+        var missionID: UUID? = nil
+        var evidenceID: String? = nil
     }
 
     private var fr: Bool { language.identifier == "fr" }
@@ -95,6 +101,16 @@ struct NativeUnifiedSearchView: View {
                     if let article = item.article {
                         NativeBriefingDetail(article: article, content: article.localized(language.identifier),
                                              linkLabel: tr("Source", "Source"), controlLanguage: language.identifier)
+                    } else if let entry = item.workspaceEntry, let group = item.workspaceGroup {
+                        NativeWorkspaceView(language: language, target: entry, targetGroup: group)
+                    } else if let lessonID = item.lessonID {
+                        AcademyView(targetLessonID: lessonID)
+                    } else if let evidenceID = item.evidenceID {
+                        NativeSkillEvidenceView(language: language, targetRecordID: evidenceID)
+                    } else if let missionID = item.missionID, let mission = missions.first(where: { $0.id == missionID }), let saveMission {
+                        NativeMissionEditor(mission: mission, language: language) { updated in
+                            saveMission(mission, updated)
+                        }
                     } else {
                         VEKAIDSignatureList(editorial: true) {
                             Section {
@@ -128,6 +144,7 @@ struct NativeUnifiedSearchView: View {
         .searchable(text: $query, prompt: Text(tr("Rechercher partout", "Search everywhere")))
         .navigationTitle(tr("Recherche locale", "Local search"))
         .task { await load() }
+        .refreshable { await load() }
     }
 
     @MainActor private func load() async {
@@ -148,7 +165,8 @@ struct NativeUnifiedSearchView: View {
             for group in NativeWorkspace.Group.allCases {
                 for entry in workspace[group] {
                     result.append(Hit(id: "workspace-" + group.rawValue + "-" + entry.id, module: .notes,
-                                      title: entry.title, body: entry.body, source: group.rawValue, date: entry.date))
+                                      title: entry.title, body: entry.body, source: group.rawValue, date: entry.date,
+                                      workspaceEntry: entry, workspaceGroup: group))
                 }
             }
         } catch { missing.append(.notes) }
@@ -158,20 +176,20 @@ struct NativeUnifiedSearchView: View {
             let pack = try AcademyCatalog.language(locale, index: index)
             for lesson in pack.lessons {
                 result.append(Hit(id: "academy-\(lesson.id)", module: .academy, title: lesson.title,
-                                  body: lesson.explanation + "\n" + lesson.practice, source: lesson.reference?.absoluteString ?? lesson.source))
+                                  body: lesson.explanation + "\n" + lesson.practice, source: lesson.reference?.absoluteString ?? lesson.source, lessonID: lesson.id))
             }
         } catch { missing.append(.academy) }
         for mission in missions {
             result.append(Hit(id: "mission-" + mission.id.uuidString, module: .missions, title: mission.title,
                               body: [mission.context, mission.outcome, mission.evidence].compactMap { $0 }.joined(separator: "\n"),
-                              source: "Workspace · Mission", date: mission.webCreatedAt))
+                              source: "Workspace · Mission", date: mission.webCreatedAt, missionID: mission.id))
         }
         do {
             for evidence in try NativeEvidenceStore.appStore().load() {
                 result.append(Hit(id: "evidence-" + evidence.id, module: .evidence,
                                   title: NativeSkillEvidenceCopy.skillTitle(evidence.skill, language),
                                   body: evidence.proof, source: evidence.ref.isEmpty ? tr("Preuve personnelle", "Personal evidence") : evidence.ref,
-                                  date: evidence.createdAt))
+                                  date: evidence.createdAt, evidenceID: evidence.id))
             }
         } catch { missing.append(.evidence) }
         guard !Task.isCancelled else { return }

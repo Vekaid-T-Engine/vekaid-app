@@ -708,7 +708,15 @@ public struct RootView: View {
                     // removed; this row stays because it opens Live directly, which the dock does not.
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
                     Divider()
-                    NavigationLink { NativeUnifiedSearchView(language: language, missions: missions) } label: {
+                    NavigationLink {
+                        NativeUnifiedSearchView(language: language, missions: missions, saveMission: { original, updated in
+                            guard let i = missions.firstIndex(where: { $0.id == original.id }),
+                                  missions[i] == original, updated.id == original.id else { return false }
+                            var next = missions
+                            next[i] = updated
+                            return save(next)
+                        })
+                    } label: {
                         quickRow(language.identifier == "fr" ? "Recherche locale" : "Local search", icon: "magnifyingglass")
                     }
                     Divider()

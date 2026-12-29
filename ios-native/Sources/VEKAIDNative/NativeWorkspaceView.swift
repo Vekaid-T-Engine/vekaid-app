@@ -4,10 +4,14 @@ import UniformTypeIdentifiers
 struct NativeWorkspaceView: View {
     let language: NativeShellLocale
     let notesOnly: Bool
+    let target: NativeWorkspace.Entry?
+    let targetGroup: NativeWorkspace.Group?
 
-    init(language: NativeShellLocale, notesOnly: Bool = false) {
+    init(language: NativeShellLocale, notesOnly: Bool = false, target: NativeWorkspace.Entry? = nil, targetGroup: NativeWorkspace.Group? = nil) {
         self.language = language
         self.notesOnly = notesOnly
+        self.target = target
+        self.targetGroup = targetGroup
     }
     private func tr(_ key: NativeWorkspaceCopy.Key) -> String {
         NativeWorkspaceCopy.text(key, language.identifier)
@@ -24,12 +28,9 @@ struct NativeWorkspaceView: View {
     @State private var message: String?
     @State private var query = ""
     @State private var selectedGroup: NativeWorkspace.Group?
-    @State private var lastRemoved: RemovedEntry?
-    private struct RemovedEntry {
-        let group: NativeWorkspace.Group
-        let entry: NativeWorkspace.Entry
-        let index: Int
-    }
+    @State private var trashRecords: [NativeWorkspace.TrashRecord] = []
+    @State private var trashUnavailable = false
+    @State private var discardRecord: NativeWorkspace.TrashRecord?
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
@@ -38,6 +39,30 @@ struct NativeWorkspaceView: View {
     }
 
     var body: some View {
+        Group {
+            if let target, let targetGroup {
+                if ready {
+                    if let fresh = snapshot[targetGroup].first(where: { $0.id == target.id }) {
+                        edit(targetGroup, fresh)
+                    } else {
+                        Text(tr(.noResults)).foregroundStyle(.secondary)
+                    }
+                } else if let message {
+                    VStack {
+                        Text(message)
+                        Button(NativeReleaseQualityCopy.text(.retry, language.identifier)) { loadWorkspace() }
+                    }
+                } else {
+                    ProgressView()
+                }
+            } else {
+                workspaceList
+            }
+        }
+        .task { loadWorkspace() }
+    }
+
+    private var workspaceList: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(notesOnly
@@ -45,13 +70,29 @@ struct NativeWorkspaceView: View {
                      : (language.identifier == "fr" ? "Organise tes notes et éléments de travail. Choisis une catégorie, touche Ajouter, puis enregistre. Tu peux rechercher ou exporter tes données locales." : "Organize notes and work items. Choose a category, tap Add and save. You can search or export your local data."))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            if ready, let lastRemoved {
-                Section {
-                    Button { restore(lastRemoved) } label: {
-                        Label(language.identifier == "fr" ? "Annuler la dernière suppression" : "Undo last deletion", systemImage: "arrow.uturn.backward")
+            if ready {
+                if trashUnavailable {
+                    Section {
+                        Text(tr(.trashUnavailable)).font(.footnote).foregroundStyle(.secondary)
                     }
-                    .accessibilityIdentifier("native-workspace-undo-delete")
-                    Text(verbatim: lastRemoved.entry.title).font(.footnote).foregroundStyle(.secondary)
+                }
+                let visibleTrash = trashRecords.filter { !notesOnly || $0.group == .notes }
+                if !visibleTrash.isEmpty {
+                    Section {
+                        DisclosureGroup(tr(.trash) + " (\(visibleTrash.count))") {
+                            ForEach(visibleTrash) { record in
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text(verbatim: record.entry.title).font(.headline)
+                                    Text(record.removedAt.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                    Button { restore(record) } label: {
+                                        Label(tr(.restore), systemImage: "arrow.uturn.backward")
+                                    }.accessibilityIdentifier(record.id == visibleTrash.first?.id ? "native-workspace-undo-delete" : "native-workspace-undo-delete-" + record.id.uuidString)
+                                    Button(tr(.discard), role: .destructive) { discardRecord = record }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             if ready && !notesOnly {
@@ -183,10 +224,12 @@ struct NativeWorkspaceView: View {
         }
         .navigationTitle(notesOnly ? "Second Brain" : "Workspace")
         .searchable(text: $query, prompt: Text(tr(.search)))
-        .task { loadWorkspace() }
         .onAppear {
             if let store {
-                do { snapshot = try store.load() } catch { message = tr(.storageError) }
+                do {
+                    snapshot = try store.load()
+                    refreshTrash(store)
+                } catch { message = tr(.storageError) }
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
@@ -220,6 +263,19 @@ struct NativeWorkspaceView: View {
                     message = tr(.exportFailed)
                 }
             }
+        }
+        .confirmationDialog(tr(.discard), isPresented: Binding(
+            get: { discardRecord != nil }, set: { if !$0 { discardRecord = nil } }
+        ), titleVisibility: .visible, presenting: discardRecord) { record in
+            Button(tr(.discard), role: .destructive) {
+                guard let store else { return }
+                do { try store.discardTrash(record); refreshTrash(store) }
+                catch { message = tr(.saveError) }
+                discardRecord = nil
+            }
+            Button(tr(.cancel), role: .cancel) { discardRecord = nil }
+        } message: { record in
+            Text(verbatim: record.entry.title)
         }
         .confirmationDialog(tr(.importTitle), isPresented: Binding(
             get: { pending != nil },
@@ -331,6 +387,7 @@ struct NativeWorkspaceView: View {
             snapshot = try storage.load()
             store = storage
             ready = true
+            refreshTrash(storage)
         } catch {
             message = tr(.storageError)
         }
@@ -356,25 +413,27 @@ struct NativeWorkspaceView: View {
 
     private func remove(_ group: NativeWorkspace.Group, _ expected: NativeWorkspace.Entry) throws {
         guard let store else { throw CocoaError(.fileWriteUnknown) }
-        let fresh = try store.load()
-        snapshot = fresh
-        let index = fresh[group].firstIndex(where: { $0.id == expected.id }) ?? 0
-        let updated = try NativeWorkspace.removing(fresh, group: group, expected: expected)
-        try store.save(updated)
-        snapshot = updated
-        lastRemoved = RemovedEntry(group: group, entry: expected, index: index)
+        snapshot = try store.moveToTrash(group: group, expected: expected)
+        refreshTrash(store)
         pending = nil
     }
 
-    private func restore(_ removed: RemovedEntry) {
+    private func refreshTrash(_ store: NativeWorkspaceStore) {
+        do {
+            trashRecords = try store.trash(in: snapshot)
+            trashUnavailable = false
+        } catch {
+            trashRecords = []
+            trashUnavailable = true
+        }
+    }
+
+    private func restore(_ removed: NativeWorkspace.TrashRecord) {
         guard let store else { return }
         do {
-            let fresh = try store.load()
-            let restored = try NativeWorkspace.restoring(fresh, group: removed.group, entry: removed.entry, index: removed.index)
-            try store.save(restored)
-            snapshot = restored
+            snapshot = try store.restoreTrash(removed)
             pending = nil
-            lastRemoved = nil
+            refreshTrash(store)
             message = nil
         } catch { message = tr(.deleteChanged) }
     }
@@ -405,6 +464,7 @@ struct NativeWorkspaceView: View {
             }
             try store.save(preview.snapshot)
             snapshot = preview.snapshot
+            refreshTrash(store)
             message = NativeWorkspaceCopy.counts(.imported, language.identifier, [preview.added])
         } catch {
             message = tr(.saveError)
@@ -470,13 +530,15 @@ private struct WorkspaceEntryEditor: View {
                     .accessibilityIdentifier("native-workspace-delete")
             }
         }
-        .alert(tr(.deleteQuestion), isPresented: $confirmRemoval) {
+        .alert(tr(.moveToTrash), isPresented: $confirmRemoval) {
             Button(tr(.cancel), role: .cancel) {}
             Button(tr(.deleteEntry), role: .destructive) {
                 guard let entry else { return }
                 do {
                     try remove(entry)
                     dismiss()
+                } catch NativeWorkspace.TrashFailure.full {
+                    removalError = .trashFull
                 } catch NativeWorkspace.Rejection.changed {
                     removalError = .deleteChanged
                 } catch {

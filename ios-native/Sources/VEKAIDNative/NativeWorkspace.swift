@@ -4,7 +4,7 @@ import CoreFoundation
 /// A deliberate, local-only import of the existing Workspace v21 export.
 /// Historical missions, Academy progress, auth and telemetry have separate contracts.
 enum NativeWorkspace {
-    enum Group: String, CaseIterable, Identifiable {
+    enum Group: String, Codable, CaseIterable, Identifiable {
         case notes, studio, audit
         var id: String { rawValue }
     }
@@ -34,6 +34,16 @@ enum NativeWorkspace {
     enum Rejection: Error, Equatable {
         case size, schema, duplicates, groupLimit, changed
     }
+    enum TrashFailure: Error { case full }
+    struct TrashRecord: Codable, Equatable, Identifiable {
+        let id: UUID
+        let group: Group
+        let entry: Entry
+        let index: Int
+        let removedAt: Date
+    }
+
+    static let trashLimit = 20
     static let maxBytes = 5_000_000
     static let groupLimit = 1_000
 
@@ -198,6 +208,78 @@ struct NativeWorkspaceStore {
             return .init()
         }
     }
+    private var trashPath: URL { path.deletingLastPathComponent().appendingPathComponent(path.lastPathComponent + ".trash-v1.json") }
+
+    private func readTrashJournal() throws -> [NativeWorkspace.TrashRecord] {
+        do {
+            let bytes = try NativeWorkspace.boundedRead(trashPath)
+            let records = try JSONDecoder().decode([NativeWorkspace.TrashRecord].self, from: bytes)
+            try validateTrash(records)
+            return records
+        } catch let failure as CocoaError where failure.code == .fileReadNoSuchFile || failure.code == .fileNoSuchFile {
+            return []
+        }
+    }
+
+    private func validateTrash(_ records: [NativeWorkspace.TrashRecord]) throws {
+        guard records.count <= NativeWorkspace.trashLimit,
+              Set(records.map(\.id)).count == records.count else { throw NativeWorkspace.Rejection.schema }
+        for item in records {
+            guard (0..<NativeWorkspace.groupLimit).contains(item.index),
+                  item.removedAt.timeIntervalSinceReferenceDate.isFinite else { throw NativeWorkspace.Rejection.schema }
+            var single = NativeWorkspace.Snapshot()
+            single[item.group] = [item.entry]
+            try NativeWorkspace.validate(single)
+        }
+    }
+
+    private func writeTrash(_ records: [NativeWorkspace.TrashRecord]) throws {
+        try validateTrash(records)
+        let bytes = try JSONEncoder().encode(records)
+        guard bytes.count <= NativeWorkspace.maxBytes else { throw NativeWorkspace.Rejection.size }
+        #if os(iOS)
+        try bytes.write(to: trashPath, options: [.atomic, .completeFileProtection])
+        #else
+        try bytes.write(to: trashPath, options: [.atomic])
+        #endif
+    }
+
+    // The journal is written before deletion. A crash between writes keeps the original
+    // entry active; an already restored entry is hidden until the next journal update.
+    func trash(in snapshot: NativeWorkspace.Snapshot) throws -> [NativeWorkspace.TrashRecord] {
+        try readTrashJournal().filter { item in !snapshot[item.group].contains(item.entry) }
+    }
+
+    func moveToTrash(group: NativeWorkspace.Group, expected: NativeWorkspace.Entry) throws -> NativeWorkspace.Snapshot {
+        let latest = try load()
+        let updated = try NativeWorkspace.removing(latest, group: group, expected: expected)
+        guard let index = latest[group].firstIndex(of: expected) else { throw NativeWorkspace.Rejection.changed }
+        var records = try trash(in: latest)
+        guard records.count < NativeWorkspace.trashLimit else { throw NativeWorkspace.TrashFailure.full }
+        records.insert(.init(id: UUID(), group: group, entry: expected, index: index, removedAt: Date()), at: 0)
+        try writeTrash(records)
+        try save(updated)
+        return updated
+    }
+
+    func restoreTrash(_ record: NativeWorkspace.TrashRecord) throws -> NativeWorkspace.Snapshot {
+        let latest = try load()
+        let records = try trash(in: latest)
+        guard records.contains(record) else { throw NativeWorkspace.Rejection.changed }
+        let restored = try NativeWorkspace.restoring(latest, group: record.group, entry: record.entry, index: record.index)
+        // Save the active copy first. If journal cleanup fails, the restored entry still survives.
+        try save(restored)
+        try? writeTrash(records.filter { $0.id != record.id })
+        return restored
+    }
+
+    func discardTrash(_ record: NativeWorkspace.TrashRecord) throws {
+        let latest = try load()
+        let records = try trash(in: latest)
+        guard records.contains(record) else { throw NativeWorkspace.Rejection.changed }
+        try writeTrash(records.filter { $0.id != record.id })
+    }
+
     func save(_ value: NativeWorkspace.Snapshot) throws {
         let payload = try NativeWorkspace.encode(value)
         #if os(iOS)

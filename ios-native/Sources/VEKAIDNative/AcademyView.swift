@@ -37,6 +37,7 @@ struct AcademyView: View {
 
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.levelKey)) private var personalLevel = ""
     @State private var allStudyCards = false
+    private let targetLessonID: Int?
 
     private var preferredLessonIDs: [Int] {
         let roleIDs: [Int]
@@ -72,7 +73,8 @@ struct AcademyView: View {
         (focusCybersecurity || (storedProfile.isEmpty && personalInterest == "security")) ? .cyberSwitch : NativeLearnerProfile.stored(storedProfile)
     }
 
-    init(preselectingCybersecurity: Bool = false) {
+    init(preselectingCybersecurity: Bool = false, targetLessonID: Int? = nil) {
+        self.targetLessonID = targetLessonID
         _focusCybersecurity = State(initialValue: preselectingCybersecurity)
         _preferredCareerID = AppStorage(wrappedValue: -1, NativeAccounts.storageKey(NativeAccounts.careerGoalKey))
     }
@@ -91,9 +93,20 @@ struct AcademyView: View {
     var body: some View {
         Group {
             if let catalogue, let language {
-                library(catalogue, language)
-                    .environment(\.locale, Locale(identifier: language.locale))
-                    .environment(\.layoutDirection, language.locale == "ar" ? .rightToLeft : .leftToRight)
+                Group {
+                    if let targetLessonID {
+                        if let lesson = language.lessons.first(where: { $0.id == targetLessonID }) {
+                            detail(lesson, language, sequence: [lesson])
+                        } else {
+                            Text(NativeWorkspaceCopy.text(.noResults, language.locale))
+                                .foregroundStyle(.secondary)
+                        }
+                    } else {
+                        library(catalogue, language)
+                    }
+                }
+                .environment(\.locale, Locale(identifier: language.locale))
+                .environment(\.layoutDirection, language.locale == "ar" ? .rightToLeft : .leftToRight)
             } else if dataFailed {
                 VStack(spacing: 16) {
                     Image(systemName: "exclamationmark.triangle")

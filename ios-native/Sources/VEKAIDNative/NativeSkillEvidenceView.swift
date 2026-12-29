@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct NativeSkillEvidenceView: View {
     let language: NativeShellLocale
+    var targetRecordID: String? = nil
     @State private var records: [NativeSkillEvidence] = []
     @State private var store: NativeEvidenceStore?
     @State private var notice: String?
@@ -21,6 +22,29 @@ struct NativeSkillEvidenceView: View {
     }
 
     var body: some View {
+        Group {
+            if let targetRecordID {
+                if store != nil {
+                    if let record = records.first(where: { $0.id == targetRecordID }) {
+                        SkillEvidenceDetail(skill: record.skill, language: language, existing: [record], recordOnly: true) { _ in
+                            throw NativeEvidenceRegister.Failure.changed
+                        }
+                    } else {
+                        Text(NativeWorkspaceCopy.text(.noResults, language.identifier)).foregroundStyle(.secondary)
+                    }
+                } else if let notice {
+                    Text(notice)
+                } else {
+                    ProgressView()
+                }
+            } else {
+                evidenceList
+            }
+        }
+        .task { await loadRecords() }
+    }
+
+    private var evidenceList: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(copy(.introduction))
@@ -69,16 +93,6 @@ struct NativeSkillEvidenceView: View {
             }
         }
         .navigationTitle(Self.title(language))
-        .task {
-            guard store == nil else { return }
-            do {
-                let storage = try NativeEvidenceStore.appStore()
-                records = try storage.load()
-                store = storage
-            } catch {
-                notice = copy(.storageUnavailable)
-            }
-        }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
             reading = true
@@ -116,6 +130,15 @@ struct NativeSkillEvidenceView: View {
         } message: { plan in
             Text(NativeReleaseCopy.preview(added: plan.additions.count, kept: plan.kept, language: language))
         }
+    }
+
+    @MainActor private func loadRecords() async {
+        guard store == nil else { return }
+        do {
+            let storage = try NativeEvidenceStore.appStore()
+            records = try storage.load()
+            store = storage
+        } catch { notice = copy(.storageUnavailable) }
     }
 
     static func title(_ language: NativeShellLocale) -> String {
@@ -174,6 +197,7 @@ private struct SkillEvidenceDetail: View {
     let skill: NativeSkill
     let language: NativeShellLocale
     let existing: [NativeSkillEvidence]
+    var recordOnly: Bool = false
     let save: (NativeSkillEvidence) throws -> Void
     @State private var kind = NativeEvidenceKind.lab
     @State private var proof = ""
@@ -186,24 +210,26 @@ private struct SkillEvidenceDetail: View {
 
     var body: some View {
         VEKAIDSignatureForm {
-            VEKAIDSection(copy(.documentOutcome)) {
-                Picker(copy(.type), selection: $kind) {
-                    ForEach(NativeEvidenceKind.allCases) { item in
-                        Text(NativeSkillEvidenceCopy.kindTitle(item, language)).tag(item)
+            if !recordOnly {
+                VEKAIDSection(copy(.documentOutcome)) {
+                    Picker(copy(.type), selection: $kind) {
+                        ForEach(NativeEvidenceKind.allCases) { item in
+                            Text(NativeSkillEvidenceCopy.kindTitle(item, language)).tag(item)
+                        }
                     }
+                    Text(NativeCodeRuleBook.text("Décris ce que tu as fait, le résultat et comment tu l’as vérifié. Ajoute si possible une référence non confidentielle. Exemple : « J’ai créé un environnement de test, lancé les vérifications et obtenu 3 tests réussis. » Ne consigne pas de secret ni de résultat inventé.", "Describe what you did, the result and how you checked it. Optionally add a non-sensitive reference. Example: ‘I set up a test environment, ran checks and got 3 passing tests.’ Do not record secrets or invented results.", locale: language.identifier))
+                        .font(.subheadline).foregroundStyle(.secondary)
+                    NativeLabeledField(label: copy(.proofPrompt), text: $proof, axis: .vertical, lines: 2...5)
+                    NativeLabeledField(label: copy(.referencePrompt), text: $reference)
+                    Button(copy(.save), action: commit)
+                        .disabled(proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                                  proof.utf16.count > NativeEvidenceRegister.maxProof ||
+                                  reference.utf16.count > NativeEvidenceRegister.maxReference)
+                    if proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(NativeCodeRuleBook.text("Décris d’abord un résultat pour activer l’enregistrement.", "Describe an outcome first to enable saving.", locale: language.identifier)).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if let notice { Text(notice).foregroundStyle(.secondary) }
                 }
-                Text(NativeCodeRuleBook.text("Décris ce que tu as fait, le résultat et comment tu l’as vérifié. Ajoute si possible une référence non confidentielle. Exemple : « J’ai créé un environnement de test, lancé les vérifications et obtenu 3 tests réussis. » Ne consigne pas de secret ni de résultat inventé.", "Describe what you did, the result and how you checked it. Optionally add a non-sensitive reference. Example: ‘I set up a test environment, ran checks and got 3 passing tests.’ Do not record secrets or invented results.", locale: language.identifier))
-                    .font(.subheadline).foregroundStyle(.secondary)
-                NativeLabeledField(label: copy(.proofPrompt), text: $proof, axis: .vertical, lines: 2...5)
-                NativeLabeledField(label: copy(.referencePrompt), text: $reference)
-                Button(copy(.save), action: commit)
-                    .disabled(proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                              proof.utf16.count > NativeEvidenceRegister.maxProof ||
-                              reference.utf16.count > NativeEvidenceRegister.maxReference)
-                if proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(NativeCodeRuleBook.text("Décris d’abord un résultat pour activer l’enregistrement.", "Describe an outcome first to enable saving.", locale: language.identifier)).font(.footnote).foregroundStyle(.secondary)
-                }
-                if let notice { Text(notice).foregroundStyle(.secondary) }
             }
             VEKAIDSection(copy(.history)) {
                 if existing.isEmpty {
