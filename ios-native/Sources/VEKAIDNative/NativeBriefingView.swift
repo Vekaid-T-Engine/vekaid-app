@@ -662,7 +662,7 @@ struct NativeBriefingDetail: View {
         .task(id: content.language) { speech.configure(language: content.language) }
         .onDisappear { speech.stop() }
         .onChange(of: scenePhase) { phase in
-            if phase != .active { speech.stop() }
+            if phase != .active { speech.suspendPlayback() }
         }
         .onChange(of: speech.activeBlock) { block in
             guard let block else { return }

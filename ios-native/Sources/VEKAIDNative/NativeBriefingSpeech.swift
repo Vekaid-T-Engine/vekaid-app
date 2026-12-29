@@ -169,9 +169,28 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
     private let synthesizer = AVSpeechSynthesizer()
     private var lastProgressUpdate: TimeInterval = 0
 
+    private var sessionEvents = Set<AnyCancellable>()
+
     override init() {
         super.init()
         synthesizer.delegate = self
+        let center = NotificationCenter.default
+        center.publisher(for: AVAudioSession.interruptionNotification)
+            .compactMap { $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt }
+            .filter { $0 == AVAudioSession.InterruptionType.began.rawValue }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.suspendPlayback() }
+            .store(in: &sessionEvents)
+        center.publisher(for: AVAudioSession.routeChangeNotification)
+            .compactMap { $0.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt }
+            .filter { $0 == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.suspendPlayback() }
+            .store(in: &sessionEvents)
+        center.publisher(for: AVAudioSession.mediaServicesWereResetNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.stop() }
+            .store(in: &sessionEvents)
     }
 
     func voices(for language: String) -> [AVSpeechSynthesisVoice] {
@@ -235,10 +254,20 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         synthesizer.speak(utterance)
     }
 
+    func suspendPlayback() {
+        if isPreviewing { stop(); return }
+        guard isPlaying, !isPaused else { return }
+        if synthesizer.isPaused || synthesizer.pauseSpeaking(at: .immediate) {
+            isPaused = true
+        } else {
+            stop()
+        }
+    }
+
     func togglePause() {
         guard isPlaying else { return }
         if isPaused {
-            if synthesizer.continueSpeaking() { isPaused = false }
+            if synthesizer.continueSpeaking() { isPaused = false } else { stop() }
         } else if synthesizer.pauseSpeaking(at: .word) {
             isPaused = true
         }

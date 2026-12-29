@@ -212,3 +212,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Incident notebook history
 - Base 1e653efb019ea218d832d644d6d3f30146d8b421. Read the current account's Workspace audit group on appearance. Search across title, date and observations within a single record. Open by exact audit ID. After saving, users may start another incident without leaving the notebook. No second data store.
 - Static review only. Added NativeAuditSearchTests. Pending Swift and device verification including return after edits, empty and failed reads, account switching and linked evidence.
+
+
+### Narration interruptions
+- Base ce2f82035f8a3ee3422749633ce9398b322be241. Request immediate pause instead of discarding the article on scene inactivity, interruption onset or audio device loss. Stop voice samples. Manual resume only. Failed pause/resume clears stale state, leaving the article stops playback. This does not enable background playback or lock-screen controls.
+- Static review of three event subscriptions and view lifecycle only. Physical checks pending for calls, headphones, app switching and audio service reset. No simulator or compilation.
