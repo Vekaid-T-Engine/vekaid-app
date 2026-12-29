@@ -303,6 +303,11 @@ private struct NativeStudioToolkit: View {
     }
 
     @ViewBuilder private var videoTool: some View {
+        NavigationLink {
+            NativeVideoAssemblyView(language: language)
+        } label: {
+            Label(t("Assembler plusieurs clips", "Assemble multiple clips"), systemImage: "film.stack")
+        }
         importButton
         if let player {
             VideoPlayer(player: player).frame(height: 240)
