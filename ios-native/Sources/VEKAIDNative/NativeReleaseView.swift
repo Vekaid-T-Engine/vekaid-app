@@ -138,6 +138,11 @@ struct NativeReleaseView: View {
                     if let notice { Text(notice).foregroundStyle(VEKAIDTheme.muted) }
                 }
                 if store != nil {
+                    NavigationLink {
+                        NativeReleaseReviewLog(language: language, checked: records.filter { $0.status == .done }.count, total: NativeReleaseCheck.allCases.count)
+                    } label: {
+                        NativeProductRoute(title: language.identifier == "fr" ? "Recette et historique des versions" : "Acceptance and release history", icon: "list.clipboard")
+                    }.buttonStyle(NativeEditorialPressStyle())
                     VStack(alignment: .leading, spacing: 14) {
                         Text(tr(.checklist))
                             .font(.title2.weight(.semibold))
