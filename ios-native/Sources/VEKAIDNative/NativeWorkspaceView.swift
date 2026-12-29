@@ -402,7 +402,7 @@ struct NativeWorkspaceView: View {
     }
 
     private func edit(_ group: NativeWorkspace.Group, _ entry: NativeWorkspace.Entry?, template: RoleTemplate? = nil) -> some View {
-        WorkspaceEntryEditor(section: groupTitle(group), language: language, entry: entry, missions: missions, saveMission: saveMission,
+        WorkspaceEntryEditor(section: groupTitle(group), group: group, language: language, entry: entry, missions: missions, saveMission: saveMission,
                              initialTitle: template?.title ?? "", initialBody: template?.body ?? "", remove: { expected in try remove(group, expected) }) { title, body in
             guard let store else { return false }
             do {
@@ -485,6 +485,7 @@ struct NativeWorkspaceView: View {
 private struct WorkspaceEntryEditor: View {
     @Environment(\.dismiss) private var dismiss
     let section: String
+    let group: NativeWorkspace.Group
     let language: NativeShellLocale
     private func tr(_ key: NativeWorkspaceCopy.Key) -> String {
         NativeWorkspaceCopy.text(key, language.identifier)
@@ -500,9 +501,10 @@ private struct WorkspaceEntryEditor: View {
     @State private var content: String
     @State private var failed = false
 
-    init(section: String, language: NativeShellLocale, entry: NativeWorkspace.Entry?, missions: [Mission], saveMission: ((Mission, Mission) -> Bool)?,
+    init(section: String, group: NativeWorkspace.Group, language: NativeShellLocale, entry: NativeWorkspace.Entry?, missions: [Mission], saveMission: ((Mission, Mission) -> Bool)?,
          initialTitle: String = "", initialBody: String = "", remove: @escaping (NativeWorkspace.Entry) throws -> Void, save: @escaping (String, String) -> Bool) {
         self.section = section
+        self.group = group
         self.language = language
         self.entry = entry
         self.missions = missions
@@ -555,7 +557,15 @@ private struct WorkspaceEntryEditor: View {
                     TextEditor(text: $content).frame(minHeight: 180).accessibilityLabel(tr(.body))
                 }
             }
-            if let entry { sourceLink(entry) }
+            if let entry {
+                sourceLink(entry)
+                NavigationLink {
+                    NativeWorkspaceLinksView(language: language, group: group, entry: entry, missions: missions, saveMission: saveMission)
+                } label: {
+                    Label(language.identifier == "fr" ? "Notes et décisions liées" : "Linked notes and decisions", systemImage: "link")
+                }
+                .disabled(title != entry.title || content != entry.body)
+            }
             if let removalError {
                 Text(tr(removalError))
                     .foregroundStyle(.secondary)
