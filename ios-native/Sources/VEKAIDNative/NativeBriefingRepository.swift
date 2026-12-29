@@ -165,19 +165,27 @@ actor NativeBriefingRepository {
 /// and does not rely on Content-Length to enforce the post-decompression bound.
 enum NativeBriefingTransport {
     static func get(_ source: NativeBriefingSource) async throws -> Data {
-        let transfer = Transfer(source)
+        try await get(source, publication: false)
+    }
+
+    static func get(_ source: NativeBriefingSource, publication: Bool) async throws -> Data {
+        let transfer = Transfer(source, publication: publication)
         return try await withTaskCancellationHandler(operation: {
             try await withCheckedThrowingContinuation { transfer.start($0) }
         }, onCancel: { transfer.cancel() })
     }
 
     static func check(_ response: URLResponse, source: NativeBriefingSource) -> NativeBriefingFailure? {
-        guard let http = response as? HTTPURLResponse, source.accepts(http.url) else { return .deniedOrigin }
+        check(response, source: source, publication: false)
+    }
+
+    static func check(_ response: URLResponse, source: NativeBriefingSource, publication: Bool) -> NativeBriefingFailure? {
+        guard let http = response as? HTTPURLResponse, source.accepts(http.url, publication: publication) else { return .deniedOrigin }
         if http.statusCode == 429 || (http.statusCode == 403 && http.value(forHTTPHeaderField: "x-ratelimit-remaining") == "0") {
             return .rateLimited
         }
         guard http.statusCode == 200 else { return .unexpectedHTTP }
-        guard http.expectedContentLength <= Int64(NativeBriefingEdition.maxBytes) else { return .oversized }
+        guard http.expectedContentLength <= Int64(publication ? 16_384 : NativeBriefingEdition.maxBytes) else { return .oversized }
         return nil
     }
 
@@ -203,7 +211,7 @@ enum NativeBriefingTransport {
         }
 
         func register(_ transfer: Transfer, source: NativeBriefingSource) -> URLSessionDataTask {
-            var request = URLRequest(url: source.endpoint, timeoutInterval: 8)
+            var request = URLRequest(url: transfer.publication ? NativeBriefingSource.publicationEndpoint : source.endpoint, timeoutInterval: 8)
             request.httpMethod = "GET"
             request.setValue(source == .live ? "application/vnd.github.raw+json" : "application/json",
                              forHTTPHeaderField: "Accept")
@@ -236,7 +244,7 @@ enum NativeBriefingTransport {
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
                         completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void) {
             guard let transfer = transfer(dataTask) else { completionHandler(.cancel); return }
-            if let error = NativeBriefingTransport.check(response, source: transfer.source) {
+            if let error = NativeBriefingTransport.check(response, source: transfer.source, publication: transfer.publication) {
                 completionHandler(.cancel)
                 transfer.finish(.failure(error))
             } else {
@@ -247,7 +255,7 @@ enum NativeBriefingTransport {
 
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive chunk: Data) {
             guard let transfer = transfer(dataTask) else { return }
-            guard transfer.accepted, chunk.count <= NativeBriefingEdition.maxBytes - transfer.data.count else {
+            guard transfer.accepted, chunk.count <= (transfer.publication ? 16_384 : NativeBriefingEdition.maxBytes) - transfer.data.count else {
                 transfer.finish(.failure(NativeBriefingFailure.oversized))
                 return
             }
@@ -266,6 +274,7 @@ enum NativeBriefingTransport {
 
     private final class Transfer: @unchecked Sendable {
         let source: NativeBriefingSource
+        let publication: Bool
         private let lock = NSLock()
         // Task/continuation are protected by lock; the buffer is used only by the serial delegate queue.
         private var task: URLSessionDataTask?
@@ -274,7 +283,7 @@ enum NativeBriefingTransport {
         var data = Data()
         var accepted = false
 
-        init(_ value: NativeBriefingSource) { source = value }
+        init(_ value: NativeBriefingSource, publication: Bool = false) { source = value; self.publication = publication }
 
         func start(_ result: CheckedContinuation<Data, Error>) {
             lock.lock()

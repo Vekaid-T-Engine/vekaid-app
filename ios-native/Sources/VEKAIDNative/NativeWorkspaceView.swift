@@ -42,6 +42,16 @@ struct NativeWorkspaceView: View {
             if ready && !notesOnly {
                 roleTools
             }
+            if ready {
+                Section {
+                    NavigationLink {
+                        NativeWorkspaceActivityView(language: language)
+                    } label: {
+                        Label(language.identifier == "fr" ? "Cette semaine et révisions" : "This week and reviews", systemImage: "calendar")
+                    }
+                    .accessibilityIdentifier("native-workspace-activity")
+                }
+            }
             if !notesOnly {
                 VEKAIDSection(tr(.local)) {
                     Text(tr(.migration))
@@ -159,6 +169,11 @@ struct NativeWorkspaceView: View {
         .navigationTitle(notesOnly ? "Second Brain" : "Workspace")
         .searchable(text: $query, prompt: Text(tr(.search)))
         .task { loadWorkspace() }
+        .onAppear {
+            if let store {
+                do { snapshot = try store.load() } catch { message = tr(.storageError) }
+            }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
                 guard ready, let store else { return }
