@@ -50,9 +50,9 @@ def translate_row(item, code, translate):
     if len(cached) != len(sections):
         cached = []
     kind = (item.get('ids') or [''])[0].partition('-')[0]
-    literals = {item['title']} if kind in ('job', 'release', 'post') else set()
+    literals = {item['title']} if kind in ('job', 'post') else set()
     if kind == 'release':
-        literals.update(item['title'].split(' · '))
+        literals.add(item['source'].split('/')[-1])
     elif kind == 'job':
         literals.add(item['title'].partition(' · ')[2])
     if kind in ('release', 'post', 'job'):
@@ -61,15 +61,40 @@ def translate_row(item, code, translate):
     tokens = re.compile('(' + (pattern + '|' if pattern else '') + IDENTIFIER.pattern + ')')
 
     def render(text):
-        parts = tokens.split(text)
-        for i in range(0, len(parts), 2):
-            part = parts[i]
-            if any(ch.isalpha() for ch in part):
-                result = html.unescape(translate(part.strip())).strip()
-                if not result or re.search(r'<[a-zA-Z/][^>]*>|(.{2,32})\1{5}', result):
-                    raise ValueError('Invalid machine translation for ' + code)
-                parts[i] = part[:len(part)-len(part.lstrip())] + result + part[len(part.rstrip()):]
-        return ''.join(parts)
+        # Preserve technical literals without translating fragments of a sentence separately.
+        # Fragmented translation produced strings such as "increase response time" instead
+        # of "measure response time", and sometimes discarded the entire context.
+        if tokens.fullmatch(text.strip()):
+            return text
+        protected = tokens.findall(text)
+        if not any(ch.isalpha() for ch in text):
+            return text
+        def checked(value):
+            result = html.unescape(value).strip()
+            if not result or re.search(r'<[a-zA-Z/][^>]*>|(.{2,32})\1{5}', result):
+                raise ValueError('Invalid machine translation for ' + code)
+            return result
+        # Keep the sentence intact and protect tokens with indexed placeholders.
+        if protected:
+            mapping = []
+            def substitute(match):
+                mapping.append(match.group(0))
+                return 'VKI%04dTOKEN' % (len(mapping) - 1)
+            masked = tokens.sub(substitute, text)
+            result = checked(translate(masked.strip()))
+            marker = re.compile(r'VKI(\d{4})TOKEN', re.I)
+            seen = sorted(int(m.group(1)) for m in marker.finditer(result))
+            if seen != list(range(len(mapping))):
+                # A model may alter the placeholders; try the full original sentence once.
+                result = checked(translate(text.strip()))
+                from collections import Counter
+                if Counter(tokens.findall(result)) != Counter(protected):
+                    raise ValueError('Technical identifiers lost in translation for ' + code)
+            else:
+                result = marker.sub(lambda m: mapping[int(m.group(1))], result)
+        else:
+            result = checked(translate(text.strip()))
+        return text[:len(text)-len(text.lstrip())] + result + text[len(text.rstrip()):]
 
     row = {k: old.get(k) or render(item[k]) for k in ('title', 'summary', 'category')}
     row['sections'] = []

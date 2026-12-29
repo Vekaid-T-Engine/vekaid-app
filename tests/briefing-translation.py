@@ -22,6 +22,16 @@ class TranslationTests(unittest.TestCase):
             self.assertEqual(local['sections'][0]['body'], 'VERSION v26.8.79.8-lts ET CVE-2026-1234.')
             self.assertLess(len(local['sections'][0]['heading']), 200)
 
+    def test_sentence_context_and_identifier_preservation(self):
+        calls = []
+        def translator(text):
+            calls.append(text)
+            return text.upper()
+        local = row(self.item, 'en', translator)
+        self.assertTrue(any('recrute le' in text and 'VKI' in text for text in calls))
+        self.assertEqual(local['summary'], 'GitLab RECRUTE LE 2026-12-24.')
+        self.assertFalse(any(text == 'recrute le' for text in calls))
+
     def test_skip_complete_translations_and_reject_bad_output(self):
         local = row(self.item, 'tr', str.upper)
         self.assertEqual(local['sections'][0]['heading'], 'İş ilanı')
