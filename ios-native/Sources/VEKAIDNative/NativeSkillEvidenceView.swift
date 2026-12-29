@@ -9,6 +9,8 @@ struct NativeSkillEvidenceView: View {
     @State private var records: [NativeSkillEvidence] = []
     @State private var store: NativeEvidenceStore?
     @State private var notice: String?
+    @State private var secureBackup = false
+    @State private var pendingSecureImport: NativeEvidenceRegister.Import?
     @State private var choosing = false
     @State private var exporting = false
     @State private var exportDocument: SkillEvidenceBackupDocument?
@@ -69,6 +71,11 @@ struct NativeSkillEvidenceView: View {
                     .disabled(store == nil || reading || exporting)
                 Text(backupCopy(.warning))
                     .font(.footnote).foregroundStyle(.secondary)
+                Button(language.identifier == "fr" ? "Sauvegarde chiffrée des preuves" : "Encrypted evidence backup") {
+                    pendingSecureImport = nil
+                    secureBackup = true
+                }
+                .disabled(store == nil || reading || exporting)
                 if reading { ProgressView() }
                 if let notice { Text(notice).foregroundStyle(.secondary) }
             }
@@ -103,6 +110,17 @@ struct NativeSkillEvidenceView: View {
             }
         }
         .navigationTitle(Self.title(language))
+        .sheet(isPresented: $secureBackup, onDismiss: {
+            if let plan = pendingSecureImport {
+                pendingSecureImport = nil
+                preview = plan
+            }
+        }) {
+            NativeSecureEvidenceView(french: language.identifier == "fr", records: records) { plan in
+                pendingSecureImport = plan
+                secureBackup = false
+            }
+        }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
             guard case .success(let url) = result else { return }
             reading = true
@@ -187,7 +205,7 @@ struct NativeSkillEvidenceView: View {
     }
 }
 
-private struct SkillEvidenceBackupDocument: FileDocument {
+struct SkillEvidenceBackupDocument: FileDocument {
     static let readableContentTypes: [UTType] = [.json]
     let bytes: Data
 

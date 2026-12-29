@@ -1,0 +1,148 @@
+import SwiftUI
+import CryptoKit
+import UniformTypeIdentifiers
+
+enum NativeEvidenceEnvelope {
+    private struct Payload: Codable {
+        let format: String
+        let ciphertext: Data
+    }
+    private static let format = "vekaid.evidence.aesgcm.v1"
+
+    static func generate() -> String {
+        SymmetricKey(size: .bits256).withUnsafeBytes { Data($0).base64EncodedString() }
+    }
+
+    private static func key(_ code: String) throws -> SymmetricKey {
+        guard code.utf8.count == 44, let data = Data(base64Encoded: code),
+              data.count == 32, data.base64EncodedString() == code else {
+            throw NativeEvidenceRegister.Failure.invalid
+        }
+        return SymmetricKey(data: data)
+    }
+
+    static func seal(_ bytes: Data, code: String) throws -> Data {
+        guard !bytes.isEmpty, bytes.count <= AcademyWebImport.maxBytes else {
+            throw NativeEvidenceRegister.Failure.limit
+        }
+        let box = try AES.GCM.seal(bytes, using: key(code), authenticating: Data(format.utf8))
+        guard let combined = box.combined else { throw NativeEvidenceRegister.Failure.invalid }
+        let data = try JSONEncoder().encode(Payload(format: format, ciphertext: combined))
+        guard data.count <= AcademyWebImport.maxBytes else { throw NativeEvidenceRegister.Failure.limit }
+        return data
+    }
+
+    static func open(_ data: Data, code: String) throws -> Data {
+        guard !data.isEmpty, data.count <= AcademyWebImport.maxBytes else {
+            throw NativeEvidenceRegister.Failure.limit
+        }
+        let payload = try JSONDecoder().decode(Payload.self, from: data)
+        guard payload.format == format else { throw NativeEvidenceRegister.Failure.incompatible }
+        return try AES.GCM.open(AES.GCM.SealedBox(combined: payload.ciphertext),
+                                using: key(code), authenticating: Data(format.utf8))
+    }
+}
+
+struct NativeSecureEvidenceView: View {
+    let french: Bool
+    let records: [NativeSkillEvidence]
+    let review: (NativeEvidenceRegister.Import) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+    @State private var generated = ""
+    @State private var confirmation = ""
+    @State private var recovery = ""
+    @State private var exporting = false
+    @State private var importing = false
+    @State private var busy = false
+    @State private var document: SkillEvidenceBackupDocument?
+    @State private var status = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(french ? "Exporter le registre" : "Export register") {
+                    Text(french ? "Seules les fiches de preuve sont incluses. Garde la clé séparément dans un gestionnaire de mots de passe. Sans elle, la récupération est impossible." : "Only evidence records are included. Store the key separately in a password manager. Recovery is impossible without it.")
+                    if generated.isEmpty {
+                        Button(french ? "Créer une clé" : "Generate key") {
+                            generated = NativeEvidenceEnvelope.generate()
+                            status = ""
+                        }
+                    } else {
+                        if phase == .active {
+                            Text(verbatim: generated).font(.body.monospaced()).textSelection(.enabled).privacySensitive()
+                        }
+                        SecureField(french ? "Confirmer la clé sauvegardée" : "Confirm saved key", text: $confirmation)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Button(french ? "Exporter avec cette clé" : "Export with this key", action: export)
+                            .disabled(confirmation != generated)
+                    }
+                }
+                Section(french ? "Restaurer une sauvegarde chiffrée" : "Restore encrypted backup") {
+                    SecureField(french ? "Clé de récupération" : "Recovery key", text: $recovery)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button(french ? "Choisir et vérifier le fichier" : "Choose and verify file") {
+                        importing = true
+                    }.disabled(recovery.utf8.count != 44)
+                }
+                if busy { ProgressView() }
+                if !status.isEmpty { Text(status) }
+            }
+            .disabled(busy)
+            .navigationTitle(french ? "Preuves" : "Evidence")
+            .toolbar {
+                Button(french ? "Fermer" : "Close") { dismiss() }.disabled(busy)
+            }
+        }
+        .interactiveDismissDisabled(busy)
+        .fileExporter(isPresented: $exporting, document: document, contentType: .json,
+                      defaultFilename: "vekaid-evidence-encrypted") { result in
+            document = nil
+            switch result {
+            case .success:
+                generated = ""
+                confirmation = ""
+                status = french ? "Sauvegarde chiffrée exportée." : "Encrypted backup exported."
+            case .failure:
+                status = french ? "Export non effectué." : "Export did not finish."
+            }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            guard case .success(let url) = result else { return }
+            restore(url)
+        }
+    }
+
+    private func export() {
+        guard !generated.isEmpty, confirmation == generated else { return }
+        do {
+            let bytes = try NativeEvidenceRegister.exportBackup(records)
+            document = SkillEvidenceBackupDocument(bytes: try NativeEvidenceEnvelope.seal(bytes, code: generated))
+            exporting = true
+        } catch {
+            status = french ? "Export impossible. Vérifie la taille du registre." : "Export failed. Check the register size."
+        }
+    }
+
+    private func restore(_ url: URL) {
+        let code = recovery
+        let baseline = records
+        recovery = ""
+        busy = true
+        status = ""
+        Task { @MainActor in
+            defer { busy = false }
+            do {
+                let plan = try await Task.detached(priority: .userInitiated) {
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    let data = try AcademyWebImport.readSelectedFile(url)
+                    return try NativeEvidenceRegister.importBackup(NativeEvidenceEnvelope.open(data, code: code), current: baseline)
+                }.value
+                review(plan)
+            } catch {
+                status = french ? "Vérifie la clé et le fichier. Aucune donnée importée." : "Check the key and file. Nothing was imported."
+            }
+        }
+    }
+}

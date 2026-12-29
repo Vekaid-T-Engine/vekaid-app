@@ -193,3 +193,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Career — role-specific interview bank
 - Base 275b275ab3bf3dec3e085266f3a1fefb436b31f8. Preserve existing four prompt positions and account draft keys. Append three scenarios per role and three for no profile, FR/EN. Question picker and count reflect nonblank responses, never a competency score. Static check of branch source and account cleanup key only. New NativeInterviewBankTests pending Swift execution. Check switching questions and accounts on iPhone before acceptance.
+
+
+### Encrypted evidence register export and restore
+- Base e92beeab009eebb44d5245d40f69189893ee3eca. Optional CryptoKit AES-GCM envelope with separately generated recovery key and explicit confirmation. Restore uses existing size limits, record validation, preview and merge. Plain JSON remains available. Scope is evidence records only, excluding attached files and other modules. Encoding overhead reduces the maximum exportable record set. FR/EN. No key stored in the file or account preferences.
+- Static review only. NativeEvidenceEnvelopeTests added, not executed. Verify on device with Files, cancellation, incorrect key, preview, account switching and size limits before release. No final build triggered.
