@@ -106,4 +106,17 @@ extension NativeSkillEvidenceTests {
         XCTAssertTrue(NativeEvidenceBackupCopy.text(.warning, "fr").contains("sans chiffrement"))
         XCTAssertTrue(NativeEvidenceBackupCopy.text(.warning, "zh-Hans").contains("未加密"))
     }
+    func testPortfolioOmitsPrivateMissionReferenceButKeepsPublicReference() throws {
+        let missionID = UUID()
+        let linked = try NativeEvidenceRegister.make(skill: .git, kind: .project, proof: "Actual outcome",
+                                                       reference: "vekaid-mission:" + missionID.uuidString)
+        let normal = try NativeEvidenceRegister.make(skill: .git, kind: .project, proof: "Actual outcome",
+                                                       reference: "https://example.com/public")
+        XCTAssertEqual(NativePortfolioExport.shareReference(linked), "")
+        XCTAssertEqual(NativePortfolioExport.shareReference(normal), "https://example.com/public")
+        let data = try NativeEvidenceRegister.exportBackup([linked])
+        let preview = try NativeEvidenceRegister.importBackup(data, current: [])
+        XCTAssertEqual(preview.additions, [linked])
+    }
+
 }

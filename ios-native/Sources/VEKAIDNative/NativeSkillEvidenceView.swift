@@ -270,3 +270,81 @@ private struct SkillEvidenceDetail: View {
         }
     }
 }
+
+
+/// Mission references are portable in the existing evidence ref field, not a new verification claim.
+struct NativeMissionProofDraft: View {
+    let mission: Mission
+    let language: NativeShellLocale
+    @Environment(\.dismiss) private var dismiss
+    @State private var skill: NativeSkill?
+    @State private var kind: NativeEvidenceKind = .project
+    @State private var proof = ""
+    @State private var failed = false
+    @State private var linked: [NativeSkillEvidence] = []
+
+    private func copy(_ key: NativeSkillEvidenceCopy.Key) -> String {
+        NativeSkillEvidenceCopy.text(key, language)
+    }
+
+    var body: some View {
+        VEKAIDSignatureForm {
+            Section {
+                Text(verbatim: mission.title).font(.headline)
+                if let outcome = mission.outcome, !outcome.isEmpty {
+                    Text(verbatim: outcome).font(.subheadline).textSelection(.enabled)
+                }
+                if let evidence = mission.evidence, !evidence.isEmpty {
+                    Text(verbatim: evidence).font(.subheadline).textSelection(.enabled)
+                }
+                Text(NativeExpansionCopy.text(.missionProofWarning, language.identifier))
+                    .font(.footnote).foregroundStyle(.secondary)
+                Picker(NativeExpansionCopy.text(.chooseSkill, language.identifier), selection: $skill) {
+                    Text("—").tag(NativeSkill?.none)
+                    ForEach(NativeSkill.allCases) { item in
+                        Text(NativeSkillEvidenceCopy.skillTitle(item, language)).tag(Optional(item))
+                    }
+                }
+                Picker(copy(.type), selection: $kind) {
+                    ForEach(NativeEvidenceKind.allCases) { item in
+                        Text(NativeSkillEvidenceCopy.kindTitle(item, language)).tag(item)
+                    }
+                }
+                NativeLabeledField(label: copy(.proofPrompt), text: $proof, axis: .vertical, lines: 2...5)
+                Button(copy(.save)) {
+                    guard let skill else { return }
+                    do {
+                        let store = try NativeEvidenceStore.appStore()
+                        let entry = try NativeEvidenceRegister.make(skill: skill, kind: kind, proof: proof,
+                                                                      reference: "vekaid-mission:" + mission.id.uuidString)
+                        try store.save(store.load() + [entry])
+                        dismiss()
+                    } catch { failed = true }
+                }
+                .disabled(skill == nil || proof.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                          proof.utf16.count > NativeEvidenceRegister.maxProof)
+                if failed { Text(copy(.saveFailure)).foregroundStyle(.secondary) }
+            }
+            if !linked.isEmpty {
+                Section {
+                    ForEach(linked) { item in
+                        NavigationLink {
+                            NativeSkillEvidenceView(language: language, targetRecordID: item.id)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(NativeSkillEvidenceCopy.skillTitle(item.skill, language)).font(.headline)
+                                Text(verbatim: item.proof).lineLimit(3)
+                            }
+                        }
+                    }
+                } header: { Text(copy(.history)) }
+            }
+        }
+        .navigationTitle(NativeExpansionCopy.text(.documentMission, language.identifier))
+        .task {
+            do {
+                linked = try NativeEvidenceStore.appStore().load().filter { $0.ref == "vekaid-mission:" + mission.id.uuidString }
+            } catch { failed = true }
+        }
+    }
+}

@@ -145,6 +145,12 @@ struct NativeMissionEditor: View {
                 .vekaidSystemAction(emphasis: .quiet)
                 .accessibilityIdentifier("native-mission-capture-note")
                 if let captureNotice { Text(NativeExpansionCopy.text(captureNotice, language.identifier)).font(.footnote) }
+                NavigationLink {
+                    NativeMissionProofDraft(mission: mission, language: language)
+                } label: {
+                    Label(NativeExpansionCopy.text(.documentMission, language.identifier), systemImage: "doc.badge.plus")
+                }
+                .accessibilityIdentifier("native-mission-document-proof")
             }
             if failed {
                 Text(copy.text(.saveFailure))

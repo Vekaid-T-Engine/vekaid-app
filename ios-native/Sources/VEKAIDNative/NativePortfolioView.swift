@@ -10,6 +10,8 @@ struct NativePortfolioView: View {
     let language: NativeShellLocale
     let records: [NativeSkillEvidence]
     @State private var selected = Set<String>()
+    @State private var draftNotice: String?
+    @State private var hasDraft = false
 
     private func t(_ key: NativeExpansionCopy.Key) -> String { NativeExpansionCopy.text(key, language.identifier) }
     private var chosen: [NativeSkillEvidence] { records.filter { selected.contains($0.id) } }
@@ -18,6 +20,12 @@ struct NativePortfolioView: View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(t(.privateWarning)).font(.footnote).foregroundStyle(.secondary)
+                if hasDraft {
+                    Button(t(.resumeDraft)) { restoreDraft() }
+                    Button(t(.clearDraft), role: .destructive) { clearDraft() }
+                }
+                Button(t(.saveDraft)) { saveDraft() }.disabled(chosen.isEmpty)
+                if let draftNotice { Text(draftNotice).font(.footnote).foregroundStyle(.secondary) }
                 if records.isEmpty { Text(t(.emptySelection)).foregroundStyle(.secondary) }
                 ForEach(records.sorted { $0.createdAt > $1.createdAt }) { item in
                     Button {
@@ -45,6 +53,33 @@ struct NativePortfolioView: View {
             }
         }
         .navigationTitle(t(.portfolio))
+        .task { checkDraft() }
+    }
+
+    private func checkDraft() {
+        do { hasDraft = !(try NativePortfolioDraft.read()).isEmpty }
+        catch { draftNotice = t(.saveError) }
+    }
+    private func saveDraft() {
+        do {
+            try NativePortfolioDraft.write(Set(chosen.map(\.id)))
+            hasDraft = true
+            draftNotice = t(.draftSaved)
+        } catch { draftNotice = t(.saveError) }
+    }
+    private func restoreDraft() {
+        do {
+            let draft = try NativePortfolioDraft.read()
+            selected = draft.intersection(Set(records.map(\.id)))
+            draftNotice = nil
+        } catch { draftNotice = t(.saveError) }
+    }
+    private func clearDraft() {
+        do {
+            try NativePortfolioDraft.clear()
+            hasDraft = false
+            draftNotice = nil
+        } catch { draftNotice = t(.saveError) }
     }
 }
 
@@ -55,6 +90,7 @@ private struct NativePortfolioPreview: View {
     @State private var exporting = false
     @State private var type: UTType = .html
     @State private var failure = false
+    @State private var confirmed = false
 
     private func t(_ key: NativeExpansionCopy.Key) -> String { NativeExpansionCopy.text(key, language.identifier) }
 
@@ -67,17 +103,20 @@ private struct NativePortfolioPreview: View {
                         Text(NativeSkillEvidenceCopy.skillTitle(item.skill, language)).font(.headline)
                         Text(NativeSkillEvidenceCopy.kindTitle(item.source, language)).font(.subheadline)
                         Text(verbatim: item.proof).textSelection(.enabled)
-                        if !item.ref.isEmpty { Text(verbatim: item.ref).font(.footnote).textSelection(.enabled) }
+                        if !NativePortfolioExport.shareReference(item).isEmpty { Text(verbatim: NativePortfolioExport.shareReference(item)).font(.footnote).textSelection(.enabled) }
                         Text(verbatim: String(item.createdAt.prefix(10))).font(.caption)
                     }
                 }
             }
             Section {
+                Toggle(t(.confirmExport), isOn: $confirmed)
                 Button(t(.exportHTML)) { prepare(.html) }
                     .accessibilityIdentifier("native-portfolio-export-html")
+                    .disabled(!confirmed)
                 #if os(iOS) && canImport(UIKit)
                 Button(t(.exportPDF)) { prepare(.pdf) }
                     .accessibilityIdentifier("native-portfolio-export-pdf")
+                    .disabled(!confirmed)
                 #endif
                 if failure { Text(t(.saveError)).foregroundStyle(.secondary) }
             }
@@ -92,6 +131,7 @@ private struct NativePortfolioPreview: View {
 
     private func prepare(_ format: UTType) {
         do {
+            guard confirmed else { return }
             try NativeEvidenceRegister.validate(entries)
             guard !entries.isEmpty else { throw NativeEvidenceRegister.Failure.invalid }
             let bytes: Data
@@ -106,6 +146,7 @@ private struct NativePortfolioPreview: View {
             guard bytes.count <= 20_000_000 else { throw NativeEvidenceRegister.Failure.limit }
             type = format
             document = NativePortfolioDocument(bytes: bytes)
+            confirmed = false
             failure = false
             exporting = true
         } catch { failure = true }
@@ -125,6 +166,11 @@ private struct NativePortfolioDocument: FileDocument {
 }
 
 enum NativePortfolioExport {
+    static func shareReference(_ item: NativeSkillEvidence) -> String {
+        if item.ref.hasPrefix("vekaid-mission:"), UUID(uuidString: String(item.ref.dropFirst("vekaid-mission:".count))) != nil { return "" }
+        return item.ref
+    }
+
     private static func escaped(_ value: String) -> String {
         value.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
@@ -139,7 +185,7 @@ enum NativePortfolioExport {
             "<article><h2>" + escaped(NativeSkillEvidenceCopy.skillTitle(item.skill, language))
               + "</h2><p>" + escaped(NativeSkillEvidenceCopy.kindTitle(item.source, language)) + " · "
               + escaped(String(item.createdAt.prefix(10))) + "</p><p>" + escaped(item.proof)
-              + "</p><p>" + escaped(item.ref) + "</p></article>"
+              + "</p><p>" + escaped(shareReference(item)) + "</p></article>"
         }.joined()
         let title = escaped(NativeExpansionCopy.text(.portfolio, language.identifier))
         return Data(("<!doctype html><html lang=\"" + lang + "\" dir=\"" + dir
@@ -166,7 +212,7 @@ enum NativePortfolioExport {
             append(NativeSkillEvidenceCopy.skillTitle(item.skill, language), font: .boldSystemFont(ofSize: 17))
             append(NativeSkillEvidenceCopy.kindTitle(item.source, language) + " · " + String(item.createdAt.prefix(10)), font: .systemFont(ofSize: 11))
             append(item.proof, font: .systemFont(ofSize: 12))
-            if !item.ref.isEmpty { append(item.ref, font: .systemFont(ofSize: 10)) }
+            if !shareReference(item).isEmpty { append(shareReference(item), font: .systemFont(ofSize: 10)) }
         }
         let framesetter = CTFramesetterCreateWithAttributedString(result as CFAttributedString)
         let bounds = CGRect(x: 0, y: 0, width: 595.28, height: 841.89)
@@ -195,4 +241,47 @@ enum NativePortfolioExport {
         return bytes
     }
     #endif
+}
+
+
+/// A private draft stores selection IDs only. Resuming never exports or confirms a share.
+enum NativePortfolioDraft {
+    static func url() throws -> URL {
+        try NativeAccounts.personalFolder("VEKAID-Local").appendingPathComponent("portfolio-selection-v1.json")
+    }
+
+    static func read() throws -> Set<String> {
+        do {
+            let bytes = try NativeWorkspace.boundedRead(url())
+            guard bytes.count <= 128_000 else { throw NativeEvidenceRegister.Failure.limit }
+            let values = try JSONDecoder().decode([String].self, from: bytes)
+            guard Set(values).count == values.count else { throw NativeEvidenceRegister.Failure.duplicate }
+            let ids = Set(values)
+            try validate(ids)
+            return ids
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile { return [] }
+    }
+
+    private static func validate(_ ids: Set<String>) throws {
+        guard ids.count <= NativeEvidenceRegister.maxEntries, ids.allSatisfy({
+            !$0.isEmpty && $0.utf8.count <= 100 && $0.range(of: #"^[A-Za-z0-9][A-Za-z0-9.\-]*\z"#, options: .regularExpression) != nil
+        }) else { throw NativeEvidenceRegister.Failure.invalid }
+    }
+    static func write(_ ids: Set<String>) throws {
+        try validate(ids)
+        let path = try url()
+        let bytes = try JSONEncoder().encode(ids.sorted())
+        guard bytes.count <= 128_000 else { throw NativeEvidenceRegister.Failure.limit }
+        try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
+        #if os(iOS)
+        try bytes.write(to: path, options: [.atomic, .completeFileProtection])
+        #else
+        try bytes.write(to: path, options: [.atomic])
+        #endif
+    }
+    static func clear() throws {
+        let path = try url()
+        do { try FileManager.default.removeItem(at: path) }
+        catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {}
+    }
 }
