@@ -29,18 +29,7 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
             }
         }
 
-        var academyEditorialAsset: String {
-        switch self {
-        case .beginner: "EditorialLearning"
-        case .student: "ApprovedStudent"
-        case .technician: "ApprovedServers"
-        case .developer: "EditorialHumanLearning"
-        case .itPro: "EditorialHumanSupport"
-        case .cyberSwitch: "EditorialArchitecture"
-        }
-    }
-
-    var icon: String {
+        var icon: String {
             switch self {
             case .academy: "graduationcap"
             case .academySecurity: "shield.lefthalf.filled"
@@ -77,6 +66,18 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
         case .cyberSwitch: [.academySecurity, .certifications, .briefing]
         }
     }
+
+    var academyEditorialAsset: String {
+        switch self {
+        case .beginner: "EditorialLearning"
+        case .student: "ApprovedStudent"
+        case .technician: "ApprovedServers"
+        case .developer: "EditorialHumanLearning"
+        case .itPro: "EditorialHumanSupport"
+        case .cyberSwitch: "EditorialArchitecture"
+        }
+    }
+
 
     /// Three starting points for each optional profile. The full catalog stays available.
     var practiceDomainIDs: [String] {
@@ -142,6 +143,61 @@ enum NativeLearnerProfile: String, CaseIterable, Identifiable {
                 constraints: tr("Rester sur papier. Ne modifier aucun compte ni droit réel.", "Keep this a paper exercise. Do not modify real accounts or permissions."),
                 acceptance: tr("Chaque accès accordé est justifié. Les refus attendus sont explicites.", "Each granted permission has a reason. Expected denials are explicit."),
                 tests: tr("Vérifier dans la matrice qui peut consulter, modifier ou supprimer un document. Joindre la grille commentée.", "Check who can read, edit or delete a document in the matrix. Attach the annotated table."))
+        }
+    }
+
+    /// A second practical project for each role; all fields remain editable.
+    func followupProject(id: UUID, locale: String) -> Mission {
+        func tr(_ french: String, _ english: String) -> String { locale == "fr" ? french : english }
+        switch self {
+        case .beginner:
+            return Mission(id: id,
+                title: tr("Documenter un premier dépannage", "Document a first troubleshooting task"),
+                outcome: tr("Résoudre un problème simple en suivant une méthode.", "Resolve a simple issue methodically."),
+                context: tr("Sur un appareil de test, vérifier pourquoi un fichier ne s’ouvre pas. Noter le message, le type de fichier et une solution possible.", "On a test device, investigate a file that will not open. Note the message, file type and a possible solution."),
+                constraints: tr("Ne modifier aucun fichier important.", "Do not change important files."),
+                acceptance: tr("Une fiche explique le problème, les vérifications et le résultat.", "A note explains the problem, checks and result."),
+                tests: tr("Reproduire avec un fichier fictif et vérifier que la solution fonctionne.", "Reproduce with a sample file and check the solution."))
+        case .student:
+            return Mission(id: id,
+                title: tr("Préparer un oral technique", "Prepare a technical oral exam"),
+                outcome: tr("Expliquer un concept et démontrer sa compréhension.", "Explain a concept and demonstrate understanding."),
+                context: tr("Choisir DNS, bases de données ou programmation. Construire une fiche, un schéma et trois questions de révision.", "Choose DNS, databases or programming. Prepare notes, a diagram and three review questions."),
+                constraints: tr("Citer une ressource fiable et utiliser un exemple personnel.", "Cite a reliable resource and use your own example."),
+                acceptance: tr("Présenter le concept en trois minutes et répondre aux questions.", "Present the concept in three minutes and answer the questions."),
+                tests: tr("Répondre sans la fiche, puis corriger les erreurs.", "Answer without notes, then correct mistakes."))
+        case .technician:
+            return Mission(id: id,
+                title: tr("Traiter un ticket de support", "Handle a support ticket"),
+                outcome: tr("Qualifier un incident et produire un compte rendu utilisable.", "Classify an incident and produce a useful report."),
+                context: tr("Simuler une imprimante indisponible : recueillir les symptômes, définir l’impact, isoler la panne et documenter la résolution.", "Simulate an unavailable printer: collect symptoms, define impact, isolate the fault and document resolution."),
+                constraints: tr("Appareil autorisé, aucune donnée personnelle.", "Authorized device, no personal data."),
+                acceptance: tr("Le ticket contient priorité, hypothèses, résultat et escalade si nécessaire.", "The ticket includes priority, hypotheses, outcome and escalation if needed."),
+                tests: tr("Vérifier la résolution avec une impression de test ou documenter le blocage.", "Verify with a test print or document the blocker."))
+        case .developer:
+            return Mission(id: id,
+                title: tr("Construire une petite API locale", "Build a small local API"),
+                outcome: tr("Créer un service de tâches documenté et testable.", "Create a documented, testable task service."),
+                context: tr("Définir un modèle de tâche, une route de lecture et une de création. Ajouter une validation et un README.", "Define a task model, read and create routes. Add validation and a README."),
+                constraints: tr("Données fictives, environnement local, aucun secret dans le code.", "Fictional data, local environment, no secrets in code."),
+                acceptance: tr("Les routes répondent correctement et les erreurs sont explicites.", "Routes respond correctly and errors are explicit."),
+                tests: tr("Tester lecture, création valide et entrée invalide.", "Test reading, valid creation and invalid input."))
+        case .itPro:
+            return Mission(id: id,
+                title: tr("Préparer un contrôle de disponibilité", "Prepare an availability check"),
+                outcome: tr("Détecter une interruption et définir une procédure de reprise.", "Detect downtime and define a recovery procedure."),
+                context: tr("Dans un laboratoire, surveiller un service local, noter son état et écrire une procédure de reprise.", "In a lab, monitor a local service, record its state and write a recovery procedure."),
+                constraints: tr("Aucune intervention sur un système de production.", "No changes to production systems."),
+                acceptance: tr("Le rapport contient un contrôle, une alerte et une procédure de reprise.", "The report contains a check, alert and recovery procedure."),
+                tests: tr("Arrêter puis relancer le service de test et relever les observations.", "Stop and restart the test service, recording observations."))
+        case .cyberSwitch:
+            return Mission(id: id,
+                title: tr("Analyser un incident fictif", "Analyze a fictional incident"),
+                outcome: tr("Identifier les signaux suspects et recommander des mesures défensives.", "Identify suspicious signals and recommend defensive measures."),
+                context: tr("Inventer un journal de connexions avec des échecs répétés et une connexion inhabituelle. Construire une chronologie et proposer une réponse.", "Invent a login log with repeated failures and an unusual login. Build a timeline and recommend a response."),
+                constraints: tr("Analyse sur données fictives, aucune intrusion ni action réelle.", "Analyze fictional data only, no intrusion or real intervention."),
+                acceptance: tr("Le rapport sépare faits, hypothèses, impact et recommandations.", "The report separates facts, hypotheses, impact and recommendations."),
+                tests: tr("Vérifier que chaque hypothèse s’appuie sur un événement du journal.", "Check that each hypothesis is supported by a log event."))
         }
     }
 
