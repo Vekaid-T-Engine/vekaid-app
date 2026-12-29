@@ -13,6 +13,7 @@ struct NativeWorkspaceView: View {
         NativeWorkspaceCopy.text(key, language.identifier)
     }
 
+    @AppStorage(NativeAccounts.storageKey(NativeLearnerProfile.storageKey)) private var storedRole = ""
     @State private var snapshot = NativeWorkspace.Snapshot()
     @State private var store: NativeWorkspaceStore?
     @State private var ready = false
@@ -37,6 +38,9 @@ struct NativeWorkspaceView: View {
                      ? (language.identifier == "fr" ? "Garde tes notes techniques, commandes expliquées et idées à retrouver plus tard. Touche Ajouter, donne un titre, écris la note puis enregistre." : "Keep technical notes, explained commands and ideas for later. Tap Add, enter a title, write and save.")
                      : (language.identifier == "fr" ? "Organise tes notes et éléments de travail. Choisis une catégorie, touche Ajouter, puis enregistre. Tu peux rechercher ou exporter tes données locales." : "Organize notes and work items. Choose a category, tap Add and save. You can search or export your local data."))
                     .font(.subheadline).foregroundStyle(.secondary)
+            }
+            if ready && !notesOnly {
+                roleTools
             }
             if !notesOnly {
                 VEKAIDSection(tr(.local)) {
@@ -198,6 +202,97 @@ struct NativeWorkspaceView: View {
         }
     }
 
+    private struct RoleTemplate: Identifiable {
+        let id: String
+        let group: NativeWorkspace.Group
+        let title: String
+        let body: String
+        let icon: String
+    }
+
+    private var roleTemplates: [RoleTemplate] {
+        let fr = language.identifier == "fr"
+        func make(_ id: String, _ group: NativeWorkspace.Group, _ titleFR: String, _ titleEN: String,
+                  _ fieldsFR: [String], _ fieldsEN: [String], _ icon: String) -> RoleTemplate {
+            RoleTemplate(id: id, group: group, title: fr ? titleFR : titleEN,
+                         body: (fr ? fieldsFR : fieldsEN).map { $0 + ":\n" }.joined(separator: "\n"), icon: icon)
+        }
+        switch NativeLearnerProfile.stored(storedRole) {
+        case .beginner:
+            return [
+                make("first-note", .notes, "Ma fiche découverte", "My discovery note",
+                     ["Ce que j’ai découvert", "Ce que cela signifie avec mes mots", "Un exemple", "Ma prochaine question"],
+                     ["What I discovered", "What it means in my own words", "An example", "My next question"], "leaf"),
+                make("first-guide", .studio, "Mon guide pas à pas", "My step-by-step guide",
+                     ["Objectif", "Étapes", "Résultat observé", "Ce que je dois revoir"],
+                     ["Goal", "Steps", "Observed result", "What I should review"], "list.number")
+            ]
+        case .student:
+            return [
+                make("study", .notes, "Fiche de révision", "Study sheet",
+                     ["Concept", "Définition", "Exemple", "Questions à revoir"],
+                     ["Concept", "Definition", "Example", "Questions to review"], "book"),
+                make("coursework", .studio, "Dossier de projet étudiant", "Coursework project",
+                     ["Sujet", "Livrables", "Échéance", "Sources et résultat"],
+                     ["Topic", "Deliverables", "Deadline", "Sources and result"], "graduationcap")
+            ]
+        case .technician:
+            return [
+                make("incident", .studio, "Ticket de support", "Support ticket",
+                     ["Symptôme et impact", "Environnement autorisé", "Hypothèses", "Vérifications effectuées", "Résolution et confirmation"],
+                     ["Symptom and impact", "Authorized environment", "Hypotheses", "Checks performed", "Resolution and confirmation"], "wrench.and.screwdriver"),
+                make("runbook", .notes, "Procédure de dépannage", "Troubleshooting runbook",
+                     ["Périmètre", "Prérequis", "Étapes sûres", "Vérification", "Escalade"],
+                     ["Scope", "Prerequisites", "Safe steps", "Verification", "Escalation"], "list.clipboard")
+            ]
+        case .developer:
+            return [
+                make("design", .studio, "Décision d’architecture", "Architecture decision",
+                     ["Contexte", "Options", "Décision", "Compromis", "Critères de validation"],
+                     ["Context", "Options", "Decision", "Trade-offs", "Acceptance criteria"], "chevron.left.forwardslash.chevron.right"),
+                make("review", .audit, "Revue de code locale", "Local code review",
+                     ["Projet et référence", "Comportement attendu", "Risques", "Observations", "Actions restantes"],
+                     ["Project and reference", "Expected behavior", "Risks", "Observations", "Remaining actions"], "checklist")
+            ]
+        case .itPro:
+            return [
+                make("change", .studio, "Plan de changement", "Change plan",
+                     ["Service et impact", "Prérequis", "Étapes", "Retour arrière", "Contrôles de reprise"],
+                     ["Service and impact", "Prerequisites", "Steps", "Rollback", "Recovery checks"], "server.rack"),
+                make("restore", .audit, "Compte rendu de restauration", "Restore report",
+                     ["Environnement de test", "Sauvegarde", "Temps de reprise mesuré", "Écarts", "Actions"],
+                     ["Test environment", "Backup", "Measured recovery time", "Gaps", "Actions"], "arrow.counterclockwise")
+            ]
+        case .cyberSwitch:
+            return [
+                make("risk", .audit, "Analyse de risque", "Risk assessment",
+                     ["Actif et périmètre autorisé", "Menace", "Impact", "Contrôles existants", "Mesures proposées"],
+                     ["Asset and authorized scope", "Threat", "Impact", "Existing controls", "Proposed controls"], "shield.lefthalf.filled"),
+                make("lab", .studio, "Journal de laboratoire", "Lab journal",
+                     ["Objectif", "Environnement isolé", "Observations", "Preuve", "Limites"],
+                     ["Goal", "Isolated environment", "Observations", "Evidence", "Limits"], "flask")
+            ]
+        case nil: return []
+        }
+    }
+
+    @ViewBuilder private var roleTools: some View {
+        if let role = NativeLearnerProfile.stored(storedRole) {
+            Section {
+                ForEach(roleTemplates) { template in
+                    NavigationLink {
+                        edit(template.group, nil, template: template)
+                    } label: {
+                        Label(template.title, systemImage: template.icon)
+                    }
+                    .accessibilityIdentifier("native-workspace-template-\(template.id)")
+                }
+            } header: {
+                VEKAIDSectionLabel(role.name(language.identifier))
+            }
+        }
+    }
+
     private func loadWorkspace() {
         guard !ready, store == nil else { return }
         message = nil
@@ -211,9 +306,9 @@ struct NativeWorkspaceView: View {
         }
     }
 
-    private func edit(_ group: NativeWorkspace.Group, _ entry: NativeWorkspace.Entry?) -> some View {
+    private func edit(_ group: NativeWorkspace.Group, _ entry: NativeWorkspace.Entry?, template: RoleTemplate? = nil) -> some View {
         WorkspaceEntryEditor(section: groupTitle(group), language: language, entry: entry,
-                             remove: { expected in try remove(group, expected) }) { title, body in
+                             initialTitle: template?.title ?? "", initialBody: template?.body ?? "", remove: { expected in try remove(group, expected) }) { title, body in
             guard let store else { return false }
             do {
                 let fresh = try store.load()
@@ -291,14 +386,14 @@ private struct WorkspaceEntryEditor: View {
     @State private var failed = false
 
     init(section: String, language: NativeShellLocale, entry: NativeWorkspace.Entry?,
-         remove: @escaping (NativeWorkspace.Entry) throws -> Void, save: @escaping (String, String) -> Bool) {
+         initialTitle: String = "", initialBody: String = "", remove: @escaping (NativeWorkspace.Entry) throws -> Void, save: @escaping (String, String) -> Bool) {
         self.section = section
         self.language = language
         self.entry = entry
         self.remove = remove
         self.save = save
-        _title = State(initialValue: entry?.title ?? "")
-        _content = State(initialValue: entry?.body ?? "")
+        _title = State(initialValue: entry?.title ?? initialTitle)
+        _content = State(initialValue: entry?.body ?? initialBody)
     }
 
     private var valid: Bool {
