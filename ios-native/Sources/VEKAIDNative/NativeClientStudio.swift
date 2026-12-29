@@ -174,6 +174,7 @@ private struct NativeStudioToolkit: View {
     @State private var voiceID = ""
     @State private var rate = Double(AVSpeechUtteranceDefaultSpeechRate)
     @State private var speech = AVSpeechSynthesizer()
+    @State private var voiceWriter = NativeStudioVoiceWriter()
     @State private var exporting = false
     @State private var error: String?
     @State private var teleprompter = false
@@ -314,6 +315,20 @@ private struct NativeStudioToolkit: View {
             }.buttonStyle(.borderless)
             if let source { ShareLink(item: source) { Label(t("Partager l’audio importé", "Share imported audio"), systemImage: "square.and.arrow.up") } }
         }
+        Button(t("Générer un fichier audio", "Generate audio file")) {
+            speech.stopSpeaking(at: .immediate)
+            exporting = true; output = nil; error = nil
+            let utterance = AVSpeechUtterance(string: script)
+            utterance.voice = AVSpeechSynthesisVoice(identifier: voiceID) ?? voices.first
+            utterance.rate = Float(rate)
+            voiceWriter.write(utterance) { result in
+                exporting = false
+                switch result {
+                case .success(let file): output = file
+                case .failure(let failure): error = failure.localizedDescription
+                }
+            }
+        }.disabled(exporting || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || voices.isEmpty)
         Button(t("Exporter le texte", "Export text")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty)
     }
 
@@ -371,6 +386,41 @@ private struct NativeStudioToolkit: View {
                 if session.status == .completed { output = url }
                 else { error = session.error?.localizedDescription ?? t("Export impossible.", "Export failed.") }
             }
+        }
+    }
+}
+/// AVSpeechSynthesizer's documented buffer stream ends with an empty PCM buffer.
+private final class NativeStudioVoiceWriter {
+    private let synthesizer = AVSpeechSynthesizer()
+    private var file: AVAudioFile?
+    private var failure: Error?
+    private var finished = false
+    func write(_ utterance: AVSpeechUtterance, completion: @escaping (Result<URL, Error>) -> Void) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-voice-" + UUID().uuidString).appendingPathExtension("caf")
+        file = nil; failure = nil; finished = false
+        synthesizer.write(utterance) { [weak self] buffer in
+            guard let self, !self.finished else { return }
+            guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+            if pcm.frameLength == 0 {
+                self.finished = true
+                let hasAudio = self.file != nil
+                self.file = nil
+                let result: Result<URL, Error>
+                if let failure = self.failure { result = .failure(failure) }
+                else if hasAudio { result = .success(url) }
+                else { result = .failure(NSError(domain: "VEKAIDStudio", code: 1, userInfo: [NSLocalizedDescriptionKey: "No audio was produced."])) }
+                if case .failure = result { try? FileManager.default.removeItem(at: url) }
+                DispatchQueue.main.async { completion(result) }
+                return
+            }
+            guard self.failure == nil else { return }
+            do {
+                if self.file == nil {
+                    self.file = try AVAudioFile(forWriting: url, settings: pcm.format.settings,
+                                                commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved)
+                }
+                try self.file?.write(from: pcm)
+            } catch { self.failure = error }
         }
     }
 }
