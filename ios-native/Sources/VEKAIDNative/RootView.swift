@@ -677,6 +677,10 @@ public struct RootView: View {
                     // Refinement lot 4: Work and Academy rows repeated the dock one tap away and were
                     // removed; this row stays because it opens Live directly, which the dock does not.
                     destination(language.text(.openIntel), icon: "antenna.radiowaves.left.and.right", tab: .intelligence)
+                    Divider()
+                    NavigationLink { NativeUnifiedSearchView(language: language, missions: missions) } label: {
+                        quickRow(language.identifier == "fr" ? "Recherche locale" : "Local search", icon: "magnifyingglass")
+                    }
                     if NativeInternalSpace.isOn(internalSpace) {
                         Divider()
                         // Perimeters B and C: VEKAID team tools and the owner's own projects.
@@ -1254,6 +1258,12 @@ public struct RootView: View {
                 Text(language.identifier == "fr" ? "Sécurité de cet appareil" : "Device security")
             }
             #endif
+            Section {
+                NavigationLink { NativeVerifiedStatusView(language: language) } label: {
+                    Label(language.identifier == "fr" ? "État vérifié" : "Verified status", systemImage: "checkmark.shield")
+                }
+                .accessibilityIdentifier("native-verified-status")
+            }
             if let profile {
                 NavigationLink {
                     NativePersonalSetup(language: language, editing: true) {}

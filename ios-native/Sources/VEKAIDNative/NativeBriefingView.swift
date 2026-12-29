@@ -409,11 +409,17 @@ struct NativeBriefingView: View {
     }
 }
 
-private struct NativeBriefingDetail: View {
+struct NativeBriefingDetail: View {
     let article: NativeBriefingArticle
     let content: NativeBriefingContent
     let linkLabel: String
     let controlLanguage: String
+    init(article: NativeBriefingArticle, content: NativeBriefingContent, linkLabel: String, controlLanguage: String) {
+        self.article = article
+        self.content = content
+        self.linkLabel = linkLabel
+        self.controlLanguage = controlLanguage
+    }
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
     private enum ReadingDepth: String, CaseIterable { case essential, explanation, sources }
     @State private var depth: ReadingDepth = .essential
