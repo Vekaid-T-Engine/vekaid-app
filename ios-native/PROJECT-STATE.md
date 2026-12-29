@@ -207,3 +207,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Workspace backup
 - Base 41749496061488a5fd121062821d356159e8f985. Optional workspace-specific encrypted envelope for Notes, Studio and Audit entries. Excludes trash and attachment files. Both JSON and encrypted paths share preview, merge and stale-state check. Added workspace round-trip and duplicate XCTest. Static review only. Compilation and device checks pending.
+
+
+### Incident notebook history
+- Base 1e653efb019ea218d832d644d6d3f30146d8b421. Read the current account's Workspace audit group on appearance. Search across title, date and observations within a single record. Open by exact audit ID. After saving, users may start another incident without leaving the notebook. No second data store.
+- Static review only. Added NativeAuditSearchTests. Pending Swift and device verification including return after edits, empty and failed reads, account switching and linked evidence.

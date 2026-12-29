@@ -70,6 +70,11 @@ struct NativeIncidentNotebookView: View {
             Section {
                 Text(tr("Diagnostic guidé et manuel. Aucune commande ni modification n’est exécutée sur l’appareil distant.", "Manual guided diagnosis. No command or change is executed on a remote device."))
                     .font(.footnote).foregroundStyle(.secondary)
+                NavigationLink {
+                    NativeIncidentHistory(language: language)
+                } label: {
+                    Label(tr("Historique des incidents et audits", "Incident and audit history"), systemImage: "clock.arrow.circlepath")
+                }
                 Picker(tr("Incident", "Incident"), selection: $scenario) {
                     ForEach(Scenario.allCases) { item in Text(item.title(fr)).tag(item) }
                 }.disabled(step > 0 || !observations.allSatisfy(\.isEmpty))
@@ -98,8 +103,20 @@ struct NativeIncidentNotebookView: View {
                     if !saved { Button(tr("Revoir les observations", "Review observations")) { step = 3 } }
                     if let notice { Text(notice).font(.footnote) }
                     if saved {
-                        NavigationLink { NativeWorkspaceView(language: language) } label: { Label("Workspace", systemImage: "tray.full") }
+                        Button(tr("Nouvel incident", "New incident")) {
+                            step = 0
+                            observations = Array(repeating: "", count: 4)
+                            context = ""
+                            outcome = ""
+                            notice = nil
+                            savedEntry = nil
+                            scope = .unknown
+                            scenario = .slow
+                        }
                         if let savedEntry {
+                            NavigationLink {
+                                NativeWorkspaceView(language: language, target: savedEntry, targetGroup: .audit)
+                            } label: { Label("Workspace", systemImage: "tray.full") }
                             NavigationLink { NativeLessonEvidenceView(audit: savedEntry, language: language) } label: {
                                 Label(tr("Documenter une preuve", "Document evidence"), systemImage: "doc.text")
                             }
@@ -122,5 +139,67 @@ struct NativeIncidentNotebookView: View {
             savedEntry = snapshot[.audit].first
             notice = tr("Fiche enregistrée ; résultat déclaré, non certifié.", "Entry saved; outcome self-reported, not certified.")
         } catch { notice = tr("Enregistrement impossible", "Unable to save") }
+    }
+}
+
+enum NativeAuditSearch {
+    static func matching(_ entries: [NativeWorkspace.Entry], query: String) -> [NativeWorkspace.Entry] {
+        let words = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        guard !words.isEmpty else { return entries }
+        return entries.filter { entry in
+            words.allSatisfy { word in
+                entry.title.localizedStandardContains(word) ||
+                entry.date.contains(word) ||
+                entry.body.localizedStandardContains(word)
+            }
+        }
+    }
+}
+
+private struct NativeIncidentHistory: View {
+    let language: NativeShellLocale
+    @State private var entries: [NativeWorkspace.Entry] = []
+    @State private var query = ""
+    @State private var failed = false
+    private var fr: Bool { language.identifier == "fr" }
+
+    var body: some View {
+        let matches = NativeAuditSearch.matching(entries, query: query)
+        VEKAIDSignatureList(editorial: true) {
+            if failed {
+                Text(fr ? "Impossible de lire les audits." : "Unable to read audits.")
+                Button(fr ? "Réessayer" : "Retry", action: reload)
+            } else if entries.isEmpty {
+                Text(fr ? "Aucun incident ou audit enregistré." : "No incidents or audits saved.")
+            } else if matches.isEmpty {
+                Text(fr ? "Aucun résultat." : "No results.")
+            } else {
+                ForEach(matches) { entry in
+                    NavigationLink {
+                        NativeWorkspaceView(language: language, target: entry, targetGroup: .audit)
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(verbatim: entry.title).font(.headline)
+                            Text(verbatim: entry.date).font(.caption).foregroundStyle(.secondary)
+                            Text(verbatim: entry.body).lineLimit(2)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(fr ? "Incidents et audits" : "Incidents and audits")
+        .searchable(text: $query, prompt: fr ? "Titre, date, observations" : "Title, date, observations")
+        .onAppear(perform: reload)
+    }
+
+    private func reload() {
+        do {
+            let snapshot = try NativeWorkspaceStore.defaultStore().load()
+            entries = snapshot[.audit]
+            failed = false
+        } catch {
+            entries = []
+            failed = true
+        }
     }
 }
