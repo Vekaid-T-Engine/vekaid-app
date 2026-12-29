@@ -9,10 +9,22 @@ struct NativeCareerGoal: Codable, Identifiable {
     let createdAt: Date
 }
 
+struct NativeCareerWeek: Codable, Identifiable {
+    let goalID: UUID
+    let week: String
+    let milestone: String
+    let actualMinutes: Int
+    let outcome: String
+    let completed: Bool
+    var id: String { goalID.uuidString + ":" + week }
+}
+
 struct NativeCareerPlan: Codable {
     var version = 1
     var active: NativeCareerGoal?
     var archives: [NativeCareerGoal] = []
+    // Optional for previously saved v1 plans; missing means no weekly check-ins yet.
+    var checkIns: [NativeCareerWeek]? = nil
 }
 
 enum NativeCareerPlanStore {
@@ -27,6 +39,13 @@ enum NativeCareerPlanStore {
                 $0.title.utf16.count <= 200 && (15...600).contains($0.minutesPerWeek) &&
                 (1...3).contains($0.skills.count) && Set($0.skills).count == $0.skills.count &&
                 $0.target.timeIntervalSinceReferenceDate.isFinite && $0.createdAt.timeIntervalSinceReferenceDate.isFinite })
+        else { throw NativeWorkspace.Rejection.schema }
+        let weeks = plan.checkIns ?? []
+        let goalIDs = Set(goals.map(\.id))
+        guard weeks.count <= 260, Set(weeks.map(\.id)).count == weeks.count,
+              weeks.allSatisfy({ goalIDs.contains($0.goalID) && $0.week.count <= 12 &&
+                (0...10_080).contains($0.actualMinutes) && $0.milestone.utf16.count <= 300 &&
+                $0.outcome.utf16.count <= 1200 && (!$0.completed || !$0.outcome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) })
         else { throw NativeWorkspace.Rejection.schema }
     }
 
@@ -106,6 +125,9 @@ struct NativeCareerGoalView: View {
                         }
                     } header: { Text(tr("Aujourd’hui", "Today")) }
                     Section {
+                        NavigationLink { NativeCareerWeekView(language: language, goal: active) } label: {
+                            Label(tr("Objectif et bilan de la semaine", "Weekly milestone and review"), systemImage: "calendar.badge.checkmark")
+                        }
                         NavigationLink { AcademyView() } label: { Label("Academy", systemImage: "graduationcap") }
                         NavigationLink { NativeWorkspaceView(language: language) } label: { Label("Workspace", systemImage: "tray.full") }
                         Button(tr("Modifier le cap", "Edit goal")) { beginEditing(active) }
@@ -151,7 +173,7 @@ struct NativeCareerGoalView: View {
         .confirmationDialog(tr("Supprimer ce cap ?", "Delete goal?"), isPresented: $confirmDelete) {
             Button(tr("Supprimer", "Delete"), role: .destructive) {
                 guard let active = plan.active else { return }
-                mutate { if $0.active?.id == active.id { $0.active = nil } else { throw NativeWorkspace.Rejection.changed } }
+                mutate { if $0.active?.id == active.id { $0.active = nil; $0.checkIns?.removeAll { $0.goalID == active.id } } else { throw NativeWorkspace.Rejection.changed } }
             }
         }
     }
@@ -182,7 +204,10 @@ struct NativeCareerGoalView: View {
             $0.archives.append(goal); $0.active = nil
         }
     }
-    private func clearArchives() { mutate { $0.archives = [] } }
+    private func clearArchives() { mutate { plan in
+        let ids = Set(plan.archives.map(\.id)); plan.archives = []
+        plan.checkIns?.removeAll { ids.contains($0.goalID) }
+    } }
     private func mutate(_ operation: (inout NativeCareerPlan) throws -> Void) {
         do {
             var fresh = try NativeCareerPlanStore.load()
@@ -191,5 +216,107 @@ struct NativeCareerGoalView: View {
             plan = fresh; editing = false; error = false
             if fresh.active == nil { title = ""; skills = [] }
         } catch { self.error = true }
+    }
+}
+
+
+/// The weekly report is based on user-declared time and real register entries, not fabricated progress.
+private struct NativeCareerWeekView: View {
+    let language: NativeShellLocale
+    let goal: NativeCareerGoal
+    @State private var selectedWeek = Date()
+    @State private var milestone = ""
+    @State private var minutes = 0
+    @State private var outcome = ""
+    @State private var completed = false
+    @State private var saved: NativeCareerWeek?
+    @State private var histories: [NativeCareerWeek] = []
+    @State private var evidence: [NativeSkillEvidence]?
+    @State private var message: String?
+    private func tr(_ f: String, _ e: String) -> String { language.identifier == "fr" ? f : e }
+    private func weekID(_ date: Date) -> String {
+        let calendar = Calendar(identifier: .iso8601)
+        return String(format: "%04d-W%02d", calendar.component(.yearForWeekOfYear, from: date), calendar.component(.weekOfYear, from: date))
+    }
+    private var selectedID: String { weekID(selectedWeek) }
+    private var report: String {
+        guard let saved else { return "" }
+        let title = tr("Bilan professionnel", "Career review")
+        let status = saved.completed ? tr("Déclaré terminé", "Self-reported complete") : tr("En cours", "In progress")
+        return [title + " · " + saved.week, goal.title, tr("Objectif : ", "Milestone: ") + saved.milestone,
+                tr("Temps déclaré : ", "Self-reported time: ") + String(saved.actualMinutes) + " / " + String(goal.minutesPerWeek) + " min",
+                status, tr("Résultat : ", "Outcome: ") + saved.outcome,
+                tr("Ce bilan est déclaratif, pas une certification.", "This review is self-reported, not a certification.")].joined(separator: "\n")
+    }
+    var body: some View {
+        VEKAIDSignatureList(editorial: true) {
+            Section {
+                Text(goal.title).font(.title2.bold())
+                DatePicker(tr("Semaine", "Week"), selection: $selectedWeek, in: ...Date(), displayedComponents: .date)
+                Text(selectedID).font(.caption.monospacedDigit())
+                TextField(tr("Mon jalon concret", "My concrete milestone"), text: $milestone)
+                Stepper(tr("Temps réel déclaré", "Actual time reported") + ": " + String(minutes) + " min", value: $minutes, in: 0...10_080, step: 15)
+                ProgressView(value: Double(min(minutes, goal.minutesPerWeek)), total: Double(goal.minutesPerWeek))
+                Text(tr("Résultat et prochaine action", "Outcome and next action")).font(.headline)
+                TextEditor(text: $outcome).frame(minHeight: 110)
+                Toggle(tr("J’ai obtenu le résultat prévu", "I achieved the intended outcome"), isOn: $completed)
+                Button(tr("Enregistrer le bilan", "Save review")) { save() }
+                    .disabled(milestone.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || milestone.utf16.count > 300 || outcome.utf16.count > 1200 || (completed && outcome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                if let message { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                if saved != nil { ShareLink(item: report) { Label(tr("Partager le bilan enregistré", "Share saved review"), systemImage: "square.and.arrow.up") } }
+            }
+            Section(tr("Compétences à documenter", "Skills to document")) {
+                if let evidence {
+                    let documented = Set(evidence.map(\.skill))
+                    ForEach(goal.skills) { skill in
+                        Label(NativeSkillEvidenceCopy.skillTitle(skill, language) + " · " +
+                              (documented.contains(skill) ? tr("Preuve déclarée", "Self-reported evidence") : tr("À pratiquer", "To practice")),
+                              systemImage: documented.contains(skill) ? "doc.text" : "circle")
+                    }
+                } else { Text(tr("Registre indisponible", "Evidence unavailable")).foregroundStyle(.secondary) }
+                NavigationLink { NativeSkillEvidenceView(language: language) } label: {
+                    Label(tr("Ouvrir le registre", "Open evidence register"), systemImage: "doc.text")
+                }
+            }
+            if !histories.isEmpty {
+                Section(tr("Bilans précédents", "Previous reviews")) {
+                    ForEach(histories.filter { $0.week != selectedID }.sorted { $0.week > $1.week }) { entry in
+                        VStack(alignment: .leading) {
+                            Text(entry.week).font(.caption)
+                            Text(entry.milestone)
+                            Text(String(entry.actualMinutes) + " min · " + (entry.completed ? tr("Terminé (déclaré)", "Complete (reported)") : tr("En cours", "In progress"))).font(.footnote)
+                        }
+                    }
+                }
+            }
+        }.navigationTitle(tr("Bilan de la semaine", "Weekly review"))
+            .task { reload() }
+            .onChange(of: selectedID) { _ in reload() }
+    }
+    private func reload() {
+        do {
+            let plan = try NativeCareerPlanStore.load()
+            histories = (plan.checkIns ?? []).filter { $0.goalID == goal.id }
+            saved = histories.first { $0.week == selectedID }
+            milestone = saved?.milestone ?? ""; minutes = saved?.actualMinutes ?? 0
+            outcome = saved?.outcome ?? ""; completed = saved?.completed ?? false; message = nil
+        } catch { message = tr("Lecture impossible.", "Could not load review.") }
+        evidence = try? NativeEvidenceStore.appStore().load()
+    }
+    private func save() {
+        do {
+            let entry = NativeCareerWeek(goalID: goal.id, week: selectedID,
+                milestone: milestone.trimmingCharacters(in: .whitespacesAndNewlines), actualMinutes: minutes,
+                outcome: outcome.trimmingCharacters(in: .whitespacesAndNewlines), completed: completed)
+            var plan = try NativeCareerPlanStore.load()
+            guard plan.active?.id == goal.id else { throw NativeWorkspace.Rejection.changed }
+            var weeks = plan.checkIns ?? []
+            weeks.removeAll { $0.id == entry.id }
+            weeks.append(entry)
+            plan.checkIns = weeks
+            try NativeCareerPlanStore.save(plan)
+            reload()
+            message = tr("Bilan enregistré sur cet appareil.", "Review saved on this device.")
+        } catch { message = tr("Enregistrement impossible.", "Could not save review.") }
     }
 }
