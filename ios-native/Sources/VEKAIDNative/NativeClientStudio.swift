@@ -369,6 +369,15 @@ private struct NativeStudioToolkit: View {
         Text(t("Narration locale de prévisualisation", "Local narration preview")).font(.headline)
         Text(t("Les voix disponibles dépendent de l’iPhone. Ce moteur n’est pas une voix neuronale VEKAID.", "Available voices depend on the iPhone. This is not a VEKAID neural voice.")).font(.footnote).foregroundStyle(.secondary)
         TextEditor(text: $script).frame(minHeight: 140)
+        #if canImport(FluidAudio)
+        if language.identifier == "fr" || language.identifier == "en" {
+            NavigationLink {
+                NativeNeuralVoiceLab(text: script, french: fr)
+            } label: {
+                Label(t("Essayer la voix neuronale locale", "Try local neural voice"), systemImage: "waveform")
+            }
+        }
+        #endif
         Picker(t("Voix", "Voice"), selection: $voiceID) {
             Text(t("Automatique", "Automatic")).tag("")
             ForEach(voices, id: \.identifier) { voice in Text(voice.name + " · " + voice.language).tag(voice.identifier) }
