@@ -810,6 +810,17 @@ public struct RootView: View {
                     }.buttonStyle(NativeEditorialPressStyle())
                         .disabled(!canCreateMission)
                         .accessibilityIdentifier("native-work-role-followup-\(profile.rawValue)")
+                    Button {
+                        if profile == .itPro { openSuggestion(.live) }
+                        else { launchProfile(profile) }
+                    } label: {
+                        let experience = profile.experience(language.identifier)
+                        NativeProductRoute(title: profile == .itPro
+                                           ? (language.identifier == "fr" ? "Superviser mon environnement" : "Monitor my environment")
+                                           : experience.action, icon: experience.symbol)
+                    }
+                    .buttonStyle(NativeEditorialPressStyle())
+                    .accessibilityIdentifier("native-work-role-tool-\(profile.rawValue)")
                 }
             }
         })
@@ -826,10 +837,10 @@ public struct RootView: View {
     private var workCreateMission: AnyView {
         AnyView(VStack(alignment: .leading, spacing: 10) {
             if missions.isEmpty && loaded && !failed {
-                Text(NativeCodeRuleBook.text("Crée un objectif concret, ajoute les étapes et vérifie le résultat avant de le terminer. Essaie une mission : résoudre un incident de connexion.", "Create a concrete goal, add steps and check the result before completing it. Try a mission: troubleshoot a connection issue.", locale: language.identifier))
+                Text(NativeCodeRuleBook.text("Crée un objectif concret, ajoute les étapes et vérifie le résultat avant de le terminer.", "Create a concrete goal, add steps and check the result before completing it.", locale: language.identifier))
                     .font(.subheadline).foregroundStyle(VEKAIDTheme.muted)
                 Button {
-                    title = NativeCodeRuleBook.text("Diagnostiquer une connexion réseau", "Troubleshoot a network connection", locale: language.identifier)
+                    title = profile?.project(id: structuredDraftID, locale: language.identifier).title ?? NativeCodeRuleBook.text("Diagnostiquer une connexion réseau", "Troubleshoot a network connection", locale: language.identifier)
                     workTitleFocused = true
                 } label: {
                     Label(NativeCodeRuleBook.text("Préremplir un exemple", "Fill in an example", locale: language.identifier), systemImage: "lightbulb")
