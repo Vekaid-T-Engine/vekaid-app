@@ -135,3 +135,12 @@ test('15 items maximum across domains, reject missing locales and malformed date
   result.items[0].date='2026-02-31';
   assert.equal(E.validEdition(result,NOW),'date');
 });
+
+// The contributor may submit up to the edition quota; publication still deduplicates and verifies each URL.
+test('editorial input accepts fifteen distinct articles, rejects sixteen',()=>{
+  const sample=E.buildItem({...all()[0],url:'https://example.org/news'});
+  const items=Array.from({length:15},(_,i)=>({...sample,title:'Independent article '+i,ids:['DOT-'+i],url:'https://example.org/story-'+i,date:new Date(NOW).toISOString().slice(0,10)}));
+  const data={version:1,generatedAt:new Date(NOW).toISOString(),items};
+  assert.equal(E.fromDot(data,NOW).candidates.length,15);
+  assert.equal(E.fromDot({...data,items:[...items,items[0]]},NOW).state,'structure');
+});

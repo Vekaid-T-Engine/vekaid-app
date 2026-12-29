@@ -225,7 +225,7 @@ function validEdition(d, now, translated=false, maxAge=864e5) {
 // No arbitrary metadata from an incoming document is passed on to clients.
 function fromDot(data, now) {
   const bad = validEdition(data, now, false, 36*3600e3);
-  if (bad || data.items.length>4) return {state:bad||'too-many',candidates:[]};
+  if (bad || data.items.length>MAX_ITEMS) return {state:bad||'too-many',candidates:[]};
   const candidates = [];
   const content = ({title,category,summary,sections}) => ({title,category,summary,
     sections:sections.map(({heading,body})=>({heading,body}))});
