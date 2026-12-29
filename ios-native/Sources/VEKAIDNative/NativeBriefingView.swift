@@ -166,6 +166,10 @@ struct NativeBriefingView: View {
                     if reading.edition.items.count < 15 {
                         Text(language == "fr" ? "Édition partielle : \(reading.edition.items.count)/15 actualités publiées. Aucun article fictif n’est ajouté." : "Partial edition: \(reading.edition.items.count)/15 published stories. No invented stories are added.")
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                    } else {
+                        Label(language == "fr" ? "\(reading.edition.items.count) actualités publiées dans cette édition" : "\(reading.edition.items.count) stories published in this edition", systemImage: "checkmark.circle")
+                            .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                            .accessibilityIdentifier("native-briefing-edition-count")
                     }
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
@@ -448,6 +452,12 @@ private struct NativeBriefingDetail: View {
                             .font(.subheadline)
                     }
                     .listRowBackground(articleSurface)
+                    if !speech.voices(for: content.language).contains(where: { $0.quality.rawValue > 1 }) {
+                        Text(controlLanguage == "fr" ? "Pour une lecture plus naturelle, tu peux télécharger une voix améliorée dans les réglages d’accessibilité de ton iPhone. VEKAID utilisera les voix disponibles sur ton appareil." : "For more natural narration, you can download an enhanced voice in your iPhone accessibility settings. VEKAID uses voices available on your device.")
+                            .font(.footnote)
+                            .foregroundStyle(articleInk)
+                            .listRowBackground(articleSurface)
+                    }
                 }
                 #endif
                 #if os(iOS) && canImport(AVFoundation)
