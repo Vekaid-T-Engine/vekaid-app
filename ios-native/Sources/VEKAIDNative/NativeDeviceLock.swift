@@ -5,6 +5,27 @@ import UIKit
 
 private enum DeviceLockCopy {
     static let key = "vekaid.native.deviceLock.v1"
+    static func disableLabel(_ language: String) -> String {
+        switch language {
+        case "fr": return "Déverrouiller et désactiver le verrouillage"
+        case "de": return "Entsperren und Sperre deaktivieren"
+        case "es": return "Desbloquear y desactivar el bloqueo"
+        case "it": return "Sblocca e disattiva il blocco"
+        case "pt": return "Desbloquear e desativar o bloqueio"
+        case "nl": return "Ontgrendelen en vergrendeling uitschakelen"
+        case "ar": return "فتح التطبيق وإيقاف القفل"
+        case "zh-Hans": return "解锁并关闭应用锁"
+        case "ja": return "ロック解除してアプリロックを無効にする"
+        case "ko": return "잠금 해제 및 앱 잠금 끄기"
+        case "ru": return "Разблокировать и отключить блокировку"
+        case "tr": return "Kilidi aç ve uygulama kilidini kapat"
+        case "hi": return "अनलॉक करें और ऐप लॉक बंद करें"
+        case "vi": return "Mở khóa và tắt khóa ứng dụng"
+        case "id": return "Buka kunci dan nonaktifkan kunci aplikasi"
+        default: return "Unlock and turn off app lock"
+        }
+    }
+
     static func row(_ language: String) -> [String] {
         switch language {
         case "fr": return ["Verrouiller VEKAID sur cet appareil", "Déverrouiller VEKAID", "Utilise Face ID, Touch ID ou le code de l’appareil.", "Authentification impossible. Vérifie le code de l’appareil et réessaie."]
@@ -73,6 +94,7 @@ struct NativeDeviceLock: UIViewRepresentable {
         private var lockWindow: UIWindow?
         private var authentication: LAContext?
         private var initialized = false
+        private var lastPhase: ScenePhase?
         private var locked = false
         private var locale = "en"
 
@@ -85,13 +107,14 @@ struct NativeDeviceLock: UIViewRepresentable {
             locale = language
             if !enabled {
                 dismiss()
-            } else if !initialized || phase == .background {
+            } else if !initialized || (phase == .background && lastPhase != .background) {
                 authentication?.invalidate()
                 authentication = nil
                 locked = true
                 present()
             }
             initialized = true
+            lastPhase = phase
         }
 
         private func present(failed: Bool = false) {
@@ -106,6 +129,11 @@ struct NativeDeviceLock: UIViewRepresentable {
                     Text(failed ? copy[3] : copy[2]).multilineTextAlignment(.center)
                     Button(copy[1]) { [weak self] in self?.unlock() }
                         .buttonStyle(.borderedProminent).tint(Color(white: 0.82)).foregroundStyle(.black).controlSize(.large)
+                    Button(DeviceLockCopy.disableLabel(locale)) { [weak self] in self?.unlock(disabling: true) }
+                        .buttonStyle(.bordered)
+                        .tint(Color(white: 0.82))
+                        .controlSize(.large)
+                        .accessibilityIdentifier("native-device-lock-disable-after-auth")
                 }
                 .padding().frame(maxWidth: .infinity, maxHeight: .infinity)
                 .foregroundStyle(.white).background(Color.black.ignoresSafeArea())
@@ -114,7 +142,7 @@ struct NativeDeviceLock: UIViewRepresentable {
             shield.makeKeyAndVisible()
         }
 
-        private func unlock() {
+        private func unlock(disabling: Bool = false) {
             guard authentication == nil, locked else { return }
             let context = LAContext()
             authentication = context
@@ -123,7 +151,10 @@ struct NativeDeviceLock: UIViewRepresentable {
                     localizedReason: DeviceLockCopy.row(self?.locale ?? "en")[1])
                 guard let self, self.authentication === context else { return }
                 self.authentication = nil
-                if ok == true { self.dismiss() } else { self.present(failed: true) }
+                if ok == true {
+                    if disabling { UserDefaults.standard.set(false, forKey: DeviceLockCopy.key) }
+                    self.dismiss()
+                } else { self.present(failed: true) }
             }
         }
 

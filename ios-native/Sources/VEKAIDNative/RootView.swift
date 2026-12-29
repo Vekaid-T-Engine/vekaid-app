@@ -732,27 +732,15 @@ public struct RootView: View {
                 workRoleProject
                 workIntroduction
             }
-            if profile == .technician || profile == .itPro {
-                workWorkspace
-                workQuickAccess
-                workTodaySummary
-                workMissionGroup
-                workCreateMission
-                workImport
-            } else if profile == .developer || personalGoal == "build" {
-                workQuickAccess
-                workCreateMission
-                workMissionGroup
-                workWorkspace
-                workTodaySummary
-                workImport
-            } else {
-                workTodaySummary
-                workCreateMission
-                workMissionGroup
-                workImport
-                workQuickAccess
-                workWorkspace
+            ForEach(workRoleOrder, id: \.self) { section in
+                switch section {
+                case .summary: workTodaySummary
+                case .workspace: workWorkspace
+                case .tools: workQuickAccess
+                case .missions: workMissionGroup
+                case .create: workCreateMission
+                case .importData: workImport
+                }
             }
             workSecondBrain
         }
@@ -760,6 +748,26 @@ public struct RootView: View {
 
         .searchable(text: $missionSearch, prompt: Text(language.text(.searchMission)))
         .navigationTitle(language.text(.work))
+    }
+
+    private enum WorkRoleSection: Hashable {
+        case summary, workspace, tools, missions, create, importData
+    }
+
+    private var workRoleOrder: [WorkRoleSection] {
+        // Keep every tool available, but make the primary workflow distinct for each role.
+        switch profile {
+        case .some(.technician): return [.workspace, .tools, .summary, .missions, .create, .importData]
+        case .some(.itPro): return [.summary, .workspace, .missions, .tools, .importData, .create]
+        case .some(.developer): return [.tools, .create, .missions, .workspace, .summary, .importData]
+        case .some(.cyberSwitch): return [.missions, .workspace, .create, .summary, .tools, .importData]
+        case .some(.student): return [.create, .summary, .workspace, .missions, .importData, .tools]
+        case .some(.beginner): return [.create, .summary, .missions, .workspace, .tools, .importData]
+        case nil:
+            return personalGoal == "build"
+                ? [.tools, .create, .missions, .workspace, .summary, .importData]
+                : [.summary, .create, .missions, .importData, .tools, .workspace]
+        }
     }
 
     private var workIntroduction: AnyView {
