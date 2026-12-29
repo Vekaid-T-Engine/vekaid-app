@@ -43,11 +43,11 @@ test('verification drops unreachable links and falls back to the next primary UR
   assert.deepEqual(v.map(x=>x.url).sort(),[...reachable].sort());
 });
 
-test('selection: no repeat, unique sources, at most 2 per domain and 5 items',()=>{
+test('selection: no repeat, unique sources, at most 2 per domain and 15 items',()=>{
   const c=all().map(x=>({...x,url:x.urls[0]}));
   const {picked}=E.select(c,['CVE-2026-136716'],[]);
   assert(!picked.some(x=>x.ids.includes('CVE-2026-136716')),'already published id skipped');
-  assert(picked.length<=5&&new Set(picked.map(x=>x.url)).size===picked.length);
+  assert(picked.length<=15&&new Set(picked.map(x=>x.url)).size===picked.length);
   const per={};for(const p of picked)per[p.domain]=(per[p.domain]||0)+1;assert(Object.values(per).every(n=>n<=2));
   assert.equal(E.select(c,c.flatMap(x=>x.ids),[]).picked.length,0,'nothing new => nothing selected');
   assert.equal(E.buildEdition([],NOW,{}),null,'no edition is produced from nothing');
@@ -100,4 +100,68 @@ test('wording that machine translation does not betray (live check of run 465095
   assert.equal(c.domain,'IA','MCP / Jupyter tooling is classified as IA');
   const k=E.buildItem({kind:'kev',vendor:'TYPO3',product:'TYPO3 CMS',date:'2026-11-28',ids:['CVE-2026-1'],cwes:[],descriptions:['d'],due:'2026-12-01',ransomware:false,source:'CISA KEV',domain:'Cybersécurité',url:'https://example.org'});
   assert.equal(k.title,'TYPO3 CMS : vulnérabilité activement exploitée','vendor not repeated');
+});
+
+test('Dot is optional, cannot disclose arbitrary fields and takes precedence over tracked release URLs',async()=>{
+  const base=E.buildItem({...all()[0],url:'https://example.org/release'});
+  const data={version:1,generatedAt:new Date(NOW).toISOString(),items:[{...base,
+    ids:['DOT-42'],date:new Date(NOW).toISOString().slice(0,10),privateNote:'never copy'}]};
+  const dot=E.fromDot(data,NOW);
+  assert.equal(dot.state,'received');
+  const upstream={...dot.candidates[0],kind:'world',ids:['release-42'],priority:2,urls:[base.url+'?utm_source=x']};
+  const verified=await E.verifyLinks([upstream,...dot.candidates],async()=>true);
+  const selected=E.select(verified,[],[]).picked;
+  assert.equal(selected.length,1);
+  assert.equal(selected[0].kind,'dot');
+  const fresh=E.buildEdition(selected,NOW,{});
+  assert.equal(fresh.items[0].contributor,'Dot');
+  assert(!JSON.stringify(fresh).includes('privateNote'));
+  assert.equal(E.validEdition(fresh,NOW,true),'translations');
+  assert.equal(E.fromDot(data,NOW+37*3600e3).candidates.length,0);
+  assert.deepEqual(E.fromDot(null,NOW).candidates,[]);
+  data.items[0].url='https://192.168.10.1/';
+  assert.equal(E.fromDot(data,NOW).state,'url');
+});
+
+test('15 items maximum across domains, reject missing locales and malformed dates',()=>{
+  const sample=E.buildItem({...all()[0],url:'https://example.org/news'});
+  const candidates=Array.from({length:16},(_,i)=>({kind:'world',priority:2,date:sample.date,domain:'d'+i,
+    ids:['id-'+i],url:'https://example.org/'+i,item:{...sample,title:'Item '+i,ids:['id-'+i]}}));
+  const result=E.buildEdition(E.select(candidates,[],[]).picked,NOW,{});
+  assert.equal(result.items.length,15);
+  assert.equal(E.validEdition(result,NOW),null);
+  assert.equal(E.validEdition(result,NOW,true),'translations');
+  assert.equal(E.validEdition({...result,items:[...result.items,sample]},NOW),'structure');
+  result.items[0].date='2026-02-31';
+  assert.equal(E.validEdition(result,NOW),'date');
+});
+
+// The contributor may submit up to the edition quota; publication still deduplicates and verifies each URL.
+test('editorial input accepts fifteen distinct articles, rejects sixteen',()=>{
+  const sample=E.buildItem({...all()[0],url:'https://example.org/news'});
+  const items=Array.from({length:15},(_,i)=>({...sample,title:'Independent article '+i,ids:['DOT-'+i],url:'https://example.org/story-'+i,date:new Date(NOW).toISOString().slice(0,10)}));
+  const data={version:1,generatedAt:new Date(NOW).toISOString(),items};
+  assert.equal(E.fromDot(data,NOW).candidates.length,15);
+  assert.equal(E.fromDot({...data,items:[...items,items[0]]},NOW).state,'structure');
+});
+
+test('editorial v2 refuses context-free notes while keeping legacy input readable',()=>{
+  const sample=E.buildItem({...all()[0],url:'https://example.org/news'});
+  const row={...sample,title:'Example',ids:['DOT-context'],url:'https://example.org/story',date:new Date(NOW).toISOString().slice(0,10),
+    summary:'Version 123',sections:sample.sections.map(s=>({...s,body:'Short label only'}))};
+  const data={version:1,generatedAt:new Date(NOW).toISOString(),items:[row]};
+  assert.equal(E.fromDot(data,NOW).state,'received');
+  assert.equal(E.fromDot({...data,editorialVersion:2},NOW).state,'insufficient-context');
+});
+test('world release needs a technical fact and explains the terms',async()=>{
+  const world=require('../scripts/briefing-world.cjs');
+  const mk=body=>({draft:false,prerelease:false,id:42,tag_name:'b42',html_url:'https://github.com/ggml-org/llama.cpp/releases/tag/b42',published_at:new Date(NOW).toISOString(),body});
+  const run=body=>world.collect(async url=>url.includes('ggml-org/llama.cpp/releases')?[mk(body)]:[],NOW,24,{});
+  assert.equal((await run('Version 42')).candidates.length,0);
+  const result=await run('sycl: fuse the convolution window when the state is read from the cache (#42)\nCo-authored-by: test <foo@example.org>');
+  assert.equal(result.candidates.length,1);
+  const item=result.candidates[0].item;
+  assert(item.sections.some(s=>s.body.includes('SYCL est')));
+  assert(item.sections.some(s=>s.body.includes('Un cache conserve')));
+  assert(!JSON.stringify(item).includes('foo@example.org'));
 });

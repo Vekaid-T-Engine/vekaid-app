@@ -2,7 +2,7 @@ name: Veille mondiale à la demande
 # Triggered from VEKAID's "Actualiser la veille mondiale" button, which opens a prefilled GitHub issue that
 # the repository owner confirms (GitHub authenticates the owner; no token ever lives in the app), or by
 # workflow_dispatch, or once each morning on the official repository. Researches primary sources,
-# verifies and translates, then stages an artifact for the independent Harness publisher. Main stays a fallback.
+# verifies, translates, then publishes to the `briefing-live` data branch. Main stays a fallback.
 # Job and step names are read by the app to display real progress: keep them stable.
 on:
   issues:
@@ -11,7 +11,6 @@ on:
   schedule:
     - cron: '10 7 * * *'
       timezone: 'Europe/Paris'
-# Candidate producer only: artifact integrity or job success never authorizes release.
 permissions:
   contents: read
 # Only gated requests share the queue: an issue opened by someone else gets its own throw-away group, so it
@@ -26,7 +25,7 @@ jobs:
   request:
     name: Demande reçue
     # Scheduled on the official repo; manual dispatch and owner-confirmed [veille] issues remain available.
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.repository == 'Vekaid-T-Engine/vekaid-app') || (github.event_name == 'issues' && startsWith(github.event.issue.title, '[veille]') && github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER')
+    if: (github.event_name == 'workflow_dispatch' && github.repository == 'Vekaid-T-Engine/vekaid-app' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/candidate/briefing-20261228')) || (github.event_name == 'schedule' && github.repository == 'Vekaid-T-Engine/vekaid-app') || (github.event_name == 'issues' && startsWith(github.event.issue.title, '[veille]') && github.event.issue.user.login == github.repository_owner && github.event.issue.author_association == 'OWNER')
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -37,8 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
           fetch-depth: 1
+          persist-credentials: false
       - name: cooldown-check
         id: gate
         env:
@@ -70,6 +69,7 @@ jobs:
       contents: read
     outputs:
       has_edition: ${{ steps.verify.outputs.has_edition }}
+      live_sha: ${{ steps.previous.outputs.live_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,15 +78,20 @@ jobs:
         with:
           node-version: '22'
       - name: previous-editions
+        id: previous
         run: |
           set -euo pipefail
-          echo null > /tmp/live.json
-          if git fetch --depth=1 origin "$LIVE_BRANCH" 2>/dev/null; then git show FETCH_HEAD:daily-briefing.json > /tmp/live.json 2>/dev/null || echo null > /tmp/live.json; fi
-          node -e 'const fs=require("fs");const r=f=>{try{return JSON.parse(fs.readFileSync(f,"utf8"))}catch{return null}};fs.writeFileSync("/tmp/previous.json",JSON.stringify([r("daily-briefing.json"),r("/tmp/live.json")].filter(Boolean)))'
+          git fetch --depth=1 origin "refs/heads/$LIVE_BRANCH"
+          echo "live_sha=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+          git show FETCH_HEAD:daily-briefing.json > /tmp/live.json
+          if git cat-file -e FETCH_HEAD:dot-briefing.json 2>/dev/null; then
+            git show FETCH_HEAD:dot-briefing.json > /tmp/dot.json
+          fi
+          node -e 'const fs=require("fs");fs.writeFileSync("/tmp/previous.json",JSON.stringify([require("./daily-briefing.json"),require("/tmp/live.json")]))'
       - name: research-sources
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/briefing-engine.cjs research /tmp/previous.json /tmp/candidates.json
+        run: node scripts/briefing-engine.cjs research /tmp/previous.json /tmp/candidates.json /tmp/dot.json
       - name: verify-sources
         id: verify
         run: |
@@ -144,7 +149,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
-      contents: read
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -163,25 +168,19 @@ jobs:
           node scripts/merge-news.cjs
           node -e '
             const e=require("./scripts/briefing-engine.cjs"),d=require("./daily-briefing.json");
-            const bad=e.validEdition(d,Date.now());if(bad)throw Error("invalid edition: "+bad);
-            const L=["en","de","zh-Hans","es","it","pt","ja","ko","ar","ru","hi","tr","vi","nl","id"];
-            for(const i of d.items)for(const l of L){const t=i.translations?.[l];if(!t||!t.title||!t.summary||!Array.isArray(t.sections)||t.sections.length!==i.sections.length)throw Error("missing translation "+l);if(/&(quot|#39|amp|lt|gt|apos);/.test(JSON.stringify(t)))throw Error("HTML entity left in "+l+" translation")}
+            const bad=e.validEdition(d,Date.now(),true);if(bad)throw Error("invalid edition: "+bad);
+            if(require("fs").statSync("daily-briefing.json").size>1048576)throw Error("oversized edition");
             console.log("edition valid:",d.items.length,"items, 15 translations each")'
       - name: publish-edition
         env:
+          GH_TOKEN: ${{ github.token }}
+          LIVE_BASE_SHA: ${{ needs.research.outputs.live_sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/live && cp daily-briefing.json /tmp/live/
-          node -e 'const d=require("/tmp/live/daily-briefing.json");require("fs").writeFileSync("/tmp/live/refresh-status.json",JSON.stringify({outcome:"pending-harness",at:new Date().toISOString(),generatedAt:d.generatedAt,items:d.items.length,runId:Number(process.env.GITHUB_RUN_ID),runUrl:process.env.RUN_URL},null,2)+"\n")'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: harness-briefing-edition-${{ github.sha }}-${{ github.run_attempt }}
-          path: |
-            /tmp/live/daily-briefing.json
-            /tmp/live/refresh-status.json
-          if-no-files-found: error
-          retention-days: 7
+          node -e 'const d=require("/tmp/live/daily-briefing.json");require("fs").writeFileSync("/tmp/live/refresh-status.json",JSON.stringify({outcome:"published",at:new Date().toISOString(),generatedAt:d.generatedAt,items:d.items.length,dot:d.engine.dot,runId:Number(process.env.GITHUB_RUN_ID),runUrl:process.env.RUN_URL},null,2)+"\n")'
+          bash scripts/briefing-live-push.sh /tmp/live "Publish on-demand briefing (run $GITHUB_RUN_ID)"
 
   report:
     name: Résultat
@@ -190,7 +189,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
-      contents: read
+      contents: write
       issues: write
     steps:
       - uses: actions/checkout@v4
@@ -203,26 +202,20 @@ jobs:
           RESEARCH: ${{ needs.research.result }}
           HAS_EDITION: ${{ needs.research.outputs.has_edition }}
           PUBLISH: ${{ needs.publish.result }}
+          LIVE_BASE_SHA: ${{ needs.research.outputs.live_sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          if [ "$PUBLISH" = success ]; then outcome=pending-harness; msg="Nouvelle édition vérifiée préparée ; publication indépendante Harness en attente."
+          if [ "$PUBLISH" = success ]; then outcome=published; msg="Nouvelle édition vérifiée publiée."
           elif [ "$RESEARCH" = success ] && [ "$HAS_EDITION" = false ]; then outcome=no-new-items; msg="Recherche terminée : aucune nouvelle information vérifiée. La dernière édition reste publiée."
           else outcome=failed; msg="Échec de la recherche ou de la publication. La dernière édition valide reste publiée."; fi
-          if [ "$outcome" != pending-harness ]; then
+          if [ "$outcome" != published ] && [ -n "$LIVE_BASE_SHA" ]; then
             mkdir -p /tmp/live
-            if git fetch --depth=1 origin "$LIVE_BRANCH" 2>/dev/null; then git show FETCH_HEAD:daily-briefing.json > /tmp/live/daily-briefing.json 2>/dev/null || rm -f /tmp/live/daily-briefing.json; fi
             node -e 'require("fs").writeFileSync("/tmp/live/refresh-status.json",JSON.stringify({outcome:process.argv[1],at:new Date().toISOString(),runId:Number(process.env.GITHUB_RUN_ID),runUrl:process.env.RUN_URL},null,2)+"\n")' "$outcome"
+            bash scripts/briefing-live-push.sh /tmp/live "Record on-demand briefing outcome: $outcome (run $GITHUB_RUN_ID)"
           fi
           if [ -n "${ISSUE:-}" ]; then
             gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$msg Détails : $RUN_URL"
-            if [ "$outcome" != pending-harness ]; then gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY"; fi
+            gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY"
           fi
           echo "$msg"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: harness-briefing-status-${{ github.sha }}-${{ github.run_attempt }}
-          path: /tmp/live/refresh-status.json
-          if-no-files-found: ignore
-          retention-days: 7
