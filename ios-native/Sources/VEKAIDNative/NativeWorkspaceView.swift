@@ -559,6 +559,12 @@ private struct WorkspaceEntryEditor: View {
             }
             if let entry {
                 sourceLink(entry)
+                if group == .audit {
+                    NavigationLink { NativeLessonEvidenceView(audit: entry, language: language) } label: {
+                        Label(language.identifier == "fr" ? "Preuves liées à la fiche" : "Linked evidence", systemImage: "doc.text")
+                    }
+                    .disabled(title != entry.title || content != entry.body)
+                }
                 NavigationLink {
                     NativeWorkspaceLinksView(language: language, group: group, entry: entry, missions: missions, saveMission: saveMission)
                 } label: {

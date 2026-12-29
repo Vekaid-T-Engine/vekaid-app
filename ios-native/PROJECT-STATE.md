@@ -165,3 +165,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### CV discovery and incident scope
 - Base 172b0fa25857ddbe899f5a106045050b7d80ddcd. Create a CV directly from quick access or Career without prerequisites. Portfolio can start in CV mode with the user's selected evidence. Completed learning threads link back to portfolio selection. Existing review and export checks retained.
 - Incident notebook adapts the actual questions and saved audit to individual, unknown or shared impact. No remote actions. FR/EN scope copy, existing CV translations. Source review only. No simulator, production dispatch or device validation. Still open: automatic linkage is not implied by a navigation link, incident evidence references, Connect sessions, voice engines, remaining translations and physical acceptance.
+
+
+### Incident and Workspace evidence
+- Base 4a30e639cfaca920449b73a2b352aed1e8c1ee88. Saved incidents and unchanged Workspace audit entries reopen the same proof form and filtered history, using a stable private audit reference. Source equality checked on load and before save. No incident body copied into the proof. Public portfolio/CV reference rendering excludes the audit namespace. Existing lesson initializer and evidence schema retained. Manual evidence only, no grading or automatic certification. Checked call labels, insertion order and export guard in source. Native compilation and device acceptance outstanding.

@@ -365,10 +365,33 @@ struct NativeMissionProofDraft: View {
 
 /// A lesson's practice can be documented separately from its quiz result.
 struct NativeLessonEvidenceView: View {
-    let lessonID: Int
+    private let reference: String
+    private let audit: NativeWorkspace.Entry?
     let title: String
     let practice: String
     let language: NativeShellLocale
+
+    init(lessonID: Int, title: String, practice: String, language: NativeShellLocale) {
+        reference = "vekaid-lesson:" + String(lessonID)
+        audit = nil
+        self.title = title
+        self.practice = practice
+        self.language = language
+    }
+
+    init(audit: NativeWorkspace.Entry, language: NativeShellLocale) {
+        self.audit = audit
+        self.language = language
+        title = audit.title
+        practice = audit.date
+        reference = "vekaid-audit:" + audit.id
+    }
+
+    private func validateSource() throws {
+        guard let audit else { return }
+        let snapshot = try NativeWorkspaceStore.defaultStore().load()
+        guard snapshot[.audit].contains(audit) else { throw NativeWorkspace.Rejection.changed }
+    }
     @State private var skill: NativeSkill?
     @State private var kind: NativeEvidenceKind = .lab
     @State private var proof = ""
@@ -376,7 +399,6 @@ struct NativeLessonEvidenceView: View {
     @State private var available = false
     @State private var notice: NativeSkillEvidenceCopy.Key?
 
-    private var reference: String { "vekaid-lesson:" + String(lessonID) }
     private func copy(_ key: NativeSkillEvidenceCopy.Key) -> String { NativeSkillEvidenceCopy.text(key, language) }
 
     var body: some View {
@@ -420,12 +442,14 @@ struct NativeLessonEvidenceView: View {
                 }
             } header: { Text(copy(.history)) }
         }
-        .navigationTitle(NativeExpansionCopy.text(.lessonProof, language.identifier))
+        .navigationTitle(audit == nil ? NativeExpansionCopy.text(.lessonProof, language.identifier) :
+            (language.identifier == "fr" ? "Preuves liées à la fiche" : "Linked evidence"))
         .task { reload() }
     }
 
     private func reload() {
         do {
+            try validateSource()
             records = try NativeEvidenceStore.appStore().load().filter { $0.ref == reference }
             available = true
         } catch { available = false; notice = .storageUnavailable }
@@ -433,6 +457,7 @@ struct NativeLessonEvidenceView: View {
     private func save() {
         guard available, let skill else { return }
         do {
+            try validateSource()
             let store = try NativeEvidenceStore.appStore()
             let entry = try NativeEvidenceRegister.make(skill: skill, kind: kind, proof: proof, reference: reference)
             let next = try store.load() + [entry]

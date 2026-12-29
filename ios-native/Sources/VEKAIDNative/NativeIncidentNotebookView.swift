@@ -10,7 +10,8 @@ struct NativeIncidentNotebookView: View {
     @State private var context = ""
     @State private var outcome = ""
     @State private var notice: String?
-    @State private var saved = false
+    @State private var savedEntry: NativeWorkspace.Entry?
+    private var saved: Bool { savedEntry != nil }
     private var fr: Bool { language.identifier == "fr" }
     private func tr(_ a: String, _ b: String) -> String { fr ? a : b }
 
@@ -98,7 +99,11 @@ struct NativeIncidentNotebookView: View {
                     if let notice { Text(notice).font(.footnote) }
                     if saved {
                         NavigationLink { NativeWorkspaceView(language: language) } label: { Label("Workspace", systemImage: "tray.full") }
-                        NavigationLink { NativeSkillEvidenceView(language: language) } label: { Label(tr("Documenter une preuve", "Document evidence"), systemImage: "doc.text") }
+                        if let savedEntry {
+                            NavigationLink { NativeLessonEvidenceView(audit: savedEntry, language: language) } label: {
+                                Label(tr("Documenter une preuve", "Document evidence"), systemImage: "doc.text")
+                            }
+                        }
                     }
                 }
             }
@@ -114,7 +119,7 @@ struct NativeIncidentNotebookView: View {
             let snapshot = try NativeWorkspace.edited(store.load(), group: .audit, replacing: nil,
                                                        title: scenario.title(fr), body: body)
             try store.save(snapshot)
-            saved = true
+            savedEntry = snapshot[.audit].first
             notice = tr("Fiche enregistrée ; résultat déclaré, non certifié.", "Entry saved; outcome self-reported, not certified.")
         } catch { notice = tr("Enregistrement impossible", "Unable to save") }
     }
