@@ -79,7 +79,7 @@ struct NativeBriefingView: View {
             guard matchesFocus(item) else { return false }
             let content = item.localized(language)
             guard selectedCategory == nil || content.category == selectedCategory else { return false }
-            return term.isEmpty || [content.title, content.summary, item.source, item.title, content.category]
+            return term.isEmpty || ([content.title, content.summary, item.source, item.title, content.category] + content.sections.flatMap { [$0.heading, $0.body] })
                 .contains { $0.localizedStandardContains(term) }
         }
         guard personalOnly && focus == .all else { return result }
@@ -467,7 +467,7 @@ struct NativeBriefingDetail: View {
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
     @AppStorage(NativeAccounts.storageKey(NativeBriefingReadHistory.key)) private var readHistory = Data()
     private enum ReadingDepth: String, CaseIterable { case essential, explanation, sources }
-    @State private var depth: ReadingDepth = .essential
+    @State private var depth: ReadingDepth = .explanation
     @State private var captureNotice: String?
 
     private func expansion(_ key: NativeExpansionCopy.Key) -> String { NativeExpansionCopy.text(key, controlLanguage) }
@@ -623,6 +623,16 @@ struct NativeBriefingDetail: View {
                     highlighted(section.heading, block: 2 + index * 2)
                         .accessibilityAddTraits(.isHeader)
                         .id(2 + index * 2)
+                }
+            }
+            if depth == .explanation {
+                Section {
+                    NavigationLink {
+                        NativeBriefingStudyView(article: article, content: content, controlLanguage: controlLanguage)
+                    } label: {
+                        Label(controlLanguage == "fr" ? "Vérifier ma compréhension" : "Check my understanding", systemImage: "questionmark.bubble")
+                    }
+                    .listRowBackground(articleSurface)
                 }
             }
             Section {
