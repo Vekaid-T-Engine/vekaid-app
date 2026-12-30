@@ -279,3 +279,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Build number consistency and widget archive checks
 - Base 06028254bd2575f73d9aadcaf1e973bdec4d7f79. Reuse the build step's device_version via GITHUB_ENV instead of recomputing a divergent expected version. Check the packaged WidgetKit extension, identifier, versions, binary presence, audio/Live Activities keys, practice URL registration and bilingual question pack before accepting an IPA.
 - Local in-memory ZIP fixtures 3/3: matching release accepted, wrong widget build rejected, missing URL scheme rejected. No iOS compilation, simulator, real IPA acceptance or workflow dispatch. Swift toolchain unavailable on this Windows host.
+
+
+### Career — prepare a targeted application
+- Base da7ba0ff54f3e1c82f19f547637663076fbb063f. Portfolio selection opens an ephemeral role/company worksheet. Each selected record prompts a requirement and a user-written example. Report includes only user-written fields, with exact preview and explicit review reset after edits. No auto-send, no CV mutation or raw evidence export.
+- Added targeted XCTest for selection boundaries and missing fields. Static checks only. Physical share sheet and navigation pending.

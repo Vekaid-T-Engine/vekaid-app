@@ -73,6 +73,14 @@ struct NativePortfolioView: View {
                     .accessibilityAddTraits(selected.contains(item.id) ? [.isSelected] : [])
                 }
                 NavigationLink {
+                    NativeApplicationPrep(language: language, entries: chosen)
+                } label: {
+                    Label(language.identifier == "fr" ? "Préparer une candidature" : "Prepare an application",
+                          systemImage: "briefcase")
+                }
+                .disabled(chosen.isEmpty)
+                .accessibilityIdentifier("native-portfolio-application")
+                NavigationLink {
                     NativePortfolioPreview(language: language, entries: chosen)
                 } label: { Label(NativeCVCopy.text(.open, language.identifier), systemImage: "doc.text.magnifyingglass") }
                 .accessibilityIdentifier("native-portfolio-preview")
