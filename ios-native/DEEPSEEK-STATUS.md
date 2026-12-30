@@ -24,6 +24,18 @@ Statuts : 🔴 Absent · 🟠 Partiellement développé · 🔵 Développé mais
 
 Aucun simulateur, aucune compilation IPA, aucun test iPhone, aucune modification Firebase/GitHub Actions/Guardian/Harness, aucune fusion.
 
+## 0. Passe Lot 2 — branche `deepseek/build70-lot2-750d612`
+
+Base : `f2d8921` (règle Windows/WSL), worktree propre au départ. Aucun merge, aucune modification de la candidate ni des fichiers interdits. Validation limitée à la règle Windows/WSL ; aucun simulateur, Xcode, IPA ou test iPhone.
+
+| Lot | État | Fichiers / preuves ciblées | Commit |
+|---|---|---|---|
+| 1. Comptes et récupération | 🟠 code livré, non exécuté sur iOS | `NativeAccountSession` : chargement strict du registre, échec de lecture distingué d’un compte absent, reprise `USER_NOT_FOUND`, rollback si sauvegarde Keychain échouée (closures remplaçables). `NativeEmailAuthView` : mode e-mail désactivé pendant requête. Tests ciblés ajoutés dans `NativeEmailAuthTests` et `NativeAccountsTests` (données fictives, isolation invité/comptes). `swiftc -parse` ciblé OK ; `git diff --check` OK. | `4e12ee3` |
+| 2. Accueil et accessibilité | 🟠 code livré, non exécuté sur iOS | `NativeOnboardingView` : 7 étapes nommées (`stepCount`), compteur localisé, libellés Retour/Passer, saut explicite et retour édition conservés, titres multilignes. `NativeSignInView` / `NativeEmailAuthView` : libellés et messages multilignes. Test statique 7 étapes / 6 profils / 16 langues ajouté dans `NativeOnboardingTests`. `swiftc -parse` ciblé OK ; `git diff --check` OK. | `1b23079` |
+| 3. Traductions | 🟠 table prioritaire ajoutée, non branchée aux vues | Inventaire indicatif du 30/12 : 39 fichiers Swift contiennent encore 798 motifs FR/EN directs (`tr(`, comparaison `fr`, ternaire), hors tables localisées. Nouvelle table `NativeBriefingCopy` : 24 clés × 16 langues pour le flux Veille, variables `{count}`/`{total}` et nombres localisés via `NativeLocalizedCount`. Test `NativeBriefingCopyTests` ajouté. Harnais Swift pur 16 langues/24 clés : `BRIEF_COPY_OK`. `swiftc -parse` ciblé OK ; `git diff --check` OK. | lot 3 |
+
+Limites : aucune exécution XCTest ni SwiftUI iOS ; les vues des autres modules ne sont pas modifiées par le lot 3 (tables préparées séparément, conformément au périmètre). La revue linguistique humaine des 16 langues reste une vérification éditoriale non réalisée.
+
 ## 1. Matrice d’audit — exigences IPA 68/69 et axes attribués
 
 | Fonctionnalité demandée | État | Implémentation existante (fichiers / fonctions) | Commit de référence | Défauts constatés / corrigés | Travail restant | Validation nécessaire |
