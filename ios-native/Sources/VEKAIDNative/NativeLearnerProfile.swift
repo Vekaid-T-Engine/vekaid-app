@@ -353,17 +353,19 @@ struct NativeForYouPanel: View {
     let open: (NativeLearnerProfile.Suggestion) -> Void
     let launch: (NativeLearnerProfile) -> Void
     let active: Bool
+    let primaryPresentedAbove: Bool
     @State private var greeting: NativeVekMotion.Mood = .welcome
     @Environment(\.dynamicTypeSize) private var type
 
     @AppStorage private var stored: String
     @State private var choosing = false
 
-    init(language: NativeShellLocale, open: @escaping (NativeLearnerProfile.Suggestion) -> Void, launch: @escaping (NativeLearnerProfile) -> Void, active: Bool = true) {
+    init(language: NativeShellLocale, open: @escaping (NativeLearnerProfile.Suggestion) -> Void, launch: @escaping (NativeLearnerProfile) -> Void, active: Bool = true, primaryPresentedAbove: Bool = false) {
         self.language = language
         self.open = open
         self.launch = launch
         self.active = active
+        self.primaryPresentedAbove = primaryPresentedAbove
         _stored = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeLearnerProfile.storageKey))
     }
 
@@ -409,11 +411,13 @@ struct NativeForYouPanel: View {
                         .accessibilityIdentifier("native-for-you-title")
                     let plan = profile.experience(language.identifier)
                     introduction(plan.headline, plan.outcome, id: "native-vek-welcome")
-                    Button { launch(profile) } label: {
-                        NativeProductRoute(title: plan.action, icon: plan.symbol)
+                    if !primaryPresentedAbove {
+                        Button { launch(profile) } label: {
+                            NativeProductRoute(title: plan.action, icon: plan.symbol)
+                        }
+                        .buttonStyle(NativeEditorialPressStyle())
+                        .accessibilityIdentifier("native-profile-primary-\(profile.rawValue)")
                     }
-                    .buttonStyle(NativeEditorialPressStyle())
-                    .accessibilityIdentifier("native-profile-primary-\(profile.rawValue)")
                     VStack(alignment: .leading, spacing: 9) {
                         ForEach(Array(plan.practices.enumerated()), id: \.offset) { index, step in
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
