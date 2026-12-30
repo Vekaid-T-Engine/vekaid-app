@@ -402,6 +402,9 @@ final class NativeAccountSession: ObservableObject {
     /// True when the request left the device; the message never says whether an account exists.
     func sendPasswordReset(_ email: String) async -> Bool {
         guard let auth = emailAuth else { emailFailure = .notConfigured; return false }
+        guard phase != .working, pendingVerification == nil else { return false }
+        phase = .working
+        defer { if phase == .working { phase = .idle } }
         do { try await auth.sendPasswordReset(email: email); emailFailure = nil; return true }
         catch let failure as NativeEmailAuth.Failure { emailFailure = failure; return false }
         catch { emailFailure = .network; return false }
