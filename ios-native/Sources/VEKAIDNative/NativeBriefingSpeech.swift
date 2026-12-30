@@ -143,6 +143,7 @@ enum NativeBriefingSpeech {
 
 #if os(iOS) && canImport(AVFoundation)
 import AVFoundation
+import MediaPlayer
 import Combine
 import NaturalLanguage
 
@@ -169,6 +170,11 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
     private let synthesizer = AVSpeechSynthesizer()
     private var lastProgressUpdate: TimeInterval = 0
 
+    @Published private(set) var backgroundActive = false
+    @Published private(set) var audioUnavailable = false
+    private var commands: [(MPRemoteCommand, Any)] = []
+    private var sessionID = UUID()
+    private var priorAudio: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
     private var sessionEvents = Set<AnyCancellable>()
 
     override init() {
@@ -254,11 +260,71 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         synthesizer.speak(utterance)
     }
 
+    private func startBackground(title: String) {
+        let audio = AVAudioSession.sharedInstance()
+        let previous = (audio.category, audio.mode, audio.categoryOptions)
+        do {
+            try audio.setCategory(.playback, mode: .spokenAudio)
+            try audio.setActive(true)
+        } catch {
+            try? audio.setCategory(previous.0, mode: previous.1, options: previous.2)
+            audioUnavailable = true
+            return
+        }
+        priorAudio = previous
+        backgroundActive = true
+        let center = MPRemoteCommandCenter.shared()
+        let owner = sessionID
+        for (index, command) in [center.playCommand, center.pauseCommand, center.togglePlayPauseCommand, center.stopCommand].enumerated() {
+            let token = command.addTarget { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.sessionID == owner, self.backgroundActive, self.isPlaying else { return }
+                    switch index {
+                    case 0: if self.isPaused { self.togglePause() }
+                    case 1: if !self.isPaused { self.suspendPlayback() }
+                    case 2: self.togglePause()
+                    default: self.stop()
+                    }
+                }
+                return .success
+            }
+            commands.append((command, token))
+        }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+            MPMediaItemPropertyTitle: title, MPMediaItemPropertyArtist: "VEKAID",
+            MPNowPlayingInfoPropertyPlaybackRate: 1.0
+        ]
+    }
+
+    private func updatePlaybackRate() {
+        guard backgroundActive else { return }
+        let center = MPNowPlayingInfoCenter.default()
+        var info = center.nowPlayingInfo ?? [:]
+        info[MPNowPlayingInfoPropertyPlaybackRate] = isPaused ? 0.0 : 1.0
+        center.nowPlayingInfo = info
+    }
+
+    private func endBackground() {
+        guard backgroundActive else { return }
+        sessionID = UUID()
+        for (command, token) in commands { command.removeTarget(token) }
+        commands.removeAll()
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        backgroundActive = false
+        let audio = AVAudioSession.sharedInstance()
+        if let previous = priorAudio, audio.category == .playback, audio.mode == .spokenAudio {
+            try? audio.setActive(false, options: .notifyOthersOnDeactivation)
+            try? audio.setCategory(previous.0, mode: previous.1, options: previous.2)
+        }
+        priorAudio = nil
+    }
+
     func suspendPlayback() {
         if isPreviewing { stop(); return }
         guard isPlaying, !isPaused else { return }
         if synthesizer.isPaused || synthesizer.pauseSpeaking(at: .immediate) {
             isPaused = true
+            updatePlaybackRate()
         } else {
             stop()
         }
@@ -267,13 +333,14 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
     func togglePause() {
         guard isPlaying else { return }
         if isPaused {
-            if synthesizer.continueSpeaking() { isPaused = false } else { stop() }
+            if synthesizer.continueSpeaking() { isPaused = false; updatePlaybackRate() } else { stop() }
         } else if synthesizer.pauseSpeaking(at: .word) {
             isPaused = true
+            updatePlaybackRate()
         }
     }
 
-    func play(_ content: NativeBriefingContent) {
+    func play(_ content: NativeBriefingContent, background: Bool = false) {
         guard !isPlaying, let voice = availableVoice(for: content.language) else { return }
         if isPreviewing { stop() }
         let blocks = NativeBriefingSpeech.blocks(for: content)
@@ -304,6 +371,8 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         isPaused = false
         activeBlock = nil
         activeRange = nil
+        audioUnavailable = false
+        if background { startBackground(title: content.title) }
         isPlaying = true
         for utterance in retainedUtterances { synthesizer.speak(utterance) }
     }
@@ -312,6 +381,7 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         segments = [:]
         previewID = nil
         _ = synthesizer.stopSpeaking(at: .immediate)
+        endBackground()
         retainedUtterances = []
         progress = 0
         spokenWord = ""

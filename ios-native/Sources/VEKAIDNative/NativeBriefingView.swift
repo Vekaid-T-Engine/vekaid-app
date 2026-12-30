@@ -481,6 +481,7 @@ struct NativeBriefingDetail: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @State private var backgroundReading = false
     @StateObject private var speech = NativeBriefingSpeechPlayer()
     #endif
 
@@ -505,8 +506,14 @@ struct NativeBriefingDetail: View {
                 let installedVoices = speech.voices(for: content.language)
                 let selectedVoice = speech.voiceSelection(for: content.language)
                 if speech.isPlaying || !installedVoices.isEmpty {
+                    Toggle(controlLanguage == "fr" ? "Continuer la lecture écran verrouillé" : "Keep playing when locked", isOn: $backgroundReading)
+                        .disabled(speech.isPlaying || speech.isPreviewing)
+                    if speech.audioUnavailable {
+                        Text(controlLanguage == "fr" ? "Audio en arrière-plan indisponible. Garde cet écran ouvert." : "Background audio unavailable. Keep this screen open.")
+                            .font(.footnote)
+                    }
                     Button {
-                        if speech.isPlaying { speech.togglePause() } else { depth = .explanation; speech.play(content) }
+                        if speech.isPlaying { speech.togglePause() } else { depth = .explanation; speech.play(content, background: backgroundReading) }
                     } label: {
                         Label(speech.isPlaying ? NativeBriefingSpeech.playbackLabel(controlLanguage, index: speech.isPaused ? 1 : 0) : NativeBriefingSpeech.title(controlLanguage, stopping: false),
                               systemImage: speech.isPlaying ? (speech.isPaused ? "play.fill" : "pause.fill") : "speaker.wave.2")
@@ -662,7 +669,7 @@ struct NativeBriefingDetail: View {
         .task(id: content.language) { speech.configure(language: content.language) }
         .onDisappear { speech.stop() }
         .onChange(of: scenePhase) { phase in
-            if phase != .active { speech.suspendPlayback() }
+            if phase != .active && !speech.backgroundActive { speech.suspendPlayback() }
         }
         .onChange(of: speech.activeBlock) { block in
             guard let block else { return }

@@ -217,3 +217,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Narration interruptions
 - Base ce2f82035f8a3ee3422749633ce9398b322be241. Request immediate pause instead of discarding the article on scene inactivity, interruption onset or audio device loss. Stop voice samples. Manual resume only. Failed pause/resume clears stale state, leaving the article stops playback. This does not enable background playback or lock-screen controls.
 - Static review of three event subscriptions and view lifecycle only. Physical checks pending for calls, headphones, app switching and audio service reset. No simulator or compilation.
+
+
+### Opt-in locked screen narration
+- Base b19a871a89a13b158c4ea7fb619658b90a405e59. Both iOS app targets merge an audio background mode plist. Article-specific opt-in, playback audio session, now playing title and remote play/pause/toggle/stop handlers with session ownership. Default foreground mode remains. Preview and headset interruption rules preserved.
+- Static checks only. Verify built plist, app lock, audio routing, interruption, remote controls and Studio handoff on iPhone before release. No final build dispatched.
