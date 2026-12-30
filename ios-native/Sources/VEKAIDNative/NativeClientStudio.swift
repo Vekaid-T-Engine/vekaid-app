@@ -204,6 +204,9 @@ private struct NativeStudioToolkit: View {
     @State private var rate = Double(AVSpeechUtteranceDefaultSpeechRate)
     @State private var speech = AVSpeechSynthesizer()
     @State private var voiceWriter = NativeStudioVoiceWriter()
+    @State private var voiceExportToken = UUID()
+    @State private var narrationOutput: URL?
+    @State private var writingNarration = false
     @State private var exporting = false
     @State private var error: String?
     @State private var teleprompter = false
@@ -231,10 +234,18 @@ private struct NativeStudioToolkit: View {
         }
     }
 
-    private func narration() -> AVSpeechUtterance? {
+    private func voiceQuality(_ voice: AVSpeechSynthesisVoice) -> String {
+        switch voice.quality {
+        case .premium: return t("Premium", "Premium")
+        case .enhanced: return t("Améliorée", "Enhanced")
+        default: return t("Standard", "Standard")
+        }
+    }
+
+    private func narration(text: String? = nil) -> AVSpeechUtterance? {
         let available = voices
         guard let voice = available.first(where: { $0.identifier == voiceID }) ?? available.first else { return nil }
-        let utterance = AVSpeechUtterance(string: script)
+        let utterance = AVSpeechUtterance(string: text ?? script)
         utterance.voice = voice
         utterance.rate = Float(rate)
         utterance.pitchMultiplier = Float(pitch)
@@ -261,7 +272,13 @@ private struct NativeStudioToolkit: View {
             }
             Picker(t("Voix", "Voice"), selection: $voiceID) {
                 Text(t("Automatique", "Automatic")).tag("")
-                ForEach(voices, id: \.identifier) { voice in Text(voice.name + " · " + voice.language).tag(voice.identifier) }
+                ForEach(voices, id: \.identifier) { voice in
+                    Text(voice.name + " · " + voice.language + " · " + voiceQuality(voice)).tag(voice.identifier)
+                }
+            }
+            if let selected = voices.first(where: { $0.identifier == voiceID }) ?? voices.first {
+                Text(t("Voix utilisée", "Selected voice") + ": " + selected.name + " · " + voiceQuality(selected))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Text(t("Vitesse", "Speed"))
             Slider(value: $rate, in: 0.35...0.6, step: 0.01)
@@ -340,21 +357,23 @@ private struct NativeStudioToolkit: View {
             guard kind == .voice, restoredDraft, let data = try? JSONEncoder().encode(settings),
                   data != settingsData else { return }
             settingsData = data
+            invalidateNarrationOutput()
         }
         .onChange(of: script) { value in
             guard restoredDraft else { return }
             let bounded = String(value.prefix(20_000))
             if bounded != value { script = bounded }
             if kind == .shortform { shortDraft = bounded }
-            if kind == .voice { voiceDraft = bounded }
+            if kind == .voice { voiceDraft = bounded; invalidateNarrationOutput() }
         }
         .onChange(of: scenePhase) { phase in
-            if phase != .active { if recording { finishRecording() }; stopRecognition() }
+            if phase != .active { if recording { finishRecording() }; stopRecognition(); cancelNarrationExport() }
         }
         .onDisappear {
             isVisible = false
             audioLoadToken = UUID()
             cancelAudioExport()
+            cancelNarrationExport()
             player?.pause()
             speech.stopSpeaking(at: .immediate)
             if recording { finishRecording() }
@@ -528,10 +547,18 @@ private struct NativeStudioToolkit: View {
     @ViewBuilder private var voiceTool: some View {
         Text(t("Narration locale de prévisualisation", "Local narration preview")).font(.headline)
         Text(t("Les voix disponibles dépendent de l’iPhone. Ce moteur n’est pas une voix neuronale VEKAID.", "Available voices depend on the iPhone. This is not a VEKAID neural voice.")).font(.footnote).foregroundStyle(.secondary)
-        TextEditor(text: $script).frame(minHeight: 140)
+        TextEditor(text: $script).frame(minHeight: 140).disabled(exporting)
         narrationControls
+        Button(t("Écouter un extrait comparatif", "Preview a comparison sample")) {
+            let excerpt = String(script.trimmingCharacters(in: .whitespacesAndNewlines).prefix(240))
+            guard !excerpt.isEmpty, let utterance = narration(text: excerpt) else { return }
+            player?.pause()
+            speech.stopSpeaking(at: .immediate)
+            speech.speak(utterance)
+        }.disabled(recording || recognizing || exporting || voices.isEmpty || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         Button(t("Écouter", "Listen")) {
             guard let utterance = narration() else { return }
+            player?.pause()
             speech.stopSpeaking(at: .immediate)
             speech.speak(utterance)
         }.disabled(recording || recognizing || exporting || voices.isEmpty || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -573,19 +600,34 @@ private struct NativeStudioToolkit: View {
         }
         Button(t("Générer un fichier audio", "Generate audio file")) {
             guard let utterance = narration() else { return }
+            player?.pause()
             speech.stopSpeaking(at: .immediate)
+            invalidateNarrationOutput()
+            let origin = NativeAccountLoadToken()
+            let token = UUID()
+            voiceExportToken = token
+            writingNarration = true
             exporting = true; output = nil; error = nil
             voiceWriter.write(utterance) { result in
-                exporting = false
+                guard token == voiceExportToken else {
+                    if case .success(let file) = result { try? FileManager.default.removeItem(at: file) }
+                    return
+                }
+                writingNarration = false; exporting = false
+                guard origin.matchesCurrent(), isVisible else {
+                    if case .success(let file) = result { try? FileManager.default.removeItem(at: file) }
+                    return
+                }
                 switch result {
-                case .success(let file):
-                    if isVisible { output = file } else { try? FileManager.default.removeItem(at: file) }
-                case .failure(let failure):
-                    if isVisible { error = failure.localizedDescription }
+                case .success(let file): narrationOutput = file; output = file
+                case .failure(let failure): error = failure.localizedDescription
                 }
             }
         }.disabled(recording || recognizing || exporting || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || voices.isEmpty)
-        if let output, output.pathExtension == "caf" {
+        if writingNarration {
+            Button(t("Annuler la génération", "Cancel generation"), action: cancelNarrationExport)
+        }
+        if let output, output == narrationOutput {
             Button(t("Modifier cette narration", "Edit this narration")) {
                 setAudioSource(output)
             }.disabled(recording || recognizing || exporting)
@@ -729,6 +771,21 @@ private struct NativeStudioToolkit: View {
             try data.write(to: url, options: .atomic)
             output = url; error = nil
         } catch { self.error = error.localizedDescription }
+    }
+
+    private func invalidateNarrationOutput() {
+        guard let file = narrationOutput else { return }
+        if output == file { output = nil }
+        // Retain a narration explicitly selected as an audio editing source.
+        if source != file { try? FileManager.default.removeItem(at: file) }
+        narrationOutput = nil
+    }
+
+    private func cancelNarrationExport() {
+        guard writingNarration else { return }
+        voiceExportToken = UUID()
+        voiceWriter.cancel()
+        writingNarration = false; exporting = false
     }
 
     @ViewBuilder private var audioClipControls: some View {
@@ -877,35 +934,57 @@ private struct NativeStudioCaption: Identifiable {
 /// AVSpeechSynthesizer's documented buffer stream ends with an empty PCM buffer.
 private final class NativeStudioVoiceWriter {
     private let synthesizer = AVSpeechSynthesizer()
+    private let lock = NSLock()
+    private var active: UUID?
+    private var url: URL?
     private var file: AVAudioFile?
     private var failure: Error?
-    private var finished = false
+
+    func cancel() {
+        lock.lock()
+        let previous = url
+        active = nil; url = nil; file = nil; failure = nil
+        lock.unlock()
+        if let previous {
+            synthesizer.stopSpeaking(at: .immediate)
+            try? FileManager.default.removeItem(at: previous)
+        }
+    }
+
     func write(_ utterance: AVSpeechUtterance, completion: @escaping (Result<URL, Error>) -> Void) {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-voice-" + UUID().uuidString).appendingPathExtension("caf")
-        file = nil; failure = nil; finished = false
+        cancel()
+        let token = UUID()
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-voice-" + UUID().uuidString).appendingPathExtension("caf")
+        lock.lock()
+        active = token; url = destination
+        lock.unlock()
         synthesizer.write(utterance) { [weak self] buffer in
-            guard let self, !self.finished else { return }
-            guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+            guard let self, let pcm = buffer as? AVAudioPCMBuffer else { return }
+            self.lock.lock()
+            guard self.active == token else { self.lock.unlock(); return }
             if pcm.frameLength == 0 {
-                self.finished = true
                 let hasAudio = self.file != nil
                 self.file = nil
                 let result: Result<URL, Error>
                 if let failure = self.failure { result = .failure(failure) }
-                else if hasAudio { result = .success(url) }
+                else if hasAudio { result = .success(destination) }
                 else { result = .failure(NSError(domain: "VEKAIDStudio", code: 1, userInfo: [NSLocalizedDescriptionKey: "No audio was produced."])) }
-                if case .failure = result { try? FileManager.default.removeItem(at: url) }
+                self.active = nil; self.url = nil; self.failure = nil
+                self.lock.unlock()
+                if case .failure = result { try? FileManager.default.removeItem(at: destination) }
                 DispatchQueue.main.async { completion(result) }
                 return
             }
-            guard self.failure == nil else { return }
-            do {
-                if self.file == nil {
-                    self.file = try AVAudioFile(forWriting: url, settings: pcm.format.settings,
-                                                commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved)
-                }
-                try self.file?.write(from: pcm)
-            } catch { self.failure = error }
+            if self.failure == nil {
+                do {
+                    if self.file == nil {
+                        self.file = try AVAudioFile(forWriting: destination, settings: pcm.format.settings,
+                                                   commonFormat: pcm.format.commonFormat, interleaved: pcm.format.isInterleaved)
+                    }
+                    try self.file?.write(from: pcm)
+                } catch { self.failure = error }
+            }
+            self.lock.unlock()
         }
     }
 }
