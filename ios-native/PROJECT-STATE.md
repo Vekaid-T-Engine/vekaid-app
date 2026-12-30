@@ -246,3 +246,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Windows companion candidate 1.2 RC
 - Separate unsigned candidate ZIP from seven launcher and runtime files. Existing stable archive preserved. Optional brand bitmap omitted. Verified ZIP CRC, exact entry list, Python AST, PowerShell syntax after BOM decoding, local Git blob identity and SHA-256 706dda6469569aaf700038c93b7022f11f88e6536829bd19a2db3750e667a06f. No execution of companion, LAN test or signing.
+
+
+### Archive reference correction
+- Initial tree stored a 40-byte text identifier. Replace it with actual binary blob 32bf49760ba56b29493e9fe0ceda2685e00a2935 before switching any app links.
