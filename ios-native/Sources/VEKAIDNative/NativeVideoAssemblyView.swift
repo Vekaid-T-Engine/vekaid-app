@@ -14,6 +14,12 @@ struct NativeVideoAssemblyView: View {
         let title: String
         let seconds: Double
         let bytes: Int
+        var startFraction: Double = 0
+        var endFraction: Double = 1
+        var muted = false
+
+        var selectedSeconds: Double { seconds * (endFraction - startFraction) }
+        var minimumFraction: Double { min(1, 0.1 / seconds) }
     }
     @State private var clips: [Clip] = []
     @State private var picking = false
@@ -32,7 +38,7 @@ struct NativeVideoAssemblyView: View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(tr("Montage local", "Local assembly")).font(.title2.bold())
-                Text(tr("Importe jusqu’à six clips de mêmes dimensions et orientation. Réorganise-les et exporte un MP4 avec leur son d’origine. Les fichiers restent sur l’appareil.", "Import up to six clips with matching dimensions and orientation. Reorder them and export an MP4 with original sound. Files stay on this device.")).font(.footnote).foregroundStyle(.secondary)
+                Text(tr("Importe jusqu’à six clips de mêmes dimensions et orientation. Découpe-les, réorganise-les et choisis le son de chaque clip avant d’exporter un MP4. Les fichiers restent sur l’appareil.", "Import up to six clips with matching dimensions and orientation. Trim, reorder and choose audio for each clip before exporting an MP4. Files stay on this device.")).font(.footnote).foregroundStyle(.secondary)
                 Button { picking = true } label: { Label(tr("Ajouter un clip", "Add clip"), systemImage: "plus.circle") }
                     .disabled(busy || clips.count >= 6)
                 if busy { ProgressView() }
@@ -42,7 +48,32 @@ struct NativeVideoAssemblyView: View {
                 ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(index + 1). " + clip.title).font(.headline)
-                        Text(String(format: "%.1f s", clip.seconds)).font(.caption)
+                        Text(String(format: "%.2f s / %.2f s", clip.selectedSeconds, clip.seconds)).font(.caption)
+                        if clip.minimumFraction < 1 {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(tr("Début", "Start") + ": " + String(format: "%.2f s", clip.seconds * clip.startFraction))
+                                    .font(.caption)
+                                Slider(value: Binding(get: { clips.first(where: { $0.id == clip.id })?.startFraction ?? clip.startFraction },
+                                                      set: { updateTrim(clip.id, start: $0) }), in: 0...1)
+                                    .accessibilityLabel(tr("Début du clip", "Clip start"))
+                                Text(tr("Fin", "End") + ": " + String(format: "%.2f s", clip.seconds * clip.endFraction))
+                                    .font(.caption)
+                                Slider(value: Binding(get: { clips.first(where: { $0.id == clip.id })?.endFraction ?? clip.endFraction },
+                                                      set: { updateTrim(clip.id, end: $0) }), in: 0...1)
+                                    .accessibilityLabel(tr("Fin du clip", "Clip end"))
+                                Button(tr("Rétablir la durée", "Reset duration")) { resetTrim(clip.id) }
+                                    .buttonStyle(.borderless)
+                            }
+                            .disabled(busy)
+                        }
+                        Toggle(tr("Couper le son du clip", "Mute clip audio"), isOn: Binding(
+                            get: { clips.first(where: { $0.id == clip.id })?.muted ?? clip.muted },
+                            set: { value in
+                                guard !busy, let current = clips.firstIndex(where: { $0.id == clip.id }) else { return }
+                                clips[current].muted = value
+                                discardOutput()
+                            }))
+                            .disabled(busy)
                         HStack {
                             Button { clips.swapAt(index, index - 1); discardOutput() } label: { Image(systemName: "arrow.up") }
                                 .disabled(busy || index == 0).accessibilityLabel(tr("Monter", "Move up"))
@@ -56,6 +87,10 @@ struct NativeVideoAssemblyView: View {
                                 .disabled(busy).accessibilityLabel(tr("Retirer", "Remove"))
                         }.buttonStyle(.borderless)
                     }
+                }
+                if !clips.isEmpty {
+                    Text(tr("Durée du montage", "Assembly duration") + ": " + String(format: "%.2f s", clips.reduce(0) { $0 + $1.selectedSeconds }))
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 Button(tr("Assembler et exporter", "Assemble and export")) { assemble() }.disabled(busy || clips.count < 2)
                 if busy {
@@ -113,6 +148,25 @@ struct NativeVideoAssemblyView: View {
         }
     }
 
+    @MainActor private func updateTrim(_ id: UUID, start: Double? = nil, end: Double? = nil) {
+        guard !busy, let index = clips.firstIndex(where: { $0.id == id }) else { return }
+        let minimum = clips[index].minimumFraction
+        if let start, start.isFinite {
+            clips[index].startFraction = max(0, min(start, clips[index].endFraction - minimum))
+        }
+        if let end, end.isFinite {
+            clips[index].endFraction = min(1, max(end, clips[index].startFraction + minimum))
+        }
+        discardOutput()
+    }
+
+    @MainActor private func resetTrim(_ id: UUID) {
+        guard !busy, let index = clips.firstIndex(where: { $0.id == id }) else { return }
+        clips[index].startFraction = 0
+        clips[index].endFraction = 1
+        discardOutput()
+    }
+
     @MainActor private func discardOutput() {
         player?.pause(); player = nil
         if let output { try? FileManager.default.removeItem(at: output) }
@@ -139,14 +193,20 @@ struct NativeVideoAssemblyView: View {
                     guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw CocoaError(.fileReadCorruptFile) }
                     let size = try await track.load(.naturalSize)
                     let transform = try await track.load(.preferredTransform)
+                    guard visible, operation == token else { return }
                     if let geometry, let orientation, (geometry != size || orientation != transform) {
                         notice = tr("Les clips doivent avoir la même résolution et orientation.", "Clips must have matching resolution and orientation.")
                         busy = false; return
                     }
                     geometry = size; orientation = transform; video.preferredTransform = transform
-                    let range = try await track.load(.timeRange)
+                    let fullRange = try await track.load(.timeRange)
+                    let start = CMTimeAdd(fullRange.start, CMTimeMultiplyByFloat64(fullRange.duration, multiplier: clip.startFraction))
+                    let end = CMTimeMinimum(CMTimeRangeGetEnd(fullRange),
+                                            CMTimeAdd(fullRange.start, CMTimeMultiplyByFloat64(fullRange.duration, multiplier: clip.endFraction)))
+                    guard CMTimeCompare(end, start) > 0 else { throw CocoaError(.fileReadCorruptFile) }
+                    let range = CMTimeRange(start: start, end: end)
                     try video.insertTimeRange(range, of: track, at: cursor)
-                    if let sound = try await asset.loadTracks(withMediaType: .audio).first {
+                    if !clip.muted, let sound = try await asset.loadTracks(withMediaType: .audio).first {
                         let soundRange = try await sound.load(.timeRange)
                         let start = CMTimeMaximum(range.start, soundRange.start)
                         let end = CMTimeMinimum(CMTimeRangeGetEnd(range), CMTimeRangeGetEnd(soundRange))
@@ -163,6 +223,7 @@ struct NativeVideoAssemblyView: View {
                     cursor = CMTimeAdd(cursor, range.duration)
                 }
                 guard visible, operation == token else { return }
+                if CMTimeCompare(audio.timeRange.duration, .zero) <= 0 { composition.removeTrack(audio) }
                 guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality),
                       exporter.supportedFileTypes.contains(.mp4) else { throw CocoaError(.fileWriteUnknown) }
                 exporter.outputURL = destination; exporter.outputFileType = .mp4
