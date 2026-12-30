@@ -19,6 +19,28 @@ enum NativeBriefingCopy {
         return row[key.rawValue]
     }
 
+    static func retrievalLabel(_ code: String) -> String {
+        let values = [
+            "fr": "Récupération de cette édition",
+            "en": "Edition retrieved",
+            "ar": "تم استرداد الإصدار",
+            "de": "Ausgabe abgerufen",
+            "es": "Edición recuperada",
+            "hi": "संस्करण प्राप्त किया गया",
+            "id": "Edisi diambil",
+            "it": "Edizione recuperata",
+            "ja": "取得日時",
+            "ko": "판본 수신",
+            "nl": "Editie opgehaald",
+            "pt": "Edição recuperada",
+            "ru": "Выпуск получен",
+            "tr": "Sürüm alındı",
+            "vi": "Đã tải bản tin",
+            "zh-Hans": "版本获取时间",
+        ]
+        return values[code] ?? values["en"]!
+    }
+
     static func published(_ count: Int, _ code: String) -> String {
         render(.publishedStories, code, ["{count}": isolated(count, code)])
     }

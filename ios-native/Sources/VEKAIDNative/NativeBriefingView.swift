@@ -125,32 +125,32 @@ struct NativeBriefingView: View {
                 .accessibilityIdentifier("native-briefing-reload")
                 if NativeInternalSpace.isOn(internalSpace) && reading?.edition.isCurrent(now: Date()) != true {
                     Button { showRefreshRequest = true } label: {
-                        Label(language == "fr" ? "Demander une actualisation sur GitHub" : "Request an update on GitHub", systemImage: "arrow.triangle.2.circlepath")
+                        Label(NativeBriefingCopy.text(.requestUpdate, language), systemImage: "arrow.triangle.2.circlepath")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .vekaidSystemAction(emphasis: .primary)
                     .accessibilityIdentifier("native-briefing-request")
-                    Text(language == "fr" ? "Une nouvelle recherche nécessite une confirmation du propriétaire sur GitHub. Elle ne publie pas une édition automatiquement." : "A new search requires owner confirmation on GitHub. It does not publish an edition automatically.")
+                    Text(NativeBriefingCopy.text(.requestUpdateHint, language))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .padding(.bottom, 4)
             if let reading = displayed {
                 NativeProductGroup(text("Veille · Actualités mondiales")) {
-                    Picker(language == "fr" ? "Flux" : "Feed", selection: $focus) {
-                        Text(language == "fr" ? "Tout" : "All").tag(Focus.all)
-                        Text(language == "fr" ? "IA & Tech" : "AI & Tech").tag(Focus.dot)
-                        Text(language == "fr" ? "IA" : "AI").tag(Focus.ai)
+                    Picker(NativeBriefingCopy.text(.feed, language), selection: $focus) {
+                        Text(NativeBriefingCopy.text(.all, language)).tag(Focus.all)
+                        Text(NativeBriefingCopy.text(.aiTech, language)).tag(Focus.dot)
+                        Text(NativeBriefingCopy.text(.ai, language)).tag(Focus.ai)
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: focus) { _ in selectedCategory = nil }
                     .accessibilityIdentifier("native-briefing-source-filter")
                     if focus == .dot {
-                        Text(language == "fr" ? "Veille spécialisée : IA, agents, développement, cloud et innovations, avec sources vérifiées." : "Specialist watch: AI, agents, development, cloud and innovation, with verified sources.")
+                        Text(NativeBriefingCopy.text(.specialistWatch, language))
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     }
                     if focus == .all && !priorities.isEmpty {
-                        Toggle(language == "fr" ? "Prioriser mes sujets" : "Prioritize my topics", isOn: $personalOnly)
+                        Toggle(NativeBriefingCopy.text(.prioritizeTopics, language), isOn: $personalOnly)
                             .onChange(of: personalOnly) { _ in selectedCategory = nil }
                             .onChange(of: learner) { _ in selectedCategory = nil }
                             .onChange(of: interest) { _ in selectedCategory = nil }
@@ -167,23 +167,32 @@ struct NativeBriefingView: View {
                     }
                     let entries = self.entries(reading.edition)
                     if entries.isEmpty {
-                        Text(focus == .all && personalOnly && scoped.isEmpty
-                             ? (language == "fr" ? "Aucun sujet prioritaire dans cette édition. Désactive le filtre pour lire toutes les actualités." : "No priority topics in this edition. Turn off the filter to read all stories.")
-                             : focus == .dot && scoped.isEmpty
-                             ? (language == "fr" ? "Aucun article de la veille IA & technologies publié pour cette édition." : "No AI & technology watch articles published in this edition.")
-                             : (AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "Aucun résultat"))
+                        Text(focus == .dot && scoped.isEmpty
+                             ? NativeBriefingCopy.text(.emptyWatch, language)
+                             : (AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "No results"))
                             .foregroundStyle(.secondary)
                     }
-                    if reading.edition.items.count < 15 {
-                        Text(language == "fr" ? "Édition partielle : \(reading.edition.items.count)/15 actualités publiées. Aucun article fictif n’est ajouté." : "Partial edition: \(reading.edition.items.count)/15 published stories. No invented stories are added.")
+                    let published = reading.edition.verifiedArticleCount
+                    if reading.edition.isPartialEdition {
+                        Text(NativeBriefingCopy.partialEdition(published, total: 15, language))
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                            .accessibilityIdentifier("native-briefing-edition-count")
                     } else {
-                        Label(language == "fr" ? "\(reading.edition.items.count) actualités publiées dans cette édition" : "\(reading.edition.items.count) stories published in this edition", systemImage: "checkmark.circle")
+                        Label(NativeBriefingCopy.published(published, language), systemImage: "checkmark.circle")
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                             .accessibilityIdentifier("native-briefing-edition-count")
                     }
-                    let unread = reading.edition.items.filter { !NativeBriefingReadHistory.contains($0.url, in: readHistory) }.count
-                    Label(language == "fr" ? "\(unread) non lues" : "\(unread) unread", systemImage: "envelope.badge")
+                    let dotCount = reading.edition.items.filter(\.isDot).count
+                    if focus == .dot || (focus == .all && dotCount != published) {
+                        Label("Dot · " + (dotCount < 15
+                            ? NativeBriefingCopy.partialEdition(dotCount, total: 15, language)
+                            : NativeBriefingCopy.published(dotCount, language)),
+                              systemImage: dotCount < 15 ? "info.circle" : "checkmark.circle")
+                            .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                            .accessibilityIdentifier("native-briefing-dot-count")
+                    }
+                    let unread = scoped.filter { !NativeBriefingReadHistory.contains($0.url, in: readHistory) }.count
+                    Label(NativeBriefingCopy.unreadStories(unread, language), systemImage: "envelope.badge")
                         .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
@@ -207,7 +216,7 @@ struct NativeBriefingView: View {
                                     HStack {
                                         if !NativeBriefingReadHistory.contains(article.url, in: readHistory) {
                                             Circle().fill(VEKAIDTheme.accessibleAccent).frame(width: 7, height: 7)
-                                                .accessibilityLabel(language == "fr" ? "Non lue" : "Unread")
+                                                .accessibilityLabel(NativeBriefingCopy.text(.unread, language))
                                         }
                                         Text(verbatim: content.category)
                                             .font(.caption.weight(.semibold))
@@ -215,7 +224,7 @@ struct NativeBriefingView: View {
                                             .fixedSize(horizontal: false, vertical: true)
                                         Spacer(minLength: 4)
                                         if article.isDot {
-                                            Label(language == "fr" ? "IA & Tech" : "AI & Tech", systemImage: "sparkles")
+                                            Label(NativeBriefingCopy.text(.aiTech, language), systemImage: "sparkles")
                                                 .font(.caption.weight(.semibold))
                                                 .foregroundStyle(VEKAIDTheme.ink)
                                         }
@@ -279,20 +288,20 @@ struct NativeBriefingView: View {
         .sheet(isPresented: $showRefreshRequest) {
             NavigationStack {
                 NativeProductCanvas {
-                    Text(language == "fr" ? "Actualiser la veille" : "Update the briefing").font(.title2.bold())
-                    Text(language == "fr" ? "Consulte d’abord les recherches déjà lancées. Si une édition est prête mais non publiée, ne lance pas un doublon." : "Check existing research runs first. If an edition is ready but unpublished, do not launch a duplicate.")
+                    Text(NativeBriefingCopy.text(.updateBriefing, language)).font(.title2.bold())
+                    Text(NativeBriefingCopy.text(.updateHint, language))
                     Link(destination: URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/actions/workflows/briefing-refresh.yml")!) {
-                        NativeUXRoute(title: language == "fr" ? "Voir les recherches et leur état" : "View research and status", icon: "clock.arrow.circlepath", prominent: true)
+                        NativeUXRoute(title: NativeBriefingCopy.text(.viewResearch, language), icon: "clock.arrow.circlepath", prominent: true)
                     }
                     Link(destination: URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/issues/new?title=%5Bveille%5D%20Actualisation%20de%20la%20veille%20mondiale")!) {
-                        NativeUXRoute(title: language == "fr" ? "Préparer une demande GitHub" : "Prepare a GitHub request", icon: "square.and.pencil")
+                        NativeUXRoute(title: NativeBriefingCopy.text(.prepareRequest, language), icon: "square.and.pencil")
                     }
-                    Text(language == "fr" ? "Seul le propriétaire autorisé peut confirmer la demande. Aucune clé GitHub n’est intégrée à VEKAID. Reviens ensuite et touche Recharger lorsque l’édition est publiée." : "Only the authorized owner can confirm the request. VEKAID embeds no GitHub key. Return and tap Reload once the edition is published.")
+                    Text(NativeBriefingCopy.text(.requestOwnerHint, language))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                .navigationTitle(language == "fr" ? "Publication" : "Publication")
+                .navigationTitle(NativeBriefingCopy.text(.publication, language))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(language == "fr" ? "Fermer" : "Close") { showRefreshRequest = false } } }
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button(NativeBriefingCopy.text(.close, language)) { showRefreshRequest = false } } }
             }
         }
         .scrollContentBackground(.hidden)
@@ -345,16 +354,22 @@ struct NativeBriefingView: View {
                         }
                     }
                 }
-                Text(reading.edition.generatedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                Text(reading.publishedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
                     .font(.subheadline)
                     .foregroundStyle(VEKAIDTheme.muted)
-                    .accessibilityLabel(Text(text("Édition du")) + Text(": ") + Text(reading.edition.generatedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale))))
+                    .accessibilityLabel(Text(text("Édition du")) + Text(": ") + Text(reading.publishedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale))))
                 DisclosureGroup(text("Source") + " · " + reading.source.label, isExpanded: $showSourceDetails) {
                     if reading.location == .bundle {
-                        Text(language == "fr" ? "Édition intégrée · briefing-live bb971d9" : "Bundled edition · briefing-live bb971d9")
+                        Text(NativeBriefingCopy.text(.bundledEdition, language))
                             .font(.caption).foregroundStyle(.secondary)
                     } else if reading.location != .network {
                         Text(text("Copie locale")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let retrievedAt = reading.retrievedAt {
+                        Text(NativeBriefingCopy.retrievalLabel(language)).font(.caption).foregroundStyle(.secondary)
+                        Text(retrievedAt.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                            .font(.caption).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("native-briefing-retrieved-at")
                     }
                     if let checkedAt {
                         Text(text("Dernière vérification")).font(.caption).foregroundStyle(.secondary)
@@ -620,7 +635,7 @@ struct NativeBriefingDetail: View {
                 NavigationLink {
                     NativeLearningThreadView(language: NativeShellLocale.resolve(controlLanguage, systemIdentifier: controlLanguage), thread: NativeLearningThread.make(article, content: content))
                 } label: {
-                    Label(controlLanguage == "fr" ? "Ouvrir un fil d’apprentissage" : "Open learning thread", systemImage: "point.topleft.down.curvedto.point.bottomright.up")
+                    Label(NativeBriefingCopy.text(.openThread, controlLanguage), systemImage: "point.topleft.down.curvedto.point.bottomright.up")
                 }
                 .listRowBackground(articleSurface)
             }
@@ -639,7 +654,7 @@ struct NativeBriefingDetail: View {
                     NavigationLink {
                         NativeBriefingStudyView(article: article, content: content, controlLanguage: controlLanguage)
                     } label: {
-                        Label(controlLanguage == "fr" ? "Vérifier ma compréhension" : "Check my understanding", systemImage: "questionmark.bubble")
+                        Label(NativeBriefingCopy.text(.checkUnderstanding, controlLanguage), systemImage: "questionmark.bubble")
                     }
                     .listRowBackground(articleSurface)
                 }
