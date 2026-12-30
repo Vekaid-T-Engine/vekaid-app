@@ -10,6 +10,9 @@ private struct NativeReleaseReviewRecord: Codable, Identifiable {
     let notes: String
     let checked: Int
     let total: Int
+    var project: String? = nil
+    var stage: Int? = nil
+    var isApp: Bool? = nil
 }
 
 struct NativeReleaseReviewLog: View {
@@ -18,6 +21,58 @@ struct NativeReleaseReviewLog: View {
     let total: Int
     @AppStorage(NativeAccounts.storageKey("vekaid.native.releaseReview.v1")) private var data = Data()
     @State private var version = ""
+    @State private var project = ""
+    @State private var stage = 0
+    @State private var appProject = true
+    @State private var captureMessage = ""
+    private var stages: [String] {
+        language.identifier == "fr" ? ["Vue générale", "Construire", "Tester", "Sécuriser", "Déployer", "Faire découvrir", "Prouver"] :
+            ["Overview", "Build", "Test", "Secure", "Deploy", "Discover", "Prove"]
+    }
+    private func stageName(_ value: Int?) -> String {
+        guard let value, stages.indices.contains(value) else { return stages[0] }
+        return stages[value]
+    }
+    private var guidance: String {
+        switch stage {
+        case 1: return tr("Identifie la version exacte, les prérequis et le fichier obtenu. Note où retrouver ce fichier.", "Identify the exact version, requirements and produced file. Record where to find it.")
+        case 2: return tr("Choisis un parcours essentiel. Note les étapes, le résultat attendu, le résultat observé et le premier écart.", "Choose one essential flow. Record steps, expected result, observed result and first discrepancy.")
+        case 3: return tr("Vérifie les permissions et la séparation des comptes avec des données fictives. Ne colle aucun secret.", "Check permissions and account separation using dummy data. Never paste secrets.")
+        case 4: return appProject ? tr("Installe la version autorisée sur l’appareil cible. Note le numéro affiché et la procédure de retour.", "Install the approved version on the target device. Record the displayed build and rollback procedure.") :
+            tr("Ouvre l’adresse publiée depuis un autre navigateur. Compare la version et note la procédure de retour.", "Open the published URL in another browser. Compare versions and record rollback steps.")
+        case 5: return appProject ? tr("Demande à une personne de trouver la fonction principale à partir de la fiche de présentation. Note ce qui l’a guidée.", "Ask someone to find the core feature from the product listing. Record what helped.") :
+            tr("Partage une page publique et observe son titre, sa description et son aperçu. Note l’URL et le résultat.", "Share a public page and inspect its title, description and preview. Record URL and result.")
+        case 6: return tr("Rassemble la référence de version, une preuve consultable, les limites et la décision de livraison.", "Gather the version reference, accessible evidence, limitations and release decision.")
+        default: return tr("Choisis une étape pour préparer une vérification. La fiche conserve tes observations pour ce projet et cette version.", "Choose a stage to prepare a check. The record keeps your observations for this project and version.")
+        }
+    }
+    private var scopedRecords: [NativeReleaseReviewRecord] {
+        let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
+        let build = version.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (records ?? []).filter { $0.project == name && $0.version == build && ($0.isApp ?? true) == appProject }
+    }
+    private var guide: some View {
+        Section(tr("Parcours de livraison", "Delivery plan")) {
+            TextField(tr("Nom du projet", "Project name"), text: $project)
+            Picker(tr("Support", "Platform"), selection: $appProject) {
+                Text(tr("Application", "App")).tag(true)
+                Text("Web").tag(false)
+            }.pickerStyle(.segmented)
+            Picker(tr("Étape", "Stage"), selection: $stage) {
+                ForEach(stages.indices, id: \.self) { i in Text(stages[i]).tag(i) }
+            }
+            Text(guidance).font(.subheadline)
+            if !scopedRecords.isEmpty {
+                ForEach(1..<7, id: \.self) { i in
+                    let latest = scopedRecords.first { $0.stage == i }
+                    LabeledContent(stageName(i), value: latest.map { resultLabel($0.result) } ?? tr("Sans fiche", "No record"))
+                }
+                ShareLink(item: scopedRecords.map(report).joined(separator: "\n\n——\n\n")) {
+                    Label(tr("Partager le dossier de cette version", "Share this release dossier"), systemImage: "square.and.arrow.up")
+                }
+            }
+        }
+    }
     @State private var result = "pending"
     @State private var notes = ""
     @State private var status = ""
@@ -36,6 +91,7 @@ struct NativeReleaseReviewLog: View {
     }
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
+            guide
             Section {
                 Text(tr("Documente une version et tes vérifications réelles. Cette fiche n’exécute ni compilation ni test.", "Record a version and your actual checks. This log does not compile or run tests."))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -50,7 +106,7 @@ struct NativeReleaseReviewLog: View {
                 TextEditor(text: $notes).frame(minHeight: 110)
                 LabeledContent(tr("Checklist actuelle (déclarative)", "Current checklist (self-reported)"), value: "\(checked)/\(total)")
                 Button(tr("Enregistrer une révision", "Record revision")) { save() }
-                    .disabled(records == nil || version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                    .disabled(project.count > 120 || (stage != 0 && project.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) || records == nil || version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
                               version.count > 120 || notes.count > 4000 ||
                               (result != "pending" && notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                 if !status.isEmpty { Text(status).font(.footnote) }
@@ -59,11 +115,24 @@ struct NativeReleaseReviewLog: View {
                 }
             }
             Section(tr("Historique des versions", "Release history")) {
+                if !captureMessage.isEmpty { Text(captureMessage).font(.footnote) }
                 if let records {
                     if records.isEmpty { Text(tr("Aucune révision enregistrée.", "No revisions recorded.")).foregroundStyle(.secondary) }
                     ForEach(records) { record in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(record.version).font(.headline)
+                            if let name = record.project {
+                                Button(name + " · " + stageName(record.stage)) {
+                                    project = name; version = record.version; appProject = record.isApp ?? true
+                                    stage = stages.indices.contains(record.stage ?? 0) ? (record.stage ?? 0) : 0
+                                }.buttonStyle(.borderless).disabled(!notes.isEmpty)
+                            }
+                            Button(tr("Conserver dans Second Brain", "Save to Second Brain")) {
+                                do {
+                                    let outcome = try NativeWorkspaceCapture.capture(id: "release-" + record.id.uuidString, title: (record.project ?? "Release") + " · " + record.version, body: report(record))
+                                    captureMessage = outcome == .saved ? tr("Fiche enregistrée.", "Record saved.") : tr("Déjà enregistrée.", "Already saved.")
+                                } catch { captureMessage = tr("Copie impossible. Vérifie la corbeille et le stockage.", "Cannot save. Check trash and storage.") }
+                            }.buttonStyle(.borderless)
                             Text(record.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                             Text(resultLabel(record.result)).font(.subheadline.weight(.medium))
                             Text(tr("Checklist déclarative", "Self-reported checklist") + " · \(record.checked)/\(record.total)").font(.caption)
@@ -92,8 +161,10 @@ struct NativeReleaseReviewLog: View {
         let v = version.trimmingCharacters(in: .whitespacesAndNewlines)
         let n = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !v.isEmpty, v.count <= 120, n.count <= 4000, result == "pending" || !n.isEmpty else { return }
-        current.insert(.init(id: UUID(), version: v, date: Date(), result: result, notes: n, checked: checked, total: total), at: 0)
-        if persist(current) { version = ""; notes = ""; result = "pending"; status = tr("Révision enregistrée.", "Revision saved.") }
+        let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.count <= 120, stage == 0 || !name.isEmpty else { return }
+        current.insert(.init(id: UUID(), version: v, date: Date(), result: result, notes: n, checked: checked, total: total, project: name.isEmpty ? nil : name, stage: stage, isApp: appProject), at: 0)
+        if persist(current) { if name.isEmpty { version = "" }; notes = ""; result = "pending"; status = tr("Révision enregistrée.", "Revision saved.") }
     }
     private func remove(_ id: UUID) {
         guard let current = records else { return }
@@ -107,7 +178,7 @@ struct NativeReleaseReviewLog: View {
         return true
     }
     private func report(_ record: NativeReleaseReviewRecord) -> String {
-        [record.version, record.date.formatted(), resultLabel(record.result),
+        [record.project ?? "", record.isApp.map { $0 ? "App" : "Web" } ?? "", stageName(record.stage), record.version, record.date.formatted(), resultLabel(record.result),
          tr("Checklist déclarative", "Self-reported checklist") + " \(record.checked)/\(record.total)",
          record.notes, tr("Rapport saisi manuellement, pas une preuve de compilation automatique.", "Manually entered report; not proof of automated compilation.")].joined(separator: "\n\n")
     }
