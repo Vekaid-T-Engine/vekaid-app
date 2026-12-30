@@ -31,6 +31,13 @@ struct NativeReleaseView: View {
             VStack(alignment: .leading, spacing: 24) {
                 NativeEditorialPhoto(asset: "ApprovedSilver", height: 126)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                if store != nil {
+                    NavigationLink {
+                        NativeReleaseReviewLog(language: language, checked: records.filter { $0.status == .done }.count, total: NativeReleaseCheck.allCases.count)
+                    } label: {
+                        NativeProductRoute(title: language.identifier == "fr" ? "Préparer une livraison" : "Prepare a release", icon: "list.clipboard", detail: language.identifier == "fr" ? "Projet, étapes, preuves et historique des versions" : "Project, stages, evidence and release history")
+                    }.buttonStyle(NativeEditorialPressStyle())
+                }
                 VEKAIDPanel {
                     VStack(alignment: .leading, spacing: 14) {
                         Image(systemName: "checklist")
@@ -138,11 +145,6 @@ struct NativeReleaseView: View {
                     if let notice { Text(notice).foregroundStyle(VEKAIDTheme.muted) }
                 }
                 if store != nil {
-                    NavigationLink {
-                        NativeReleaseReviewLog(language: language, checked: records.filter { $0.status == .done }.count, total: NativeReleaseCheck.allCases.count)
-                    } label: {
-                        NativeProductRoute(title: language.identifier == "fr" ? "Recette et historique des versions" : "Acceptance and release history", icon: "list.clipboard")
-                    }.buttonStyle(NativeEditorialPressStyle())
                     VStack(alignment: .leading, spacing: 14) {
                         Text(tr(.checklist))
                             .font(.title2.weight(.semibold))
@@ -193,7 +195,7 @@ struct NativeReleaseView: View {
             .frame(maxWidth: .infinity)
         }
         .background { VEKAIDAtmosphere() }
-        .navigationTitle("Release & Discover")
+        .navigationTitle(language.identifier == "fr" ? "Livraison et visibilité" : "Release & Discover")
         .task {
             guard store == nil else { return }
             do {
@@ -449,7 +451,7 @@ struct NativeStudioView: View {
                                 .font(.title3.weight(.medium))
                                 .frame(minWidth: 26)
                                 .accessibilityHidden(true)
-                            Text(verbatim: "Release & Discover").font(.title3.weight(.semibold))
+                            Text(verbatim: language.identifier == "fr" ? "Livraison et visibilité" : "Release & Discover").font(.title3.weight(.semibold))
                             Spacer(minLength: 8)
                             Image(systemName: "chevron.forward")
                                 .font(.caption.weight(.semibold))
