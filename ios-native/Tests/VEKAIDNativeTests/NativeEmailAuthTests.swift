@@ -170,6 +170,20 @@ final class NativeEmailAuthTests: XCTestCase {
         }
     }
 
+    func testDeletionResumesLocallyWhenFirebaseAlreadyDeletedTheUser() async throws {
+        let defaults = isolatedDefaults()
+        let account = try NativeAccountRegistry.signIn(provider: .email, subject: "uid-gone", attachGuestData: false, defaults: defaults)
+        defaults.set(true, forKey: NativeAccountSession.serverDeletedKey(account.id))
+        let session = NativeAccountSession(defaults: defaults, info: info)
+        XCTAssertEqual(session.account?.id, account.id)
+        let removed = await session.deleteActiveAccount()
+        XCTAssertTrue(removed)
+        XCTAssertNil(session.account)
+        XCTAssertTrue(NativeAccountRegistry.accounts(defaults).isEmpty)
+        XCTAssertEqual(NativeAccounts.activeSpace(defaults), .guest)
+        XCTAssertFalse(defaults.bool(forKey: NativeAccountSession.serverDeletedKey(account.id)))
+    }
+
     func testGoogleErrorsMapToWhatTheUserCanDoWithoutRevealingAccounts() {
         func code(_ message: String) -> NativeEmailAuth.Failure {
             NativeEmailAuth.failure(Data(#"{"error":{"message":"\#(message)"}}"#.utf8))
@@ -183,6 +197,7 @@ final class NativeEmailAuthTests: XCTestCase {
         XCTAssertEqual(code("WEAK_PASSWORD : Password should be at least 6 characters"), .weakPassword)
         XCTAssertEqual(code("TOO_MANY_ATTEMPTS_TRY_LATER : Access disabled"), .tooManyAttempts)
         XCTAssertEqual(code("USER_DISABLED"), .userDisabled)
+        XCTAssertEqual(code("USER_NOT_FOUND"), .userNotFound)
         XCTAssertEqual(code("EXPIRED_OOB_CODE"), .notVerified)
         XCTAssertEqual(code("INVALID_OOB_CODE"), .notVerified)
         XCTAssertEqual(code("SOMETHING_NEW"), .invalidResponse)

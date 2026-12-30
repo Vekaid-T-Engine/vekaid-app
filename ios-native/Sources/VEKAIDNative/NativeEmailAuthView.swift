@@ -266,7 +266,7 @@ struct NativeEmailAuthView: View {
         case .some(.invalidEmail): return text(.invalidEmail)
         case .some(.weakPassword): return text(.errorWeakPassword)
         case .some(.emailExists): return text(.errorEmailExists)
-        case .some(.invalidCredentials), .some(.userDisabled): return text(.errorCredentials)
+        case .some(.invalidCredentials), .some(.userDisabled), .some(.userNotFound): return text(.errorCredentials)
         case .some(.tooManyAttempts): return text(.errorTooMany)
         case .some(.notVerified): return text(.notVerified)
         case .some(.network), .some(.invalidResponse): return text(.errorNetwork)

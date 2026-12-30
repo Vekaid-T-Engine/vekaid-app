@@ -62,27 +62,27 @@ enum NativeAccountRegistry {
 
     /// Deletes an account and everything stored in its space on this device: its `UserDefaults`
     /// keys, its folders and its keychain items. The guest space is never touched.
-    /// Throws when a folder could not be removed; the registry entry is then kept so the user
-    /// can retry, and nothing of the guest space has been changed.
+    /// Throws when a folder could not be moved aside; the registry entry and the account's
+    /// preferences are then kept so the user can retry, and nothing of the guest space has
+    /// been changed.
     static func delete(_ id: UUID, defaults: UserDefaults = .standard, supportRoot: URL? = nil) throws {
         let space = NativeAccounts.Space.account(id)
         let prefix = space.key("")
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
-            defaults.removeObject(forKey: key)
-        }
         let root = try supportRoot ?? FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         let folders = (try? FileManager.default.contentsOfDirectory(
             at: root, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
-        for folder in folders {
-            let target = space.directory(folder)
-            if FileManager.default.fileExists(atPath: target.path) {
-                try FileManager.default.removeItem(at: target)
-            }
+        // Move every account folder aside first. If any move fails, put the others back and
+        // leave the account (and its preferences) intact so a later attempt can retry safely.
+        let staged = try NativeAccountFolderStaging.stage(folders.map { space.directory($0) })
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
+            defaults.removeObject(forKey: key)
         }
         deleteKeychainItems(prefix: space.keychainAccount(""))
         if NativeAccounts.activeSpace(defaults) == space { signOut(defaults) }
         store(accounts(defaults).filter { $0.id != id }, defaults)
+        // The account is gone from every lookup; only its staged folders remain to be reclaimed.
+        NativeAccountFolderStaging.remove(staged)
     }
 
     /// Generic-password items whose account attribute belongs to the deleted space.
@@ -386,8 +386,23 @@ final class NativeAccountSession: ObservableObject {
     private func openVerified(_ session: NativeEmailAuth.Session, auth: NativeEmailAuth, attachGuestData: Bool) async -> Bool {
         do {
             let uid = try await auth.verifiedUID(session)
+            let known = NativeAccountRegistry.accounts(defaults).contains {
+                $0.links.contains { $0.provider == .email && $0.subject == uid }
+            }
             guard open(.email, subject: uid, attachGuestData: attachGuestData), let id = account?.id else { return false }
-            _ = NativeEmailSessionStore.save(session.refreshToken, account: id)
+            guard NativeEmailSessionStore.save(session.refreshToken, account: id) else {
+                // Without the refresh token the Firebase user could never be deleted from the
+                // device (App Review 5.1.1(v)): never open the account without it.
+                if known {
+                    NativeAccountRegistry.signOut(defaults)
+                } else {
+                    try? NativeAccountRegistry.delete(id, defaults: defaults)
+                }
+                account = nil
+                phase = .failed
+                emailFailure = .invalidResponse
+                return false
+            }
             pendingVerification = nil
             verificationAddress = nil
             verificationResendAfter = nil
@@ -423,24 +438,33 @@ final class NativeAccountSession: ObservableObject {
         phase = .working
         // An email account also exists at Firebase: delete it there first (App Review 5.1.1(v)).
         // If the server cannot be reached, nothing is deleted and the user can retry.
-        if account?.links.contains(where: { $0.provider == .email }) == true {
+        let serverDone = defaults.bool(forKey: Self.serverDeletedKey(id))
+        if !serverDone && account?.links.contains(where: { $0.provider == .email }) == true {
             guard let auth = emailAuth, let refresh = NativeEmailSessionStore.read(account: id) else {
                 phase = .failed
                 return false
             }
             do {
-                let renewed = try await auth.refresh(refresh)
-                guard account?.id == id,
-                      account?.links.contains(where: { $0.provider == .email && $0.subject == renewed.uid }) == true else {
-                    throw NativeEmailAuth.Failure.invalidResponse
+                do {
+                    let renewed = try await auth.refresh(refresh)
+                    guard account?.id == id,
+                          account?.links.contains(where: { $0.provider == .email && $0.subject == renewed.uid }) == true else {
+                        throw NativeEmailAuth.Failure.invalidResponse
+                    }
+                    // Keep the rotated credential if the subsequent server deletion fails.
+                    guard NativeEmailSessionStore.save(renewed.refreshToken, account: id) else {
+                        phase = .failed
+                        return false
+                    }
+                    try await auth.deleteUser(renewed)
+                    guard account?.id == id else { return false }
+                } catch NativeEmailAuth.Failure.userNotFound {
+                    // Already deleted by an earlier attempt whose local cleanup failed.
+                    guard account?.id == id else { return false }
                 }
-                // Keep the rotated credential if the subsequent server deletion fails.
-                guard NativeEmailSessionStore.save(renewed.refreshToken, account: id) else {
-                    phase = .failed
-                    return false
-                }
-                try await auth.deleteUser(renewed)
-                guard account?.id == id else { return false }
+                // The Firebase user is gone: remember it so a failed local deletion can be
+                // retried without contacting the server again.
+                defaults.set(true, forKey: Self.serverDeletedKey(id))
             } catch {
                 phase = .failed
                 return false
@@ -455,6 +479,12 @@ final class NativeAccountSession: ObservableObject {
             phase = .failed
             return false
         }
+    }
+
+    /// Resume marker for an email account already deleted at Firebase; it lives in the
+    /// account's own defaults namespace and disappears with the rest of the space.
+    static func serverDeletedKey(_ id: UUID) -> String {
+        NativeAccounts.Space.account(id).key("vekaid.native.email-server-deleted.v1")
     }
 
     private func open(_ provider: NativeAccounts.Provider, subject: String, attachGuestData: Bool) -> Bool {
