@@ -254,16 +254,14 @@ struct AcademyView: View {
                     .vekaidZoomSource("academy-careers", in: academyMotion)
             }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-career-library")
             }
-            DisclosureGroup(guide("Modèles de programmes", "Example programmes", language)) {
-                Text(guide("Ce programme historique est un exemple, pas un parcours imposé. Sa progression reste disponible.", "This legacy programme is an example, not a required path. Its progress remains available.", language))
-                    .font(.footnote).foregroundStyle(.secondary)
-                NavigationLink {
-                    AcademyRoadmapView(progress: $progress, disabled: persistenceFailed || storeURL == nil, save: save)
-                        .vekaidZoomDestination("academy-roadmap", in: academyMotion)
-                } label: {
-                    NativeProductRoute(title: guide("Support IT · modèle 12 semaines", "IT support · 12-week template", language), icon: "calendar.badge.checkmark")
-                        .vekaidZoomSource("academy-roadmap", in: academyMotion)
-                }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-roadmap")
+            if profile == .technician || personalInterest == "systems" {
+                roadmapRoute(language)
+            } else {
+                DisclosureGroup(guide("Modèles de programmes", "Example programmes", language)) {
+                    Text(guide("Ce programme est facultatif. Sa progression reste disponible.", "This programme is optional. Its progress remains available.", language))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    roadmapRoute(language)
+                }
             }
             // A navigation row here spans the entire canvas, not an orphaned
             // third tile with a narrow, hyphenated label.
@@ -458,6 +456,21 @@ struct AcademyView: View {
             Button(language.text("Réessayer"), action: load)
                 .accessibilityLabel(language.text("Impossible de charger les données."))
         }
+    }
+
+    private func roadmapRoute(_ language: AcademyLanguage) -> some View {
+        let all = AcademyRoadmap.courses + AcademyRoadmap.practice
+        let completed = AcademyRoadmap.count(all, in: progress)
+        return NavigationLink {
+            AcademyRoadmapView(language: language, progress: $progress,
+                               disabled: persistenceFailed || storeURL == nil, save: save)
+                .vekaidZoomDestination("academy-roadmap", in: academyMotion)
+        } label: {
+            NativeProductRoute(title: guide("Support IT · parcours 12 semaines", "IT support · 12-week programme", language),
+                               icon: "calendar.badge.checkmark",
+                               detail: "\(completed)/\(all.count) " + guide("éléments terminés", "items completed", language))
+                .vekaidZoomSource("academy-roadmap", in: academyMotion)
+        }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-roadmap")
     }
 
     private func guide(_ fr: String, _ en: String, _ language: AcademyLanguage) -> String {
@@ -1590,24 +1603,71 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
 }
 
 private struct AcademyRoadmapView: View {
+    let language: AcademyLanguage
     @Binding var progress: AcademyProgress
     let disabled: Bool
     let save: (AcademyProgress) -> Bool
     @State private var failed = false
     @State private var expanded: Int?
     @State private var remaining = false
+    @State private var showOriginalDates = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+
+    private func tr(_ fr: String, _ en: String) -> String { language.locale == "fr" ? fr : en }
+
+    private var nextAction: (week: AcademyRoadmap.Week, item: AcademyRoadmap.Item)? {
+        for week in AcademyRoadmap.weeks {
+            if let item = (week.courses + week.practice).first(where: { progress.certifications[$0.id] != .done }) {
+                return (week, item)
+            }
+        }
+        return nil
+    }
 
     var body: some View {
+        ScrollViewReader { proxy in
         AcademyPaperList {
             Section {
-                meter("Formations et ressources", AcademyRoadmap.courses)
-                meter("Pratique et bilans", AcademyRoadmap.practice)
-                Toggle("Masquer les éléments terminés", isOn: $remaining)
+                meter(tr("Formations et ressources", "Courses and resources"), AcademyRoadmap.courses)
+                meter(tr("Pratique et bilans", "Practice and review"), AcademyRoadmap.practice)
+                Toggle(tr("Masquer les éléments terminés", "Hide completed items"), isOn: $remaining)
+                Toggle(tr("Afficher les dates du programme initial", "Show original programme dates"), isOn: $showOriginalDates)
             } footer: {
-                Text("Objectif 0 € · Choisir les modules gratuits. Cocher indique un travail terminé, sans délivrer de certification. Certains exercices nécessitent un équipement Apple.")
+                Text(tr("Commence à ton rythme, sans date de départ imposée. Objectif 0 € : choisis les modules gratuits. Cocher indique un travail terminé, pas une certification. Certains exercices nécessitent un équipement Apple.", "Start at your own pace, with no fixed start date. Target €0: choose free modules. A checkmark records completed work, not a certification. Some exercises require Apple equipment."))
+                if language.locale != "fr" {
+                    Text("The original programme titles and some resource links are in French.")
+                }
+            }
+            Section(tr("Prochaine étape", "Next step")) {
+                if let nextAction {
+                    Text(tr("Semaine", "Week") + " \(nextAction.week.id) · " + nextAction.week.title)
+                        .font(.caption).foregroundStyle(.secondary)
+                    if let url = nextAction.item.url {
+                        Link(destination: url) {
+                            Label(nextAction.item.title, systemImage: "arrow.up.right")
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        Text(nextAction.item.title).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button(tr("Ouvrir cette semaine", "Open this week")) {
+                        expanded = nextAction.week.id
+                        if systemReduceMotion || appReduceMotion {
+                            proxy.scrollTo(nextAction.week.id, anchor: .top)
+                        } else {
+                            withAnimation(.easeInOut(duration: 0.25)) {
+                                proxy.scrollTo(nextAction.week.id, anchor: .top)
+                            }
+                        }
+                    }
+                    .accessibilityIdentifier("academy-roadmap-next")
+                } else {
+                    Label(tr("Tous les éléments sont cochés", "All items checked"), systemImage: "checkmark.circle")
+                }
             }
             if disabled || failed {
-                Text("Sauvegarde indisponible. Les liens restent accessibles.").foregroundStyle(.secondary)
+                Text(tr("Sauvegarde indisponible. Les liens restent accessibles.", "Saving unavailable. Links remain accessible.")).foregroundStyle(.secondary)
             }
             ForEach(AcademyRoadmap.weeks) { week in
                 Section {
@@ -1615,25 +1675,25 @@ private struct AcademyRoadmapView: View {
                         get: { expanded == week.id },
                         set: { expanded = $0 ? week.id : nil }
                     )) {
-                        rows("Formations", week.courses)
-                        rows("Pratique et bilan", week.practice)
+                        rows(tr("Formations", "Courses"), week.courses)
+                        rows(tr("Pratique et bilan", "Practice and review"), week.practice)
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("S\(week.id) · \(week.dates)").font(.caption).foregroundStyle(.secondary)
+                            Text(tr("Semaine", "Week") + " \(week.id)" + (showOriginalDates ? " · " + week.dates : ""))
+                                .font(.caption).foregroundStyle(.secondary)
                             Text(week.title).font(.headline)
-                            meter("Cours", week.courses)
-                            meter("Pratique", week.practice)
+                            meter(tr("Cours", "Courses"), week.courses)
+                            meter(tr("Pratique", "Practice"), week.practice)
                         }.padding(.vertical, 6)
                     }.accessibilityIdentifier("academy-week-\(week.id)")
-                }
+                }.id(week.id)
             }
         }
-        .navigationTitle("12 semaines")
+        }
+        .navigationTitle(tr("12 semaines", "12 weeks"))
         .onAppear {
             if expanded == nil {
-                expanded = AcademyRoadmap.weeks.first { week in
-                    (week.courses + week.practice).contains { progress.certifications[$0.id] != .done }
-                }?.id
+                expanded = nextAction?.week.id
             }
         }
     }
@@ -1663,7 +1723,7 @@ private struct AcademyRoadmapView: View {
                     .buttonStyle(.borderless)
                     .disabled(disabled || failed)
                     .accessibilityLabel(Text(item.title))
-                    .accessibilityValue(Text(done ? "Terminé" : "À faire"))
+                    .accessibilityValue(Text(done ? tr("Terminé", "Done") : tr("À faire", "To do")))
                     .accessibilityIdentifier("academy-check-\(item.id)")
                     if let url = item.url {
                         Link(destination: url) {
