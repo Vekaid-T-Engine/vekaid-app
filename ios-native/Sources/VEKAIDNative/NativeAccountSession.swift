@@ -70,8 +70,13 @@ enum NativeAccountRegistry {
         let prefix = space.key("")
         let root = try supportRoot ?? FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-        let folders = (try? FileManager.default.contentsOfDirectory(
-            at: root, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        // An unreadable root must not be interpreted as a successful empty inventory.
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
+        let folders = try FileManager.default.contentsOfDirectory(
+            at: root, includingPropertiesForKeys: Array(keys)).filter { child in
+                let values = try child.resourceValues(forKeys: keys)
+                return values.isDirectory == true && values.isSymbolicLink == false
+            }
         // Move every account folder aside first. If any move fails, put the others back and
         // leave the account (and its preferences) intact so a later attempt can retry safely.
         let staged = try NativeAccountFolderStaging.stage(folders.map { space.directory($0) })

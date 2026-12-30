@@ -313,3 +313,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### DeepSeek five-commit integration
 - Candidate 562fdf6b4eeb9c7f57540c4e4011f340e200ef9d plus DeepSeek 18d4ab9a86bb8ef2b244e8010ee36522aaf97041, incremental baseline 6e0f47fcf9f5aa320923a178ecd96ceecbae3480. Prior email and speech work already included. Compared Git blobs across all paths. Only NativeOnboardingView.swift diverged from the incremental base on both sides. Retained candidate alias/focus storage and blank greeting alongside localized setup and accessibility. Other 13 incoming blobs used unchanged. DeepSeek status describes its branch before this integration.
 - Firebase templates remain drafts. No production settings, simulator, build or paid service invoked. SwiftUI build, new XCTest and iPhone acceptance pending.
+
+
+### Account deletion inventory guard
+- Merge 652602b787040c097f1a4012588a3d601b11d5f1 verified with both parent SHAs, all 13 unmodified incoming blobs, reconciled onboarding, retained project register and zero unrelated file changes.
+- Stop local deletion before clearing preferences if listing the support root fails. Ignore files and symbolic links in that inventory. Added an isolated regression case for invalid root and preservation of account/preferences. Swift and physical validation outstanding. No production service or CI run requested.
