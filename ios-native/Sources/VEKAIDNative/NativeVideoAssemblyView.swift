@@ -28,6 +28,72 @@ struct NativeVideoAssemblyView: View {
     @State private var failedLoad = false
     @State private var opened = false
     @State private var captionFile: URL?
+    @State private var choosingVoice = false
+    @State private var voiceTrack: URL?
+    private static let voiceTypes = ["caf", "m4a", "wav", "mp3", "aiff"]
+
+    private var voiceControls: some View {
+        Section(tr("Narration du montage", "Assembly narration")) {
+            if let voiceTrack {
+                Label(voiceTrack.lastPathComponent, systemImage: "waveform")
+                Text(tr("La voix commence à zéro et s’arrête au plus tard à la fin du montage. Coupe le son des clips si nécessaire.", "Voice starts at zero and stops by the end of the timeline. Mute clip sound if needed.")).font(.footnote)
+                Button(tr("Retirer la narration", "Remove narration"), role: .destructive) {
+                    guard owner.matchesCurrent(), !busy, let folder, voiceTrack.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path else { return }
+                    do {
+                        try FileManager.default.removeItem(at: voiceTrack)
+                        self.voiceTrack = nil
+                        discardOutput()
+                    } catch { notice = tr("Impossible de retirer la piste.", "Cannot remove track.") }
+                }.disabled(busy)
+            } else {
+                Button { choosingVoice = true; picking = true } label: {
+                    Label(tr("Ajouter une voix depuis Fichiers", "Add voice from Files"), systemImage: "mic")
+                }.disabled(busy || failedLoad || folder == nil)
+                Text(tr("Dans Studio Voix, exporte la narration dans Fichiers puis choisis-la ici. CAF, M4A, WAV, MP3 ou AIFF, 50 Mo maximum.", "Export narration from Voice Studio to Files, then select it here. CAF, M4A, WAV, MP3 or AIFF, up to 50 MB.")).font(.footnote)
+            }
+        }
+    }
+
+    @MainActor private func addVoice(_ url: URL) {
+        let ext = url.pathExtension.lowercased()
+        guard !busy, owner.matchesCurrent(), let folder, voiceTrack == nil, !failedLoad else { return }
+        guard Self.voiceTypes.contains(ext) else {
+            notice = tr("Format audio incompatible.", "Unsupported audio format.")
+            return
+        }
+        let token = UUID()
+        operation = token; busy = true; notice = ""
+        let destination = folder.appendingPathComponent("narration." + ext)
+        let staging = folder.appendingPathComponent(UUID().uuidString + "." + ext)
+        Task { @MainActor in
+            defer {
+                try? FileManager.default.removeItem(at: staging)
+                if operation == token { busy = false }
+            }
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+                    guard info.isRegularFile == true, info.isSymbolicLink != true, let count = info.fileSize,
+                          (1...52_428_800).contains(count) else { throw CocoaError(.fileReadTooLarge) }
+                    try FileManager.default.copyItem(at: url, to: staging)
+                    try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: staging.path)
+                    guard try staging.resourceValues(forKeys: [.fileSizeKey]).fileSize == count else { throw CocoaError(.fileReadCorruptFile) }
+                }.value
+                let asset = AVURLAsset(url: staging)
+                guard let track = try await asset.loadTracks(withMediaType: .audio).first else { throw CocoaError(.fileReadCorruptFile) }
+                let range = try await track.load(.timeRange)
+                guard range.duration.seconds.isFinite, range.duration.seconds > 0 else { throw CocoaError(.fileReadCorruptFile) }
+                guard operation == token, visible, owner.matchesCurrent() else { return }
+                try FileManager.default.moveItem(at: staging, to: destination)
+                voiceTrack = destination
+                discardOutput()
+            } catch {
+                if operation == token { notice = tr("Piste illisible, trop volumineuse ou déjà présente.", "Track unreadable, too large or already present.") }
+            }
+        }
+    }
     @State private var owner = NativeAccountLoadToken()
     @Environment(\.scenePhase) private var phase
 
@@ -67,6 +133,7 @@ struct NativeVideoAssemblyView: View {
             let directory = try Self.projectFolder(projectID)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             folder = directory
+            voiceTrack = Self.voiceTypes.map { directory.appendingPathComponent("narration." + $0) }.first { FileManager.default.fileExists(atPath: $0.path) }
             guard let data = try manifest(directory) else { return }
             let items = try JSONDecoder().decode([Entry].self, from: data)
             guard items.count <= 6, Set(items.map(\.id)).count == items.count,
@@ -140,6 +207,7 @@ struct NativeVideoAssemblyView: View {
             ForEach(Array(plan.enumerated()), id: \.element.id) { index, shot in
                 let linked = clips.contains { $0.shot == shot.id }
                 Button {
+                    choosingVoice = false
                     selectedShot = shot.id
                     picking = true
                 } label: {
@@ -208,7 +276,7 @@ struct NativeVideoAssemblyView: View {
                 if busy { ProgressView() }
                 if !notice.isEmpty { Text(notice).font(.footnote) }
             }
-            if projectID != nil { scenePicker }
+            if projectID != nil { scenePicker; voiceControls }
             Section(tr("Ordre du montage", "Assembly order")) {
                 ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
                     VStack(alignment: .leading, spacing: 8) {
@@ -292,9 +360,10 @@ struct NativeVideoAssemblyView: View {
             if let player, phase == .active { playback(player) }
         }
         .navigationTitle(tr("Assembler", "Assemble"))
-        .fileImporter(isPresented: $picking, allowedContentTypes: [.movie]) { result in
+        .fileImporter(isPresented: $picking, allowedContentTypes: choosingVoice ? [.audio] : [.movie]) { result in
             switch result {
-            case .success(let url): add(url)
+            case .success(let url):
+                if choosingVoice { addVoice(url) } else { add(url) }
             case .failure(let error):
                 if (error as NSError).code != NSUserCancelledError { notice = error.localizedDescription }
             }
@@ -400,6 +469,7 @@ struct NativeVideoAssemblyView: View {
         busy = true; discardOutput(); notice = ""
         let token = UUID(); operation = token
         let selection = clips
+        let narration = voiceTrack
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-assembly-" + UUID().uuidString + ".mp4")
         Task { @MainActor in
             do {
@@ -446,6 +516,17 @@ struct NativeVideoAssemblyView: View {
                 }
                 guard visible, operation == token else { return }
                 if CMTimeCompare(audio.timeRange.duration, .zero) <= 0 { composition.removeTrack(audio) }
+                if let narration {
+                    let voice = AVURLAsset(url: narration)
+                    guard let track = try await voice.loadTracks(withMediaType: .audio).first,
+                          let layer = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+                    else { throw CocoaError(.fileReadCorruptFile) }
+                    let range = try await track.load(.timeRange)
+                    guard visible, operation == token, owner.matchesCurrent() else { return }
+                    let length = CMTimeMinimum(cursor, range.duration)
+                    guard CMTimeCompare(length, .zero) > 0 else { throw CocoaError(.fileReadCorruptFile) }
+                    try layer.insertTimeRange(CMTimeRange(start: range.start, duration: length), of: track, at: .zero)
+                }
                 guard owner.matchesCurrent() else { throw CocoaError(.fileReadUnknown) }
                 if preview {
                     player = AVPlayer(playerItem: AVPlayerItem(asset: composition))
