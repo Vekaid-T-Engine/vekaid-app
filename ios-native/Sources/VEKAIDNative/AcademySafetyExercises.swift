@@ -35,6 +35,13 @@ struct AcademySafetyExercises: View {
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
+                NavigationLink {
+                    AcademyTicketLab(language: language)
+                } label: {
+                    Label(fr ? "Atelier hors ligne · Anonymiser un ticket" : "Offline lab · Redact a ticket", systemImage: "doc.viewfinder")
+                }
+            }
+            Section {
                 Text(fr ? "Les ressources s’ouvrent hors de VEKAID. N’utilise aucune donnée réelle. Le résultat est déclaré par toi et ne vaut pas certification." : "Resources open outside VEKAID. Use no real personal data. Results are self-reported and do not constitute certification.")
             }
             ForEach(AcademySafetyExercise.allCases) { exercise in

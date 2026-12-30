@@ -259,3 +259,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### External defensive exercises
 - Base 5de9511740fbbd98c92005174f16b9f452b56b69. Academy now links to Jigsaw's phishing recognition quiz and a Cybermalveillance.gouv.fr PDF, with fictional-data instructions and manual evidence recording using the public source as reference. No tracking or automatic grade. These two exercises do not cover the full practical lab requirement.
 - Source routes checked. External navigation and evidence acceptance on device pending.
+
+
+### Offline support ticket exercise
+- Base 416f091740815fb1fe1df78c5d1156b6163e66b5. Six fictitious fields, local preview, separate feedback for disclosures and unnecessary removals, retry and explicit manual evidence after a correct selection. No network or automatic credentials. FR/EN.
+- Added exhaustive 64-combination XCTest, pending execution and iPhone validation. Static wiring reviewed.

@@ -406,6 +406,15 @@ struct NativeLessonEvidenceView: View {
         self.language = language
     }
 
+    init(ticketLab language: NativeShellLocale) {
+        reference = "vekaid-lab:ticket-redaction-v1"
+        audit = nil
+        self.language = language
+        title = language.identifier == "fr" ? "Anonymiser un ticket" : "Redact a ticket"
+        practice = language.identifier == "fr" ? "Décris les catégories retirées et explique ce que tu as conservé pour le diagnostic. Ne recopie aucune donnée personnelle." : "Describe the categories removed and explain which diagnostic details you retained. Do not copy personal data."
+        _skill = State(initialValue: .security)
+    }
+
     init(exercise: AcademySafetyExercise, language: NativeShellLocale) {
         reference = exercise.source(french: language.identifier == "fr")
         audit = nil
