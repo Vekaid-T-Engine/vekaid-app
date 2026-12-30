@@ -12,7 +12,8 @@ struct NativeEmailAuthView: View {
 
     @State private var email = ""
     @State private var password = ""
-    @State private var resetSent = false
+    @State private var resetSentAddress: String?
+    @State private var resetResendAfter: Date?
     @State private var revealPassword = false
     @FocusState private var field: Field?
     private enum Field: Hashable { case email, password }
@@ -45,6 +46,7 @@ struct NativeEmailAuthView: View {
 
     private var configured: Bool { session.emailAuth != nil }
     private var working: Bool { session.phase == .working }
+    private var normalizedAddress: String { email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
 
     var body: some View {
         ScrollView {
@@ -92,6 +94,7 @@ struct NativeEmailAuthView: View {
                         .focused($field, equals: .email)
                         .submitLabel(.next)
                         .onSubmit { field = .password }
+                        .disabled(working)
                         .accessibilityIdentifier("native-email-address")
                 }.padding(14).background(fieldBackground)
                 VStack(alignment: .leading, spacing: 8) {
@@ -111,6 +114,7 @@ struct NativeEmailAuthView: View {
                             .focused($field, equals: .password)
                             .submitLabel(.go)
                             .onSubmit { if configured && !working && !email.isEmpty && !password.isEmpty { field = nil; Task { await submit() } } }
+                            .disabled(working)
                             .accessibilityIdentifier("native-email-password")
                             Button {
                                 revealPassword.toggle()
@@ -118,6 +122,7 @@ struct NativeEmailAuthView: View {
                                 Image(systemName: revealPassword ? "eye.slash" : "eye")
                                     .frame(width: touchTarget, height: touchTarget)
                             }.buttonStyle(.plain)
+                             .disabled(working)
                              .accessibilityLabel(Text(auth(revealPassword ? .hidePassword : .showPassword)))
                         }
                     }.padding(.horizontal, 14).padding(.vertical, 8).background(fieldBackground)
@@ -139,14 +144,7 @@ struct NativeEmailAuthView: View {
                 .buttonStyle(VEKAIDActionStyle(emphasis: session.pendingVerification == nil ? .primary : .quiet))
                 .disabled(!configured || working || email.isEmpty || password.isEmpty)
                 .accessibilityIdentifier("native-email-submit")
-                if mode == .signIn {
-                    Button(text(.forgotPassword)) {
-                        Task { resetSent = await session.sendPasswordReset(email) }
-                    }
-                    .disabled(!configured || working)
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
-                    .accessibilityIdentifier("native-email-forgot")
-                }
+                if mode == .signIn { resetControl }
             }
             } else {
                 VStack(alignment: .leading, spacing: 16) {
@@ -183,6 +181,7 @@ struct NativeEmailAuthView: View {
                         SecureField(auth(.verificationLinkLabel), text: $verificationLink)
                             .textContentType(.URL).autocorrectionDisabled()
                             .padding(12).background(fieldBackground)
+                            .disabled(working)
                             .accessibilityIdentifier("native-email-verification-link")
                         Button(auth(.verifyInAppAction)) {
                             let pasted = verificationLink
@@ -202,7 +201,8 @@ struct NativeEmailAuthView: View {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         let remaining = max(0, Int(ceil(session.verificationResendAfter?.timeIntervalSince(context.date) ?? 0)))
                         Button {
-                            resetSent = false
+                            resetSentAddress = nil
+                            linkRejected = false
                             Task { await session.resendVerification() }
                         } label: {
                             HStack {
@@ -240,6 +240,7 @@ struct NativeEmailAuthView: View {
         .navigationTitle(mode == .createAccount ? text(.createAccount) : text(.signInAction))
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: scenePhase) { next in
+            if next != .active { revealPassword = false }
             if next == .background && session.pendingVerification != nil {
                 leftForVerification = true
             } else if next == .active && leftForVerification {
@@ -249,9 +250,55 @@ struct NativeEmailAuthView: View {
                 }
             }
         }
+        .onChange(of: email) { _ in resetSentAddress = nil }
+        .onChange(of: mode) { _ in
+            resetSentAddress = nil
+            password = ""
+            revealPassword = false
+        }
+        .onChange(of: verificationLink) { _ in if !verificationLink.isEmpty { linkRejected = false } }
         .onChange(of: session.pendingVerification) { pending in
             if pending != nil { password = ""; revealPassword = false }
         }
+    }
+
+    @ViewBuilder private var resetControl: some View {
+        if let until = resetResendAfter {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let remaining = max(0, Int(ceil(until.timeIntervalSince(context.date))))
+                resetButton(remaining: remaining)
+                    .onChange(of: remaining) { value in
+                        if value == 0 { resetResendAfter = nil }
+                    }
+            }
+        } else {
+            resetButton(remaining: 0)
+        }
+    }
+
+    private func resetButton(remaining: Int) -> some View {
+        Button {
+            let address = normalizedAddress
+            guard configured, !working, !address.isEmpty,
+                  resetResendAfter.map({ Date() >= $0 }) ?? true else { return }
+            field = nil
+            resetSentAddress = nil
+            Task {
+                // Session serializes reset with sign-in and verification; never disclose account existence.
+                if await session.sendPasswordReset(address) {
+                    resetResendAfter = Date().addingTimeInterval(60)
+                    if normalizedAddress == address && mode == .signIn { resetSentAddress = address }
+                }
+            }
+        } label: {
+            HStack {
+                Text(text(.forgotPassword))
+                if remaining > 0 { Text(String(format: "%d:%02d", remaining / 60, remaining % 60)).monospacedDigit() }
+            }
+        }
+        .disabled(!configured || working || normalizedAddress.isEmpty || remaining > 0)
+        .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
+        .accessibilityIdentifier("native-email-forgot")
     }
 
     private var fieldBackground: some View {
@@ -265,7 +312,7 @@ struct NativeEmailAuthView: View {
     }
 
     private var message: String? {
-        if resetSent { return text(.resetSent) }
+        if mode == .signIn, resetSentAddress == normalizedAddress { return text(.resetSent) }
         switch session.emailFailure {
         case nil, .some(.notConfigured): return nil
         case .some(.invalidEmail): return text(.invalidEmail)
@@ -279,8 +326,8 @@ struct NativeEmailAuthView: View {
     }
 
     private func submit() async {
-        resetSent = false
-        let address = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        resetSentAddress = nil
+        let address = normalizedAddress
         switch mode {
         case .createAccount:
             await session.signUpWithEmail(address, password: password)
