@@ -284,3 +284,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Career — prepare a targeted application
 - Base da7ba0ff54f3e1c82f19f547637663076fbb063f. Portfolio selection opens an ephemeral role/company worksheet. Each selected record prompts a requirement and a user-written example. Report includes only user-written fields, with exact preview and explicit review reset after edits. No auto-send, no CV mutation or raw evidence export.
 - Added targeted XCTest for selection boundaries and missing fields. Static checks only. Physical share sheet and navigation pending.
+
+
+### Career — local application draft
+- Base 033b97dc70fa59ec834cdf56e200e2b61b101c92. One optional application draft per account in general portfolio. Save with confirmation, resume if all evidence IDs are present, explicit deletion. No raw proof, credentials or sharing approval serialized. Existing scoped thread selection stays independent. Static review, targeted XCTest added but not executed. iPhone acceptance pending.
+- Coordination with deepseek/native-p0-voice-20261229: separate ownership, preserve both log entries on future integration.

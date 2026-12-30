@@ -33,6 +33,8 @@ struct NativePortfolioView: View {
     }
     @State private var selected = Set<String>()
     @State private var draftNotice: String?
+    @State private var application: ApplicationDraft?
+    @State private var deletingApplication = false
     @State private var hasDraft = false
 
     private func t(_ key: NativeExpansionCopy.Key) -> String { NativeExpansionCopy.text(key, language.identifier) }
@@ -46,6 +48,21 @@ struct NativePortfolioView: View {
                 } label: { Label(NativeCVCopy.text(.cv, language.identifier), systemImage: "doc.text") }
                 Text(t(.privateWarning)).font(.footnote).foregroundStyle(.secondary)
                 if !linkedOnly {
+                    if let application {
+                        let linked = records.filter { application.arguments[$0.id] != nil }
+                        if linked.count == application.arguments.count {
+                            NavigationLink {
+                                NativeApplicationPrep(language: language, entries: linked, draft: application)
+                            } label: {
+                                Label(language.identifier == "fr" ? "Reprendre ma candidature" : "Resume application", systemImage: "doc.text")
+                            }
+                        } else {
+                            Text(language.identifier == "fr" ? "Une preuve du brouillon est indisponible." : "A draft record is unavailable.")
+                        }
+                        Button(language.identifier == "fr" ? "Supprimer la candidature enregistrée" : "Delete saved application", role: .destructive) {
+                            deletingApplication = true
+                        }
+                    }
                     if hasDraft {
                         Button(t(.resumeDraft)) { restoreDraft() }
                         Button(t(.clearDraft), role: .destructive) { clearDraft() }
@@ -73,7 +90,7 @@ struct NativePortfolioView: View {
                     .accessibilityAddTraits(selected.contains(item.id) ? [.isSelected] : [])
                 }
                 NavigationLink {
-                    NativeApplicationPrep(language: language, entries: chosen)
+                    NativeApplicationPrep(language: language, entries: chosen, allowSave: !linkedOnly)
                 } label: {
                     Label(language.identifier == "fr" ? "Préparer une candidature" : "Prepare an application",
                           systemImage: "briefcase")
@@ -87,7 +104,20 @@ struct NativePortfolioView: View {
             }
         }
         .navigationTitle(linkedOnly ? Self.linkedTitle(language.identifier) : t(.portfolio))
-        .task { if !linkedOnly { checkDraft() } }
+        .onAppear {
+            guard !linkedOnly else { return }
+            checkDraft()
+            do { application = try ApplicationDraft.load() }
+            catch { application = nil; draftNotice = language.identifier == "fr" ? "Lecture de la candidature impossible." : "Cannot read application draft." }
+        }
+        .confirmationDialog(language.identifier == "fr" ? "Supprimer ce brouillon ?" : "Delete this draft?", isPresented: $deletingApplication, titleVisibility: .visible) {
+            Button(language.identifier == "fr" ? "Supprimer" : "Delete", role: .destructive) {
+                do {
+                    try FileManager.default.removeItem(at: ApplicationDraft.location())
+                    application = nil
+                } catch { draftNotice = language.identifier == "fr" ? "Suppression impossible." : "Could not delete draft." }
+            }
+        }
     }
 
     private func checkDraft() {
