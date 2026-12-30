@@ -123,6 +123,53 @@ final class NativeEmailAuthTests: XCTestCase {
                        "The address is not stored in the account registry")
     }
 
+    func testSignUpKeepsThePendingAccountWhenTheFirstVerificationEmailFails() async {
+        let recorder = Recorder()
+        recorder.answers = [
+            (200, #"{"localId":"uid-9","idToken":"id-9","refreshToken":"rt-9"}"#),
+            (500, #"{"error":{"message":"INTERNAL"}}"#),
+            (200, "{}")
+        ]
+        let session = NativeAccountSession(defaults: isolatedDefaults(), info: info)
+        session.testingTransport = { try recorder.send($0) }
+        await session.signUpWithEmail("new@b.co", password: "correct horse battery")
+        XCTAssertEqual(session.pendingVerification?.uid, "uid-9")
+        XCTAssertEqual(session.verificationAddress, "new@b.co")
+        XCTAssertEqual(session.emailFailure, .invalidResponse)
+        XCTAssertNil(session.verificationResendAfter, "A failed delivery can be retried without waiting")
+        await session.resendVerification()
+        XCTAssertEqual(recorder.requests.count, 3)
+        XCTAssertEqual(recorder.body(2)["requestType"] as? String, "VERIFY_EMAIL")
+        XCTAssertEqual(recorder.body(2)["idToken"] as? String, "id-9")
+        XCTAssertNil(session.emailFailure)
+        XCTAssertNotNil(session.verificationResendAfter)
+        XCTAssertNil(session.account, "The account still opens only after verification")
+    }
+
+    func testVerificationLinkAcceptsOnlyThisProjectActionLink() {
+        let client = auth(Recorder())
+        let base = "https://vekaid-3c84f.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=abc123"
+        XCTAssertEqual(client.verificationCode(from: base), "abc123")
+        XCTAssertEqual(client.verificationCode(from: base + "&apiKey=\(key)&lang=fr"), "abc123")
+        XCTAssertEqual(client.verificationCode(from: "https://VEKAID-3C84F.FIREBASEAPP.COM/__/auth/action?mode=verifyEmail&oobCode=abc123"), "abc123")
+        XCTAssertEqual(client.verificationCode(from: "https://vekaid-3c84f.firebaseapp.com:443/__/auth/action?mode=verifyEmail&oobCode=abc123"), "abc123")
+        for rejected in [
+            "http://vekaid-3c84f.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=abc123",
+            "https://evil.example/__/auth/action?mode=verifyEmail&oobCode=abc123",
+            "https://user@vekaid-3c84f.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=abc123",
+            "https://vekaid-3c84f.firebaseapp.com/other?mode=verifyEmail&oobCode=abc123",
+            "https://vekaid-3c84f.firebaseapp.com:8443/__/auth/action?mode=verifyEmail&oobCode=abc123",
+            base + "&oobCode=second",
+            base.replacingOccurrences(of: "verifyEmail", with: "resetPassword"),
+            base + "&apiKey=another-key-000000000000",
+            base + "&apiKey=\(key)&apiKey=\(key)",
+            base + "&apiKey",
+            "https://vekaid-3c84f.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=abc%20123"
+        ] {
+            XCTAssertNil(client.verificationCode(from: rejected), rejected)
+        }
+    }
+
     func testGoogleErrorsMapToWhatTheUserCanDoWithoutRevealingAccounts() {
         func code(_ message: String) -> NativeEmailAuth.Failure {
             NativeEmailAuth.failure(Data(#"{"error":{"message":"\#(message)"}}"#.utf8))
@@ -136,6 +183,8 @@ final class NativeEmailAuthTests: XCTestCase {
         XCTAssertEqual(code("WEAK_PASSWORD : Password should be at least 6 characters"), .weakPassword)
         XCTAssertEqual(code("TOO_MANY_ATTEMPTS_TRY_LATER : Access disabled"), .tooManyAttempts)
         XCTAssertEqual(code("USER_DISABLED"), .userDisabled)
+        XCTAssertEqual(code("EXPIRED_OOB_CODE"), .notVerified)
+        XCTAssertEqual(code("INVALID_OOB_CODE"), .notVerified)
         XCTAssertEqual(code("SOMETHING_NEW"), .invalidResponse)
     }
 

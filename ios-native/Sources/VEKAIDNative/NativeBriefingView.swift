@@ -506,10 +506,10 @@ struct NativeBriefingDetail: View {
                 let installedVoices = speech.voices(for: content.language)
                 let selectedVoice = speech.voiceSelection(for: content.language)
                 if speech.isPlaying || !installedVoices.isEmpty {
-                    Toggle(controlLanguage == "fr" ? "Continuer la lecture écran verrouillé" : "Keep playing when locked", isOn: $backgroundReading)
+                    Toggle(NativeBriefingSpeech.backgroundLabel(controlLanguage), isOn: $backgroundReading)
                         .disabled(speech.isPlaying || speech.isPreviewing)
                     if speech.audioUnavailable {
-                        Text(controlLanguage == "fr" ? "Audio en arrière-plan indisponible. Garde cet écran ouvert." : "Background audio unavailable. Keep this screen open.")
+                        Text(NativeBriefingSpeech.backgroundUnavailableLabel(controlLanguage))
                             .font(.footnote)
                     }
                     Button {

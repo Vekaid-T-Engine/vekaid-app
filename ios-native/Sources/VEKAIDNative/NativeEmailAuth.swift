@@ -51,6 +51,14 @@ struct NativeEmailAuth {
         let refreshToken: String
     }
 
+    /// The Firebase account exists as soon as `session` is returned, even when the first
+    /// verification e-mail could not be delivered. The pending account stays recoverable:
+    /// the person can resend the e-mail instead of being blocked by EMAIL_EXISTS.
+    struct SignUpOutcome: Equatable {
+        let session: Session
+        let verificationFailure: Failure?
+    }
+
     typealias Transport = (URLRequest) async throws -> (Data, URLResponse)
 
     private let bundleID: String
@@ -112,11 +120,17 @@ struct NativeEmailAuth {
 
     /// Creates the Firebase user and sends the verification email. The VEKAID account is opened
     /// only once the address is verified (`verifiedUID`).
-    func signUp(email: String, password: String) async throws -> Session {
+    func signUp(email: String, password: String) async throws -> SignUpOutcome {
         try Self.validate(email: email, password: password)
         let session = try Self.session(try await send("signUp", ["email": email, "password": password, "returnSecureToken": true]))
-        _ = try await send("sendOobCode", ["requestType": "VERIFY_EMAIL", "idToken": session.idToken])
-        return session
+        do {
+            _ = try await send("sendOobCode", ["requestType": "VERIFY_EMAIL", "idToken": session.idToken])
+            return SignUpOutcome(session: session, verificationFailure: nil)
+        } catch let failure as Failure {
+            return SignUpOutcome(session: session, verificationFailure: failure)
+        } catch {
+            return SignUpOutcome(session: session, verificationFailure: .network)
+        }
     }
 
     func signIn(email: String, password: String) async throws -> Session {
@@ -135,19 +149,29 @@ struct NativeEmailAuth {
         return uid
     }
 
-    /// Accept only this Firebase project's HTTPS verification links; never browse or log the code.
-    func applyVerificationLink(_ input: String, session: Session) async throws {
+    /// Returns the single verification code from this project's HTTPS action link, or nil.
+    /// The pasted link is never browsed, logged or sent anywhere: only its code is exchanged.
+    func verificationCode(from input: String) -> String? {
         guard input.count <= 8192,
               let link = URLComponents(string: input.trimmingCharacters(in: .whitespacesAndNewlines)),
-              link.scheme == "https", link.host == "vekaid-3c84f.firebaseapp.com",
-              link.path == "/__/auth/action", link.user == nil, link.password == nil, link.port == nil,
+              link.scheme?.lowercased() == "https",
+              link.host?.lowercased() == "vekaid-3c84f.firebaseapp.com",
+              link.path == "/__/auth/action", link.user == nil, link.password == nil,
+              link.port == nil || link.port == 443,
               let query = link.queryItems,
               query.filter({ $0.name == "mode" }).count == 1,
               query.first(where: { $0.name == "mode" })?.value == "verifyEmail",
               query.filter({ $0.name == "oobCode" }).count == 1,
               let code = query.first(where: { $0.name == "oobCode" })?.value,
-              (1...2048).contains(code.count), !code.contains(where: \.isWhitespace) else { throw Failure.notVerified }
-        if let key = query.first(where: { $0.name == "apiKey" })?.value, key != apiKey { throw Failure.notVerified }
+              (1...2048).contains(code.count), !code.contains(where: \.isWhitespace) else { return nil }
+        let keys = query.filter { $0.name == "apiKey" }
+        guard keys.isEmpty || (keys.count == 1 && keys[0].value == apiKey) else { return nil }
+        return code
+    }
+
+    /// Accept only this Firebase project's HTTPS verification links; never browse or log the code.
+    func applyVerificationLink(_ input: String, session: Session) async throws {
+        guard let code = verificationCode(from: input) else { throw Failure.notVerified }
         if (try? await verifiedUID(session)) == session.uid { return }
         let response = try await send("update", ["oobCode": code])
         guard let json = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
@@ -222,6 +246,7 @@ struct NativeEmailAuth {
         case "INVALID_EMAIL", "MISSING_EMAIL": return .invalidEmail
         case "TOO_MANY_ATTEMPTS_TRY_LATER": return .tooManyAttempts
         case "USER_DISABLED": return .userDisabled
+        case "EXPIRED_OOB_CODE", "INVALID_OOB_CODE": return .notVerified
         default: return .invalidResponse
         }
     }

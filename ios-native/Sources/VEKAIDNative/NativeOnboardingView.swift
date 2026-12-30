@@ -396,6 +396,12 @@ struct NativePersonalSetup: View {
     private func complete() { if editing { dismiss() } else { finish() } }
     private func saveAlias(_ value: String) {
         guard profileData.isEmpty || (try? NativeLocalProfile.decode(profileData)) != nil else { return }
+        // The screen explicitly allows leaving the name blank. Clearing it must also clear the
+        // stored alias instead of silently keeping the previous one behind an empty field.
+        guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            if !profileData.isEmpty { profileData = Data() }
+            return
+        }
         let previous = try? NativeLocalProfile.decode(profileData)
         guard let candidate = try? NativeLocalProfile.make(alias: value, focus: previous?.focus ?? ""),
               let encoded = try? JSONEncoder().encode(candidate) else { return }
@@ -421,10 +427,16 @@ struct NativePersonalSetup: View {
         VStack(spacing: 0) {
             VStack(spacing: 12) {
                 HStack {
-                    Button { if step > 0 { move(step - 1) } else { complete() } } label: {
+                    Button { if step > 0 { move(step - 1) } else if editing { complete() } } label: {
                         Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 44, height: 44)
                             .background(.white.opacity(0.09), in: Circle())
-                    }.accessibilityLabel(tr("Retour", "Back"))
+                    }
+                    // On the first step of the initial setup, Back must not silently skip every
+                    // remaining question: "Passer" remains the explicit skip action.
+                    .disabled(step == 0 && !editing)
+                    .opacity(step == 0 && !editing ? 0 : 1)
+                    .accessibilityHidden(step == 0 && !editing)
+                    .accessibilityLabel(tr("Retour", "Back"))
                     Spacer()
                     Text("\(step + 1) / 7").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     Spacer()

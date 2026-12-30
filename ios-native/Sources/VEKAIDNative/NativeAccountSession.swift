@@ -310,10 +310,14 @@ final class NativeAccountSession: ObservableObject {
         phase = .working
         defer { if phase == .working { phase = .idle } }
         do {
-            pendingVerification = try await auth.signUp(email: email, password: password)
+            let outcome = try await auth.signUp(email: email, password: password)
+            pendingVerification = outcome.session
             verificationAddress = email
-            verificationResendAfter = Date().addingTimeInterval(Self.verificationResendInterval)
-            emailFailure = nil
+            // A failed first delivery can be retried immediately; a delivered e-mail observes
+            // the 60-second cooldown so repeated taps cannot flood the inbox.
+            verificationResendAfter = outcome.verificationFailure == nil
+                ? Date().addingTimeInterval(Self.verificationResendInterval) : nil
+            emailFailure = outcome.verificationFailure
         } catch let failure as NativeEmailAuth.Failure {
             emailFailure = failure
         } catch { emailFailure = .network }
