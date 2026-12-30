@@ -199,6 +199,10 @@ private struct NativeStudioToolkit: View {
     @State private var recognition: SFSpeechRecognitionTask?
     @State private var recognizing = false
     @State private var recognitionToken = UUID()
+    @State private var recognitionLanguage = ""
+    @State private var transcriptPreview = ""
+    @State private var transcriptAccount: NativeAccountLoadToken?
+    @State private var transcriptSource: URL?
     @Environment(\.scenePhase) private var scenePhase
     @State private var player: AVPlayer?
     @State private var audioClipOutput: URL?
@@ -225,6 +229,21 @@ private struct NativeStudioToolkit: View {
 
     private var currentSettings: StudioNarrationSettings {
         StudioNarrationSettings(locale: narrationLocale, voice: voiceID, pitch: pitch, rate: rate)
+    }
+
+    private var recognitionLocales: [String] {
+        Array(Set(SFSpeechRecognizer.supportedLocales().map(\.identifier))).sorted()
+    }
+
+    private var resolvedRecognitionLocale: String? {
+        let locales = recognitionLocales
+        if !recognitionLanguage.isEmpty {
+            return locales.contains(recognitionLanguage) ? recognitionLanguage : nil
+        }
+        let target = Locale(identifier: language.identifier)
+        if let exact = locales.first(where: { Locale(identifier: $0).identifier == target.identifier }) { return exact }
+        guard let code = target.languageCode else { return nil }
+        return locales.first(where: { Locale(identifier: $0).languageCode == code })
     }
 
     private var voiceLocales: [String] {
@@ -364,6 +383,7 @@ private struct NativeStudioToolkit: View {
         .onChange(of: start) { _ in if kind == .video { output = nil } }
         .onChange(of: end) { _ in if kind == .video { output = nil } }
         .onChange(of: captionScopeIsClip) { _ in if kind == .video { output = nil } }
+        .onChange(of: recognitionLanguage) { _ in stopRecognition() }
         .onChange(of: currentSettings) { settings in
             guard kind == .voice, restoredDraft, let data = try? JSONEncoder().encode(settings),
                   data != settingsData else { return }
@@ -671,10 +691,41 @@ private struct NativeStudioToolkit: View {
             }
             if let source {
                 ShareLink(item: source) { Label(t("Partager l’audio", "Share audio"), systemImage: "square.and.arrow.up") }
+                Picker(t("Langue de transcription", "Transcription language"), selection: $recognitionLanguage) {
+                    Text(t("Langue de l’application", "App language")).tag("")
+                    ForEach(recognitionLocales, id: \.self) { code in
+                        Text(language.locale.localizedString(forIdentifier: code) ?? code).tag(code)
+                    }
+                }.disabled(recording || recognizing || exporting)
+                if let code = resolvedRecognitionLocale {
+                    Text(t("Langue utilisée", "Selected language") + ": " + (language.locale.localizedString(forIdentifier: code) ?? code))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text(t("Choisis une langue de reconnaissance disponible.", "Choose an available recognition language."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Button(recognizing ? t("Annuler la transcription", "Cancel transcription") : t("Transcrire sur cet appareil", "Transcribe on this device")) {
                     if recognizing { stopRecognition() } else { transcribe(source) }
-                }.disabled(recording || exporting)
+                }.disabled(recording || exporting || (!recognizing && resolvedRecognitionLocale == nil))
                 if recognizing { ProgressView() }
+                if !transcriptPreview.isEmpty {
+                    Text(t("Transcription à vérifier", "Transcript to review")).font(.headline)
+                    Text(transcriptPreview).textSelection(.enabled)
+                    if transcriptPreview.count + script.count + (script.isEmpty ? 0 : 2) > 20_000 {
+                        Text(t("Le brouillon serait trop long. Copie le texte ou réduis le brouillon avant de l’ajouter.", "The draft would be too long. Copy the text or shorten the draft before adding it."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    Button(t("Ajouter au brouillon sans écraser", "Append to draft without replacing")) {
+                        guard transcriptAccount?.matchesCurrent() == true, transcriptSource == self.source, isVisible else {
+                            stopRecognition(); return
+                        }
+                        let combined = script.isEmpty ? transcriptPreview : script + "\n\n" + transcriptPreview
+                        guard combined.count <= 20_000 else { return }
+                        script = combined
+                        stopRecognition()
+                    }.disabled(recording || recognizing || exporting || transcriptPreview.count + script.count + (script.isEmpty ? 0 : 2) > 20_000)
+                    Button(t("Ignorer la transcription", "Discard transcript"), action: stopRecognition)
+                }
             }
         }
         Button(t("Générer un fichier audio", "Generate audio file")) {
@@ -800,34 +851,48 @@ private struct NativeStudioToolkit: View {
     private func stopRecognition() {
         recognitionToken = UUID()
         recognition?.cancel(); recognition = nil; speechRecognizer = nil; recognizing = false
+        transcriptPreview = ""; transcriptAccount = nil; transcriptSource = nil
     }
 
     private func transcribe(_ url: URL) {
         stopRecognition()
+        guard let code = resolvedRecognitionLocale, source == url, isVisible, scenePhase == .active else { return }
+        let origin = NativeAccountLoadToken()
         let token = recognitionToken
         recognizing = true; error = nil
         SFSpeechRecognizer.requestAuthorization { status in
             DispatchQueue.main.async {
                 guard recognizing, token == recognitionToken else { return }
+                guard origin.matchesCurrent(), source == url, isVisible, scenePhase == .active else { stopRecognition(); return }
                 guard status == .authorized,
-                      let recognizer = SFSpeechRecognizer(locale: Locale(identifier: fr ? "fr-FR" : "en-US")),
+                      let recognizer = SFSpeechRecognizer(locale: Locale(identifier: code)),
                       recognizer.supportsOnDeviceRecognition, recognizer.isAvailable else {
                     recognizing = false
                     error = t("Reconnaissance locale indisponible ou non autorisée. Aucun audio envoyé.", "On-device recognition unavailable or not authorized. No audio uploaded.")
                     return
                 }
                 player?.pause()
+                speech.stopSpeaking(at: .immediate)
                 let request = SFSpeechURLRecognitionRequest(url: url)
                 request.requiresOnDeviceRecognition = true
                 request.shouldReportPartialResults = false
                 speechRecognizer = recognizer
                 recognition = recognizer.recognitionTask(with: request) { result, failure in
                     DispatchQueue.main.async {
-                        guard token == recognitionToken else { return }
+                        guard token == recognitionToken, recognizing else { return }
+                        guard origin.matchesCurrent(), source == url, isVisible, scenePhase == .active else {
+                            stopRecognition(); return
+                        }
                         if let result, result.isFinal {
-                            let transcript = result.bestTranscription.formattedString
-                            script = String((script.isEmpty ? transcript : script + "\n\n" + transcript).prefix(20_000))
+                            let transcript = result.bestTranscription.formattedString.trimmingCharacters(in: .whitespacesAndNewlines)
                             recognizing = false; recognition = nil; speechRecognizer = nil
+                            guard !transcript.isEmpty, transcript.count <= 20_000 else {
+                                error = t("Transcription vide ou trop longue. Utilise un extrait audio plus court.", "Transcript empty or too long. Use a shorter audio clip.")
+                                return
+                            }
+                            transcriptPreview = transcript
+                            transcriptAccount = origin
+                            transcriptSource = url
                         } else if let failure {
                             error = failure.localizedDescription; recognizing = false; recognition = nil; speechRecognizer = nil
                         }
@@ -936,6 +1001,7 @@ private struct NativeStudioToolkit: View {
     }
 
     private func setAudioSource(_ url: URL) {
+        stopRecognition()
         audioLoadToken = UUID()
         let token = audioLoadToken
         let origin = NativeAccountLoadToken()
