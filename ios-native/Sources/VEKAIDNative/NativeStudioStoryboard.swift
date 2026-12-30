@@ -101,6 +101,13 @@ struct NativeStudioStoryboardView: View {
                         Button(role: .destructive) { deletion = project } label: { Image(systemName: "trash") }
                             .buttonStyle(.borderless).accessibilityLabel(tr("Supprimer", "Delete"))
                     }
+                    NavigationLink {
+                        NativeVideoAssemblyView(language: language, projectID: project.id, plan: project.shots.map { shot in
+                            NativeVideoAssemblyView.ScenePlan(id: shot.id, visual: shot.visual, dialogue: shot.narration, sound: shot.sound, seconds: shot.seconds)
+                        })
+                    } label: {
+                        Label(tr("Monter les vidéos · ", "Edit clips · ") + project.title, systemImage: "film")
+                    }
                 }
             }
         }
@@ -111,7 +118,9 @@ struct NativeStudioStoryboardView: View {
         ), presenting: deletion) { project in
             Button(tr("Supprimer", "Delete"), role: .destructive) { remove(project) }
             Button(tr("Annuler", "Cancel"), role: .cancel) { deletion = nil }
-        } message: { project in Text(project.title) }
+        } message: { project in
+            Text(project.title + tr(" · Le montage et ses copies locales seront aussi supprimés. Les originaux restent intacts.", " · Its timeline and local copies will also be deleted. Originals are unaffected."))
+        }
     }
 
     private func reload() {
@@ -146,6 +155,11 @@ struct NativeStudioStoryboardView: View {
             try NativeStoryboardStore.write(next, at: scope, expected: projects)
             projects = next; savedTitle = ""; notice = ""
             NativeStoryboardEditor.clearRecovery(project.id.uuidString)
+            let directory = try NativeVideoAssemblyView.projectFolder(project.id)
+            if FileManager.default.fileExists(atPath: directory.path) {
+                do { try FileManager.default.removeItem(at: directory) }
+                catch { notice = tr("Storyboard supprimé. Nettoyage des copies vidéo incomplet.", "Storyboard deleted. Video cleanup incomplete.") }
+            }
         } catch { notice = tr("Suppression impossible. Recharge les données.", "Deletion failed. Reload data.") }
     }
 }
