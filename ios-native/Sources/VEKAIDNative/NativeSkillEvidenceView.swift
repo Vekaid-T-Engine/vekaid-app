@@ -407,7 +407,7 @@ struct NativeLessonEvidenceView: View {
     }
 
     init(ticketLab language: NativeShellLocale) {
-        reference = "vekaid-lab:ticket-redaction-v1"
+        reference = TicketLabField.evidenceReference
         audit = nil
         self.language = language
         title = language.identifier == "fr" ? "Anonymiser un ticket" : "Redact a ticket"
@@ -416,7 +416,7 @@ struct NativeLessonEvidenceView: View {
     }
 
     init(exercise: AcademySafetyExercise, language: NativeShellLocale) {
-        reference = exercise.source(french: language.identifier == "fr")
+        reference = exercise.evidenceReference
         audit = nil
         self.language = language
         title = exercise.title(language.identifier == "fr")

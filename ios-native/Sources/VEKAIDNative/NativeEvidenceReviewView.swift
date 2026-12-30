@@ -3,14 +3,14 @@ import SwiftUI
 import Foundation
 import CryptoKit
 
-private struct NativeEvidenceReview: Codable {
+struct NativeEvidenceReview: Codable {
     let fingerprint: String
     let status: String
     let note: String
     let date: Date
 }
 
-private enum NativeEvidenceReviews {
+enum NativeEvidenceReviews {
     static let key = "vekaid.native.evidenceReview.v1"
     static func fingerprint(_ item: NativeSkillEvidence) -> String? {
         let encoder = JSONEncoder()
@@ -30,9 +30,9 @@ private enum NativeEvidenceReviews {
     }
     static func label(_ status: String?, _ french: Bool) -> String {
         switch status {
-        case "self": return french ? "Auto-vérification documentée" : "Self-check documented"
-        case "external": return french ? "Retour externe déclaré" : "External feedback reported"
-        case "revise": return french ? "À retravailler" : "Needs revision"
+        case "self": return french ? "Auto-évaluation déclarée (non validée)" : "Self-assessment declared (not validated)"
+        case "external": return french ? "Retour externe déclaré (non authentifié)" : "External feedback declared (not authenticated)"
+        case "revise": return french ? "À retravailler (déclaré)" : "Needs revision (declared)"
         default: return french ? "Résultat déclaré · non revu" : "Reported outcome · not reviewed"
         }
     }
@@ -64,7 +64,7 @@ struct NativeEvidenceReviewView: View {
             Section {
                 Text(evidence.proof).textSelection(.enabled)
                 Text(tr("Ce statut documente ton examen personnel de la preuve. Un retour externe reste déclaré par toi, et n’est pas authentifié par VEKAID. Aucun score Academy ou diplôme n’est modifié.", "This status records your own review of the evidence. External feedback is reported by you, not authenticated by VEKAID. No Academy score or qualification is changed.")).font(.footnote).foregroundStyle(.secondary)
-                Picker(tr("Résultat de l’examen", "Review result"), selection: $status) {
+                Picker(tr("Statut déclaré de l’examen", "Declared review status"), selection: $status) {
                     ForEach(["self", "external", "revise"], id: \.self) { value in
                         Text(NativeEvidenceReviews.label(value, fr)).tag(value)
                     }

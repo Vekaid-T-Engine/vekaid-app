@@ -47,9 +47,15 @@ struct AcademySession {
         correctFirst = self.lessons.map { _ in Bool.random() }
     }
 
+    /// Restore without trusting the caller's lesson order: replay the exact saved order
+    /// and fail closed when any saved question is missing from the catalogue.
     init?(lessons: [AcademyLesson], checkpoint: AcademyDailyCheckpoint) {
-        guard checkpoint.valid, lessons.map(\.id) == checkpoint.lessonIDs else { return nil }
-        self.lessons = lessons
+        guard checkpoint.valid else { return nil }
+        var byID: [Int: AcademyLesson] = [:]
+        for lesson in lessons where byID[lesson.id] == nil { byID[lesson.id] = lesson }
+        let ordered = checkpoint.lessonIDs.compactMap { byID[$0] }
+        guard ordered.count == checkpoint.lessonIDs.count else { return nil }
+        self.lessons = ordered
         position = checkpoint.position
         answeredCount = checkpoint.answeredCount
         wrongIDs = checkpoint.wrongIDs
@@ -68,10 +74,11 @@ struct AcademySession {
 
     @discardableResult
     mutating func recordSavedAnswer(correct: Bool) -> Bool {
-        guard current != nil, answeredCount == position else { return false }
+        guard !finished, let id = current?.id, answeredCount == position,
+              !wrongIDs.contains(id) else { return false }
         answeredCount += 1
         if correct { correctCount += 1 }
-        else if let id = current?.id { wrongIDs.insert(id) }
+        else { wrongIDs.insert(id) }
         return true
     }
 

@@ -93,6 +93,7 @@ enum AcademyPracticeBank {
     static func sessionSize(minutes: Int) -> Int {
         switch minutes {
         case 5: 2
+        case 10: 3
         case 30: 10
         default: 5
         }
@@ -127,7 +128,7 @@ enum AcademyPracticeBank {
     /// Leave the historic session-size contract unchanged for manual practice.
     /// Apply the onboarding's time and experience choices to recommended sessions.
     static func personalizedSessionSize(minutes: Int, level: String) -> Int {
-        let capacity = minutes == 10 ? 3 : sessionSize(minutes: minutes)
+        let capacity = sessionSize(minutes: minutes)
         return level == "new" ? min(capacity, 3) : capacity
     }
 
