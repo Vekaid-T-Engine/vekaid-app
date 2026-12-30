@@ -38,6 +38,10 @@ targets:
     platform: iOS
     sources:
       - path: Sources/VEKAIDNative/AcademyLiveAttributes.swift
+      - path: Sources/VEKAIDNative/NativeBriefingModel.swift
+      - path: Sources/VEKAIDNative/NativeBriefingRepository.swift
+      - path: Sources/VEKAIDNative/BriefingResources/briefing-pinned.json
+        buildPhase: resources
       - path: AcademyWidget
         excludes: [Info.plist]
       - path: Sources/VEKAIDNative/AcademyResources/Academy-practice-v1.json
