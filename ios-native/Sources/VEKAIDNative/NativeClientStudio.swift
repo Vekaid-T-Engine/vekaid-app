@@ -180,7 +180,7 @@ private struct NativeStudioToolkit: View {
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.voiceDraft.v1")) private var voiceDraft = ""
     @AppStorage(NativeAccounts.storageKey(StudioNarrationSettings.key)) private var settingsData = Data()
     @State private var restoredDraft = false
-    @State private var generatedDraft = ""
+    @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.suggestion.v1")) private var generatedDraft = ""
     @State private var generatingDraft = false
     @State private var draftGenerationToken = UUID()
     @State private var draftGenerationTask: Task<Void, Never>?
@@ -438,7 +438,18 @@ private struct NativeStudioToolkit: View {
     }
 
     private var importButton: some View {
-        Button { picking = true } label: { Label(t("Importer un fichier", "Import a file"), systemImage: "folder") }
+        Button { picking = true } label: {
+            Label(importTitle, systemImage: "folder")
+        }
+    }
+
+    private var importTitle: String {
+        switch kind {
+        case .shortform: return t("Importer un scénario texte (.txt)", "Import a text script (.txt)")
+        case .video: return t("Importer une vidéo depuis Fichiers", "Import video from Files")
+        case .image: return t("Importer une image depuis Fichiers", "Import image from Files")
+        case .voice: return t("Importer un fichier audio", "Import an audio file")
+        }
     }
 
     @ViewBuilder private var imageTool: some View {
@@ -627,6 +638,11 @@ private struct NativeStudioToolkit: View {
         Text(t("Accroche, plans et conclusion", "Hook, shots and ending")).font(.headline)
         TextEditor(text: $script).frame(minHeight: 180)
         importButton
+        NavigationLink {
+            AnyView(NativeStudioToolkit(kind: .video, language: language))
+        } label: {
+            Label(t("Importer et monter des vidéos dans Video Studio", "Import and edit clips in Video Studio"), systemImage: "film")
+        }
         Button(t("Ajouter une structure", "Add structure")) {
             script += (script.isEmpty ? "" : "\n\n") + t("Accroche —\nPlan 1 —\nPlan 2 —\nConclusion —", "Hook —\nShot 1 —\nShot 2 —\nEnding —")
         }
@@ -634,24 +650,35 @@ private struct NativeStudioToolkit: View {
         if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
             Button(t("Proposer un scénario avec l’IA locale", "Suggest a script with on-device AI")) {
                 generateScript()
-            }.disabled(generatingDraft || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }.disabled(generatingDraft || !generatedDraft.isEmpty || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             if generatingDraft {
                 ProgressView()
                 Button(t("Annuler la proposition", "Cancel suggestion"), action: cancelScriptGeneration)
             }
-            if !generatedDraft.isEmpty {
-                Text(t("Proposition à vérifier", "Suggestion to review")).font(.headline)
-                Text(generatedDraft).textSelection(.enabled)
-                Button(t("Ajouter à mon brouillon", "Add to my draft")) {
-                    script = String((script + "\n\n" + generatedDraft).prefix(20_000)); generatedDraft = ""
-                }
-                Button(t("Ignorer la proposition", "Discard suggestion")) { generatedDraft = "" }
-            }
+
         } else {
             Text(t("Le modèle Apple local n’est pas disponible ; les outils manuels restent utilisables.", "The on-device Apple model is unavailable; manual tools remain usable."))
                 .font(.footnote).foregroundStyle(.secondary)
         }
         #endif
+        // A saved response remains readable even when the device model is unavailable.
+        if !generatedDraft.isEmpty {
+            Text(t("Proposition enregistrée · à vérifier", "Saved suggestion · review before use")).font(.headline)
+            Text(generatedDraft).textSelection(.enabled)
+            ShareLink(item: generatedDraft) { Label(t("Partager la proposition", "Share suggestion"), systemImage: "square.and.arrow.up") }
+            let combined = script.isEmpty ? generatedDraft : script + "\n\n" + generatedDraft
+            if combined.count <= 20_000 {
+                Button(t("Ajouter à mon brouillon", "Add to my draft")) {
+                    shortDraft = combined
+                    script = combined
+                    generatedDraft = ""
+                }
+            } else {
+                Text(t("Le texte dépasserait 20 000 caractères. Raccourcis le brouillon ou partage la proposition séparément.", "The text would exceed 20,000 characters. Shorten the draft or share the suggestion separately."))
+                    .font(.footnote)
+            }
+            Button(t("Ignorer la proposition", "Discard suggestion"), role: .destructive) { generatedDraft = "" }
+        }
         Button(t("Téléprompteur", "Teleprompter")) { teleprompter = true }.disabled(script.isEmpty)
         Button(t("Exporter le scénario", "Export script")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty)
     }
@@ -785,13 +812,12 @@ private struct NativeStudioToolkit: View {
         draftGenerationTask?.cancel()
         draftGenerationTask = nil
         generatingDraft = false
-        generatedDraft = ""
     }
 
     #if canImport(FoundationModels)
     @available(iOS 26.0, *)
     private func generateScript() {
-        guard SystemLanguageModel.default.isAvailable, !generatingDraft, isVisible,
+        guard SystemLanguageModel.default.isAvailable, !generatingDraft, generatedDraft.isEmpty, isVisible,
               scenePhase == .active else { return }
         let original = script
         let brief = String(original.prefix(6500))
@@ -799,7 +825,7 @@ private struct NativeStudioToolkit: View {
         let origin = NativeAccountLoadToken()
         let token = UUID()
         draftGenerationToken = token
-        generatingDraft = true; generatedDraft = ""; error = nil
+        generatingDraft = true; error = nil
         draftGenerationTask = Task { @MainActor in
             defer {
                 if draftGenerationToken == token {
