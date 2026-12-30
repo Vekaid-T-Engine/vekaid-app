@@ -393,34 +393,69 @@ public struct RootView: View {
         }
     }
 
+    // A selected goal takes precedence over the generic profile introduction.
+    private var homeGoalAsset: String? {
+        switch personalGoal {
+        case "watch": return "ApprovedCity"
+        case "job": return "EditorialHumanSupport"
+        case "build": return profile == .itPro ? "EditorialServer" : "ApprovedKeyboard"
+        case "learn": return profile?.academyEditorialAsset ?? "EditorialLearning"
+        default: return nil
+        }
+    }
+
+    private var homeRoleAsset: String? {
+        guard homeGoalAsset == nil else { return nil }
+        return profile == .cyberSwitch ? "EditorialArchitecture" : profile?.experience(language.identifier).asset
+    }
+
+    private var homeFeaturedAsset: String? { homeGoalAsset ?? homeRoleAsset }
+
     private var personalHome: AnyView {
         AnyView(VStack(alignment: .leading, spacing: 12) {
             NativePersonalIdentity(language: language)
             if personalGoal == "watch" {
                 NavigationLink { NativeBriefingView() } label: {
-                    NativeProductRoute(title: language.identifier == "fr" ? "Ma veille personnalisée" : "My personalized watch", icon: "newspaper")
+                    NativeEditorialFeature(title: language.identifier == "fr" ? "Ma veille personnalisée" : "My personalized watch",
+                        asset: "ApprovedCity", subtitle: NativeProductGuideCopy.instruction(.briefing, language.identifier), icon: "newspaper", height: 164)
                 }.buttonStyle(NativeEditorialPressStyle())
             } else if personalGoal == "job" {
                 NavigationLink { NativeCareerGoalView(language: language) } label: {
-                    NativeProductRoute(title: language.identifier == "fr" ? "Préparer mon avenir professionnel" : "Prepare my career", icon: "target")
+                    NativeEditorialFeature(title: language.identifier == "fr" ? "Préparer mon avenir professionnel" : "Prepare my career",
+                        asset: "EditorialHumanSupport", subtitle: language.identifier == "fr" ? "Relier tes compétences à un objectif professionnel." : "Connect your skills to a career goal.", icon: "target", height: 164)
                 }.buttonStyle(NativeEditorialPressStyle())
             } else if personalGoal == "build" {
-                Button { selection = .work } label: {
-                    NativeProductRoute(title: language.identifier == "fr" ? "Reprendre mes projets" : "Resume my projects", icon: "hammer")
+                Button { openProductGuide(.work) } label: {
+                    NativeEditorialFeature(title: language.identifier == "fr" ? "Reprendre mes projets" : "Resume my projects",
+                        asset: homeGoalAsset ?? "ApprovedKeyboard", subtitle: NativeProductGuideCopy.instruction(.work, language.identifier), icon: "hammer", height: 164)
                 }.buttonStyle(NativeEditorialPressStyle())
-            } else if personalLevel == "new" || personalGoal == "learn" {
-                Button { openProductGuide(.academy) } label: {
-                    NativeProductRoute(title: language.identifier == "fr" ? "Ma prochaine leçon" : "My next lesson", icon: "graduationcap")
+            } else if personalGoal == "learn" {
+                Button {
+                    if personalInterest == "security" { openSuggestion(.academySecurity) }
+                    else { openProductGuide(.academy) }
+                } label: {
+                    NativeEditorialFeature(
+                        title: personalInterest == "security"
+                            ? (language.identifier == "fr" ? "Apprendre la cybersécurité" : "Learn cybersecurity")
+                            : (language.identifier == "fr" ? "Ma prochaine leçon" : "My next lesson"),
+                        asset: homeGoalAsset ?? "EditorialLearning", subtitle: NativeProductGuideCopy.instruction(.academy, language.identifier),
+                        icon: personalInterest == "security" ? "shield" : "graduationcap", height: 164)
                 }.buttonStyle(NativeEditorialPressStyle())
             }
             if let profile {
-                let experience = profile.experience(language.identifier)
-                Button { launchProfile(profile) } label: {
-                    NativeEditorialFeature(title: experience.action, asset: experience.asset,
-                        subtitle: experience.outcome, icon: experience.symbol, height: 164)
-                }.buttonStyle(NativeEditorialPressStyle())
-                .accessibilityIdentifier("native-home-role-primary-\(profile.rawValue)")
+                if let asset = homeRoleAsset {
+                    let experience = profile.experience(language.identifier)
+                    Button { launchProfile(profile) } label: {
+                        NativeEditorialFeature(title: experience.action, asset: asset,
+                            subtitle: experience.outcome, icon: experience.symbol, height: 164)
+                    }.buttonStyle(NativeEditorialPressStyle())
+                    .accessibilityIdentifier("native-home-role-primary-\(profile.rawValue)")
+                }
                 roleNextTool(profile)
+            } else if personalLevel == "new" && homeGoalAsset == nil {
+                Button { openProductGuide(.academy) } label: {
+                    NativeProductRoute(title: language.identifier == "fr" ? "Ma prochaine leçon" : "My next lesson", icon: "graduationcap")
+                }.buttonStyle(NativeEditorialPressStyle())
             }
         })
     }
@@ -469,14 +504,18 @@ public struct RootView: View {
             }
             personalHome
             NativeForYouPanel(language: language, open: openSuggestion, launch: launchProfile,
-                              active: selection == .home && homeCommands.isEmpty && !productGuide && !commandSearch && !homeMissionComposer)
+                              active: selection == .home && homeCommands.isEmpty && !productGuide && !commandSearch && !homeMissionComposer,
+                              primaryPresentedAbove: homeRoleAsset != nil ||
+                                  (personalGoal == "learn" && profile == .beginner && personalInterest != "security") ||
+                                  (personalGoal == "learn" && profile == .cyberSwitch && personalInterest == "security") ||
+                                  (personalGoal == "build" && profile == .itPro))
             if profile == nil { NativeProductStartCard(language: language) { pendingGuideDestination = nil; productGuide = true } }
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
                 NativeHomeWalkthroughTip(step: .academy, language: language) {
                     homeWalkthrough = .finished
                 }
             }
-            if profile == nil {
+            if profile == nil && homeFeaturedAsset != "ApprovedStudent" && personalGoal != "learn" {
             Button { openProductGuide(.academy) } label: {
                 NativeEditorialFeature(title: language.text(.openAcademy), asset: "ApprovedStudent",
                                        subtitle: NativeProductGuideCopy.instruction(.academy, language.identifier),
@@ -510,7 +549,7 @@ public struct RootView: View {
                 NativeBriefingView()
                     .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
             } label: {
-                if profile?.experience(language.identifier).asset == "ApprovedCity" {
+                if homeFeaturedAsset == "ApprovedCity" {
                     NativeProductRoute(title: language.text(.dailyBriefing), icon: "newspaper")
                         .vekaidZoomSource("home-briefing-tile", in: homeMotion)
                 } else {
@@ -522,7 +561,7 @@ public struct RootView: View {
             }
             .buttonStyle(NativeEditorialPressStyle())
             Button { openProductGuide(.code) } label: {
-                if profile?.experience(language.identifier).asset == "ApprovedKeyboard" {
+                if homeFeaturedAsset == "ApprovedKeyboard" {
                     NativeProductRoute(title: NativeProductGuideDestination.code.title(language),
                                        icon: NativeProductGuideDestination.code.icon)
                 } else {
