@@ -71,6 +71,7 @@ struct NativeEmailAuthView: View {
                     Text(text(.signInAction)).tag(NativeSignInView.Mode.signIn)
                 }
                 .pickerStyle(.segmented)
+                .disabled(working)
                 .accessibilityLabel(Text(auth(.accountTypeLabel)))
                 .accessibilityIdentifier("native-email-mode")
                 if !configured {

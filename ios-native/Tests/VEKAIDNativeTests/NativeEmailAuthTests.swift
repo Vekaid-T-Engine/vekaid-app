@@ -184,6 +184,51 @@ final class NativeEmailAuthTests: XCTestCase {
         XCTAssertFalse(defaults.bool(forKey: NativeAccountSession.serverDeletedKey(account.id)))
     }
 
+    func testDeletionRecoversWhenFirebaseAlreadyRemovedTheUserBeforeTheMarkerWasSaved() async throws {
+        let defaults = isolatedDefaults()
+        let account = try NativeAccountRegistry.signIn(provider: .email, subject: "uid-removed", attachGuestData: false, defaults: defaults)
+        XCTAssertEqual(NativeAccountSession.serverDeletedKey(account.id).contains(account.id.uuidString.lowercased()), true)
+        let recorder = Recorder()
+        recorder.answers = [(400, #"{"error":{"message":"USER_NOT_FOUND"}}"#)]
+        let session = NativeAccountSession(defaults: defaults, info: info)
+        session.testingTransport = { try recorder.send($0) }
+        session.emailSessionRead = { _ in "stale-refresh-token" }
+        session.emailSessionSave = { _, _ in true }
+        session.emailSessionRemove = { _ in }
+
+        let removed = await session.deleteActiveAccount()
+
+        XCTAssertTrue(removed)
+        XCTAssertEqual(recorder.requests.count, 1, "No delete call after USER_NOT_FOUND on refresh")
+        XCTAssertEqual(recorder.requests[0].url?.host, "securetoken.googleapis.com")
+        XCTAssertNil(session.account)
+        XCTAssertTrue(NativeAccountRegistry.accounts(defaults).isEmpty)
+        XCTAssertFalse(defaults.bool(forKey: NativeAccountSession.serverDeletedKey(account.id)))
+    }
+
+    func testVerificationRollsBackWhenTheRefreshTokenCannotBeStored() async throws {
+        let recorder = Recorder()
+        recorder.answers = [
+            (200, #"{"localId":"uid-rollback","idToken":"id-1","refreshToken":"rt-1"}"#),
+            (200, #"{"email":"rollback@b.co"}"#),
+            (200, #"{"users":[{"localId":"uid-rollback","emailVerified":true}]}"#)
+        ]
+        let defaults = isolatedDefaults()
+        let session = NativeAccountSession(defaults: defaults, info: info)
+        session.testingTransport = { try recorder.send($0) }
+        session.emailSessionSave = { _, _ in false }
+
+        await session.signUpWithEmail("rollback@b.co", password: "correct horse battery")
+        let opened = await session.confirmVerification(attachGuestData: false)
+
+        XCTAssertFalse(opened)
+        XCTAssertNil(session.account)
+        XCTAssertEqual(session.phase, .failed)
+        XCTAssertEqual(session.emailFailure, .invalidResponse)
+        XCTAssertTrue(try NativeAccountRegistry.load(defaults).isEmpty)
+        XCTAssertEqual(NativeAccounts.activeSpace(defaults), .guest)
+    }
+
     func testGoogleErrorsMapToWhatTheUserCanDoWithoutRevealingAccounts() {
         func code(_ message: String) -> NativeEmailAuth.Failure {
             NativeEmailAuth.failure(Data(#"{"error":{"message":"\#(message)"}}"#.utf8))
