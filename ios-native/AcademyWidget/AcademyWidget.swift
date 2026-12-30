@@ -3,6 +3,7 @@ import SwiftUI
 import WidgetKit
 
 private struct DailyQuestion: Decodable {
+    let id: Int
     let title: String
     let question: String
     let correct: String
@@ -46,7 +47,7 @@ private struct DailyProvider: TimelineProvider {
     }
 
     func placeholder(in context: Context) -> DailyEntry {
-        DailyEntry(date: Date(), item: DailyQuestion(title: "DNS", question: Self.french ? "À quoi sert le DNS ?" : "What does DNS do?", correct: ""), reveal: false)
+        DailyEntry(date: Date(), item: DailyQuestion(id: 0, title: "DNS", question: Self.french ? "À quoi sert le DNS ?" : "What does DNS do?", correct: ""), reveal: false)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (DailyEntry) -> Void) {
@@ -93,6 +94,9 @@ struct AcademyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "VEKAID.Academy.Daily", provider: DailyProvider()) { entry in
             LessonCard(entry: entry)
+                .widgetURL(entry.item.flatMap { item in
+                    item.id > 0 ? URL(string: "vekaid-academy://practice/\(item.id)") : nil
+                })
         }
         .configurationDisplayName("VEKAID Academy")
         .description(DailyProvider.french ? "Une question par jour, sa réponse le soir." : "A daily question with an evening answer.")

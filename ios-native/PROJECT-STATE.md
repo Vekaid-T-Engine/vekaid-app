@@ -227,3 +227,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Academy home screen widget
 - Base 040f86dd9a7022df93ef02090eaaa01a98d45611. Commercial target embeds an offline WidgetKit extension (medium and large). Daily question, local 18:00 answer, three days scheduled. Existing bilingual practice pack only. No account data, network or app group. Verified 175 distinct matching FR/EN IDs, required text and rotation coverage. Manual build workflow assigns 70 on this candidate and checks executable, bundled pack and matching extension version. No dispatch.
 - Pending Xcode project generation, archive, signing and iPhone checks including refresh timing, accessibility and clipping. No Live Activity or lesson-specific deep link included.
+
+
+### Open the daily widget question
+- Base aa315961f40311f00c6bb5a18aaf242bee3fe56f. Public app only registers a practice URL and retains the audio mode. Widget emits the local lesson ID. Route accepts canonical four-digit known practice questions, presents the existing Academy detail under mainTabs after account entry and setup. Existing scene lock covers sheets. No account data or writes in URL processing.
+- Checked all 175 pack IDs against URL shape. Added focused route tests, not run. Verify cold launch, account changes, lock screen, locale, dismissal and actual device tap before release.

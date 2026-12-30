@@ -61,6 +61,7 @@ public struct RootView: View {
     @State private var enteredAppDuringThisLaunch = false
     /// Each request to open the Academy on security counts: the view is recreated for every one,
     /// so a request made after the user cleared the filter applies again.
+    @State private var dailyPractice: DailyPracticeRoute?
     @State private var academySecurityRequests = 0
 
     /// The app recreates RootView when this device key changes, so every personal value is
@@ -93,6 +94,9 @@ public struct RootView: View {
         }
         // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
         // articles stayed in French under another interface language (build 26 physical review).
+        .onOpenURL { url in
+            if let route = DailyPracticeRoute(url: url) { dailyPractice = route }
+        }
         .environment(\.locale, language.locale)
         .environment(\.threadMissionAccess, loaded && !failed
             ? ThreadMissionAccess(missions: missions, update: updateMissionFromSource, create: createThreadMission) : nil)
@@ -169,6 +173,18 @@ public struct RootView: View {
             }
         } else if onboardingCompleted || enteredAppDuringThisLaunch {
             mainTabs
+                .sheet(item: $dailyPractice) { route in
+                    NavigationStack {
+                        AcademyView(targetLessonID: route.id)
+                            .toolbar {
+                                ToolbarItem(placement: .cancellationAction) {
+                                    Button(NativeReleaseCopy.text(.close, language: language)) {
+                                        dailyPractice = nil
+                                    }
+                                }
+                            }
+                    }
+                }
         } else {
             NativePersonalSetup(language: language) { finishOnboarding(nil) }
         }

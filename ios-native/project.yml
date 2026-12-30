@@ -22,7 +22,7 @@ targets:
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_FILE: AudioBackground.plist
+        INFOPLIST_FILE: PublicApp.plist
         INFOPLIST_KEY_CFBundleDisplayName: VEKAID
         INFOPLIST_KEY_UILaunchScreen_Generation: NO
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
