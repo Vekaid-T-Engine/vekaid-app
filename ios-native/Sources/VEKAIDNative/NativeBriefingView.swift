@@ -82,9 +82,32 @@ struct NativeBriefingView: View {
             return term.isEmpty || ([content.title, content.summary, item.source, item.title, content.category] + content.sections.flatMap { [$0.heading, $0.body] })
                 .contains { $0.localizedStandardContains(term) }
         }
-        guard personalOnly && focus == .all else { return result }
-        return result.filter { priorities.contains($0.element.category) }
-             + result.filter { !priorities.contains($0.element.category) }
+        guard personalOnly && focus == .all && selectedCategory == nil && term.isEmpty else { return result }
+        // Keep stable article offsets for navigation. Each topic gets a turn before repeats.
+        let preferred = result.filter { priorities.contains($0.element.category) }
+        let other = result.filter { !priorities.contains($0.element.category) }
+        var pending = preferred + other
+        var ranked: [(offset: Int, element: NativeBriefingArticle)] = []
+        while !pending.isEmpty {
+            var topics = Set<String>()
+            var deferred: [(offset: Int, element: NativeBriefingArticle)] = []
+            for entry in pending {
+                let topic = entry.element.category
+                if topics.insert(topic).inserted { ranked.append(entry) }
+                else { deferred.append(entry) }
+            }
+            pending = deferred
+        }
+        return ranked
+    }
+
+    private func cover(for article: NativeBriefingArticle?) -> String {
+        switch article?.category {
+        case "Réseaux", "Cloud", "DevOps", "Systèmes", "Infrastructures", "Cybersécurité": return "EditorialServer"
+        case "Développement", "Agents", "IA", "Intelligence artificielle", "Apple", "Android": return "ApprovedKeyboard"
+        case "Recherche", "Données", "Opportunités": return "EditorialLearning"
+        default: return profile?.briefingEditorialAsset ?? "ApprovedCity"
+        }
     }
 
     @Namespace private var articleMotion
@@ -196,9 +219,11 @@ struct NativeBriefingView: View {
                         .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
-                        NativeEditorialPhoto(asset: focus == .ai ? "ApprovedKeyboard" : (profile?.briefingEditorialAsset ?? "ApprovedCity"), height: 128)
-                            .accessibilityHidden(true)
-                            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        if let first = entries.first {
+                            NativeEditorialPhoto(asset: cover(for: first.element), height: 128)
+                                .accessibilityHidden(true)
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        }
                         NativeUXCount(value: entries.count, total: scoped.count,
                                       locale: Locale(identifier: language))
                             .font(.caption.weight(.medium)).foregroundStyle(VEKAIDTheme.muted)
