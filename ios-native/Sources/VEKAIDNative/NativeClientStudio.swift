@@ -937,7 +937,11 @@ private struct NativeStudioToolkit: View {
         guard SystemLanguageModel.default.isAvailable, !generatingDraft, generatedDraft.isEmpty, isVisible,
               scenePhase == .active else { return }
         let original = script
-        let brief = String(original.prefix(6500))
+        guard original.count <= 6500 else {
+            error = t("Réduis le scénario à 6 500 caractères pour que le modèle reçoive le brief complet.", "Shorten the script to 6,500 characters so the model receives the full brief.")
+            return
+        }
+        let brief = original
         guard !brief.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let origin = NativeAccountLoadToken()
         let token = UUID()
@@ -952,13 +956,18 @@ private struct NativeStudioToolkit: View {
             }
             do {
                 let session = LanguageModelSession(instructions: fr ?
-                    "Propose un scénario vidéo original et court, structuré en accroche, plans, narration et conclusion. Ne présente aucune invention factuelle comme vraie. Réponds en français." :
-                    "Suggest a short original video script with hook, shots, narration and ending. Never present invented facts as true. Respond in English.")
+                    "Écris uniquement la narration vidéo du projet décrit. Conserve son sujet, son public, ses noms, sa durée et le nombre de plans demandé. Sans indication, utilise six plans. Une ligne par plan, sans titre, numéro, Markdown ni ligne vide. Ouvre avec une accroche et termine par une conclusion. N’invente aucun fait. Réponds en français." :
+                    "Write only the video narration for the supplied project. Keep its subject, audience, names, duration and requested shot count. Default to six shots. One line per shot, without headings, numbering, Markdown or blank lines. Start with a hook and end with a conclusion. Never invent facts. Respond in English.")
                 let response = try await session.respond(to: brief)
                 guard !Task.isCancelled, draftGenerationToken == token,
                       origin.matchesCurrent(), isVisible, scenePhase == .active,
                       script == original else { return }
-                generatedDraft = String(response.content.prefix(12_000))
+                let candidate = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !candidate.isEmpty, candidate.count <= 12_000 else {
+                    error = t("Réponse vide ou trop longue. Précise le nombre de plans.", "Empty or oversized response. Specify the number of shots.")
+                    return
+                }
+                generatedDraft = candidate
             } catch {
                 guard !Task.isCancelled, draftGenerationToken == token,
                       origin.matchesCurrent(), isVisible, scenePhase == .active,
