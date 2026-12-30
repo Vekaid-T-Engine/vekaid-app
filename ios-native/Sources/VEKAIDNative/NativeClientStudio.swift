@@ -353,6 +353,9 @@ private struct NativeStudioToolkit: View {
             if exporting { ProgressView() }
             if let error { Text(error).foregroundStyle(.secondary) }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if kind == .image, let image { imagePreview(image) }
+        }
         .navigationTitle(kind.name(language))
         .fileImporter(isPresented: $picking, allowedContentTypes: allowed) { result in
             do { try importFile(result.get()) }
@@ -452,59 +455,114 @@ private struct NativeStudioToolkit: View {
         }
     }
 
-    @ViewBuilder private var imageTool: some View {
-        importButton
-        if let image {
-            if let result = showOriginal ? image : rendered(image) {
-                Image(uiImage: result).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 14))
-                if let pixels = result.cgImage {
-                    Text("\(pixels.width) × \(pixels.height) px").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+    @State private var imagePanel = 0
+    @GestureState private var comparing = false
+    @Environment(\.verticalSizeClass) private var verticalSize
+    private struct Edit {
+        let saturation, brightness, contrast: Double
+        let ratio: String
+        let turns: Int
+    }
+    @State private var previousEdits: [Edit] = []
+    private func rememberEdit() {
+        previousEdits = Array(previousEdits.suffix(19)) + [Edit(saturation: saturation, brightness: brightness, contrast: contrast, ratio: cropRatio, turns: quarterTurns)]
+    }
+    private func undoEdit() {
+        guard let edit = previousEdits.popLast() else { return }
+        setImageLook(edit.saturation, edit.brightness, edit.contrast)
+        cropRatio = edit.ratio
+        quarterTurns = edit.turns
+    }
+
+    private func imagePreview(_ original: UIImage) -> some View {
+        VStack(spacing: 4) {
+            ZStack {
+                Color.black
+                if let result = (showOriginal || comparing) ? original : rendered(original, preview: true) {
+                    Image(uiImage: result).resizable().scaledToFit()
+                } else {
+                    Text(t("Aperçu indisponible.", "Preview unavailable."))
                 }
-            } else {
-                Text(t("Aperçu indisponible.", "Preview unavailable.")).foregroundStyle(.secondary)
             }
-            Toggle(t("Voir l’original", "View original"), isOn: $showOriginal)
-            Picker(t("Format du recadrage", "Crop aspect ratio"), selection: $cropRatio) {
-                Text(t("Original", "Original")).tag("original")
-                ForEach(["1:1", "4:5", "9:16", "16:9"], id: \.self) { Text($0).tag($0) }
+            .frame(height: verticalSize == .compact ? 112 : 244)
+            .clipped()
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).updating($comparing) { _, value, _ in value = true })
+            HStack {
+                Button { showOriginal.toggle() } label: {
+                    Label(showOriginal || comparing ? t("Original", "Original") : t("Comparer", "Compare"), systemImage: "square.on.square")
+                }
+                Spacer()
+                Button(action: undoEdit) { Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44) }
+                    .disabled(previousEdits.isEmpty).accessibilityLabel(t("Annuler la retouche", "Undo edit"))
+                Button(t("Exporter", "Export")) { imagePanel = 5 }
+            }.padding(.horizontal)
+        }.background(.regularMaterial)
+    }
+
+    private func adjustment(_ name: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
+        VStack {
+            HStack { Text(name); Spacer(); Text(value.wrappedValue.formatted(.number.precision(.fractionLength(2)))).monospacedDigit() }
+            Slider(value: value, in: range, step: 0.01, onEditingChanged: { editing in if editing { rememberEdit() } })
+                .accessibilityLabel(name)
+        }
+    }
+
+    @ViewBuilder private var imageTool: some View {
+        if let image {
+            let tools = [t("Lumière", "Light"), t("Contraste", "Contrast"), t("Saturation", "Saturation"), t("Cadrage", "Crop"), t("Filtres", "Filters"), t("Export", "Export")]
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(tools.indices, id: \.self) { i in
+                        Button(tools[i]) { imagePanel = i }
+                            .buttonStyle(.bordered).tint(imagePanel == i ? Color.primary : Color.secondary)
+                            .accessibilityAddTraits(imagePanel == i ? .isSelected : [])
+                    }
+                }
             }
-            Button {
-                quarterTurns = (quarterTurns + 1) % 4
-                showOriginal = false
-            } label: { Label(t("Pivoter de 90°", "Rotate 90°"), systemImage: "rotate.right") }
-            Text(t("Filtres", "Filters")).font(.headline)
-            HStack {
-                Button(t("Naturel", "Natural")) { setImageLook(1, 0, 1) }
-                Button(t("Noir et blanc", "Monochrome")) { setImageLook(0, 0, 1.12) }
-            }.buttonStyle(.borderless)
-            HStack {
-                Button(t("Mat", "Matte")) { setImageLook(0.82, 0.05, 0.85) }
-                Button(t("Intense", "Vivid")) { setImageLook(1.45, 0.01, 1.16) }
-            }.buttonStyle(.borderless)
-            Text(t("Saturation", "Saturation"))
-            Slider(value: $saturation, in: 0...2)
-            Text(t("Luminosité", "Brightness"))
-            Slider(value: $brightness, in: -0.5...0.5)
-            Text(t("Contraste", "Contrast"))
-            Slider(value: $contrast, in: 0.5...1.5)
+            switch imagePanel {
+            case 0: adjustment(tools[0], $brightness, -0.5...0.5)
+            case 1: adjustment(tools[1], $contrast, 0.5...1.5)
+            case 2: adjustment(tools[2], $saturation, 0...2)
+            case 3:
+                Picker(t("Format du recadrage", "Crop aspect ratio"), selection: Binding(get: { cropRatio }, set: { rememberEdit(); cropRatio = $0 })) {
+                    Text("Original").tag("original")
+                    ForEach(["1:1", "4:5", "9:16", "16:9"], id: \.self) { Text($0).tag($0) }
+                }
+                Button { rememberEdit(); quarterTurns = (quarterTurns + 1) % 4 } label: {
+                    Label(t("Pivoter de 90°", "Rotate 90°"), systemImage: "rotate.right")
+                }
+            case 4:
+                HStack {
+                    Button(t("Naturel", "Natural")) { rememberEdit(); setImageLook(1, 0, 1) }
+                    Button(t("Noir et blanc", "Monochrome")) { rememberEdit(); setImageLook(0, 0, 1.12) }
+                }.buttonStyle(.borderless)
+                HStack {
+                    Button(t("Mat", "Matte")) { rememberEdit(); setImageLook(0.82, 0.05, 0.85) }
+                    Button(t("Intense", "Vivid")) { rememberEdit(); setImageLook(1.45, 0.01, 1.16) }
+                }.buttonStyle(.borderless)
+            default:
+                Picker(t("Fichier de sortie", "Output file"), selection: $imageFormat) {
+                    Text("JPEG").tag("jpg")
+                    Text("PNG").tag("png")
+                }
+                if imageFormat == "jpg" {
+                    Text(t("Qualité JPEG", "JPEG quality") + " · " + String(Int(jpegQuality * 100)) + " %")
+                    Slider(value: $jpegQuality, in: 0.6...1.0)
+                }
+                Button(t("Créer le fichier retouché", "Create edited file")) {
+                    guard let result = rendered(image) else { error = t("Retouche impossible.", "Edit failed."); return }
+                    let bytes = imageFormat == "png" ? result.pngData() : result.jpegData(compressionQuality: CGFloat(jpegQuality))
+                    guard let bytes else { error = t("Encodage impossible.", "Encoding failed."); return }
+                    save(bytes, ext: imageFormat)
+                }
+            }
             Button(t("Réinitialiser", "Reset")) {
+                rememberEdit()
                 setImageLook(1, 0, 1); cropRatio = "original"; quarterTurns = 0; showOriginal = false
             }
-            Picker(t("Fichier de sortie", "Output file"), selection: $imageFormat) {
-                Text("JPEG").tag("jpg")
-                Text("PNG").tag("png")
-            }
-            if imageFormat == "jpg" {
-                Text(t("Qualité JPEG", "JPEG quality") + " · " + String(Int(jpegQuality * 100)) + " %")
-                Slider(value: $jpegQuality, in: 0.6...1.0)
-            }
-            Button(t("Créer le fichier retouché", "Create edited file")) {
-                guard let result = rendered(image) else { error = t("Retouche impossible.", "Edit failed."); return }
-                let bytes = imageFormat == "png" ? result.pngData() : result.jpegData(compressionQuality: CGFloat(jpegQuality))
-                guard let bytes else { error = t("Encodage impossible.", "Encoding failed."); return }
-                save(bytes, ext: imageFormat)
-            }
         }
+        importButton
     }
 
     private func setImageLook(_ newSaturation: Double, _ newBrightness: Double, _ newContrast: Double) {
@@ -512,7 +570,7 @@ private struct NativeStudioToolkit: View {
         showOriginal = false
     }
 
-    private func rendered(_ image: UIImage) -> UIImage? {
+    private func rendered(_ image: UIImage, preview: Bool = false) -> UIImage? {
         guard var ci = CIImage(image: image) else { return nil }
         if quarterTurns != 0 {
             ci = ci.oriented(forExifOrientation: [1, 6, 3, 8][quarterTurns])
@@ -523,6 +581,13 @@ private struct NativeStudioToolkit: View {
             let width = min(extent.width, extent.height * ratio)
             let height = min(extent.height, extent.width / ratio)
             ci = ci.cropped(to: CGRect(x: extent.midX - width / 2, y: extent.midY - height / 2, width: width, height: height).integral.intersection(extent))
+        }
+        if preview {
+            let longest = max(ci.extent.width, ci.extent.height)
+            if longest > 1024 {
+                let scale = 1024 / longest
+                ci = ci.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            }
         }
         let filter = CIFilter.colorControls()
         filter.inputImage = ci
@@ -976,6 +1041,8 @@ private struct NativeStudioToolkit: View {
             // Downsample the editable preview/output to bound memory on older iPhones.
             if let input = CGImageSourceCreateWithURL(destination as CFURL, nil),
                let cg = CGImageSourceCreateThumbnailAtIndex(input, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 3072] as CFDictionary) {
+                previousEdits.removeAll()
+                imagePanel = 0
                 image = UIImage(cgImage: cg)
             } else { image = nil }
             if image == nil { error = t("Image non lisible.", "Image could not be read.") }
