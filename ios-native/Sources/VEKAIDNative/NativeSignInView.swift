@@ -1,5 +1,8 @@
 import AuthenticationServices
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// The sign-in screen: Apple's own button, Google, and the guest path, in that order (HIG,
 /// Sign in with Apple; App Review 4.8). A provider that this build cannot really use is shown
@@ -278,6 +281,127 @@ struct NativeSignInView: View {
         .accessibilityIdentifier("native-signin-apple")
     }
 
+    #if os(iOS)
+    // Original 54x54 PNG from GoogleSignIn-iOS (Google), displayed at 18 pt without tint.
+    // https://github.com/google/GoogleSignIn-iOS/blob/e4e0bb27a7622c07f03da2ae714653b39246483b/GoogleSignIn/Sources/Resources/google%403x.png
+    private static let googleMark: UIImage? = {
+        let png = """
+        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
+        MiswMDowMJtgMgcAAAAASUVORK5CYII=
+        """
+        guard let data = Data(base64Encoded: png, options: .ignoreUnknownCharacters) else { return nil }
+        return UIImage(data: data, scale: 3)
+    }()
+    #endif
+
     private var googleButton: some View {
         let enabled = session.isAvailable(.google) && session.phase != .working
         let primary = primaryProvider == .google
@@ -286,7 +410,14 @@ struct NativeSignInView: View {
         } label: {
             HStack(spacing: 10) {
                 if session.phase == .working {
-                    ProgressView().tint(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+                    ProgressView().tint(Color.black)
+                } else {
+                    #if os(iOS)
+                    if let logo = Self.googleMark {
+                        Image(uiImage: logo).renderingMode(.original).resizable().scaledToFit()
+                            .frame(width: 18, height: 18).accessibilityHidden(true)
+                    }
+                    #endif
                 }
                 Text(text(.googleContinue)).font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
                     .multilineTextAlignment(.leading)
@@ -295,11 +426,9 @@ struct NativeSignInView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: primary ? 56 : 48)
-            .foregroundStyle(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction) : VEKAIDTheme.surfaceRaised))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent).opacity(0.65) : Color.white.opacity(0.22)))
+            .foregroundStyle(Color.black.opacity(0.87))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.gray))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
