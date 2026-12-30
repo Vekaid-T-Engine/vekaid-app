@@ -309,3 +309,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Finish selective onboarding integration from 6e0f47fcf9f5aa320923a178ecd96ceecbae3480
 - Base 424ab130afd1e9a4d4841f3a9746e052c034fc2c. Adopt DeepSeek's first-step Back behavior. Reconcile alias deletion against the independent local profile focus field. Allow a nonempty goal without a nickname, clear storage only when both are empty, avoid rewriting invalid profiles and use the generic greeting for a blank alias. No modifications to DeepSeek's branch.
 - Added NativeAliasUpdateTests for removing and replacing the alias, empty state and unreadable data. Static review only. Swift/iPhone validation pending, including edit mode, Skip, Back and profile persistence.
+
+### DeepSeek five-commit integration
+- Candidate 562fdf6b4eeb9c7f57540c4e4011f340e200ef9d plus DeepSeek 18d4ab9a86bb8ef2b244e8010ee36522aaf97041, incremental baseline 6e0f47fcf9f5aa320923a178ecd96ceecbae3480. Prior email and speech work already included. Compared Git blobs across all paths. Only NativeOnboardingView.swift diverged from the incremental base on both sides. Retained candidate alias/focus storage and blank greeting alongside localized setup and accessibility. Other 13 incoming blobs used unchanged. DeepSeek status describes its branch before this integration.
+- Firebase templates remain drafts. No production settings, simulator, build or paid service invoked. SwiftUI build, new XCTest and iPhone acceptance pending.

@@ -19,6 +19,20 @@ final class NativeOnboardingTests: XCTestCase {
         }
     }
 
+    func testPersonalSetupCopyIsCompleteAndInterpolatedInSixteenLanguages() {
+        XCTAssertEqual(NativeShellLocale.supported.count, 16)
+        for code in NativeShellLocale.supported {
+            XCTAssertTrue(NativePersonalSetupCopy.hasCompleteCopy(code), code)
+            for key in NativePersonalSetupCopy.Key.allCases {
+                XCTAssertFalse(NativePersonalSetupCopy.text(key, code).isEmpty, "\(code) \(key)")
+            }
+            XCTAssertTrue(NativePersonalSetupCopy.minutes(15, code).contains("15"), code)
+            XCTAssertTrue(NativePersonalSetupCopy.greeting("Ada", code).contains("Ada"), code)
+            XCTAssertFalse(NativePersonalSetupCopy.minutes(5, code).contains("{n}"), code)
+            XCTAssertFalse(NativePersonalSetupCopy.greeting("Ada", code).contains("{name}"), code)
+        }
+    }
+
     func testWalkthroughOnlyAdvancesOnRealDestinationsAndNeverRestartsItself() {
         XCTAssertEqual(NativeHomeWalkthrough.inactive.visitingWork(), .inactive)
         XCTAssertEqual(NativeHomeWalkthrough.inactive.visitingAcademy(), .inactive)

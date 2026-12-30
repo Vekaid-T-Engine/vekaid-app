@@ -1,0 +1,85 @@
+# DeepSeek — registre d’audit et de développement natif
+
+Date : 30 décembre 2026
+Branche : `deepseek/native-p0-voice-20261229`
+Base candidate ChatGPT au début de la passe : `candidate/native-build70-20261229` = `033b97d`
+Candidate distante observée après push : `562fdf6` (non fusionnée ; voir §6)
+Commit de branche avant cette passe : `6e0f47f` (correctifs e-mail, narration, onboarding)
+Nouveaux commits de cette passe :
+- `3a1309f` — Localize personal setup and email auth screens in 16 languages
+- `5043c7b` — Harden email account opening and deletion recovery
+- `ce771bb` — Draft Firebase verification and password reset email templates
+- commit suivant : ce fichier (`ios-native/DEEPSEEK-STATUS.md`)
+
+Statuts : 🔴 Absent · 🟠 Partiellement développé · 🔵 Développé mais non compilé/exécuté sur iOS · 🟢 Fonctionnel et vérifié · ⚫ Bloqué par une dépendance extérieure.
+
+Aucun simulateur, aucune compilation IPA, aucun test iPhone, aucune modification Firebase/GitHub Actions/Guardian/Harness, aucune fusion.
+
+## 1. Matrice d’audit — exigences IPA 68/69 et axes attribués
+
+| Fonctionnalité demandée | État | Implémentation existante (fichiers / fonctions) | Commit de référence | Défauts constatés / corrigés | Travail restant | Validation nécessaire |
+|---|---|---|---|---|---|---|
+| Internationalisation complète 16 langues | 🟠 | Tables 16 langues existantes : `NativeOnboarding`, `NativeCommerceCopy`, `NativeTextScale`, `NativeLearnerProfileCopy`, etc. Cette passe ajoute `NativePersonalSetupCopy` (40 clés × 16) et `NativeAuthCopy` (15 clés × 16). | `3a1309f` | Onboarding personnel (7 étapes, identité, photo) et écrans connexion/e-mail étaient en FR/EN codé en dur ; remplacés par les tables. | Le reste de l’app garde des chaînes FR/EN : scan indicatif = 97 fichiers avec littéral français/`tr(`/comparaison `fr`, 485 `tr(`, 159 comparaisons `fr` (inclut des tables localisées légitimes). | Revue linguistique des 16 langues ; test iPhone ; vérification RTL arabe. |
+| Suppression des FR/EN codés en dur | 🟠 | `NativeOnboardingView.swift` : `tr(fr,en)` et `language.identifier == "fr"` supprimés. `NativeSignInView.swift`, `NativeEmailAuthView.swift` : titres, aide lien, placeholder, œil, autres options migrés vers `NativeAuthCopy`/`NativeOnboarding.text`. | `3a1309f` | `NativeOnboardingView` : 0 occurrence restante ; `NativeSignInView`/`NativeEmailAuthView` : 0 occurrence restante. | 95 autres fichiers indicatifs encore concernés (hors périmètre de cette passe). | Scan statique à refaire après autres lots ; revue visuelle. |
+| Onboarding fiable | 🔵 | `NativeOnboarding` (accueil/objectifs 16 langues), `NativePersonalSetup` 7 étapes, `NativePersonalIdentity`, `NativePersonalPhotoPicker` ; Retour étape 1 et effacement alias déjà corrigés en `6e0f47f`. | `3a1309f` (i18n), `6e0f47f` (fiabilité) | Choix niveau/objectif/intérêts, minutes, placeholder prénom, « Bonjour », objectif profil et photo étaient FR/EN ; désormais localisés avec placeholders interpolés. | Pas de test d’interaction/geste ; pas de vérification grand écran ni VoiceOver réel. | Recette iPhone : 7 étapes, Retour/Passer, saisie nom, photo, relance. |
+| Auth Firebase et sessions | 🔵 | `NativeEmailAuth` (REST Identity Toolkit), `NativeAccountSession`, `NativeAccountRegistry`, `NativeEmailSessionStore` (Keychain). Flux connexion/création/session/refresh/suppression. | `5043c7b`, `6e0f47f` | `openVerified` ignorait l’échec d’écriture Keychain et ouvrait un compte sans jeton de suppression : annulation/fermeture ajoutée. Suppression locale : marqueur de reprise ajouté. | Aucune compilation iOS/SwiftUI ; état réel Firebase et persistance Keychain non testés ici. | Compilation iOS, test simulateur/appareil avec transport réel autorisé, recette `RECETTE-AUTH-P0.md`. |
+| Vérification / renvoi / réinitialisation e-mail | 🔵 | `signUp` → `SignUpOutcome` conservant la session si premier envoi échoue ; renvoi avec cooldown 60 s ; `verificationCode(from:)` valide le lien projet ; `applyVerificationLink` ; reset sans énumération de comptes. | `6e0f47f`, `5043c7b` | Ajout du mapping `USER_NOT_FOUND` → `.userNotFound` (compte Firebase déjà supprimé) pour permettre la reprise locale ; échec d’enregistrement Keychain traité. | `USER_NOT_FOUND` à confirmer sur réponses réelles Secure Token ; livraison/spam non testés. | Test iPhone : réception, lien, renvoi, réinitialisation, ancien mot de passe refusé. |
+| Modèles professionnels d’e-mails Firebase | 🟠 / ⚫ | Brouillon local `firebase/EMAIL-TEMPLATES-DRAFT.md` : vérification + réinitialisation FR/EN, placeholders `%LINK%`/`%EMAIL%`, cadre et recette. | `ce771bb` | Aucun modèle console appliqué volontairement. | 14 autres langues non rédigées ; bouton HTML/logo et réputation d’expéditeur non modifiables sans configuration autorisée. | Accord propriétaire + application console + test boîte réelle. |
+| VoiceOver | 🟠 | Labels/headers/traits ajoutés dans `NativeOnboardingView` (titre étape, choix sélectionnés, icônes masquées, Retour/Skip) et `NativeEmailAuthView` (titre, picker type de compte, œil mot de passe, titres, DisclosureGroup). | `3a1309f` | Certains icônes décoratives étaient lues ; titres sans trait header ; œil sans libellé 16 langues. | Audit VoiceOver du reste de l’app non fait ; pas de test lecteur d’écran réel. | Test VoiceOver iPhone sur onboarding/auth. |
+| Dynamic Type et tailles d’écran | 🟠 / 🔵 | `NativeTextScale` (6 libellés × 16 langues) existant ; dans cette passe : `fixedSize(horizontal:false, vertical:true)` sur titres/textes d’explication, `NativeTouchTargets.minimum` pour Retour/Skip/choix/photo/œil, multilignes centrés. | `3a1309f` | Risque de troncature des libellés longs et zones < 44 pt dans onboarding/e-mail. | Vérification aux tailles d’accessibilité extrêmes non faite ; autres écrans non audités. | Test iPhone tailles AX1–AX5, rotation/écrans compacts. |
+| Détection erreurs Swift / concurrence / crash / pertes de données | 🔵 | `NativeAccountSession` `@MainActor` ; `NativeAccountRegistry.delete` déplacé vers `NativeAccountFolderStaging` (phase de déplacement tout-ou-rien avant effacement des préférences). Marqueur de suppression serveur par UUID. | `5043c7b` | 1) suppression serveur réussie + échec local bloquait le compte pour toujours → marqueur de reprise + `USER_NOT_FOUND` ; 2) préférences effacées avant échec dossier → dossiers déplacés de côté d’abord, rollback si échec ; 3) `openVerified` ouvrait sans jeton → rollback. | Pas de compilation iOS ni d’analyse statique avancée (Swift concurrency diagnostics) ; échec de suppression finale des dossiers déplacés reste best-effort. | Compilation Xcode avec warnings concurrence ; test dossier verrouillé/échec. |
+| Nouveaux tests unitaires ciblés | 🔵 | `NativeOnboardingTests` (copie personal setup 16 langues + interpolation), `NativeAuthCopyTests` (15 clés × 16), `NativeEmailAuthTests` (reprise suppression + `USER_NOT_FOUND`), `NativeAccountFolderStagingTests` (déplacement/suppression + rollback). | `3a1309f`, `5043c7b` | Tests ajoutés mais runner XCTest iOS indisponible. | Exécuter la suite XCTest sur Xcode/iOS. | Runner iOS (non disponible ici). |
+
+## 2. Vérifications réellement exécutées
+
+- `swiftc -parse` (Swift 6.4.4 Linux via WSL) sur **262 fichiers Swift** de `Sources`, `Tests`, `HostedTests`, `App` : **PARSE_ALL_OK**. Parse seul : ne typechecke pas SwiftUI/UIKit/Security.
+- Harnais Swift purs compilés et exécutés via WSL :
+  - `check_copy.swift` + `NativePersonalSetupCopy.swift` + `NativeAuthCopy.swift` → **COPY_OK** (16 langues, toutes clés non vides, interpolation `{n}`/`{name}`, repli `en`).
+  - `check_staging.swift` + `NativeAccountFolderStaging.swift` → **STAGING_OK** (déplacement/écartement des dossiers, préservation du contenu, rollback si un déplacement ultérieur échoue).
+- `git diff --check` : propre sur les commits `3a1309f`, `5043c7b`, `ce771bb`.
+- Non exécuté : XCTest (aucun runner iOS/Xcode), compilation SwiftUI iOS, simulateur, iPhone, réseau Firebase réel, remise de liens e-mail.
+
+## 3. Audit des modules interdits (aucun développement dans cette passe)
+
+| Module | État audité | Remarque / limite | Validation restante |
+|---|---|---|---|
+| Pocket TTS / moteur neuronal | 🟠 / ⚫ | Branche isolée `candidate/native-neural-voice-20261229` (`fb2d779` d’après `PROJECT-STATE.md`), non incluse dans la candidate standard ; minimum iOS 17, poids modèle lourds non vérifiés. Aucun fichier modifié ici. | Décision propriétaire, taille réelle, compilation et écoute iPhone. |
+| Studio multimédia | 🟠 | Import image/vidéo/voix, exports et brouillons existants d’après `PROJECT-STATE.md` ; moteurs génératifs, assemblage/sous-titres et qualité non vérifiés. Aucun fichier modifié ici. | Compilation iOS + recette appareil. |
+| Académie et laboratoires | 🟠 | Ateliers adaptatifs, checkpoint quotidien et preuves pratiques présents dans la candidate ; maîtrise fondée sur preuves et validation réelle incomplètes. Aucun fichier modifié ici. | Recette iPhone et validation pédagogique. |
+| Second Brain | 🟠 | Capture, notes et liens de décision partiels présents ; couverture complète et export non validés. Aucun fichier modifié ici. | Recette appareil. |
+| Espace carrière / portfolio | 🟠 | Objectif de carrière, CV, brouillons et fiches d’entretien présents ; exports et parcours complet non vérifiés. Aucun fichier modifié ici. | Recette appareil et relecture éditoriale. |
+| Widgets / Live Activities | 🔵 / 🟠 | Widget Académie et Live Activity présents dans la candidate ; nécessitent IPA signée et appareil. Aucun fichier modifié ici. | Packaging IPA + test verrouillage. |
+| VEKAID Connect | 🟠 | Pont/QR/révocation existants ; cycle de session et validation manuelle Windows+iPhone en attente. Aucun fichier modifié ici. | Recette manuelle. |
+| Refonte graphique / animations | 🟠 | Non auditée en profondeur ; aucun fichier graphique modifié. | Revue design propriétaire. |
+
+## 4. Risques de conflit avec ChatGPT
+
+Fichiers transversaux modifiés, susceptibles de conflits si la candidate évolue :
+- `Sources/VEKAIDNative/NativeOnboardingView.swift` (i18n/accessibilité du setup personnel)
+- `Sources/VEKAIDNative/NativeSignInView.swift` (i18n connexion)
+- `Sources/VEKAIDNative/NativeEmailAuthView.swift` (i18n/accessibilité e-mail + mapping erreur)
+- `Sources/VEKAIDNative/NativeEmailAuth.swift` (mapping `USER_NOT_FOUND`)
+- `Sources/VEKAIDNative/NativeAccountSession.swift` (ouverture vérifiée, suppression, marqueur)
+- `Tests/VEKAIDNativeTests/NativeEmailAuthTests.swift`, `NativeOnboardingTests.swift`
+
+Fichiers nouveaux isolés (risque de doublon si ChatGPT crée un nom voisin) :
+- `NativePersonalSetupCopy.swift`, `NativeAuthCopy.swift`, `NativeAccountFolderStaging.swift`
+- `NativeAuthCopyTests.swift`, `NativeAccountFolderStagingTests.swift`
+- `firebase/EMAIL-TEMPLATES-DRAFT.md`, `ios-native/DEEPSEEK-STATUS.md`
+
+## 5. Validations restantes avant tout vert
+
+1. Compiler la branche avec Xcode (cible iOS + tests) et corriger les éventuels diagnostics SwiftUI/concurrence.
+2. Exécuter les tests XCTest ajoutés et la suite existante sans la modifier.
+3. Recette iPhone réelle : onboarding 16 langues/RTL, VoiceOver, Dynamic Type extrême, auth e-mail complète (vérification, renvoi, réinitialisation), suppression de compte y compris reprise après échec local.
+4. Accord propriétaire puis application contrôlée des modèles Firebase dans la console, sans changer DNS/facturation ; test boîte réelle et spam.
+5. Ne fusionner qu’après revue de conflits et accord explicite ; aucune branche candidate modifiée pendant cette passe.
+
+## 6. Mise à jour après push — dérive de la candidate
+
+Après le push de nos commits, `git fetch origin --prune` a montré que `origin/candidate/native-build70-20261229` était passée de `033b97d` à `562fdf6` avec trois commits intermédiaires :
+- `da0fd65` — brouillon de candidature portfolio ;
+- `424ab13` — intégration des correctifs DeepSeek e-mail/narration (équivalents de `6e0f47f`, histoire réécrite) ;
+- `562fdf6` — conservation de l’objectif apprenant + correctif navigation onboarding (inclut `NativeOnboardingView.swift`).
+
+Notre branche reste basée sur `033b97d` + `6e0f47f` et n’inclut pas ces trois commits. Fichiers en chevauchement textuel à réconcilier manuellement avant toute fusion : `NativeAccountSession.swift`, `NativeEmailAuth.swift`, `NativeOnboardingView.swift`, `NativeEmailAuthTests.swift`. Aucun merge n’a été effectué ; la candidate n’a pas été modifiée.

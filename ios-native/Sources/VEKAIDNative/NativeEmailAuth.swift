@@ -42,7 +42,7 @@ struct NativeEmailAuth {
 
     enum Failure: Error, Equatable {
         case notConfigured, invalidEmail, weakPassword, emailExists, invalidCredentials
-        case tooManyAttempts, userDisabled, notVerified, network, invalidResponse
+        case tooManyAttempts, userDisabled, userNotFound, notVerified, network, invalidResponse
     }
 
     struct Session: Equatable {
@@ -246,6 +246,8 @@ struct NativeEmailAuth {
         case "INVALID_EMAIL", "MISSING_EMAIL": return .invalidEmail
         case "TOO_MANY_ATTEMPTS_TRY_LATER": return .tooManyAttempts
         case "USER_DISABLED": return .userDisabled
+        // Secure Token answers USER_NOT_FOUND after the Firebase user was already deleted.
+        case "USER_NOT_FOUND": return .userNotFound
         case "EXPIRED_OOB_CODE", "INVALID_OOB_CODE": return .notVerified
         default: return .invalidResponse
         }
