@@ -274,3 +274,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Persist Studio narration controls
 - Base 00562a310c9981da744d38f1b64bfc221e0864a6. Account-specific Codable settings for locale, voice, rate and pitch, with personal key cleanup. Existing text drafts unchanged. Validate ranges and installed voices on restore. Changing the picker clears voice selection without clearing it during restoration.
 - Static review only. Added focused XCTest, pending execution and device testing across accounts and missing voice packs.
+
+
+### Build number consistency and widget archive checks
+- Base 06028254bd2575f73d9aadcaf1e973bdec4d7f79. Reuse the build step's device_version via GITHUB_ENV instead of recomputing a divergent expected version. Check the packaged WidgetKit extension, identifier, versions, binary presence, audio/Live Activities keys, practice URL registration and bilingual question pack before accepting an IPA.
+- Local in-memory ZIP fixtures 3/3: matching release accepted, wrong widget build rejected, missing URL scheme rejected. No iOS compilation, simulator, real IPA acceptance or workflow dispatch. Swift toolchain unavailable on this Windows host.
