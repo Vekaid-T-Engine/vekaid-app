@@ -186,6 +186,12 @@ private struct NativeStudioToolkit: View {
     @State private var draftGenerationTask: Task<Void, Never>?
     @State private var captions: [NativeStudioCaption] = []
     @State private var captionText = ""
+    @State private var captionStart = 0.0
+    @State private var captionEnd = 0.0
+    @State private var editingCaptionID: UUID?
+    @State private var captionScopeIsClip = false
+    @State private var videoExportSession: AVAssetExportSession?
+    @State private var videoExportToken = UUID()
     @State private var recorder: AVAudioRecorder?
     @State private var recording = false
     @State private var isVisible = false
@@ -355,6 +361,9 @@ private struct NativeStudioToolkit: View {
         .onChange(of: imageRevision) { _ in
             if kind == .image { output = nil; showOriginal = false }
         }
+        .onChange(of: start) { _ in if kind == .video { output = nil } }
+        .onChange(of: end) { _ in if kind == .video { output = nil } }
+        .onChange(of: captionScopeIsClip) { _ in if kind == .video { output = nil } }
         .onChange(of: currentSettings) { settings in
             guard kind == .voice, restoredDraft, let data = try? JSONEncoder().encode(settings),
                   data != settingsData else { return }
@@ -378,12 +387,14 @@ private struct NativeStudioToolkit: View {
                 stopRecognition()
                 cancelNarrationExport()
                 cancelScriptGeneration()
+                cancelVideoExport()
             }
         }
         .onDisappear {
             isVisible = false
             audioLoadToken = UUID()
             cancelAudioExport()
+            cancelVideoExport()
             cancelNarrationExport()
             cancelScriptGeneration()
             player?.pause()
@@ -489,34 +500,87 @@ private struct NativeStudioToolkit: View {
         } label: {
             Label(t("Assembler plusieurs clips", "Assemble multiple clips"), systemImage: "film.stack")
         }
-        importButton
+        importButton.disabled(exporting)
         if let player {
             VideoPlayer(player: player).frame(height: 240)
+            TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                let seconds = player.currentTime().seconds
+                let visible = captions.filter { $0.start <= seconds && seconds < $0.end }
+                    .sorted { $0.start < $1.start }
+                Text(visible.isEmpty ? t("Aucun sous-titre à cet instant", "No caption at this time") : visible.map(\.text).joined(separator: "\n"))
+                    .font(.subheadline).frame(maxWidth: .infinity, alignment: .center)
+                    .padding(8).foregroundStyle(.secondary)
+            }
             if duration > 0 {
+                Text(t("Découpage vidéo", "Video trim")).font(.headline)
                 Text(t("Début", "Start") + ": " + String(format: "%.1f s", start))
-                Slider(value: $start, in: 0...duration)
+                Slider(value: $start, in: 0...duration).disabled(exporting)
                 Text(t("Fin", "End") + ": " + String(format: "%.1f s", end))
-                Slider(value: $end, in: 0...duration)
+                Slider(value: $end, in: 0...duration).disabled(exporting)
                 Button(t("Exporter la séquence", "Export clip")) { trimVideo() }.disabled(exporting || end <= start)
-                Text(t("Sous-titres", "Captions")).font(.headline)
-                TextField(t("Texte entre début et fin", "Text between start and end"), text: $captionText)
-                Button(t("Ajouter ce sous-titre", "Add caption")) {
-                    captions.append(NativeStudioCaption(start: start, end: end, text: String(captionText.prefix(500))))
-                    captionText = ""
-                }.disabled(end <= start || captionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || captions.count >= 200)
-                ForEach(captions.sorted { $0.start < $1.start }) { caption in
-                    HStack {
-                        Text(String(format: "%.1f–%.1f s", caption.start, caption.end)).font(.caption.monospacedDigit())
-                        Text(caption.text)
-                        Spacer()
-                        Button(role: .destructive) { captions.removeAll { $0.id == caption.id } } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless)
-                    }
+                if videoExportSession != nil {
+                    Button(t("Annuler l’export vidéo", "Cancel video export"), action: cancelVideoExport)
                 }
-                Button(t("Exporter les sous-titres SRT", "Export SRT captions")) {
-                    let content = NativeStudioCaption.srt(captions)
-                    save(Data(content.utf8), ext: "srt")
-                }.disabled(captions.isEmpty)
+                Text(t("Sous-titres indépendants", "Independent captions")).font(.headline)
+                Group {
+                    Text(t("Début du sous-titre", "Caption start") + ": " + String(format: "%.1f s", captionStart))
+                    Slider(value: $captionStart, in: 0...duration)
+                    Text(t("Fin du sous-titre", "Caption end") + ": " + String(format: "%.1f s", captionEnd))
+                    Slider(value: $captionEnd, in: 0...duration)
+                    Button(t("Placer le début à la lecture actuelle", "Set start at current playback")) {
+                        let time = player.currentTime().seconds
+                        if time.isFinite {
+                            captionStart = min(max(0, time), duration)
+                            captionEnd = min(duration, max(captionEnd, captionStart + 2))
+                        }
+                    }
+                    TextField(t("Texte du sous-titre", "Caption text"), text: $captionText)
+                    Button(editingCaptionID == nil ? t("Ajouter ce sous-titre", "Add caption") : t("Enregistrer le sous-titre", "Save caption")) {
+                        let text = String(captionText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
+                        guard !text.isEmpty else { return }
+                        let entry = NativeStudioCaption(id: editingCaptionID ?? UUID(), start: captionStart, end: captionEnd, text: text)
+                        if let index = captions.firstIndex(where: { $0.id == entry.id }) { captions[index] = entry }
+                        else if editingCaptionID == nil && captions.count < 200 { captions.append(entry) }
+                        resetCaptionEditor()
+                        output = nil
+                    }.disabled(captionEnd - captionStart < 0.001 || captionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (editingCaptionID == nil && captions.count >= 200))
+                    if editingCaptionID != nil {
+                        Button(t("Annuler la modification", "Cancel edit"), action: resetCaptionEditor)
+                    }
+                    ForEach(captions.sorted { $0.start < $1.start }) { caption in
+                        VStack(alignment: .leading) {
+                            Text(String(format: "%.1f–%.1f s", caption.start, caption.end)).font(.caption.monospacedDigit())
+                            Text(caption.text)
+                            HStack {
+                                Button(t("Modifier", "Edit")) {
+                                    editingCaptionID = caption.id
+                                    captionStart = caption.start; captionEnd = caption.end; captionText = caption.text
+                                }
+                                Button(t("Voir", "Preview")) {
+                                    player.pause()
+                                    player.seek(to: CMTime(seconds: caption.start, preferredTimescale: 600))
+                                }
+                                Button(role: .destructive) {
+                                    captions.removeAll { $0.id == caption.id }
+                                    if editingCaptionID == caption.id { resetCaptionEditor() }
+                                    output = nil
+                                } label: { Label(t("Supprimer", "Delete"), systemImage: "trash") }
+                            }.buttonStyle(.borderless)
+                        }
+                    }
+                    Picker(t("Chronologie SRT", "SRT timeline"), selection: $captionScopeIsClip) {
+                        Text(t("Vidéo originale", "Original video")).tag(false)
+                        Text(t("Extrait découpé (recalé à zéro)", "Trimmed clip (rebased to zero)")).tag(true)
+                    }
+                    Text(t("Fichier SRT séparé ; les sous-titres ne sont pas incrustés dans le MP4.", "Separate SRT file; captions are not burned into the MP4."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Button(t("Exporter les sous-titres SRT", "Export SRT captions")) {
+                        let entries = captionScopeIsClip ? NativeStudioCaption.clipped(captions, start: start, end: end) : captions
+                        guard !entries.isEmpty else { error = t("Aucun sous-titre dans cet extrait.", "No captions in this clip."); return }
+                        save(Data(NativeStudioCaption.srt(entries).utf8), ext: "srt")
+                    }.disabled(captions.isEmpty || (captionScopeIsClip && end <= start))
+                }.disabled(exporting)
+
             }
         }
     }
@@ -795,11 +859,15 @@ private struct NativeStudioToolkit: View {
             if image == nil { error = t("Image non lisible.", "Image could not be read.") }
         case .video:
             captions = []
+            captionScopeIsClip = false
+            resetCaptionEditor()
             player = AVPlayer(url: destination)
             duration = 0; start = 0; end = 0
+            let origin = NativeAccountLoadToken()
             Task { @MainActor in
-                if let value = try? await AVURLAsset(url: destination).load(.duration), value.seconds.isFinite, value.seconds > 0, source == destination {
+                if let value = try? await AVURLAsset(url: destination).load(.duration), value.seconds.isFinite, value.seconds > 0, source == destination, origin.matchesCurrent(), isVisible {
                     duration = value.seconds; end = duration
+                    captionEnd = min(duration, 2)
                 }
             }
         case .shortform: script = try String(contentsOf: destination, encoding: .utf8)
@@ -941,34 +1009,79 @@ private struct NativeStudioToolkit: View {
         }
     }
 
+    private func resetCaptionEditor() {
+        editingCaptionID = nil
+        captionText = ""
+        captionStart = 0
+        captionEnd = min(max(0, duration), 2)
+    }
+
+    private func cancelVideoExport() {
+        guard let session = videoExportSession else { return }
+        videoExportToken = UUID()
+        videoExportSession = nil
+        session.cancelExport()
+        exporting = false
+    }
+
     private func trimVideo() {
-        guard let source, end > start, let session = AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPresetHighestQuality) else { return }
+        guard !exporting, let source, start.isFinite, end.isFinite, start >= 0, end <= duration,
+              end > start, let session = AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPresetHighestQuality) else { return }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-" + UUID().uuidString).appendingPathExtension("mp4")
         guard session.supportedFileTypes.contains(.mp4) else { error = t("Format d’export non pris en charge.", "Unsupported output format."); return }
+        let origin = NativeAccountLoadToken()
+        let token = UUID()
+        videoExportToken = token
+        videoExportSession = session
         session.outputURL = url
         session.outputFileType = .mp4
         session.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600), end: CMTime(seconds: end, preferredTimescale: 600))
-        exporting = true; output = nil
+        exporting = true; output = nil; error = nil
         session.exportAsynchronously {
             DispatchQueue.main.async {
+                guard token == videoExportToken else {
+                    try? FileManager.default.removeItem(at: url)
+                    return
+                }
+                videoExportSession = nil
                 exporting = false
+                guard origin.matchesCurrent(), isVisible else {
+                    try? FileManager.default.removeItem(at: url)
+                    return
+                }
                 if session.status == .completed { output = url }
-                else { error = session.error?.localizedDescription ?? t("Export impossible.", "Export failed.") }
+                else {
+                    try? FileManager.default.removeItem(at: url)
+                    error = session.error?.localizedDescription ?? t("Export impossible.", "Export failed.")
+                }
             }
         }
     }
 }
 private struct NativeStudioCaption: Identifiable {
-    let id = UUID()
+    var id = UUID()
     let start: Double
     let end: Double
     let text: String
+
+    static func clipped(_ captions: [Self], start: Double, end: Double) -> [Self] {
+        guard start.isFinite, end.isFinite, start >= 0, end > start else { return [] }
+        return captions.compactMap { caption in
+            let lower = max(start, caption.start)
+            let upper = min(end, caption.end)
+            guard lower.isFinite, upper.isFinite, upper - lower >= 0.001 else { return nil }
+            return Self(id: caption.id, start: lower - start, end: upper - start, text: caption.text)
+        }
+    }
     private static func stamp(_ seconds: Double) -> String {
-        let ms = max(0, Int((seconds * 1000).rounded()))
+        let bounded = seconds.isFinite ? min(max(0, seconds), 359_999_999) : 0
+        let ms = Int((bounded * 1000).rounded())
         return String(format: "%02d:%02d:%02d,%03d", ms / 3_600_000, (ms / 60_000) % 60, (ms / 1000) % 60, ms % 1000)
     }
     static func srt(_ captions: [Self]) -> String {
-        captions.sorted { $0.start < $1.start }.enumerated().map { index, entry in
+        captions.sorted { lhs, rhs in
+            lhs.start == rhs.start ? lhs.id.uuidString < rhs.id.uuidString : lhs.start < rhs.start
+        }.enumerated().map { index, entry in
             "\(index + 1)\n\(stamp(entry.start)) --> \(stamp(entry.end))\n\(entry.text)\n"
         }.joined(separator: "\n")
     }
