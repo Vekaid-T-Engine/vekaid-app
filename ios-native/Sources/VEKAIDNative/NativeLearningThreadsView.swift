@@ -75,18 +75,21 @@ enum NativeLearningThreadStore {
         else { throw NativeWorkspace.Rejection.schema }
     }
 
-    static func load() throws -> [NativeLearningThread] {
+    private static func load(from path: URL) throws -> [NativeLearningThread] {
         do {
-            let raw = try NativeWorkspace.boundedRead(url())
+            let raw = try NativeWorkspace.boundedRead(path)
             let values = try JSONDecoder().decode([NativeLearningThread].self, from: raw)
             try validate(values)
             return values
         } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile { return [] }
     }
 
-    private static func save(_ values: [NativeLearningThread]) throws {
+    static func load() throws -> [NativeLearningThread] {
+        try load(from: try url())
+    }
+
+    private static func save(_ values: [NativeLearningThread], to path: URL) throws {
         try validate(values)
-        let path = try url()
         try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(values)
         guard data.count <= NativeWorkspace.maxBytes else { throw NativeWorkspace.Rejection.size }
@@ -98,44 +101,49 @@ enum NativeLearningThreadStore {
     }
 
     @MainActor static func start(_ thread: NativeLearningThread) throws -> NativeLearningThread {
-        var values = try load()
+        let path = try url()
+        var values = try load(from: path)
         if let existing = values.first(where: { $0.id == thread.id }) { return existing }
         values.append(thread)
-        try save(values)
+        try save(values, to: path)
         return thread
     }
 
     @MainActor static func linkMission(_ id: UUID?, to thread: NativeLearningThread) throws -> NativeLearningThread {
-        var values = try load()
+        let path = try url()
+        var values = try load(from: path)
         guard let index = values.firstIndex(where: { $0.id == thread.id }) else { throw NativeWorkspace.Rejection.changed }
         try values[index].setLinkedMission(id, expected: thread)
-        try save(values)
+        try save(values, to: path)
         return values[index]
     }
 
     @MainActor static func linkLesson(_ id: Int?, to thread: NativeLearningThread) throws -> NativeLearningThread {
-        var values = try load()
+        let path = try url()
+        var values = try load(from: path)
         guard let index = values.firstIndex(where: { $0.id == thread.id }) else { throw NativeWorkspace.Rejection.changed }
         try values[index].setLinkedLesson(id, expected: thread)
-        try save(values)
+        try save(values, to: path)
         return values[index]
     }
 
     @MainActor static func advance(_ thread: NativeLearningThread, skip: Bool) throws -> NativeLearningThread {
-        var values = try load()
+        let path = try url()
+        var values = try load(from: path)
         guard let index = values.firstIndex(where: { $0.id == thread.id }),
               values[index].stage == thread.stage, thread.stage != .done else { throw NativeWorkspace.Rejection.changed }
         if skip { values[index].skipped.append(thread.stage) }
         values[index].stage = thread.stage.next
         values[index].updatedAt = Date()
-        try save(values)
+        try save(values, to: path)
         return values[index]
     }
 
     @MainActor static func remove(_ id: String) throws {
-        var values = try load()
+        let path = try url()
+        var values = try load(from: path)
         values.removeAll { $0.id == id }
-        try save(values)
+        try save(values, to: path)
     }
 }
 
@@ -143,26 +151,40 @@ struct NativeLearningThreadsView: View {
     let language: NativeShellLocale
     @State private var threads: [NativeLearningThread] = []
     @State private var failed = false
+    @State private var token = NativeAccountLoadToken()
     private var fr: Bool { language.identifier == "fr" }
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
-            if failed { Text(fr ? "Lecture impossible" : "Unable to load").foregroundStyle(.secondary) }
+            if !token.matchesCurrent() {
+                Text(fr ? "Fils indisponibles dans cet espace." : "Threads unavailable in this space.").foregroundStyle(.secondary)
+            } else if failed { Text(fr ? "Lecture impossible" : "Unable to load").foregroundStyle(.secondary) }
             else if threads.isEmpty { Text(fr ? "Ouvre un fil depuis une actualité." : "Open a thread from a news article.").foregroundStyle(.secondary) }
-            ForEach(threads.sorted { $0.updatedAt > $1.updatedAt }) { thread in
-                NavigationLink {
-                    NativeLearningThreadView(language: language, thread: thread)
-                } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(verbatim: thread.title).font(.headline)
-                        Text(thread.stage.title(fr)).font(.subheadline).foregroundStyle(.secondary)
+            else {
+                ForEach(threads.sorted { $0.updatedAt > $1.updatedAt }) { thread in
+                    NavigationLink {
+                        NativeLearningThreadView(language: language, thread: thread)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(verbatim: thread.title).font(.headline)
+                            Text(thread.stage.title(fr)).font(.subheadline).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
         }
         .navigationTitle(fr ? "Fils d’apprentissage" : "Learning threads")
         .onAppear {
-            do { threads = try NativeLearningThreadStore.load(); failed = false }
-            catch { failed = true }
+            let current = NativeAccountLoadToken()
+            token = current
+            do {
+                let loaded = try NativeLearningThreadStore.load()
+                guard current.matchesCurrent() else { threads = []; failed = false; return }
+                threads = loaded
+                failed = false
+            } catch {
+                guard current.matchesCurrent() else { threads = []; failed = false; return }
+                failed = true
+            }
         }
     }
 }
@@ -180,11 +202,18 @@ struct NativeLearningThreadView: View {
     @State private var saved = false
     @State private var failed = false
     @State private var confirmDelete = false
+    @State private var originToken = NativeAccountLoadToken()
+    @State private var loadedToken: NativeAccountLoadToken?
+    @State private var unavailable = false
     @Environment(\.dismiss) private var dismiss
     private var fr: Bool { language.identifier == "fr" }
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
+            if unavailable || !originToken.matchesCurrent() || loadedToken?.matchesCurrent() == false {
+                Text(fr ? "Fil indisponible dans cet espace." : "Thread unavailable in this space.")
+                    .foregroundStyle(.secondary)
+            } else {
             Section {
                 Text(verbatim: thread.title).font(.title2.bold())
                 Text(verbatim: thread.source + " · " + thread.date).font(.caption)
@@ -215,6 +244,7 @@ struct NativeLearningThreadView: View {
                             } label: { Label(note.title, systemImage: "note.text") }
                         } else if let deletedNote {
                             Button(fr ? "Restaurer ma note supprimée" : "Restore my deleted note") {
+                                guard ensureCurrentSpace() else { return }
                                 do {
                                     _ = try NativeWorkspaceStore.defaultStore().restoreTrash(deletedNote)
                                     refreshNote()
@@ -263,21 +293,66 @@ struct NativeLearningThreadView: View {
                 }
                 Button(fr ? "Supprimer le fil" : "Delete thread", role: .destructive) { confirmDelete = true }
             }
+            }
         }
         .navigationTitle(fr ? "Fil d’apprentissage" : "Learning thread")
-        .task {
-            do { if let current = try NativeLearningThreadStore.load().first(where: { $0.id == thread.id }) { thread = current; saved = true } }
-            catch { failed = true }
+        .task { loadThread() }
+        .onAppear {
+            if unavailable || !originToken.matchesCurrent() { loadThread() }
+            else { refreshNote() }
         }
-        .onAppear { refreshNote() }
         .confirmationDialog(fr ? "Supprimer ce fil ?" : "Delete this thread?", isPresented: $confirmDelete) {
             Button(fr ? "Supprimer" : "Delete", role: .destructive) {
+                guard ensureCurrentSpace() else { return }
                 do { try NativeLearningThreadStore.remove(thread.id); dismiss() }
                 catch { failed = true }
             }
         }
     }
+
+    private func markUnavailable() {
+        unavailable = true
+        saved = false
+        failed = false
+        loadedToken = nil
+        note = nil
+        deletedNote = nil
+        noteFailed = false
+    }
+
+    private func ensureCurrentSpace() -> Bool {
+        guard originToken.matchesCurrent(), loadedToken?.matchesCurrent() != false else {
+            markUnavailable()
+            return false
+        }
+        return true
+    }
+
+    private func loadThread() {
+        let token = NativeAccountLoadToken()
+        guard originToken == token else { markUnavailable(); return }
+        do {
+            let values = try NativeLearningThreadStore.load()
+            guard token.matchesCurrent(), originToken.matchesCurrent() else { markUnavailable(); return }
+            if let current = values.first(where: { $0.id == thread.id }) {
+                thread = current
+                saved = true
+                loadedToken = token
+            } else {
+                saved = false
+                loadedToken = nil
+            }
+            unavailable = false
+            failed = false
+            refreshNote()
+        } catch {
+            guard token.matchesCurrent() else { markUnavailable(); return }
+            failed = true
+        }
+    }
+
     private func refreshNote() {
+        guard originToken.matchesCurrent() else { markUnavailable(); return }
         note = nil
         deletedNote = nil
         do {
@@ -285,15 +360,17 @@ struct NativeLearningThreadView: View {
             let store = try NativeWorkspaceStore.defaultStore()
             let snapshot = try store.load()
             let id = "article-" + thread.id
-            note = snapshot[.notes].first { $0.id == id }
-            if note == nil {
-                deletedNote = try store.trash(in: snapshot).first { $0.group == .notes && $0.entry.id == id }
-            }
+            let found = snapshot[.notes].first { $0.id == id }
+            let removed = found == nil ? try store.trash(in: snapshot).first { $0.group == .notes && $0.entry.id == id } : nil
+            guard originToken.matchesCurrent() else { markUnavailable(); return }
+            note = found
+            deletedNote = removed
             noteFailed = false
         } catch { noteFailed = true }
     }
 
     @MainActor private func captureNote() {
+        guard ensureCurrentSpace() else { return }
         do {
             guard NativeBriefingCapture.digest(thread.url) == thread.id else { throw NativeWorkspace.Rejection.schema }
             _ = try NativeBriefingCapture.capture(url: thread.url, title: thread.title, source: thread.source,
@@ -304,10 +381,16 @@ struct NativeLearningThreadView: View {
     }
 
     private func start() {
-        do { thread = try NativeLearningThreadStore.start(thread); saved = true; failed = false }
-        catch { failed = true }
+        guard ensureCurrentSpace() else { return }
+        do {
+            thread = try NativeLearningThreadStore.start(thread)
+            saved = true
+            loadedToken = originToken
+            failed = false
+        } catch { failed = true }
     }
     private func advance(_ skip: Bool) {
+        guard ensureCurrentSpace() else { return }
         do { thread = try NativeLearningThreadStore.advance(thread, skip: skip); failed = false }
         catch { failed = true }
     }
@@ -322,6 +405,7 @@ private struct NativeThreadLessonSection: View {
     @State private var choosing = false
     @State private var query = ""
     @State private var saveFailed = false
+    private let space = NativeAccountLoadToken()
     private var fr: Bool { language.identifier == "fr" }
 
     private var matches: [AcademyLesson] {
@@ -416,6 +500,7 @@ private struct NativeThreadLessonSection: View {
     }
 
     @MainActor private func link(_ id: Int?) {
+        guard space.matchesCurrent() else { saveFailed = true; return }
         do {
             thread = try NativeLearningThreadStore.linkLesson(id, to: thread)
             saveFailed = false
@@ -448,6 +533,7 @@ private struct NativeThreadMissionSection: View {
     @State private var draftID = UUID()
     @State private var savedWithoutLink = false
     @State private var failed = false
+    private let space = NativeAccountLoadToken()
     private var fr: Bool { language.identifier == "fr" }
 
     var body: some View {
@@ -479,7 +565,7 @@ private struct NativeThreadMissionSection: View {
                     NavigationLink {
                         NativeMissionEditor(mission: Mission(id: draftID, title: ""),
                                             language: language, creating: true) { draft in
-                            guard access.create(draft) else { return false }
+                            guard space.matchesCurrent(), access.create(draft) else { return false }
                             draftID = UUID()
                             do {
                                 thread = try NativeLearningThreadStore.linkMission(draft.id, to: thread)
@@ -517,7 +603,7 @@ private struct NativeThreadMissionSection: View {
     }
 
     @MainActor private func link(_ id: UUID?) {
-        guard let access, id == nil || access.missions.contains(where: { $0.id == id }) else {
+        guard space.matchesCurrent(), let access, id == nil || access.missions.contains(where: { $0.id == id }) else {
             failed = true
             return
         }
