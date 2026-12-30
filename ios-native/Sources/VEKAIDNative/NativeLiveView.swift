@@ -293,7 +293,12 @@ struct NativeLiveView: View {
                         Text(language.identifier == "fr" ? "Affiche l’activité réelle de ton propre ordinateur : processeur, mémoire et espace disque. VEKAID ne peut pas piloter le PC." : "View real activity from your own computer: CPU, memory and storage. VEKAID cannot control the PC.")
                             .font(.subheadline).foregroundStyle(.secondary)
                         NavigationLink {
-                            NativeWindowsConnectionGuide(language: language)
+                            NativeWindowsConnectionGuide(language: language, onInvitation: { value in
+                                guard phase == .active, !device.busy else { return }
+                                photo = nil
+                                invitation = value
+                                qrStatus = true
+                            })
                         } label: {
                             HStack(alignment: .top, spacing: 12) {
                                 Image(systemName: "desktopcomputer")
@@ -461,7 +466,10 @@ struct NativeLiveView: View {
             qrStatus = nil
             Task {
                 defer { if photo == item { photo = nil } }
-                guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else { qrStatus = false; return }
+                guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else {
+                    if photo == item, phase != .background { qrStatus = false }
+                    return
+                }
                 let value = await Task.detached(priority: .userInitiated) { () -> String? in
                     let request = VNDetectBarcodesRequest(); request.symbologies = [.qr]
                     guard (try? VNImageRequestHandler(data: data).perform([request])) != nil,
