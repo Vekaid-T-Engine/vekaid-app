@@ -1353,7 +1353,7 @@ private struct NativeStudioToolkit: View {
         }
     }
 }
-private struct NativeStudioCaption: Identifiable {
+struct NativeStudioCaption: Identifiable {
     var id = UUID()
     let start: Double
     let end: Double
