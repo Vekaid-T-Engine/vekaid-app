@@ -167,6 +167,8 @@ struct NativeStudioStoryboardView: View {
 private struct NativeStoryboardEditor: View {
     let language: NativeShellLocale
     let save: (NativeStoryboard) -> Bool
+    @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.shortDraft.v1")) private var script = ""
+    @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.suggestion.v1")) private var suggestion = ""
     @State private var draft: NativeStoryboard
     @State private var notice = ""
     @Environment(\.dismiss) private var dismiss
@@ -235,6 +237,20 @@ private struct NativeStoryboardEditor: View {
         default: return tr("Plan moyen", "Medium shot")
         }
     }
+    private func splitScript(_ text: String) {
+        guard owner.matchesCurrent(), draft == baseline, editing else { return }
+        let lines = text.split(whereSeparator: { $0.isNewline })
+            .map { String($0).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard !lines.isEmpty, lines.count <= 40, lines.allSatisfy({ $0.utf16.count <= 1000 }) else {
+            notice = tr("Prépare 1 à 40 lignes de 1 000 caractères maximum dans Shortform. Aucun texte n’a été coupé.", "Prepare 1–40 lines of up to 1,000 characters in Shortform. No text was truncated.")
+            return
+        }
+        draft.shots = lines.map { NativeStoryboard.Shot(narration: $0) }
+        notice = tr("Une ligne par plan. Donne un titre au projet puis vérifie la durée et les dialogues.", "One line per shot. Name the project, then review timings and dialogue.")
+        checkpoint()
+    }
+
     private var shootingPlan: String {
         var offset = 0
         var lines = [draft.title, tr("Durée : \(draft.totalSeconds) s", "Duration: \(draft.totalSeconds) s")]
@@ -250,7 +266,13 @@ private struct NativeStoryboardEditor: View {
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
-                if recoveryKey == "new", draft == baseline {
+                if recoveryKey == "new", draft == baseline, editing {
+                    if !script.isEmpty {
+                        Button(tr("Créer les plans depuis mon scénario Shortform", "Make shots from my Shortform script")) { splitScript(script) }
+                    }
+                    if !suggestion.isEmpty {
+                        Button(tr("Créer les plans depuis la proposition IA", "Make shots from the AI suggestion")) { splitScript(suggestion) }
+                    }
                     Button(tr("Bande-annonce tech · 6 plans de 5 s", "Tech trailer · six 5-second shots")) {
                         draft.title = tr("Bande-annonce technologique", "Technology trailer")
                         draft.shots = [tr("Le problème", "The problem"), tr("Le produit", "The product"),
