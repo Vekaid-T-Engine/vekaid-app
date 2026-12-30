@@ -38,10 +38,10 @@ enum NativeStudioKind: String, CaseIterable, Identifiable, Sendable {
     func workflow(_ language: NativeShellLocale) -> [String] {
         let fr = language.identifier == "fr"
         switch self {
-        case .image: return fr ? ["Décris l’image, son public, son format et ses contraintes.", "Crée l’image avec ton outil autorisé (ex. GIMP ou Krita).", "Note le chemin du fichier, vérifie les droits et conserve la preuve."] : ["Describe the image, audience, format and constraints.", "Create the image in your authorized tool (e.g. GIMP or Krita).", "Record its file path, check rights and keep evidence."]
-        case .video: return fr ? ["Écris un scénario court et découpe-le en plans.", "Filme ou crée tes plans puis monte-les avec un outil externe, par exemple Blender ou Shotcut.", "Vérifie son, sous-titres, droits et export final."] : ["Write a short script and split it into shots.", "Film or create shots, then edit in an external tool such as Blender or Shotcut.", "Check sound, captions, rights and final export."]
+        case .image: return fr ? ["Décris l’image, son public, son format et ses contraintes.", "Importe une image dans les outils de création, recadre-la et ajuste son rendu.", "Note le chemin du fichier, vérifie les droits et conserve la preuve."] : ["Describe the image, audience, format and constraints.", "Import an image into the creation tools, crop it and adjust its look.", "Record its file path, check rights and keep evidence."]
+        case .video: return fr ? ["Écris un scénario court et découpe-le en plans.", "Crée tes plans puis assemble et découpe tes clips directement dans Studio.", "Vérifie son, sous-titres, droits et export final."] : ["Write a short script and split it into shots.", "Create your shots, then assemble and trim clips directly in Studio.", "Check sound, captions, rights and final export."]
         case .shortform: return fr ? ["Définis le sujet, l’accroche et une durée cible.", "Prépare le montage vertical, les sous-titres et l’appel à l’action.", "Vérifie la lisibilité et le rendu sur téléphone avant publication."] : ["Choose a topic, hook and target duration.", "Prepare vertical editing, captions and call to action.", "Check readability and phone playback before publishing."]
-        case .voice: return fr ? ["Écris le texte et précise le ton, la langue et la durée.", "Enregistre une voix autorisée dans un outil externe, par exemple Audacity.", "Nettoie et écoute le fichier final; conserve les autorisations."] : ["Write the script and specify tone, language and duration.", "Record an authorized voice in an external tool such as Audacity.", "Clean and listen to the result; retain permissions."]
+        case .voice: return fr ? ["Écris le texte et précise le ton, la langue et la durée.", "Enregistre ta voix ou crée une narration locale, puis découpe l’audio dans Studio.", "Nettoie et écoute le fichier final; conserve les autorisations."] : ["Write the script and specify tone, language and duration.", "Record your voice or generate local narration, then trim the audio in Studio.", "Clean and listen to the result; retain permissions."]
         }
     }
 
@@ -93,7 +93,7 @@ struct NativeClientStudioView: View {
                     ForEach(Array(kind.workflow(language).enumerated()), id: \.offset) { step in
                         Text("\(step.offset + 1). \(step.element)").font(.subheadline)
                     }
-                    Text(language.identifier == "fr" ? "Touche Nouvelle mission, enregistre ton objectif puis retrouve ton projet ici." : "Tap New mission, save your goal and find your project here.").font(.footnote)
+                    Text(language.identifier == "fr" ? "Ouvre les outils de création pour produire un fichier. Nouvelle mission sert uniquement à suivre ton projet." : "Open creation tools to produce a file. New mission is only for tracking your project.").font(.footnote)
                 }
                 .accessibilityIdentifier("native-studio-guide-\(kind.rawValue)")
                 NavigationLink {
@@ -193,6 +193,10 @@ private struct NativeStudioToolkit: View {
     @State private var recognitionToken = UUID()
     @Environment(\.scenePhase) private var scenePhase
     @State private var player: AVPlayer?
+    @State private var audioClipOutput: URL?
+    @State private var audioExportSession: AVAssetExportSession?
+    @State private var audioExportToken = UUID()
+    @State private var audioLoadToken = UUID()
     @State private var duration = 0.0
     @State private var start = 0.0
     @State private var end = 0.0
@@ -313,7 +317,10 @@ private struct NativeStudioToolkit: View {
         }
         .onAppear {
             isVisible = true
-            guard !restoredDraft else { return }
+            if restoredDraft {
+                if kind == .voice, duration == 0, let source { setAudioSource(source) }
+                return
+            }
             if kind == .shortform { script = shortDraft }
             if kind == .voice {
                 script = voiceDraft
@@ -346,6 +353,8 @@ private struct NativeStudioToolkit: View {
         }
         .onDisappear {
             isVisible = false
+            audioLoadToken = UUID()
+            cancelAudioExport()
             player?.pause()
             speech.stopSpeaking(at: .immediate)
             if recording { finishRecording() }
@@ -531,7 +540,7 @@ private struct NativeStudioToolkit: View {
             Button(t("Reprendre", "Resume")) { speech.continueSpeaking() }
             Button(t("Arrêter", "Stop")) { speech.stopSpeaking(at: .immediate) }
         }.buttonStyle(.borderless)
-        importButton.disabled(recording || recognizing)
+        importButton.disabled(recording || recognizing || exporting)
         if recording {
             TimelineView(.periodic(from: .now, by: 0.1)) { context in
                 ProgressView(value: Double(max(0, min(1, (recorder?.averagePower(forChannel: 0) ?? -60) / 60 + 1))))
@@ -544,14 +553,21 @@ private struct NativeStudioToolkit: View {
         }
         if let player {
             HStack {
-                Button(t("Lire l’audio", "Play audio")) { player.play() }
+                Button(t("Lire l’audio", "Play audio")) {
+                    speech.stopSpeaking(at: .immediate)
+                    player.currentItem?.forwardPlaybackEndTime = .invalid
+                    player.play()
+                }
                 Button(t("Pause audio", "Pause audio")) { player.pause() }
-            }.buttonStyle(.borderless)
+            }.buttonStyle(.borderless).disabled(recording || recognizing || exporting)
+            if duration > 0 {
+                audioClipControls
+            }
             if let source {
                 ShareLink(item: source) { Label(t("Partager l’audio", "Share audio"), systemImage: "square.and.arrow.up") }
                 Button(recognizing ? t("Annuler la transcription", "Cancel transcription") : t("Transcrire sur cet appareil", "Transcribe on this device")) {
                     if recognizing { stopRecognition() } else { transcribe(source) }
-                }.disabled(recording)
+                }.disabled(recording || exporting)
                 if recognizing { ProgressView() }
             }
         }
@@ -562,12 +578,19 @@ private struct NativeStudioToolkit: View {
             voiceWriter.write(utterance) { result in
                 exporting = false
                 switch result {
-                case .success(let file): output = file
-                case .failure(let failure): error = failure.localizedDescription
+                case .success(let file):
+                    if isVisible { output = file } else { try? FileManager.default.removeItem(at: file) }
+                case .failure(let failure):
+                    if isVisible { error = failure.localizedDescription }
                 }
             }
         }.disabled(recording || recognizing || exporting || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || voices.isEmpty)
-        Button(t("Exporter le texte", "Export text")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty)
+        if let output, output.pathExtension == "caf" {
+            Button(t("Modifier cette narration", "Edit this narration")) {
+                setAudioSource(output)
+            }.disabled(recording || recognizing || exporting)
+        }
+        Button(t("Exporter le texte", "Export text")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty || exporting)
     }
 
     #if canImport(FoundationModels)
@@ -590,10 +613,10 @@ private struct NativeStudioToolkit: View {
     #endif
 
     private func beginRecording() {
-        guard !recording, !recognizing else { return }
+        guard !recording, !recognizing, !exporting else { return }
         AVAudioSession.sharedInstance().requestRecordPermission { allowed in
             DispatchQueue.main.async {
-                guard isVisible, allowed, scenePhase == .active else {
+                guard isVisible, !recording, !recognizing, !exporting, allowed, scenePhase == .active else {
                     error = t("Autorisation microphone non accordée.", "Microphone permission not granted."); return
                 }
                 do {
@@ -622,8 +645,8 @@ private struct NativeStudioToolkit: View {
         item.stop()
         recording = false; recorder = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        source = item.url; output = item.url
-        player = AVPlayer(url: item.url)
+        output = item.url
+        setAudioSource(item.url)
     }
 
     private func stopRecognition() {
@@ -696,7 +719,7 @@ private struct NativeStudioToolkit: View {
                 }
             }
         case .shortform: script = try String(contentsOf: destination, encoding: .utf8)
-        case .voice: player = AVPlayer(url: destination)
+        case .voice: setAudioSource(destination)
         }
     }
 
@@ -706,6 +729,117 @@ private struct NativeStudioToolkit: View {
             try data.write(to: url, options: .atomic)
             output = url; error = nil
         } catch { self.error = error.localizedDescription }
+    }
+
+    @ViewBuilder private var audioClipControls: some View {
+        Text(t("Découper l’audio", "Trim audio")).font(.headline)
+        Text(t("Début", "Start") + ": " + String(format: "%.2f s", start))
+        Slider(value: Binding(get: { start }, set: { value in
+            start = max(0, min(value, end - min(0.1, duration)))
+            invalidateAudioClip()
+        }), in: 0...duration)
+        .accessibilityLabel(t("Début de l’audio", "Audio start"))
+        .disabled(recording || recognizing || exporting)
+        Text(t("Fin", "End") + ": " + String(format: "%.2f s", end))
+        Slider(value: Binding(get: { end }, set: { value in
+            end = min(duration, max(value, start + min(0.1, duration)))
+            invalidateAudioClip()
+        }), in: 0...duration)
+        .accessibilityLabel(t("Fin de l’audio", "Audio end"))
+        .disabled(recording || recognizing || exporting)
+        Text(t("Durée sélectionnée", "Selected duration") + ": " + String(format: "%.2f s", end - start))
+            .font(.caption).foregroundStyle(.secondary)
+        Button(t("Écouter la sélection", "Listen to selection")) {
+            guard let player, end > start else { return }
+            speech.stopSpeaking(at: .immediate)
+            player.pause()
+            player.currentItem?.forwardPlaybackEndTime = CMTime(seconds: end, preferredTimescale: 600)
+            player.seek(to: CMTime(seconds: start, preferredTimescale: 600),
+                        toleranceBefore: .zero, toleranceAfter: .zero)
+            player.play()
+        }.disabled(recording || recognizing || exporting || end <= start)
+        Button(t("Rétablir la durée", "Reset duration")) {
+            start = 0; end = duration; invalidateAudioClip()
+        }.disabled(recording || recognizing || exporting)
+        Button(t("Exporter la sélection en M4A", "Export selection as M4A"), action: exportAudioClip)
+            .disabled(recording || recognizing || exporting || end <= start)
+        if audioExportSession != nil {
+            Button(t("Annuler l’export audio", "Cancel audio export"), action: cancelAudioExport)
+        }
+    }
+
+    private func setAudioSource(_ url: URL) {
+        audioLoadToken = UUID()
+        let token = audioLoadToken
+        let origin = NativeAccountLoadToken()
+        player?.pause()
+        player = AVPlayer(url: url)
+        source = url
+        duration = 0; start = 0; end = 0
+        audioClipOutput = nil
+        Task { @MainActor in
+            let asset = AVURLAsset(url: url)
+            guard let track = try? await asset.loadTracks(withMediaType: .audio).first,
+                  let range = try? await track.load(.timeRange),
+                  let length = try? await asset.load(.duration),
+                  range.duration.seconds.isFinite, range.duration.seconds > 0,
+                  length.seconds.isFinite, length.seconds > 0 else {
+                if audioLoadToken == token, origin.matchesCurrent(), isVisible { error = t("Audio non lisible.", "Audio could not be read.") }
+                return
+            }
+            guard audioLoadToken == token, source == url, origin.matchesCurrent(), isVisible else { return }
+            duration = length.seconds; end = duration
+        }
+    }
+
+    private func invalidateAudioClip() {
+        player?.pause()
+        player?.currentItem?.forwardPlaybackEndTime = .invalid
+        if let audioClipOutput, output == audioClipOutput { output = nil }
+        audioClipOutput = nil
+    }
+
+    private func cancelAudioExport() {
+        guard let session = audioExportSession else { return }
+        audioExportToken = UUID()
+        session.cancelExport()
+        audioExportSession = nil
+        exporting = false
+    }
+
+    private func exportAudioClip() {
+        guard !exporting, !recording, !recognizing, let source,
+              start.isFinite, end.isFinite, start >= 0, end <= duration, end > start,
+              let session = AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPresetAppleM4A),
+              session.supportedFileTypes.contains(.m4a) else { return }
+        speech.stopSpeaking(at: .immediate)
+        player?.pause()
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-audio-" + UUID().uuidString + ".m4a")
+        session.outputURL = url
+        session.outputFileType = .m4a
+        session.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600),
+                                        end: CMTime(seconds: end, preferredTimescale: 600))
+        let token = UUID()
+        let origin = NativeAccountLoadToken()
+        audioExportToken = token
+        audioExportSession = session
+        exporting = true; output = nil; error = nil
+        session.exportAsynchronously {
+            DispatchQueue.main.async {
+                guard audioExportToken == token else { try? FileManager.default.removeItem(at: url); return }
+                guard origin.matchesCurrent(), isVisible else {
+                    audioExportSession = nil; exporting = false
+                    try? FileManager.default.removeItem(at: url); return
+                }
+                audioExportSession = nil; exporting = false
+                if session.status == .completed {
+                    audioClipOutput = url; output = url
+                } else {
+                    try? FileManager.default.removeItem(at: url)
+                    error = session.error?.localizedDescription ?? t("Export audio impossible.", "Audio export failed.")
+                }
+            }
+        }
     }
 
     private func trimVideo() {
