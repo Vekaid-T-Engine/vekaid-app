@@ -237,6 +237,8 @@ struct NativeSignInView: View {
         HStack(spacing: 10) {
             Image(systemName: icon).accessibilityHidden(true)
             Text(title).font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
             if primary { Image(systemName: "arrow.forward").accessibilityHidden(true) }
         }
         .padding(.horizontal, 12)
@@ -287,6 +289,8 @@ struct NativeSignInView: View {
                     ProgressView().tint(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
                 }
                 Text(text(.googleContinue)).font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)

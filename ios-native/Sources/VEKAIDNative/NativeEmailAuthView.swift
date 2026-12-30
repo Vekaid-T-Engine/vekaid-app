@@ -157,10 +157,13 @@ struct NativeEmailAuthView: View {
                     if let address = session.verificationAddress {
                         Label(address, systemImage: "envelope")
                             .font(.body.weight(.medium))
+                            .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("native-email-verification-address")
                     }
-                    if session.emailFailure == nil { Text(text(.verifySent)) }
+                    if session.emailFailure == nil {
+                        Text(text(.verifySent)).fixedSize(horizontal: false, vertical: true)
+                    }
                     Button {
                         Task { await checkVerification() }
                     } label: {
@@ -226,6 +229,7 @@ struct NativeEmailAuthView: View {
             if let message {
                 Text(message)
                     .font(.footnote)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("native-email-message")
             }
         }
