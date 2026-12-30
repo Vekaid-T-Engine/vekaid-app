@@ -250,3 +250,7 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Archive reference correction
 - Initial tree stored a 40-byte text identifier. Replace it with actual binary blob 32bf49760ba56b29493e9fe0ceda2685e00a2935 before switching any app links.
+
+
+### Windows guide
+- Candidate app download and help pinned to 9a6dad6b7835e9a98ea597c8985e2bec0a070519. ZIP blob verified on branch. No simulator, dispatch or production release. Physical PC/iPhone pairing still pending.
