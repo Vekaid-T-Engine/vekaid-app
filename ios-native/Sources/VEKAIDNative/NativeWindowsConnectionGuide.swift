@@ -2,6 +2,12 @@ import SwiftUI
 
 struct NativeWindowsConnectionGuide: View {
     let language: NativeShellLocale
+    var onInvitation: ((String) -> Void)? = nil
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+    @State private var scanning = false
+    @State private var scanned: String?
+    @State private var blocked = false
     private var fr: Bool { language.identifier == "fr" }
     private func tr(_ french: String, _ english: String) -> String { fr ? french : english }
     private let download = URL(string: "https://github.com/Vekaid-T-Engine/vekaid-app/raw/9a6dad6b7835e9a98ea597c8985e2bec0a070519/downloads/VEKAID-Connect-1.2-RC.zip")!
@@ -20,6 +26,10 @@ struct NativeWindowsConnectionGuide: View {
                         .font(.headline)
                 }
                 Link(tr("Télécharger VEKAID Connect 1.2 RC", "Download VEKAID Connect 1.2 RC"), destination: download)
+                DisclosureGroup(tr("Windows signale un script non signé", "Windows reports an unsigned script"), isExpanded: $blocked) {
+                    Text(tr("Arrête l’installation. Vérifie que le ZIP provient du dépôt officiel. Sur un PC géré ou si une signature est exigée, demande une version approuvée. Ne modifie pas les protections Windows.", "Stop setup. Verify the ZIP comes from the official repository. On a managed PC or where signatures are required, request an approved version. Keep Windows protections enabled."))
+                    Link(tr("Consulter la procédure de vérification", "Read the verification steps"), destination: help)
+                }
                 Text(tr("Dans Téléchargements : clic droit sur le ZIP → Extraire tout → ouvrir le dossier → double-cliquer sur VEKAID-Connect.cmd. Cette version d’essai n’est pas signée ; si Windows bloque un fichier, utilise le guide de vérification ci-dessous. Ne désactive jamais les protections.", "In Downloads: right-click the ZIP → Extract All → open the folder → double-click VEKAID-Connect.cmd. This trial is unsigned; if Windows blocks a file, use the verification guide below. Never disable protection."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -33,7 +43,14 @@ struct NativeWindowsConnectionGuide: View {
                 Link(tr("Installer Tailscale sur l’iPhone", "Install Tailscale on iPhone"), destination: URL(string: "https://tailscale.com/download")!)
             }
             NativeUXPanel(title: tr("3. Scanner et associer", "3. Scan and pair"), icon: "qrcode.viewfinder", emphasized: false) {
-                Text(tr("Reviens à Live Intelligence, touche Scanner un QR, vise le code affiché sur ton PC et confirme Associer cet appareil. Si la caméra est indisponible, colle le lien privé dans VEKAID.", "Return to Live Intelligence, tap Scan a QR, point at the code on your PC and confirm Pair this device. If the camera is unavailable, paste the private link in VEKAID."))
+                #if os(iOS)
+                if onInvitation != nil {
+                    Button { scanned = nil; scanning = true } label: {
+                        Label(tr("Scanner le QR du PC", "Scan PC QR code"), systemImage: "qrcode.viewfinder")
+                    }.buttonStyle(.borderedProminent)
+                }
+                #endif
+                Text(tr("Une fois le QR lu, confirme Associer cet appareil dans Live Intelligence. Si la caméra est indisponible, utilise le lien privé dans Autres méthodes de connexion.", "After scanning, confirm Pair this device in Live Intelligence. If the camera is unavailable, use the private link under Other pairing methods."))
                 Text(tr("Invitation à usage unique, valable cinq minutes. Ne l’envoie à personne. Les statistiques s’actualisent quand Live Intelligence est ouvert et le PC accessible.", "Single-use invitation, valid for five minutes. Do not send it to anyone. Statistics refresh while Live Intelligence is open and the PC is reachable."))
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -48,5 +65,22 @@ struct NativeWindowsConnectionGuide: View {
         }
         .navigationTitle(tr("Connecter Windows", "Connect Windows"))
         .navigationBarTitleDisplayMode(.inline)
+        #if os(iOS)
+        .onChange(of: phase) { next in
+            if next == .background { scanned = nil; scanning = false }
+        }
+        .sheet(isPresented: $scanning, onDismiss: {
+            guard phase == .active, let value = scanned, let onInvitation else { return }
+            scanned = nil
+            onInvitation(value)
+            dismiss()
+        }) {
+            NativeInvitationScanner(language: language) { candidate in
+                guard phase == .active, let accepted = NativeInvitationCandidate.accepted(candidate) else { return }
+                scanned = accepted
+                scanning = false
+            }
+        }
+        #endif
     }
 }
