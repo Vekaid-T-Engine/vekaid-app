@@ -2,7 +2,8 @@
 
 Date : 30 décembre 2026
 Branche : `deepseek/native-p0-voice-20261229`
-Base candidate ChatGPT : `candidate/native-build70-20261229` = `033b97d`
+Base candidate ChatGPT au début de la passe : `candidate/native-build70-20261229` = `033b97d`
+Candidate distante observée après push : `562fdf6` (non fusionnée ; voir §6)
 Commit de branche avant cette passe : `6e0f47f` (correctifs e-mail, narration, onboarding)
 Nouveaux commits de cette passe :
 - `3a1309f` — Localize personal setup and email auth screens in 16 languages
@@ -73,3 +74,12 @@ Fichiers nouveaux isolés (risque de doublon si ChatGPT crée un nom voisin) :
 3. Recette iPhone réelle : onboarding 16 langues/RTL, VoiceOver, Dynamic Type extrême, auth e-mail complète (vérification, renvoi, réinitialisation), suppression de compte y compris reprise après échec local.
 4. Accord propriétaire puis application contrôlée des modèles Firebase dans la console, sans changer DNS/facturation ; test boîte réelle et spam.
 5. Ne fusionner qu’après revue de conflits et accord explicite ; aucune branche candidate modifiée pendant cette passe.
+
+## 6. Mise à jour après push — dérive de la candidate
+
+Après le push de nos commits, `git fetch origin --prune` a montré que `origin/candidate/native-build70-20261229` était passée de `033b97d` à `562fdf6` avec trois commits intermédiaires :
+- `da0fd65` — brouillon de candidature portfolio ;
+- `424ab13` — intégration des correctifs DeepSeek e-mail/narration (équivalents de `6e0f47f`, histoire réécrite) ;
+- `562fdf6` — conservation de l’objectif apprenant + correctif navigation onboarding (inclut `NativeOnboardingView.swift`).
+
+Notre branche reste basée sur `033b97d` + `6e0f47f` et n’inclut pas ces trois commits. Fichiers en chevauchement textuel à réconcilier manuellement avant toute fusion : `NativeAccountSession.swift`, `NativeEmailAuth.swift`, `NativeOnboardingView.swift`, `NativeEmailAuthTests.swift`. Aucun merge n’a été effectué ; la candidate n’a pas été modifiée.
