@@ -222,3 +222,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Opt-in locked screen narration
 - Base b19a871a89a13b158c4ea7fb619658b90a405e59. Both iOS app targets merge an audio background mode plist. Article-specific opt-in, playback audio session, now playing title and remote play/pause/toggle/stop handlers with session ownership. Default foreground mode remains. Preview and headset interruption rules preserved.
 - Static checks only. Verify built plist, app lock, audio routing, interruption, remote controls and Studio handoff on iPhone before release. No final build dispatched.
+
+
+### Academy home screen widget
+- Base 040f86dd9a7022df93ef02090eaaa01a98d45611. Commercial target embeds an offline WidgetKit extension (medium and large). Daily question, local 18:00 answer, three days scheduled. Existing bilingual practice pack only. No account data, network or app group. Verified 175 distinct matching FR/EN IDs, required text and rotation coverage. Manual build workflow assigns 70 on this candidate and checks executable, bundled pack and matching extension version. No dispatch.
+- Pending Xcode project generation, archive, signing and iPhone checks including refresh timing, accessibility and clipping. No Live Activity or lesson-specific deep link included.
