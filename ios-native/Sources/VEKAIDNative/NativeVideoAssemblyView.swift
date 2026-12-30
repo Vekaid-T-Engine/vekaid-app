@@ -8,7 +8,163 @@ import UniformTypeIdentifiers
 /// frame geometry to avoid rotated or cropped output without a compositing pipeline.
 struct NativeVideoAssemblyView: View {
     let language: NativeShellLocale
-    private struct Clip: Identifiable {
+    struct ScenePlan: Identifiable {
+        let id: UUID
+        let visual: String
+        let dialogue: String
+        let sound: String
+        let seconds: Int
+    }
+    var projectID: UUID? = nil
+    var plan: [ScenePlan] = []
+    init(language: NativeShellLocale, projectID: UUID? = nil, plan: [ScenePlan] = []) {
+        self.language = language
+        self.projectID = projectID
+        self.plan = plan
+    }
+    @State private var selectedShot: UUID?
+    @State private var folder: URL?
+    @State private var previousManifest: Data?
+    @State private var failedLoad = false
+    @State private var opened = false
+    @State private var captionFile: URL?
+    @State private var owner = NativeAccountLoadToken()
+    @Environment(\.scenePhase) private var phase
+
+    static func projectFolder(_ id: UUID) throws -> URL {
+        try NativeAccounts.personalFolder("VEKAID-Local")
+            .appendingPathComponent("assembly-" + id.uuidString, isDirectory: true)
+    }
+
+    private struct Entry: Codable {
+        let id: UUID
+        let filename: String
+        let title: String
+        let seconds: Double
+        let bytes: Int
+        let start: Double
+        let end: Double
+        let muted: Bool
+        let shot: UUID?
+        let subtitle: String
+    }
+
+    private func manifest(_ directory: URL) throws -> Data? {
+        let file = directory.appendingPathComponent("timeline.json")
+        do {
+            let bytes = try NativeWorkspace.boundedRead(file)
+            guard bytes.count <= 256_000 else { throw CocoaError(.fileReadTooLarge) }
+            return bytes
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return nil
+        }
+    }
+
+    private func restoreProject() {
+        guard let projectID, !opened, owner.matchesCurrent() else { return }
+        opened = true
+        do {
+            let directory = try Self.projectFolder(projectID)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            folder = directory
+            guard let data = try manifest(directory) else { return }
+            let items = try JSONDecoder().decode([Entry].self, from: data)
+            guard items.count <= 6, Set(items.map(\.id)).count == items.count,
+                  Set(items.map(\.filename)).count == items.count,
+                  Set(items.compactMap(\.shot)).count == items.count else { throw CocoaError(.fileReadCorruptFile) }
+            let restored = try items.map { item -> Clip in
+                let url = directory.appendingPathComponent(item.filename)
+                guard ["mov", "mp4", "m4v"].contains(url.pathExtension),
+                      item.filename == item.id.uuidString + "." + url.pathExtension,
+                      item.seconds.isFinite, item.seconds > 0, item.seconds <= 600,
+                      item.start >= 0, item.end <= 1, item.end > item.start,
+                      (1...209_715_200).contains(item.bytes),
+                      item.subtitle.count <= 1000 else { throw CocoaError(.fileReadCorruptFile) }
+                let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+                guard info.isRegularFile == true, info.isSymbolicLink != true, info.fileSize == item.bytes else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                return Clip(id: item.id, url: url, title: item.title, seconds: item.seconds, bytes: item.bytes,
+                            startFraction: item.start, endFraction: item.end, muted: item.muted,
+                            shot: item.shot, subtitle: item.subtitle)
+            }
+            guard restored.reduce(0, { $0 + $1.bytes }) <= 524_288_000,
+                  restored.reduce(0.0, { $0 + $1.seconds }) <= 600 else { throw CocoaError(.fileReadTooLarge) }
+            previousManifest = data
+            clips = restored
+        } catch {
+            failedLoad = true
+            notice = tr("Montage indisponible. Les médias existants restent intacts. Vérifie le stockage et rouvre le projet.", "Assembly unavailable. Existing media are untouched. Check storage and reopen the project.")
+        }
+    }
+
+    @discardableResult private func persist() -> Bool {
+        guard let projectID else { return true }
+        guard !failedLoad, let folder, owner.matchesCurrent() else { return false }
+        do {
+            guard try Self.projectFolder(projectID) == folder, try manifest(folder) == previousManifest else {
+                throw NativeWorkspace.Rejection.changed
+            }
+            let items = clips.map { c in
+                Entry(id: c.id, filename: c.url.lastPathComponent, title: c.title, seconds: c.seconds, bytes: c.bytes,
+                      start: c.startFraction, end: c.endFraction, muted: c.muted, shot: c.shot, subtitle: c.subtitle)
+            }
+            let data = try JSONEncoder().encode(items)
+            guard data.count <= 256_000 else { throw CocoaError(.fileWriteUnknown) }
+            if data != previousManifest {
+                notice = ""
+                try data.write(to: folder.appendingPathComponent("timeline.json"), options: [.atomic, .completeFileProtection])
+                previousManifest = data
+            }
+            return true
+        } catch {
+            notice = tr("Modifications non enregistrées. Vérifie l’espace libre ou rouvre le projet en cas de conflit.", "Changes not saved. Check free space or reopen the project if it changed elsewhere.")
+            return false
+        }
+    }
+
+    private var cues: [NativeStudioCaption] {
+        var offset = 0.0
+        return clips.compactMap { clip in
+            defer { offset += clip.selectedSeconds }
+            let line = clip.subtitle.split(whereSeparator: { $0.isNewline }).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty else { return nil }
+            return NativeStudioCaption(start: offset, end: offset + clip.selectedSeconds, text: line)
+        }
+    }
+
+    private var scenePicker: some View {
+        Section(tr("Plans du storyboard", "Storyboard shots")) {
+            Text(tr("Associe une vidéo à chaque plan choisi. La durée prévue ajuste la coupe initiale. La narration devient un sous-titre modifiable. Le montage conserve son propre ordre.", "Attach a video to each chosen shot. Planned duration sets the initial trim. Narration becomes an editable subtitle. The timeline keeps its own order."))
+                .font(.footnote)
+            ForEach(Array(plan.enumerated()), id: \.element.id) { index, shot in
+                let linked = clips.contains { $0.shot == shot.id }
+                Button {
+                    selectedShot = shot.id
+                    picking = true
+                } label: {
+                    VStack(alignment: .leading) {
+                        Label("\(index + 1) · \(shot.seconds) s · " + shot.visual, systemImage: linked ? "checkmark.circle" : "film")
+                        if !shot.sound.isEmpty { Text(shot.sound).font(.caption) }
+                    }
+                }.disabled(linked || busy || failedLoad || clips.count >= 6 || folder == nil)
+            }
+        }
+    }
+
+    @ViewBuilder private func playback(_ current: AVPlayer) -> some View {
+        VStack(spacing: 3) {
+            VideoPlayer(player: current).frame(height: 180)
+            TimelineView(.periodic(from: .now, by: 0.2)) { _ in
+                let time = current.currentTime().seconds
+                let line = cues.first { $0.start <= time && time < $0.end }?.text ?? ""
+                Text(String(format: "%.1f s", time.isFinite ? time : 0) + "  " + line)
+                    .font(.caption.monospacedDigit()).lineLimit(2).frame(maxWidth: .infinity, minHeight: 34)
+            }
+        }.background(.regularMaterial)
+    }
+
+    private struct Clip: Identifiable, Equatable {
         let id: UUID
         let url: URL
         let title: String
@@ -17,6 +173,8 @@ struct NativeVideoAssemblyView: View {
         var startFraction: Double = 0
         var endFraction: Double = 1
         var muted = false
+        var shot: UUID? = nil
+        var subtitle = ""
 
         var selectedSeconds: Double { seconds * (endFraction - startFraction) }
         var minimumFraction: Double { min(1, 0.1 / seconds) }
@@ -39,16 +197,33 @@ struct NativeVideoAssemblyView: View {
             Section {
                 Text(tr("Montage local", "Local assembly")).font(.title2.bold())
                 Text(tr("Importe jusqu’à six clips de mêmes dimensions et orientation. Découpe-les, réorganise-les et choisis le son de chaque clip avant d’exporter un MP4. Les fichiers restent sur l’appareil.", "Import up to six clips with matching dimensions and orientation. Trim, reorder and choose audio for each clip before exporting an MP4. Files stay on this device.")).font(.footnote).foregroundStyle(.secondary)
-                Button { picking = true } label: { Label(tr("Ajouter un clip", "Add clip"), systemImage: "plus.circle") }
-                    .disabled(busy || clips.count >= 6)
+                if projectID == nil {
+                    Button { selectedShot = nil; picking = true } label: { Label(tr("Ajouter un clip", "Add clip"), systemImage: "plus.circle") }
+                        .disabled(busy || clips.count >= 6)
+                } else if !failedLoad && !clips.isEmpty {
+                    Button(tr("Enregistrer le montage", "Save assembly")) {
+                        if persist() { notice = tr("Montage enregistré sur cet appareil.", "Assembly saved on this device.") }
+                    }.disabled(busy)
+                }
                 if busy { ProgressView() }
                 if !notice.isEmpty { Text(notice).font(.footnote) }
             }
+            if projectID != nil { scenePicker }
             Section(tr("Ordre du montage", "Assembly order")) {
                 ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(index + 1). " + clip.title).font(.headline)
                         Text(String(format: "%.2f s / %.2f s", clip.selectedSeconds, clip.seconds)).font(.caption)
+                        if let shotID = clip.shot {
+                            Text(plan.first(where: { $0.id == shotID })?.visual ?? tr("Plan retiré du storyboard", "Shot removed from storyboard")).font(.caption)
+                        }
+                        TextField(tr("Sous-titre de ce clip", "Caption for this clip"), text: Binding(
+                            get: { clips.first(where: { $0.id == clip.id })?.subtitle ?? "" },
+                            set: { value in
+                                guard !busy, let i = clips.firstIndex(where: { $0.id == clip.id }) else { return }
+                                clips[i].subtitle = String(value.prefix(1000))
+                                discardOutput()
+                            }), axis: .vertical).disabled(busy)
                         if clip.minimumFraction < 1 {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(tr("Début", "Start") + ": " + String(format: "%.2f s", clip.seconds * clip.startFraction))
@@ -81,8 +256,11 @@ struct NativeVideoAssemblyView: View {
                                 .disabled(busy || index == clips.count - 1).accessibilityLabel(tr("Descendre", "Move down"))
                             Spacer()
                             Button(role: .destructive) {
-                                try? FileManager.default.removeItem(at: clip.url)
-                                clips.removeAll { $0.id == clip.id }; discardOutput()
+                                guard let i = clips.firstIndex(where: { $0.id == clip.id }) else { return }
+                                let removed = clips.remove(at: i)
+                                discardOutput()
+                                if persist() { try? FileManager.default.removeItem(at: removed.url) }
+                                else { clips.insert(removed, at: i) }
                             } label: { Image(systemName: "trash") }
                                 .disabled(busy).accessibilityLabel(tr("Retirer", "Remove"))
                         }.buttonStyle(.borderless)
@@ -92,44 +270,75 @@ struct NativeVideoAssemblyView: View {
                     Text(tr("Durée du montage", "Assembly duration") + ": " + String(format: "%.2f s", clips.reduce(0) { $0 + $1.selectedSeconds }))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Button(tr("Assembler et exporter", "Assemble and export")) { assemble() }.disabled(busy || clips.count < 2)
+                Button(tr("Prévisualiser le montage", "Preview assembly")) { assemble(preview: true) }.disabled(busy || clips.isEmpty)
+                Button(tr("Assembler et exporter", "Assemble and export")) { assemble() }.disabled(busy || clips.isEmpty)
+                if !cues.isEmpty {
+                    Text(tr("Sous-titres séparés au format SRT, sans incrustation dans le MP4.", "Separate SRT captions, not burned into the MP4.")).font(.footnote)
+                }
                 if busy {
                     Button(tr("Annuler l’export", "Cancel export")) { session?.cancelExport() }.disabled(session == nil)
                 }
             }
-            if let player, let output {
+            if let output {
                 Section(tr("Résultat", "Output")) {
-                    VideoPlayer(player: player).frame(height: 240)
+                    if let captionFile {
+                        ShareLink(item: captionFile) { Label(tr("Partager le SRT", "Share SRT"), systemImage: "captions.bubble") }
+                    }
                     ShareLink(item: output) { Label(tr("Partager le MP4", "Share MP4"), systemImage: "square.and.arrow.up") }
                 }
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let player, phase == .active { playback(player) }
+        }
         .navigationTitle(tr("Assembler", "Assemble"))
         .fileImporter(isPresented: $picking, allowedContentTypes: [.movie]) { result in
-            if case .success(let url) = result { add(url) }
+            switch result {
+            case .success(let url): add(url)
+            case .failure(let error):
+                if (error as NSError).code != NSUserCancelledError { notice = error.localizedDescription }
+            }
         }
-        .onAppear { visible = true }
+        .onAppear { visible = true; restoreProject() }
+        .task(id: clips) {
+            guard projectID != nil, opened, !failedLoad, !clips.isEmpty else { return }
+            do { try await Task.sleep(nanoseconds: 450_000_000) } catch { return }
+            if !Task.isCancelled { persist() }
+        }
+        .onChange(of: phase) { value in
+            if value != .active { player?.pause(); persist() }
+        }
         .onDisappear {
             visible = false; operation = UUID(); session?.cancelExport(); session = nil; busy = false
             discardOutput()
-            for clip in clips { try? FileManager.default.removeItem(at: clip.url) }
-            clips.removeAll()
+            if projectID != nil { persist() }
+            else {
+                for clip in clips { try? FileManager.default.removeItem(at: clip.url) }
+                clips.removeAll()
+            }
         }
     }
 
     @MainActor private func add(_ original: URL) {
-        guard !busy, clips.count < 6 else { return }
+        guard !busy, clips.count < 6, owner.matchesCurrent(), !failedLoad else { return }
+        let shot = plan.first { $0.id == selectedShot }
+        if projectID != nil && (shot == nil || folder == nil || clips.contains(where: { $0.shot == selectedShot })) { return }
+        let clipID = UUID()
         busy = true; notice = ""
         let token = UUID(); operation = token
         Task { @MainActor in
             let suffix = original.pathExtension.lowercased()
-            let local = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-assembly-" + UUID().uuidString).appendingPathExtension(["mov", "mp4", "m4v"].contains(suffix) ? suffix : "mov")
+            let local = (folder ?? FileManager.default.temporaryDirectory).appendingPathComponent(clipID.uuidString).appendingPathExtension(["mov", "mp4", "m4v"].contains(suffix) ? suffix : "mov")
             do {
                 let access = original.startAccessingSecurityScopedResource()
                 defer { if access { original.stopAccessingSecurityScopedResource() } }
                 let size = try original.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
                 guard size > 0, size <= 200 * 1024 * 1024, totalBytes + size <= 500 * 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
-                try FileManager.default.copyItem(at: original, to: local)
+                try await Task.detached(priority: .userInitiated) {
+                    try FileManager.default.copyItem(at: original, to: local)
+                    try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: local.path)
+                }.value
+                guard try local.resourceValues(forKeys: [.fileSizeKey]).fileSize == size else { throw CocoaError(.fileReadCorruptFile) }
                 let asset = AVURLAsset(url: local)
                 let duration = try await asset.load(.duration)
                 let tracks = try await asset.loadTracks(withMediaType: .video)
@@ -138,7 +347,18 @@ struct NativeVideoAssemblyView: View {
                 guard duration.seconds.isFinite, range.duration.seconds.isFinite, range.duration.seconds > 0,
                       clips.reduce(range.duration.seconds, { $0 + $1.seconds }) <= 600 else { throw CocoaError(.fileReadCorruptFile) }
                 guard visible, operation == token else { try? FileManager.default.removeItem(at: local); return }
-                clips.append(.init(id: UUID(), url: local, title: original.lastPathComponent, seconds: range.duration.seconds, bytes: size))
+                guard owner.matchesCurrent() else { throw CocoaError(.fileReadUnknown) }
+                let length = range.duration.seconds
+                let cut = min(1, Double(shot?.seconds ?? 600) / length)
+                let clip = Clip(id: clipID, url: local, title: original.lastPathComponent, seconds: length, bytes: size,
+                                endFraction: cut, shot: shot?.id, subtitle: shot?.dialogue ?? "")
+                clips.append(clip)
+                if !persist() {
+                    clips.removeAll { $0.id == clipID }
+                    try? FileManager.default.removeItem(at: local)
+                    busy = false
+                    return
+                }
                 discardOutput()
             } catch {
                 try? FileManager.default.removeItem(at: local)
@@ -169,12 +389,14 @@ struct NativeVideoAssemblyView: View {
 
     @MainActor private func discardOutput() {
         player?.pause(); player = nil
+        if let captionFile { try? FileManager.default.removeItem(at: captionFile) }
+        captionFile = nil
         if let output { try? FileManager.default.removeItem(at: output) }
         output = nil
     }
 
-    @MainActor private func assemble() {
-        guard !busy, clips.count >= 2 else { return }
+    @MainActor private func assemble(preview: Bool = false) {
+        guard !busy, !clips.isEmpty, owner.matchesCurrent(), persist() else { return }
         busy = true; discardOutput(); notice = ""
         let token = UUID(); operation = token
         let selection = clips
@@ -224,6 +446,12 @@ struct NativeVideoAssemblyView: View {
                 }
                 guard visible, operation == token else { return }
                 if CMTimeCompare(audio.timeRange.duration, .zero) <= 0 { composition.removeTrack(audio) }
+                guard owner.matchesCurrent() else { throw CocoaError(.fileReadUnknown) }
+                if preview {
+                    player = AVPlayer(playerItem: AVPlayerItem(asset: composition))
+                    busy = false
+                    return
+                }
                 guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality),
                       exporter.supportedFileTypes.contains(.mp4) else { throw CocoaError(.fileWriteUnknown) }
                 exporter.outputURL = destination; exporter.outputFileType = .mp4
@@ -232,8 +460,18 @@ struct NativeVideoAssemblyView: View {
                     DispatchQueue.main.async {
                         guard visible, operation == token else { try? FileManager.default.removeItem(at: destination); return }
                         busy = false; session = nil
+                        guard owner.matchesCurrent() else { try? FileManager.default.removeItem(at: destination); return }
                         if exporter.status == .completed {
                             output = destination; player = AVPlayer(url: destination)
+                            if !cues.isEmpty {
+                                let subtitles = destination.deletingPathExtension().appendingPathExtension("srt")
+                                do {
+                                    try Data(NativeStudioCaption.srt(cues).utf8).write(to: subtitles, options: [.atomic, .completeFileProtection])
+                                    captionFile = subtitles
+                                } catch {
+                                    notice = tr("MP4 prêt, écriture du SRT impossible.", "MP4 ready, SRT could not be saved.")
+                                }
+                            }
                         } else {
                             try? FileManager.default.removeItem(at: destination)
                             notice = exporter.error?.localizedDescription ?? tr("Export annulé ou impossible.", "Export cancelled or failed.")
