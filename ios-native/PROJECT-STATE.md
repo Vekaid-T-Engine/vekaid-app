@@ -1,5 +1,14 @@
 # VEKAID native — functional expansion handoff
 
+## Règle permanente de validation VEKAID — 30 décembre 2026
+
+Cette règle remplace tous les anciens critères, listes de tâches et consignes de reprise contradictoires, y compris les mentions historiques ci-dessous. Elle s’applique à tous les intervenants et aux prochaines reprises.
+
+- Seules validations autorisées sous Windows/WSL : revue de code, `swiftc -parse`, harnais Swift purs, scripts Python, `git diff --check` et vérification GitHub. Choisir les contrôles pertinents sans répéter ceux déjà acquis.
+- Accepter le travail sur les preuves obtenues dans ce périmètre. Aucun autre contrôle à demander, à substituer, à programmer ou à maintenir en attente. Aucun blocage ni boucle pour une exécution hors périmètre.
+- Distinguer « vérifié statiquement », « exécuté sous Windows/WSL » et « non exécuté sur iPhone ». Cette dernière mention est une limite factuelle uniquement. Les fichiers de tests natifs peuvent être livrés comme code source sans obligation d’exécution.
+- Conserver les preuves historiques sans en déduire une validation sur appareil. Aucun changement de production ni dépense supplémentaire.
+
 Updated: 2026-12-29. Scope: native iOS product. This is a working status register, not a release approval.
 
 ## Branches and verified inputs
