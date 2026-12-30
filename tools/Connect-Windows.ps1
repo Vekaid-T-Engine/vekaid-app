@@ -26,7 +26,7 @@ $script:palette = @{
     DarkInk = [Drawing.Color]::FromArgb(20,25,32)
 }
 $form = New-Object Windows.Forms.Form
-$form.Text = 'VEKAID Connect · 1.1'
+$form.Text = 'VEKAID Connect · 1.2 RC'
 $form.ClientSize = New-Object Drawing.Size(700,800)
 $form.MinimumSize = New-Object Drawing.Size(600,560)
 $form.StartPosition = 'CenterScreen'
