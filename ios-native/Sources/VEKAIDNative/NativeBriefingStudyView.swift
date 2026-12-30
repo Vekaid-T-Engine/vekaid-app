@@ -13,6 +13,8 @@ struct NativeBriefingStudyView: View {
     private func tr(_ a: String, _ b: String) -> String { fr ? a : b }
 
     var body: some View {
+        let allSections = content.sections
+        let groundedIndices = allSections.indices.filter { allSections[$0].isValid }
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(content.title).font(.title2.bold())
@@ -21,11 +23,20 @@ struct NativeBriefingStudyView: View {
                 Text(tr("La date de la fiche ne prouve pas à elle seule la date de chaque événement. Les explications ci-dessous reprennent les sections réellement disponibles, sans ajouter de faits.", "The article date alone does not establish the date of every event. The explanations below use the available article sections without adding facts.")).font(.footnote).foregroundStyle(.secondary)
                 Link(destination: article.url) { Label(tr("Consulter la source originale", "Read the original source"), systemImage: "arrow.up.right.square") }
             }
-            Section(tr("Résumer avec mes mots", "Summarize in my own words")) {
-                reflection(index: -1, title: tr("Que s’est-il passé et pourquoi cela mérite-t-il ton attention ?", "What happened, and why does it deserve your attention?"), answer: content.summary)
+            if let summary = content.groundedSummary {
+                Section(tr("Résumer avec mes mots", "Summarize in my own words")) {
+                    reflection(index: -1, title: tr("Que s’est-il passé et pourquoi cela mérite-t-il ton attention ?", "What happened, and why does it deserve your attention?"), answer: summary)
+                }
             }
-            ForEach(content.sections.indices, id: \.self) { index in
-                let section = content.sections[index]
+            if !content.hasGroundedContent {
+                Section {
+                    Text(tr("Cette fiche ne contient aucune réponse source vérifiable. Aucune question de réflexion n’est proposée plutôt que d’en inventer une.", "This card has no verifiable source answer. No reflection question is shown instead of inventing one."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("native-briefing-study-no-source-answer")
+                }
+            }
+            ForEach(groundedIndices, id: \.self) { index in
+                let section = allSections[index]
                 Section {
                     reflection(index: index, title: tr("Comment expliquerais-tu cette partie à quelqu’un qui découvre le sujet ?", "How would you explain this section to someone new to the subject?"), answer: section.body)
                 } header: { Text(section.heading) }

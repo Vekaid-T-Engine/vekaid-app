@@ -47,6 +47,19 @@ struct NativeBriefingContent: Sendable {
     let summary: String
     let sections: [NativeBriefingSection]
     let language: String
+
+    /// Only sections backed by a real, readable source body may become reflection questions.
+    var groundedSections: [NativeBriefingSection] {
+        sections.filter(\.isValid)
+    }
+
+    var groundedSummary: String? {
+        NativeBriefingEdition.validText(summary, max: 6_000) ? summary : nil
+    }
+
+    var hasGroundedContent: Bool {
+        groundedSummary != nil || !groundedSections.isEmpty
+    }
 }
 
 struct NativeBriefingTranslation: Decodable, Sendable {
@@ -152,6 +165,18 @@ struct NativeBriefingEdition: Decodable, Sendable {
     let generatedAt: Date
     let items: [NativeBriefingArticle]
 
+    /// Number of fully validated articles retained in this edition.
+    var verifiedArticleCount: Int { items.count }
+    var isPartialEdition: Bool { items.count < 15 }
+
+    /// Network editions must be recent. Offline copies are deliberately decoded without this
+    /// bound so the last verified edition remains readable with its publication date.
+    func isFreshForNetwork(source: NativeBriefingSource, now: Date) -> Bool {
+        let maxAge: TimeInterval = source == .live ? 24 * 3600 : 48 * 3600
+        let age = now.timeIntervalSince(generatedAt)
+        return age >= -300 && age <= maxAge
+    }
+
     static func decode(_ raw: Data, source: NativeBriefingSource, now: Date) throws -> NativeBriefingEdition {
         guard raw.count <= maxBytes else { throw NativeBriefingFailure.oversized }
         let decoder = JSONDecoder()
@@ -171,8 +196,10 @@ struct NativeBriefingEdition: Decodable, Sendable {
         let result: NativeBriefingEdition
         do { result = try decoder.decode(NativeBriefingEdition.self, from: raw) }
         catch { throw NativeBriefingFailure.malformed }
+        let urls = result.items.map(\.url)
         guard result.version == 1, (1...(source == .live ? 15 : 50)).contains(result.items.count),
               result.generatedAt.timeIntervalSince(now) <= 300,
+              Set(urls).count == urls.count,
               result.items.allSatisfy({ item in
                   [item.title, item.category, item.source].allSatisfy { validText($0, max: 2_048) } &&
                   validText(item.summary, max: 6_000) && validDay(item.date) &&
@@ -181,7 +208,7 @@ struct NativeBriefingEdition: Decodable, Sendable {
         if source == .live {
             let day = result.generatedAt.formatted(.iso8601.year().month().day().dateSeparator(.dash))
             let ids = result.items.flatMap { $0.ids ?? [] }
-            guard Set(result.items.map(\.url)).count == result.items.count, Set(ids).count == ids.count,
+            guard Set(ids).count == ids.count,
                   result.items.allSatisfy({ $0.sections.count >= 6 && $0.date <= day &&
                       (1...32).contains($0.ids?.count ?? 0) &&
                       ($0.ids ?? []).allSatisfy { validText($0, max: 128) } })

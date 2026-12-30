@@ -195,4 +195,97 @@ final class NativeBriefingTests: XCTestCase {
             ]]
         ], options: [.sortedKeys])
     }
+
+    private func syntheticEdition(count: Int, generatedAt: String = "2026-12-02T10:00:00Z",
+                                  articleDate: String = "2026-12-02",
+                                  duplicateURL: Bool = false, duplicateID: Bool = false,
+                                  sections: Int = 6) throws -> Data {
+        let articles: [[String: Any]] = (0..<count).map { index in
+            let linkIndex = duplicateURL && index == 1 ? 0 : index
+            let item: [String: Any] = [
+                "title": "Synthetic test \(index)", "category": "Tests", "source": "Fixture",
+                "summary": "Test snapshot.", "date": articleDate,
+                "url": "https://github.com/advisories/fixture-\(linkIndex)",
+                "ids": ["fixture-\(duplicateID && index == 1 ? 0 : index)"],
+                "sections": (0..<sections).map { ["heading": "Section \($0)", "body": "Fixture only."] }
+            ]
+            return item
+        }
+        return try JSONSerialization.data(withJSONObject: [
+            "version": 1, "generatedAt": generatedAt, "items": articles
+        ])
+    }
+
+    func testDuplicateArticlesAndIDsAreControlledPerSource() throws {
+        let duplicateURL = try syntheticEdition(count: 15, duplicateURL: true)
+        XCTAssertThrowsError(try NativeBriefingEdition.decode(duplicateURL, source: .live, now: now))
+        XCTAssertThrowsError(try NativeBriefingEdition.decode(duplicateURL, source: .pages, now: now))
+        let duplicateID = try syntheticEdition(count: 15, duplicateID: true)
+        XCTAssertThrowsError(try NativeBriefingEdition.decode(duplicateID, source: .live, now: now))
+        XCTAssertEqual(try NativeBriefingEdition.decode(duplicateID, source: .pages, now: now).items.count, 15)
+        let duplicatePagesURL = try syntheticEdition(count: 3, duplicateURL: true, sections: 1)
+        XCTAssertThrowsError(try NativeBriefingEdition.decode(duplicatePagesURL, source: .pages, now: now))
+    }
+
+    func testFreshnessWindowDependsOnSourceAndOfflineStaysReadable() throws {
+        let pages = try NativeBriefingEdition.decode(syntheticEdition(count: 2, sections: 1), source: .pages, now: now)
+        let live = try NativeBriefingEdition.decode(syntheticEdition(count: 15), source: .live, now: now)
+        let generated = pages.generatedAt
+        XCTAssertTrue(pages.isFreshForNetwork(source: .pages, now: generated.addingTimeInterval(47 * 3600)))
+        XCTAssertFalse(pages.isFreshForNetwork(source: .pages, now: generated.addingTimeInterval(48 * 3600 + 1)))
+        XCTAssertTrue(live.isFreshForNetwork(source: .live, now: generated.addingTimeInterval(23 * 3600)))
+        XCTAssertFalse(live.isFreshForNetwork(source: .live, now: generated.addingTimeInterval(24 * 3600 + 1)))
+        // Offline decoding keeps old editions; only network acceptance applies the age window.
+        XCTAssertEqual(pages.verifiedArticleCount, 2)
+        XCTAssertTrue(pages.isPartialEdition)
+        XCTAssertFalse(live.isPartialEdition)
+        XCTAssertEqual(live.verifiedArticleCount, 15)
+    }
+
+    func testPublicationAndRetrievalDatesRemainDistinctAcrossOfflineCache() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = root.appendingPathComponent("last-good-v1.json")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let raw = try fixture(date: "2026-12-02T10:00:00Z")
+        let repo = NativeBriefingRepository(bundled: { Data() }, cacheURL: { file }, fetch: { source in
+            if source == .pages { return raw }
+            throw NativeBriefingFailure.connection
+        })
+        let update = try await repo.refresh(now: now)
+        let published = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-02T10:00:00Z"))
+        XCTAssertEqual(update.reading?.publishedAt, published)
+        XCTAssertEqual(update.reading?.retrievedAt, now)
+        XCTAssertNotEqual(update.reading?.publishedAt, update.reading?.retrievedAt)
+
+        let reopened = NativeBriefingRepository(bundled: { Data() }, cacheURL: { file }, fetch: { _ in
+            throw NativeBriefingFailure.connection
+        })
+        let offlineValue = await reopened.offline(now: now)
+        let offline = try XCTUnwrap(offlineValue)
+        XCTAssertEqual(offline.location, .cache)
+        XCTAssertEqual(offline.publishedAt, published)
+        XCTAssertEqual(offline.retrievedAt, now)
+        XCTAssertEqual(offline.edition.items.first?.date, "2026-12-02")
+        let muchLaterValue = await reopened.offline(now: now.addingTimeInterval(10 * 86_400))
+        let muchLater = try XCTUnwrap(muchLaterValue)
+        XCTAssertEqual(muchLater.publishedAt, published)
+        XCTAssertEqual(muchLater.retrievedAt, now)
+    }
+
+    func testStaleNetworkEditionIsRejectedWhileFreshOneIsAccepted() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let file = root.appendingPathComponent("last-good-v1.json")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let stale = try syntheticEdition(count: 15, generatedAt: "2026-11-30T10:00:00Z",
+                                         articleDate: "2026-11-30")
+        let staleRepo = NativeBriefingRepository(bundled: { Data() }, cacheURL: { file }, fetch: { _ in stale })
+        let rejected = try await staleRepo.refresh(now: now)
+        XCTAssertNil(rejected.reading)
+        XCTAssertEqual(rejected.failures[.live], .malformed)
+        let fresh = try syntheticEdition(count: 15, generatedAt: "2026-12-02T10:00:00Z")
+        let freshRepo = NativeBriefingRepository(bundled: { Data() }, cacheURL: { file }, fetch: { _ in fresh })
+        let accepted = try await freshRepo.refresh(now: now)
+        XCTAssertEqual(accepted.reading?.source, .live)
+        XCTAssertEqual(accepted.reading?.retrievedAt, now)
+    }
 }
