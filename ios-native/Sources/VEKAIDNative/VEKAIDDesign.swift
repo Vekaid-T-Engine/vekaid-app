@@ -326,14 +326,16 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
     @State private var localEngine = LivingOpticsSpring()
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !moving || !playing)) { _ in
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !moving || !playing)) { _ in
             // Sample once outside Canvas. Multiple tab hosts can draw the same frame
             // without advancing, resetting or retargeting the shared motion.
             let now = ProcessInfo.processInfo.systemUptime
-            let shapes = (sharedEngine ?? localEngine).sample(form: form, time: now, moving: moving, shared: sharedEngine != nil)
+            let isMoving = moving && playing
+            let shapes = (sharedEngine ?? localEngine).sample(form: form, time: now, moving: isMoving, shared: sharedEngine != nil)
             Canvas { graphics, size in
                 guard size.width > 0, size.height > 0 else { return }
-                let phase = moving ? CGFloat(now) * 0.54 : 0
+                // Only light travels at rest; the material itself never ripples or warps.
+                let phase = isMoving ? CGFloat(now.truncatingRemainder(dividingBy: 24)) * (.pi / 12) : 0
                 let w = size.width, h = size.height
                 let silver = VEKAIDTheme.Palette.silver.color
                 let white = VEKAIDTheme.Palette.softWhite.color
@@ -341,43 +343,26 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
                 let graphite = VEKAIDTheme.Palette.graphite.color
                 let rect = Path(CGRect(origin: .zero, size: size))
                 graphics.fill(rect, with: .radialGradient(
-                    Gradient(colors: [titanium, VEKAIDTheme.Palette.surface.color, graphite]),
-                    center: CGPoint(x: w * (0.44 + 0.18 * sin(phase * 0.47)),
-                                    y: h * (0.28 + 0.17 * cos(phase * 0.51))),
-                    startRadius: 0, endRadius: h * 0.77))
-                // Broad optical layers extend past the display edges, rather than a corner ornament.
-                for i in 0..<13 {
-                    let u = CGFloat(i) / 12
-                    let x = w * (u * 1.23 - 0.115), half = w * 0.11
-                    let bend = w * (0.10 * sin(phase * 0.55 + u * 3) + 0.042)
-                    let drift = w * 0.06 * sin(phase * 0.63 + u * 2)
-                    var ribbon = Path()
-                    ribbon.move(to: CGPoint(x: x-half-bend, y: -h*0.06))
-                    ribbon.addCurve(to: CGPoint(x: x-half+bend, y: h*1.06),
-                        control1: CGPoint(x: x-half+drift, y: h*0.22),
-                        control2: CGPoint(x: x-half-bend, y: h*0.66))
-                    ribbon.addLine(to: CGPoint(x: x+half+bend, y: h*1.06))
-                    ribbon.addCurve(to: CGPoint(x: x+half-bend, y: -h*0.06),
-                        control1: CGPoint(x: x+half-bend, y: h*0.66),
-                        control2: CGPoint(x: x+half+drift, y: h*0.22))
-                    ribbon.closeSubpath()
-                    graphics.fill(ribbon, with: .linearGradient(Gradient(colors: [
-                        silver.opacity(0.10), titanium.opacity(0.08), graphite.opacity(0.08),
-                        silver.opacity(0.12), titanium.opacity(0.04)]),
-                        startPoint: CGPoint(x: x-w*0.07, y: 0), endPoint: CGPoint(x: x+w*0.13, y: h)))
-                }
+                    Gradient(colors: [titanium.opacity(0.82), VEKAIDTheme.Palette.surface.color, graphite]),
+                    center: CGPoint(x: w * 0.70, y: h * 0.24),
+                    startRadius: 0, endRadius: h * 0.85))
+                // Satin reflections are stationary and broad, without refractive ribbons.
+                graphics.fill(rect, with: .linearGradient(Gradient(stops: [
+                    .init(color: graphite.opacity(0.22), location: 0),
+                    .init(color: silver.opacity(0.06), location: 0.30),
+                    .init(color: graphite.opacity(0.10), location: 0.54),
+                    .init(color: titanium.opacity(0.15), location: 0.78),
+                    .init(color: graphite.opacity(0.35), location: 1)
+                ]), startPoint: CGPoint(x: 0, y: h * 0.10),
+                    endPoint: CGPoint(x: w, y: h * 0.90)))
                 var optical = graphics
                 optical.translateBy(x: w/2, y: h/2)
                 optical.scaleBy(x: w/240, y: h/400)
-                let excursion = sin(phase * 0.82) * 46, shineY = sin(phase * 0.66) * 80
+                let excursion = sin(phase) * 26, shineY = cos(phase) * 40
                 for (i, vertices) in shapes.enumerated() {
                     let q = CGFloat(i) / 7 - 1
                     let strength = 0.26 + 0.64 * pow(1 - abs(q), 0.65)
-                    let bend = sin(phase * 0.9 - q * 1.9) * 5.3
-                    let points = vertices.map { p in
-                        CGPoint(x: p.x + bend * sin((p.y+200)/400 * .pi),
-                                y: p.y + 2 * sin(phase + q*2 + p.x*0.018))
-                    }
+                    let points = vertices // section transitions use only the intentional spring geometry.
                     guard let first = points.first else { continue }
                     var pane = Path(); pane.move(to: first)
                     for j in points.indices {
@@ -388,8 +373,8 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
                             control2: CGPoint(x: n.x-(after.x-p.x)/6, y: n.y-(after.y-p.y)/6))
                     }
                     pane.closeSubpath()
-                    let drift = 34 * sin(phase*0.77+q*0.5)
-                    let a = Double(strength) * 0.40
+                    let drift = 10 * sin(phase + q * 0.4)
+                    let a = Double(strength) * 0.29
                     let start = CGPoint(x: -64+excursion*0.5, y: -224+drift)
                     let end = CGPoint(x: 62+excursion*0.2, y: 224+drift)
                     optical.fill(pane, with: .linearGradient(Gradient(stops: [
@@ -418,7 +403,7 @@ private struct VEKAIDLiquidSilverAtmosphere: View {
                     .init(color: graphite.opacity(0.70), location: 1)
                 ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
             }
-            .blur(radius: 1.5, opaque: true)
+            .blur(radius: 0.8, opaque: true)
             .modifier(LivingOpticsMaterialFinish())
         }
         .accessibilityHidden(true)
