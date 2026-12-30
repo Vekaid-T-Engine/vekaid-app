@@ -149,6 +149,22 @@ def valid_value(value, limit):
             and len(value.encode('utf-16-le')) // 2 <= limit
             and not re.search(r'<[a-zA-Z/][^>]*>|(.{2,32})\1{5}', value))
 
+def value_rejection(value, limit):
+    # Diagnostic only: valid_value remains the acceptance gate.
+    if not isinstance(value, str):
+        return 'not-text'
+    if not value.strip():
+        return 'empty'
+    length = len(value.encode('utf-16-le')) // 2
+    if length > limit:
+        return f'length={length} limit={limit}'
+    if re.search(r'<[a-zA-Z/][^>]*>', value):
+        return 'markup'
+    if re.search(r'(.{2,32})\1{5}', value):
+        return 'repetition'
+    return 'unknown'
+
+
 # Use the same token boundaries for source and translated text. Unicode \b
 # is inconsistent when a Latin identifier touches CJK prose.
 TECHNICAL_PATTERN = (
@@ -240,7 +256,7 @@ def translate_row(item, code, translate):
         def checked(value):
             result = html.unescape(value).strip()
             if not valid_value(result, 6000):
-                raise ValueError('Invalid machine translation for ' + code)
+                raise ValueError('Invalid machine translation for ' + code + ': ' + value_rejection(result, 6000))
             return result
 
         protected = tokens.findall(text)
@@ -298,6 +314,40 @@ def translate_row(item, code, translate):
                              token_diagnostic(tokens, stripped, result))
         return text[:len(text)-len(text.lstrip())] + result + text[len(text.rstrip()):]
 
+    def split_phrase(text):
+        # Split only at existing whitespace and never inside a protected literal.
+        # Prefer clause boundaries near the middle; never discard punctuation.
+        spans = [match.span() for match in tokens.finditer(text)]
+        options = [match for match in re.finditer(r'\s+', text)
+                   if 20 <= match.start() and match.end() <= len(text) - 20
+                   and not any(a < match.start() < b or a < match.end() < b for a, b in spans)]
+        if not options:
+            return None
+        middle = len(text) / 2
+        clauses = [m for m in options if text[m.start()-1] in ';:,.!?。؟'
+                   and abs(m.start() - middle) <= len(text) / 4]
+        cut = min(clauses or options, key=lambda match: abs(match.start() - middle))
+        return text[:cut.start()], text[cut.end():]
+
+    def render_phrases(text, depth=0):
+        # A bounded final retry on only the failed source segment. Preserve each
+        # clause and recheck the complete field; never accept bad output or source fallback.
+        try:
+            return render(text)
+        except ValueError:
+            if depth >= 3 or len(text.strip()) < 80:
+                raise
+            halves = split_phrase(text)
+            if halves is None:
+                raise
+            result = ' '.join(render_phrases(part, depth + 1) for part in halves)
+            if not valid_value(result, 6000):
+                raise ValueError('Invalid phrase translation for ' + code + ': ' + value_rejection(result, 6000))
+            if not preserves(text, result):
+                raise ValueError('Technical identifiers lost in phrase translation for ' + code + ': ' +
+                                 token_diagnostic(tokens, text, result))
+            return result
+
     def field(original, previous, limit, label):
         if valid_value(previous, limit) and preserves(original, previous):
             return previous
@@ -306,7 +356,7 @@ def translate_row(item, code, translate):
             result = render(original)
             if valid_value(result, limit) and preserves(original, result):
                 return result
-            reason = token_diagnostic(tokens, original, result)
+            reason = value_rejection(result, limit) if not valid_value(result, limit) else token_diagnostic(tokens, original, result)
         except ValueError as exc:
             reason = str(exc)
         # Retry complete sentences only. The reconstructed WHOLE field must
@@ -317,9 +367,18 @@ def translate_row(item, code, translate):
                 result = ' '.join(render(sentence) for sentence in sentences)
                 if valid_value(result, limit) and preserves(original, result):
                     return result
-                reason = token_diagnostic(tokens, original, result)
+                reason = value_rejection(result, limit) if not valid_value(result, limit) else token_diagnostic(tokens, original, result)
             except ValueError as exc:
                 reason = str(exc)
+        # The engine may reject a long sentence even with all identifiers intact.
+        # Retry its clauses, reusing cached successful engine calls and unchanged prior fields.
+        try:
+            result = ' '.join(render_phrases(sentence) for sentence in sentences)
+            if valid_value(result, limit) and preserves(original, result):
+                return result
+            reason = value_rejection(result, limit) if not valid_value(result, limit) else token_diagnostic(tokens, original, result)
+        except ValueError as exc:
+            reason = str(exc)
         raise ValueError(f'Invalid translation: {code}, {item.get("ids")}, {label}: {reason}')
 
     row = {k: field(item[k], old.get(k), 6000 if k == 'summary' else 2048, k)
