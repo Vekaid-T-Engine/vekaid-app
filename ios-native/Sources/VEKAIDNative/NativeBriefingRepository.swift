@@ -52,7 +52,12 @@ actor NativeBriefingRepository {
     private var retained: NativeBriefingRead?
 
     init(bundled: @escaping @Sendable () throws -> Data = {
-        guard let url = Bundle.module.url(forResource: "briefing-pinned", withExtension: "json")
+        #if SWIFT_PACKAGE
+        let bundle = Bundle.module
+        #else
+        let bundle = Bundle.main
+        #endif
+        guard let url = bundle.url(forResource: "briefing-pinned", withExtension: "json")
         else { throw NativeBriefingFailure.cache }
         return try Data(contentsOf: url)
     }, cacheURL: @escaping @Sendable () throws -> URL = {
