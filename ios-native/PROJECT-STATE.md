@@ -264,3 +264,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Offline support ticket exercise
 - Base 416f091740815fb1fe1df78c5d1156b6163e66b5. Six fictitious fields, local preview, separate feedback for disclosures and unnecessary removals, retry and explicit manual evidence after a correct selection. No network or automatic credentials. FR/EN.
 - Added exhaustive 64-combination XCTest, pending execution and iPhone validation. Static wiring reviewed.
+
+
+### Studio local speech controls
+- Base e76a57450f1f2d56f9adaa979909f849c92bfc68. Select any installed Apple narration locale independently of UI language. Default follows app language. Shared voice, pitch and rate construction for preview and export. Reset and unavailable voice state. Recording and transcription block new narration. No model download, billing, change to transcription locale or minimum OS.
+- Static review verified both call sites. Playback and exported audio fidelity remain unverified. Separate neural experiment not merged.

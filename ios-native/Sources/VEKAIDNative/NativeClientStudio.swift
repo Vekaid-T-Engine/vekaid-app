@@ -199,9 +199,65 @@ private struct NativeStudioToolkit: View {
     @State private var teleprompter = false
     private var fr: Bool { language.identifier == "fr" }
     private func t(_ f: String, _ e: String) -> String { fr ? f : e }
+    @State private var narrationLocale = ""
+    @State private var pitch = 1.0
+
+    private var voiceLocales: [String] {
+        Array(Set(AVSpeechSynthesisVoice.speechVoices().map(\.language))).sorted()
+    }
+
     private var voices: [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(fr ? "fr" : "en") }
-            .sorted { $0.quality.rawValue > $1.quality.rawValue }
+        let target = narrationLocale.isEmpty ? language.identifier : narrationLocale
+        return AVSpeechSynthesisVoice.speechVoices().filter { voice in
+            if !narrationLocale.isEmpty { return voice.language == target }
+            return NativeBriefingSpeech.voiceIndex(language: target, candidates: [voice.language]) != nil
+        }.sorted { lhs, rhs in
+            if lhs.quality != rhs.quality { return lhs.quality.rawValue > rhs.quality.rawValue }
+            return lhs.identifier < rhs.identifier
+        }
+    }
+
+    private func narration() -> AVSpeechUtterance? {
+        let available = voices
+        guard let voice = available.first(where: { $0.identifier == voiceID }) ?? available.first else { return nil }
+        let utterance = AVSpeechUtterance(string: script)
+        utterance.voice = voice
+        utterance.rate = Float(rate)
+        utterance.pitchMultiplier = Float(pitch)
+        return utterance
+    }
+
+    private var narrationControls: some View {
+        Group {
+            Picker(t("Langue de narration", "Narration language"), selection: $narrationLocale) {
+                Text(t("Langue de l’application", "App language")).tag("")
+                ForEach(voiceLocales, id: \.self) { code in
+                    Text(language.locale.localizedString(forIdentifier: code) ?? code).tag(code)
+                }
+            }
+            .onChange(of: narrationLocale) { _ in
+                speech.stopSpeaking(at: .immediate)
+                voiceID = ""
+            }
+            if voices.isEmpty {
+                Text(t("Choisis une langue disposant d’une voix installée.", "Choose a language with an installed voice."))
+            }
+            Picker(t("Voix", "Voice"), selection: $voiceID) {
+                Text(t("Automatique", "Automatic")).tag("")
+                ForEach(voices, id: \.identifier) { voice in Text(voice.name + " · " + voice.language).tag(voice.identifier) }
+            }
+            Text(t("Vitesse", "Speed"))
+            Slider(value: $rate, in: 0.35...0.6)
+            Text(t("Hauteur de voix", "Pitch"))
+            Slider(value: $pitch, in: 0.8...1.2, step: 0.05)
+            Button(t("Réinitialiser la voix", "Reset voice")) {
+                speech.stopSpeaking(at: .immediate)
+                narrationLocale = ""
+                voiceID = ""
+                rate = Double(AVSpeechUtteranceDefaultSpeechRate)
+                pitch = 1
+            }
+        }.disabled(recording || recognizing || exporting)
     }
     private var allowed: [UTType] {
         switch kind { case .image: return [.image]; case .video: return [.movie]; case .voice: return [.audio]; case .shortform: return [.plainText] }
@@ -384,19 +440,12 @@ private struct NativeStudioToolkit: View {
         Text(t("Narration locale de prévisualisation", "Local narration preview")).font(.headline)
         Text(t("Les voix disponibles dépendent de l’iPhone. Ce moteur n’est pas une voix neuronale VEKAID.", "Available voices depend on the iPhone. This is not a VEKAID neural voice.")).font(.footnote).foregroundStyle(.secondary)
         TextEditor(text: $script).frame(minHeight: 140)
-        Picker(t("Voix", "Voice"), selection: $voiceID) {
-            Text(t("Automatique", "Automatic")).tag("")
-            ForEach(voices, id: \.identifier) { voice in Text(voice.name + " · " + voice.language).tag(voice.identifier) }
-        }
-        Text(t("Vitesse", "Speed"))
-        Slider(value: $rate, in: 0.35...0.6)
+        narrationControls
         Button(t("Écouter", "Listen")) {
+            guard let utterance = narration() else { return }
             speech.stopSpeaking(at: .immediate)
-            let utterance = AVSpeechUtterance(string: script)
-            utterance.voice = AVSpeechSynthesisVoice(identifier: voiceID) ?? voices.first
-            utterance.rate = Float(rate)
             speech.speak(utterance)
-        }.disabled(script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }.disabled(recording || recognizing || exporting || voices.isEmpty || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         HStack {
             Button(t("Pause", "Pause")) { speech.pauseSpeaking(at: .word) }
             Button(t("Reprendre", "Resume")) { speech.continueSpeaking() }
@@ -427,11 +476,9 @@ private struct NativeStudioToolkit: View {
             }
         }
         Button(t("Générer un fichier audio", "Generate audio file")) {
+            guard let utterance = narration() else { return }
             speech.stopSpeaking(at: .immediate)
             exporting = true; output = nil; error = nil
-            let utterance = AVSpeechUtterance(string: script)
-            utterance.voice = AVSpeechSynthesisVoice(identifier: voiceID) ?? voices.first
-            utterance.rate = Float(rate)
             voiceWriter.write(utterance) { result in
                 exporting = false
                 switch result {
@@ -439,7 +486,7 @@ private struct NativeStudioToolkit: View {
                 case .failure(let failure): error = failure.localizedDescription
                 }
             }
-        }.disabled(exporting || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || voices.isEmpty)
+        }.disabled(recording || recognizing || exporting || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || voices.isEmpty)
         Button(t("Exporter le texte", "Export text")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty)
     }
 
