@@ -457,6 +457,65 @@ private struct NativeStudioToolkit: View {
 
     @State private var imagePanel = 0
     @GestureState private var comparing = false
+    @State private var zoom: CGFloat = 1
+    @State private var pan = CGSize.zero
+    @GestureState private var pinch: CGFloat = 1
+    @GestureState private var drag = CGSize.zero
+
+    private func boundedPan(_ offset: CGSize, size: CGSize, scale: CGFloat) -> CGSize {
+        let x = size.width * (scale - 1) / 2
+        let y = size.height * (scale - 1) / 2
+        return CGSize(width: min(x, max(-x, offset.width)), height: min(y, max(-y, offset.height)))
+    }
+
+    private func canvas(_ original: UIImage) -> some View {
+        let preview = (showOriginal || comparing) ? original : rendered(original, preview: true)
+        return GeometryReader { frame in
+            let scale = min(5, max(1, zoom * pinch))
+            let offset = CGSize(width: pan.width + drag.width, height: pan.height + drag.height)
+            ZStack {
+                Color.black
+                if let preview {
+                    Image(uiImage: preview).resizable().scaledToFit()
+                        .scaleEffect(scale)
+                        .offset(boundedPan(offset, size: frame.size, scale: scale))
+                } else {
+                    Text(t("Aperçu indisponible.", "Preview unavailable."))
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(MagnificationGesture().updating($pinch) { value, state, _ in state = value }
+                .onEnded { value in
+                    zoom = min(5, max(1, zoom * value))
+                    pan = boundedPan(pan, size: frame.size, scale: zoom)
+                })
+            .simultaneousGesture(DragGesture(minimumDistance: 5)
+                .updating($drag) { value, state, _ in if zoom > 1 { state = value.translation } }
+                .onEnded { value in
+                    pan = boundedPan(CGSize(width: pan.width + value.translation.width, height: pan.height + value.translation.height), size: frame.size, scale: zoom)
+                })
+            .simultaneousGesture(LongPressGesture(minimumDuration: 0.25, maximumDistance: 8)
+                .sequenced(before: DragGesture(minimumDistance: 0))
+                .updating($comparing) { value, state, _ in
+                    if case .second(true, _) = value { state = true }
+                })
+            .onTapGesture(count: 2) { zoom = zoom > 1 ? 1 : 2; pan = .zero }
+        }
+        .frame(height: verticalSize == .compact ? 112 : 244)
+        .clipped()
+    }
+
+    private func look(_ original: UIImage, _ label: String, _ sat: Double, _ light: Double, _ tone: Double) -> some View {
+        Button { rememberEdit(); setImageLook(sat, light, tone) } label: {
+            VStack {
+                if let thumbnail = rendered(original, preview: true, preset: (sat, light, tone)) {
+                    Image(uiImage: thumbnail).resizable().scaledToFill().frame(width: 72, height: 66)
+                        .clipShape(RoundedRectangle(cornerRadius: 10)).accessibilityHidden(true)
+                }
+                Text(label).font(.caption)
+            }
+        }.buttonStyle(.borderless)
+    }
     @Environment(\.verticalSizeClass) private var verticalSize
     private struct Edit {
         let saturation, brightness, contrast: Double
@@ -476,18 +535,7 @@ private struct NativeStudioToolkit: View {
 
     private func imagePreview(_ original: UIImage) -> some View {
         VStack(spacing: 4) {
-            ZStack {
-                Color.black
-                if let result = (showOriginal || comparing) ? original : rendered(original, preview: true) {
-                    Image(uiImage: result).resizable().scaledToFit()
-                } else {
-                    Text(t("Aperçu indisponible.", "Preview unavailable."))
-                }
-            }
-            .frame(height: verticalSize == .compact ? 112 : 244)
-            .clipped()
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0).updating($comparing) { _, value, _ in value = true })
+            canvas(original)
             HStack {
                 Button { showOriginal.toggle() } label: {
                     Label(showOriginal || comparing ? t("Original", "Original") : t("Comparer", "Compare"), systemImage: "square.on.square")
@@ -495,7 +543,10 @@ private struct NativeStudioToolkit: View {
                 Spacer()
                 Button(action: undoEdit) { Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44) }
                     .disabled(previousEdits.isEmpty).accessibilityLabel(t("Annuler la retouche", "Undo edit"))
-                Button(t("Exporter", "Export")) { imagePanel = 5 }
+                if zoom > 1 {
+                    Button("1×") { zoom = 1; pan = .zero }.accessibilityLabel(t("Réinitialiser le zoom", "Reset zoom"))
+                }
+                Button(t("Exporter", "Export")) { imagePanel = 5; showOriginal = false }
             }.padding(.horizontal)
         }.background(.regularMaterial)
     }
@@ -533,14 +584,14 @@ private struct NativeStudioToolkit: View {
                     Label(t("Pivoter de 90°", "Rotate 90°"), systemImage: "rotate.right")
                 }
             case 4:
-                HStack {
-                    Button(t("Naturel", "Natural")) { rememberEdit(); setImageLook(1, 0, 1) }
-                    Button(t("Noir et blanc", "Monochrome")) { rememberEdit(); setImageLook(0, 0, 1.12) }
-                }.buttonStyle(.borderless)
-                HStack {
-                    Button(t("Mat", "Matte")) { rememberEdit(); setImageLook(0.82, 0.05, 0.85) }
-                    Button(t("Intense", "Vivid")) { rememberEdit(); setImageLook(1.45, 0.01, 1.16) }
-                }.buttonStyle(.borderless)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        look(image, t("Naturel", "Natural"), 1, 0, 1)
+                        look(image, t("Noir et blanc", "Monochrome"), 0, 0, 1.12)
+                        look(image, t("Mat", "Matte"), 0.82, 0.05, 0.85)
+                        look(image, t("Intense", "Vivid"), 1.45, 0.01, 1.16)
+                    }
+                }
             default:
                 Picker(t("Fichier de sortie", "Output file"), selection: $imageFormat) {
                     Text("JPEG").tag("jpg")
@@ -570,7 +621,7 @@ private struct NativeStudioToolkit: View {
         showOriginal = false
     }
 
-    private func rendered(_ image: UIImage, preview: Bool = false) -> UIImage? {
+    private func rendered(_ image: UIImage, preview: Bool = false, preset: (Double, Double, Double)? = nil) -> UIImage? {
         guard var ci = CIImage(image: image) else { return nil }
         if quarterTurns != 0 {
             ci = ci.oriented(forExifOrientation: [1, 6, 3, 8][quarterTurns])
@@ -584,16 +635,17 @@ private struct NativeStudioToolkit: View {
         }
         if preview {
             let longest = max(ci.extent.width, ci.extent.height)
-            if longest > 1024 {
-                let scale = 1024 / longest
+            let limit: CGFloat = preset == nil ? 1024 : 180
+            if longest > limit {
+                let scale = limit / longest
                 ci = ci.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
             }
         }
         let filter = CIFilter.colorControls()
         filter.inputImage = ci
-        filter.saturation = Float(saturation)
-        filter.brightness = Float(brightness)
-        filter.contrast = Float(contrast)
+        filter.saturation = Float(preset?.0 ?? saturation)
+        filter.brightness = Float(preset?.1 ?? brightness)
+        filter.contrast = Float(preset?.2 ?? contrast)
         guard let result = filter.outputImage, let cg = Self.imageContext.createCGImage(result, from: result.extent) else { return nil }
         return UIImage(cgImage: cg)
     }
@@ -1041,6 +1093,7 @@ private struct NativeStudioToolkit: View {
             // Downsample the editable preview/output to bound memory on older iPhones.
             if let input = CGImageSourceCreateWithURL(destination as CFURL, nil),
                let cg = CGImageSourceCreateThumbnailAtIndex(input, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 3072] as CFDictionary) {
+                zoom = 1; pan = .zero
                 previousEdits.removeAll()
                 imagePanel = 0
                 image = UIImage(cgImage: cg)
