@@ -7,6 +7,7 @@ enum NativeIntelligenceRoute: String, Hashable {
 struct NativeIntelligenceHub: View {
     let language: NativeShellLocale
     @Binding var snapshot: NativeGitHubSnapshot?
+    let openCyberAcademy: () -> Void
     @Environment(\.vekaidLargerTouchTargets) private var largerTouchTargets
     @AppStorage(NativeInternalSpace.preferenceKey) private var internalSpace = false
     @AppStorage(NativeAccounts.storageKey(NativeLearnerProfile.storageKey)) private var storedProfile = ""
@@ -33,7 +34,12 @@ struct NativeIntelligenceHub: View {
                     switch profile {
                     case .technician, .itPro: liveRoute
                     case .developer: codeRoute
-                    case .cyberSwitch: row(.security, title: language.identifier == "fr" ? "Sécurité" : "Security", icon: "shield")
+                    case .cyberSwitch:
+                        Button(action: openCyberAcademy) {
+                            NativeProductRoute(title: language.identifier == "fr" ? "Cybersécurité dans Academy" : "Cybersecurity in Academy",
+                                               icon: "shield", detail: language.identifier == "fr" ? "Ouvrir les leçons et exercices" : "Open lessons and exercises")
+                        }.buttonStyle(NativeEditorialPressStyle())
+                            .accessibilityIdentifier("intel-cyber-academy")
                     case .student, .beginner: EmptyView()
                     }
                 }
@@ -142,9 +148,15 @@ struct NativeIntelligenceHub: View {
         .navigationTitle(language.text(.intel))
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: NativeIntelligenceRoute.self) { route in
-            // Defence in depth: an internal route pushed in the commercial app shows nothing.
+            // A stale navigation path must never expose an internal destination.
             if NativeInternalSpace.allows(route, internalSpace: internalSpace) { destination(route) }
+            else { unavailableRoute }
         }
+    }
+
+    private var unavailableRoute: some View {
+        Label(language.identifier == "fr" ? "Cette section est indisponible dans cet espace." : "This section is unavailable in this space.", systemImage: "lock")
+            .padding()
     }
 
     @ViewBuilder private func destination(_ route: NativeIntelligenceRoute) -> some View {
@@ -177,7 +189,7 @@ struct NativeIntelligenceHub: View {
             if NativeInternalSpace.allows(route, internalSpace: internalSpace) {
                 destination(route)
                     .vekaidZoomDestination(route, in: intelMotion)
-            }
+            } else { unavailableRoute }
         } label: {
             if tile {
                 NativeEditorialFeature(title: title, asset: route == .live ? "ApprovedServers" : "ApprovedKeyboard", icon: icon, height: 124)
