@@ -650,6 +650,39 @@ struct NativeInterviewPracticeView: View {
         return fr ? "Comment une autre personne pourrait-elle vérifier ton résultat ?" : "How could another person verify your result?"
     }
 
+    @State private var exerciseStatus = ""
+    private var exercise: String {
+        if !checked(0).wrappedValue {
+            return fr ? "En deux phrases, nomme le problème, la personne concernée et le résultat attendu." : "In two sentences, name the problem, who was affected and the desired outcome."
+        }
+        if !checked(1).wrappedValue {
+            return fr ? "Remplace les généralités par une action que tu as menée. Explique pourquoi tu as choisi cette action." : "Replace generalities with one action you took. Explain why you chose it."
+        }
+        if !checked(2).wrappedValue {
+            return fr ? "Ajoute une vérification concrète avant et après ton intervention. Si le résultat est inconnu, précise ce que tu contrôlerais." : "Add a before-and-after check. If the result is unknown, describe what you would verify."
+        }
+        return fr ? "Reformule en une minute, puis réponds à la relance sans lire ton texte." : "Rehearse in one minute, then answer the follow-up without reading."
+    }
+
+    private var practiceActions: some View {
+        Group {
+            Text(exercise).font(.subheadline)
+            NavigationLink {
+                AcademyView(preselectingCybersecurity: profile == .cyberSwitch)
+            } label: { Label(fr ? "Réviser dans Academy" : "Review in Academy", systemImage: "graduationcap") }
+            Button(fr ? "Garder l’exercice sans ma réponse dans Second Brain" : "Save exercise without my answer to Second Brain") {
+                let step = criteria.indices.first(where: { !checked($0).wrappedValue }) ?? criteria.count
+                do {
+                    let result = try NativeWorkspaceCapture.capture(id: "interview-" + key + "-" + String(step),
+                        title: (fr ? "Entretien · " : "Interview · ") + prompts[selected],
+                        body: [prompts[selected], followUp, exercise].joined(separator: "\n\n"))
+                    exerciseStatus = result == .saved ? (fr ? "Exercice enregistré." : "Exercise saved.") : (fr ? "Exercice déjà enregistré." : "Exercise already saved.")
+                } catch { exerciseStatus = fr ? "Vérifie la corbeille et le stockage." : "Check trash and storage." }
+            }.disabled(!completed.contains(selected))
+            if !exerciseStatus.isEmpty { Text(exerciseStatus).font(.footnote) }
+        }.onChange(of: key + exercise) { _ in exerciseStatus = "" }
+    }
+
     private var review: some View {
         Section(fr ? "Bilan personnel" : "Self-review") {
             Text(fr ? "Relis ta réponse et coche uniquement ce que tu peux montrer dans le texte. Toute modification réinitialise ces trois critères." : "Check only what you can point to in the answer. Editing resets these three criteria.")
@@ -658,6 +691,7 @@ struct NativeInterviewPracticeView: View {
                 Toggle(criteria[i], isOn: checked(i)).disabled(!completed.contains(selected))
             }
             Text(followUp).font(.headline)
+            practiceActions
             if let previous = answers[key + ".previous"] {
                 DisclosureGroup(fr ? "Comparer avec ma réponse précédente" : "Compare with previous answer") {
                     Text(verbatim: previous).textSelection(.enabled)
