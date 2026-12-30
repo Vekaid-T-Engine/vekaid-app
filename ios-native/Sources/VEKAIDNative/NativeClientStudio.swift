@@ -169,7 +169,12 @@ private struct NativeStudioToolkit: View {
     private static let imageContext = CIContext()
     @State private var saturation = 1.0
     @State private var brightness = 0.0
-    @State private var square = false
+    @State private var contrast = 1.0
+    @State private var cropRatio = "original"
+    @State private var quarterTurns = 0
+    @State private var showOriginal = false
+    @State private var imageFormat = "jpg"
+    @State private var jpegQuality = 0.92
     @State private var script = ""
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.shortDraft.v1")) private var shortDraft = ""
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.voiceDraft.v1")) private var voiceDraft = ""
@@ -267,6 +272,9 @@ private struct NativeStudioToolkit: View {
             }
         }.disabled(recording || recognizing || exporting)
     }
+    private var imageRevision: String {
+        "\(saturation)|\(brightness)|\(contrast)|\(cropRatio)|\(quarterTurns)|\(imageFormat)|\(jpegQuality)"
+    }
     private var allowed: [UTType] {
         switch kind { case .image: return [.image]; case .video: return [.movie]; case .voice: return [.audio]; case .shortform: return [.plainText] }
     }
@@ -318,6 +326,9 @@ private struct NativeStudioToolkit: View {
             }
             restoredDraft = true
         }
+        .onChange(of: imageRevision) { _ in
+            if kind == .image { output = nil; showOriginal = false }
+        }
         .onChange(of: currentSettings) { settings in
             guard kind == .voice, restoredDraft, let data = try? JSONEncoder().encode(settings),
                   data != settingsData else { return }
@@ -349,32 +360,80 @@ private struct NativeStudioToolkit: View {
     @ViewBuilder private var imageTool: some View {
         importButton
         if let image {
-            if let result = rendered(image) {
+            if let result = showOriginal ? image : rendered(image) {
                 Image(uiImage: result).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 14))
+                if let pixels = result.cgImage {
+                    Text("\(pixels.width) × \(pixels.height) px").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            } else {
+                Text(t("Aperçu indisponible.", "Preview unavailable.")).foregroundStyle(.secondary)
             }
-            Toggle(t("Recadrage carré", "Square crop"), isOn: $square)
+            Toggle(t("Voir l’original", "View original"), isOn: $showOriginal)
+            Picker(t("Format du recadrage", "Crop aspect ratio"), selection: $cropRatio) {
+                Text(t("Original", "Original")).tag("original")
+                ForEach(["1:1", "4:5", "9:16", "16:9"], id: \.self) { Text($0).tag($0) }
+            }
+            Button {
+                quarterTurns = (quarterTurns + 1) % 4
+                showOriginal = false
+            } label: { Label(t("Pivoter de 90°", "Rotate 90°"), systemImage: "rotate.right") }
+            Text(t("Filtres", "Filters")).font(.headline)
+            HStack {
+                Button(t("Naturel", "Natural")) { setImageLook(1, 0, 1) }
+                Button(t("Noir et blanc", "Monochrome")) { setImageLook(0, 0, 1.12) }
+            }.buttonStyle(.borderless)
+            HStack {
+                Button(t("Mat", "Matte")) { setImageLook(0.82, 0.05, 0.85) }
+                Button(t("Intense", "Vivid")) { setImageLook(1.45, 0.01, 1.16) }
+            }.buttonStyle(.borderless)
             Text(t("Saturation", "Saturation"))
             Slider(value: $saturation, in: 0...2)
             Text(t("Luminosité", "Brightness"))
             Slider(value: $brightness, in: -0.5...0.5)
-            Button(t("Réinitialiser", "Reset")) { saturation = 1; brightness = 0; square = false; output = nil }
-            Button(t("Créer le JPEG", "Create JPEG")) {
-                if let bytes = rendered(image)?.jpegData(compressionQuality: 0.92) { save(bytes, ext: "jpg") }
+            Text(t("Contraste", "Contrast"))
+            Slider(value: $contrast, in: 0.5...1.5)
+            Button(t("Réinitialiser", "Reset")) {
+                setImageLook(1, 0, 1); cropRatio = "original"; quarterTurns = 0; showOriginal = false
+            }
+            Picker(t("Fichier de sortie", "Output file"), selection: $imageFormat) {
+                Text("JPEG").tag("jpg")
+                Text("PNG").tag("png")
+            }
+            if imageFormat == "jpg" {
+                Text(t("Qualité JPEG", "JPEG quality") + " · " + String(Int(jpegQuality * 100)) + " %")
+                Slider(value: $jpegQuality, in: 0.6...1.0)
+            }
+            Button(t("Créer le fichier retouché", "Create edited file")) {
+                guard let result = rendered(image) else { error = t("Retouche impossible.", "Edit failed."); return }
+                let bytes = imageFormat == "png" ? result.pngData() : result.jpegData(compressionQuality: CGFloat(jpegQuality))
+                guard let bytes else { error = t("Encodage impossible.", "Encoding failed."); return }
+                save(bytes, ext: imageFormat)
             }
         }
     }
 
+    private func setImageLook(_ newSaturation: Double, _ newBrightness: Double, _ newContrast: Double) {
+        saturation = newSaturation; brightness = newBrightness; contrast = newContrast
+        showOriginal = false
+    }
+
     private func rendered(_ image: UIImage) -> UIImage? {
         guard var ci = CIImage(image: image) else { return nil }
-        if square {
+        if quarterTurns != 0 {
+            ci = ci.oriented(forExifOrientation: [1, 6, 3, 8][quarterTurns])
+        }
+        let ratios: [String: CGFloat] = ["1:1": 1, "4:5": 4.0 / 5.0, "9:16": 9.0 / 16.0, "16:9": 16.0 / 9.0]
+        if let ratio = ratios[cropRatio] {
             let extent = ci.extent
-            let size = min(extent.width, extent.height)
-            ci = ci.cropped(to: CGRect(x: extent.midX - size / 2, y: extent.midY - size / 2, width: size, height: size))
+            let width = min(extent.width, extent.height * ratio)
+            let height = min(extent.height, extent.width / ratio)
+            ci = ci.cropped(to: CGRect(x: extent.midX - width / 2, y: extent.midY - height / 2, width: width, height: height).integral.intersection(extent))
         }
         let filter = CIFilter.colorControls()
         filter.inputImage = ci
         filter.saturation = Float(saturation)
         filter.brightness = Float(brightness)
+        filter.contrast = Float(contrast)
         guard let result = filter.outputImage, let cg = Self.imageContext.createCGImage(result, from: result.extent) else { return nil }
         return UIImage(cgImage: cg)
     }
@@ -620,6 +679,7 @@ private struct NativeStudioToolkit: View {
         source = destination
         switch kind {
         case .image:
+            showOriginal = false
             // Downsample the editable preview/output to bound memory on older iPhones.
             if let input = CGImageSourceCreateWithURL(destination as CFURL, nil),
                let cg = CGImageSourceCreateThumbnailAtIndex(input, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 3072] as CFDictionary) {
