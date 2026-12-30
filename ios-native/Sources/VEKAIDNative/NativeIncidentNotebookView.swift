@@ -11,6 +11,11 @@ struct NativeIncidentNotebookView: View {
     @State private var outcome = ""
     @State private var notice: String?
     @State private var savedEntry: NativeWorkspace.Entry?
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmExit = false
+    private var dirty: Bool {
+        !saved && (step > 0 || !context.isEmpty || !outcome.isEmpty || observations.contains { !$0.isEmpty } || scope != .unknown || scenario != .slow)
+    }
     private var saved: Bool { savedEntry != nil }
     private var fr: Bool { language.identifier == "fr" }
     private func tr(_ a: String, _ b: String) -> String { fr ? a : b }
@@ -126,6 +131,19 @@ struct NativeIncidentNotebookView: View {
             }
         }
         .navigationTitle(tr("Carnet d’incidents", "Incident notebook"))
+        .navigationBarBackButtonHidden(dirty)
+        .interactiveDismissDisabled(dirty)
+        .toolbar {
+            if dirty {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(tr("Retour", "Back")) { confirmExit = true }
+                }
+            }
+        }
+        .confirmationDialog(tr("Quitter sans enregistrer l’incident ?", "Leave without saving this incident?"), isPresented: $confirmExit, titleVisibility: .visible) {
+            Button(tr("Abandonner", "Discard"), role: .destructive) { dismiss() }
+            Button(tr("Continuer le diagnostic", "Keep diagnosing"), role: .cancel) {}
+        }
     }
 
     private func save() {
@@ -133,10 +151,11 @@ struct NativeIncidentNotebookView: View {
             let store = try NativeWorkspaceStore.defaultStore()
             let detail = zip(prompts, observations).map { $0 + "\n" + $1 }.joined(separator: "\n\n")
             let body = scopeTitle + "\n" + context + "\n\n" + detail + "\n\n" + outcome
+            let entryID = UUID()
             let snapshot = try NativeWorkspace.edited(store.load(), group: .audit, replacing: nil,
-                                                       title: scenario.title(fr), body: body)
+                                                       title: scenario.title(fr), body: body, newID: entryID)
             try store.save(snapshot)
-            savedEntry = snapshot[.audit].first
+            savedEntry = snapshot[.audit].first { $0.id == entryID.uuidString }
             notice = tr("Fiche enregistrée ; résultat déclaré, non certifié.", "Entry saved; outcome self-reported, not certified.")
         } catch { notice = tr("Enregistrement impossible", "Unable to save") }
     }
