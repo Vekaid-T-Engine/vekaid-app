@@ -62,6 +62,8 @@ public struct RootView: View {
     @State private var enteredAppDuringThisLaunch = false
     /// Each request to open the Academy on security counts: the view is recreated for every one,
     /// so a request made after the user cleared the filter applies again.
+    // Only the validated public URL survives a change of account/root identity.
+    @SceneStorage("vekaid.widget.pendingPractice.v1") private var pendingPractice = ""
     @State private var dailyPractice: DailyPracticeRoute?
     @State private var academySecurityRequests = 0
 
@@ -98,9 +100,10 @@ public struct RootView: View {
         // articles stayed in French under another interface language (build 26 physical review).
         .onOpenURL { url in
             if let route = DailyPracticeRoute(url: url) {
-                dailyPractice = route
+                if dailyPractice?.id != route.id { pendingPractice = url.absoluteString }
             } else if url.absoluteString == "vekaid-briefing://daily" {
                 // Public widget requests never bypass entry, onboarding or device lock.
+                pendingPractice = ""
                 dailyPractice = nil
                 selection = .home
                 homeCommands = [.briefing]
@@ -178,9 +181,20 @@ public struct RootView: View {
             }
         } else if onboardingCompleted || enteredAppDuringThisLaunch {
             mainTabs
+                .task(id: scenePhase == .active && !showIdent ? pendingPractice : "") {
+                    guard scenePhase == .active, !showIdent, !pendingPractice.isEmpty,
+                          let url = URL(string: pendingPractice), let target = DailyPracticeRoute(url: url),
+                          !Task.isCancelled else { return }
+                    dailyPractice = target
+                }
                 .sheet(item: $dailyPractice) { route in
                     NavigationStack {
                         AcademyView(targetLessonID: route.id)
+                            .onAppear {
+                                if let url = URL(string: pendingPractice), DailyPracticeRoute(url: url)?.id == route.id {
+                                    pendingPractice = ""
+                                }
+                            }
                             .toolbar {
                                 ToolbarItem(placement: .cancellationAction) {
                                     Button(NativeReleaseCopy.text(.close, language: language)) {
