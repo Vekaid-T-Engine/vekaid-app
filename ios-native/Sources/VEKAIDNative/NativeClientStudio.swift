@@ -182,6 +182,8 @@ private struct NativeStudioToolkit: View {
     @State private var restoredDraft = false
     @State private var generatedDraft = ""
     @State private var generatingDraft = false
+    @State private var draftGenerationToken = UUID()
+    @State private var draftGenerationTask: Task<Void, Never>?
     @State private var captions: [NativeStudioCaption] = []
     @State private var captionText = ""
     @State private var recorder: AVAudioRecorder?
@@ -363,17 +365,27 @@ private struct NativeStudioToolkit: View {
             guard restoredDraft else { return }
             let bounded = String(value.prefix(20_000))
             if bounded != value { script = bounded }
-            if kind == .shortform { shortDraft = bounded }
+            if kind == .shortform {
+                shortDraft = bounded
+                cancelScriptGeneration()
+                output = nil
+            }
             if kind == .voice { voiceDraft = bounded; invalidateNarrationOutput() }
         }
         .onChange(of: scenePhase) { phase in
-            if phase != .active { if recording { finishRecording() }; stopRecognition(); cancelNarrationExport() }
+            if phase != .active {
+                if recording { finishRecording() }
+                stopRecognition()
+                cancelNarrationExport()
+                cancelScriptGeneration()
+            }
         }
         .onDisappear {
             isVisible = false
             audioLoadToken = UUID()
             cancelAudioExport()
             cancelNarrationExport()
+            cancelScriptGeneration()
             player?.pause()
             speech.stopSpeaking(at: .immediate)
             if recording { finishRecording() }
@@ -526,7 +538,10 @@ private struct NativeStudioToolkit: View {
             Button(t("Proposer un scénario avec l’IA locale", "Suggest a script with on-device AI")) {
                 generateScript()
             }.disabled(generatingDraft || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            if generatingDraft { ProgressView() }
+            if generatingDraft {
+                ProgressView()
+                Button(t("Annuler la proposition", "Cancel suggestion"), action: cancelScriptGeneration)
+            }
             if !generatedDraft.isEmpty {
                 Text(t("Proposition à vérifier", "Suggestion to review")).font(.headline)
                 Text(generatedDraft).textSelection(.enabled)
@@ -635,21 +650,48 @@ private struct NativeStudioToolkit: View {
         Button(t("Exporter le texte", "Export text")) { save(Data(script.utf8), ext: "txt") }.disabled(script.isEmpty || exporting)
     }
 
+    private func cancelScriptGeneration() {
+        draftGenerationToken = UUID()
+        draftGenerationTask?.cancel()
+        draftGenerationTask = nil
+        generatingDraft = false
+        generatedDraft = ""
+    }
+
     #if canImport(FoundationModels)
     @available(iOS 26.0, *)
     private func generateScript() {
-        guard SystemLanguageModel.default.isAvailable, !generatingDraft else { return }
-        let brief = String(script.prefix(6500))
-        generatingDraft = true; error = nil
-        Task { @MainActor in
-            defer { generatingDraft = false }
+        guard SystemLanguageModel.default.isAvailable, !generatingDraft, isVisible,
+              scenePhase == .active else { return }
+        let original = script
+        let brief = String(original.prefix(6500))
+        guard !brief.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let origin = NativeAccountLoadToken()
+        let token = UUID()
+        draftGenerationToken = token
+        generatingDraft = true; generatedDraft = ""; error = nil
+        draftGenerationTask = Task { @MainActor in
+            defer {
+                if draftGenerationToken == token {
+                    generatingDraft = false
+                    draftGenerationTask = nil
+                }
+            }
             do {
                 let session = LanguageModelSession(instructions: fr ?
                     "Propose un scénario vidéo original et court, structuré en accroche, plans, narration et conclusion. Ne présente aucune invention factuelle comme vraie. Réponds en français." :
                     "Suggest a short original video script with hook, shots, narration and ending. Never present invented facts as true. Respond in English.")
                 let response = try await session.respond(to: brief)
+                guard !Task.isCancelled, draftGenerationToken == token,
+                      origin.matchesCurrent(), isVisible, scenePhase == .active,
+                      script == original else { return }
                 generatedDraft = String(response.content.prefix(12_000))
-            } catch { self.error = error.localizedDescription }
+            } catch {
+                guard !Task.isCancelled, draftGenerationToken == token,
+                      origin.matchesCurrent(), isVisible, scenePhase == .active,
+                      script == original else { return }
+                self.error = error.localizedDescription
+            }
         }
     }
     #endif
