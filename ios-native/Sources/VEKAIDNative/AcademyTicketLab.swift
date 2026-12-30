@@ -1,6 +1,7 @@
 import SwiftUI
 
 enum TicketLabField: String, CaseIterable, Identifiable {
+    static let evidenceReference = "vekaid-lab:ticket-redaction-v1"
     case name, system, email, symptom, accessCode, reproduction
     var id: String { rawValue }
     var sensitive: Bool {

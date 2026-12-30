@@ -11,6 +11,20 @@ enum AcademySafetyExercise: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Stable identity for saved evidence, independent of the language and external URL.
+    var evidenceReference: String {
+        switch self {
+        case .phishing: return "vekaid-exercise:phishing-awareness-v1"
+        case .privacy: return "vekaid-exercise:privacy-awareness-v1"
+        }
+    }
+
+    /// Legacy saved records used the external URL, including its locale variant.
+    /// Keep them discoverable without rewriting the evidence or its review fingerprint.
+    var evidenceReferences: Set<String> {
+        [evidenceReference, source(french: true), source(french: false)]
+    }
+
     func title(_ fr: Bool) -> String {
         switch self {
         case .phishing: return fr ? "Reconnaître un message frauduleux" : "Spot a fraudulent message"

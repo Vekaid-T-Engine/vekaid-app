@@ -393,6 +393,7 @@ struct NativeMissionProofDraft: View {
 /// A lesson's practice can be documented separately from its quiz result.
 struct NativeLessonEvidenceView: View {
     private let reference: String
+    private let legacyReferences: Set<String>
     private let audit: NativeWorkspace.Entry?
     let title: String
     let practice: String
@@ -400,6 +401,7 @@ struct NativeLessonEvidenceView: View {
 
     init(lessonID: Int, title: String, practice: String, language: NativeShellLocale) {
         reference = "vekaid-lesson:" + String(lessonID)
+        legacyReferences = []
         audit = nil
         self.title = title
         self.practice = practice
@@ -407,7 +409,8 @@ struct NativeLessonEvidenceView: View {
     }
 
     init(ticketLab language: NativeShellLocale) {
-        reference = "vekaid-lab:ticket-redaction-v1"
+        reference = TicketLabField.evidenceReference
+        legacyReferences = []
         audit = nil
         self.language = language
         title = language.identifier == "fr" ? "Anonymiser un ticket" : "Redact a ticket"
@@ -416,7 +419,8 @@ struct NativeLessonEvidenceView: View {
     }
 
     init(exercise: AcademySafetyExercise, language: NativeShellLocale) {
-        reference = exercise.source(french: language.identifier == "fr")
+        reference = exercise.evidenceReference
+        legacyReferences = exercise.evidenceReferences.subtracting([exercise.evidenceReference])
         audit = nil
         self.language = language
         title = exercise.title(language.identifier == "fr")
@@ -429,6 +433,7 @@ struct NativeLessonEvidenceView: View {
         title = audit.title
         practice = audit.date
         reference = "vekaid-audit:" + audit.id
+        legacyReferences = []
     }
 
     private func validateSource() throws {
@@ -494,7 +499,9 @@ struct NativeLessonEvidenceView: View {
     private func reload() {
         do {
             try validateSource()
-            records = try NativeEvidenceStore.appStore().load().filter { $0.ref == reference }
+            records = try NativeEvidenceStore.appStore().load().filter {
+                $0.ref == reference || legacyReferences.contains($0.ref)
+            }
             available = true
         } catch { available = false; notice = .storageUnavailable }
     }
@@ -506,7 +513,7 @@ struct NativeLessonEvidenceView: View {
             let entry = try NativeEvidenceRegister.make(skill: skill, kind: kind, proof: proof, reference: reference)
             let next = try store.load() + [entry]
             try store.save(next)
-            records = next.filter { $0.ref == reference }
+            records = next.filter { $0.ref == reference || legacyReferences.contains($0.ref) }
             proof = ""
             notice = .saved
         } catch { notice = .saveFailure }
