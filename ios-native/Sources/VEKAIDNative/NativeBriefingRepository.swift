@@ -8,6 +8,19 @@ struct NativeBriefingRead: Sendable {
     let location: NativeBriefingLocation
     let edition: NativeBriefingEdition
     let raw: Data
+    /// When this device fetched the network copy. Publication date stays `edition.generatedAt`.
+    let retrievedAt: Date?
+
+    init(source: NativeBriefingSource, location: NativeBriefingLocation,
+         edition: NativeBriefingEdition, raw: Data, retrievedAt: Date? = nil) {
+        self.source = source
+        self.location = location
+        self.edition = edition
+        self.raw = raw
+        self.retrievedAt = retrievedAt
+    }
+
+    var publishedAt: Date { edition.generatedAt }
 
     static func winner(_ candidates: [Self]) -> Self? {
         candidates.max { a, b in
@@ -59,6 +72,8 @@ actor NativeBriefingRepository {
         let version: Int
         let source: NativeBriefingSource
         let bytes: Data
+        /// Absent in older caches; nil still means the publication date is known.
+        let retrievedAt: Date?
     }
 
     private func cached(_ url: URL, now: Date) -> NativeBriefingRead? {
@@ -67,7 +82,8 @@ actor NativeBriefingRepository {
            let raw = try? Data(contentsOf: url), raw.count <= maxOuterBytes,
            let stored = try? JSONDecoder().decode(Stored.self, from: raw), stored.version == 1,
            let edition = try? NativeBriefingEdition.decode(stored.bytes, source: stored.source, now: now) {
-            return .init(source: stored.source, location: .cache, edition: edition, raw: stored.bytes)
+            return .init(source: stored.source, location: .cache, edition: edition, raw: stored.bytes,
+                         retrievedAt: stored.retrievedAt)
         }
         return nil
     }
@@ -90,7 +106,8 @@ actor NativeBriefingRepository {
         guard !dates.contains(previous.edition.generatedAt),
               let index = dates.indices.min(by: { (dates[$0] ?? .distantPast) < (dates[$1] ?? .distantPast) })
         else { return }
-        let stored = Stored(version: 1, source: previous.source, bytes: previous.raw)
+        let stored = Stored(version: 1, source: previous.source, bytes: previous.raw,
+                            retrievedAt: previous.retrievedAt)
         try JSONEncoder().encode(stored).write(to: historyFile(index, beside: url), options: .atomic)
     }
 
@@ -136,7 +153,8 @@ actor NativeBriefingRepository {
                     do { try archive(previous, beside: url, now: now) }
                     catch { failed = true }
                 }
-                let stored = Stored(version: 1, source: read.source, bytes: read.raw)
+                let stored = Stored(version: 1, source: read.source, bytes: read.raw,
+                                    retrievedAt: read.retrievedAt)
                 try JSONEncoder().encode(stored).write(to: url, options: [.atomic])
             } catch {
                 // Storage problems never hide the validated network edition.
@@ -145,7 +163,7 @@ actor NativeBriefingRepository {
         }
         if let read = best {
             retained = .init(source: read.source, location: read.location == .network ? .memory : read.location,
-                             edition: read.edition, raw: read.raw)
+                             edition: read.edition, raw: read.raw, retrievedAt: read.retrievedAt)
         }
         return .init(reading: best, failures: failures, checkedAt: now, cacheWriteFailed: failed)
     }
@@ -155,7 +173,11 @@ actor NativeBriefingRepository {
         do {
             let raw = try await fetch(source)
             let edition = try NativeBriefingEdition.decode(raw, source: source, now: now)
-            return .success(.init(source: source, location: .network, edition: edition, raw: raw))
+            guard edition.isFreshForNetwork(source: source, now: now) else {
+                return .failure(.malformed)
+            }
+            return .success(.init(source: source, location: .network, edition: edition, raw: raw,
+                                  retrievedAt: now))
         } catch let failure as NativeBriefingFailure { return .failure(failure) }
         catch { return .failure(.connection) }
     }

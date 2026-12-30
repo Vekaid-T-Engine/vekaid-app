@@ -43,4 +43,22 @@ final class NativeMissionBackupTests: XCTestCase {
         XCTAssertEqual(plan.legacyAddedCount, 1)
         XCTAssertEqual(plan.additions.first?.webSourceID, "legacy-atlas:test")
     }
+
+    func testSyntheticMissionBackupImportIsDuplicateFreeAndReplaySafe() throws {
+        let local = (0..<30).map { Mission(title: "Local \($0)", webSourceID: "web-\($0)") }
+        let incoming = (0..<30).map { Mission(title: "Renamed \($0)", webSourceID: "web-\($0)") }
+            + (30..<60).map { Mission(title: "New \($0)", webSourceID: "web-\($0)") }
+        let data = try NativeMissionBackup.encode(incoming)
+        let plan = try NativeMissionBackup.plan(data, current: local)
+        XCTAssertEqual(plan.additions.count, 30)
+        XCTAssertEqual(plan.keptCount, 30)
+        let merged = try plan.apply(to: local)
+        XCTAssertEqual(merged.count, 60)
+        XCTAssertEqual(Set(merged.map(\.id)).count, 60)
+        XCTAssertEqual(Set(merged.compactMap(\.webSourceID)).count, 60)
+        let replay = try NativeMissionBackup.plan(data, current: merged)
+        XCTAssertTrue(replay.additions.isEmpty)
+        XCTAssertEqual(replay.keptCount, 60)
+        XCTAssertEqual(try replay.apply(to: merged), merged)
+    }
 }

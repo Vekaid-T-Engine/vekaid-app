@@ -480,6 +480,11 @@ struct NativeWorkspaceView: View {
         }
     }
     private func reviewImport(_ incoming: NativeWorkspace.Snapshot, store: NativeWorkspaceStore) throws {
+        guard try NativeWorkspaceStore.defaultStore().path == store.path else {
+            pending = nil
+            message = tr(.stale)
+            return
+        }
         snapshot = try store.load()
         let plan = try NativeWorkspace.merge(local: snapshot, incoming: incoming)
         pending = plan.added == 0 ? nil : plan
@@ -489,16 +494,22 @@ struct NativeWorkspaceView: View {
     private func save(_ preview: NativeWorkspace.Merge) {
         do {
             guard let store else { return }
-            let latest = try store.load()
+            let activeStore = try NativeWorkspaceStore.defaultStore()
+            guard activeStore.path == store.path else {
+                message = tr(.stale)
+                pending = nil
+                return
+            }
+            let latest = try activeStore.load()
             guard latest == snapshot else {
                 snapshot = latest
                 message = tr(.stale)
                 pending = nil
                 return
             }
-            try store.save(preview.snapshot)
+            try activeStore.save(preview.snapshot)
             snapshot = preview.snapshot
-            refreshTrash(store)
+            refreshTrash(activeStore)
             message = NativeWorkspaceCopy.counts(.imported, language.identifier, [preview.added])
         } catch {
             message = tr(.saveError)

@@ -39,4 +39,12 @@ final class NativeEvidenceEnvelopeTests: XCTestCase {
         XCTAssertThrowsError(try NativeEvidenceEnvelope.seal(Data([1]), code: "invalid"))
         XCTAssertThrowsError(try NativeEvidenceEnvelope.seal(Data(), code: NativeEvidenceEnvelope.generate()))
     }
+
+    func testEnvelopeAppliesSizeLimitsBeforeReadingAndAfterWriting() {
+        let key = NativeEvidenceEnvelope.generate()
+        let oversized = Data(repeating: 0x20, count: AcademyWebImport.maxBytes + 1)
+        XCTAssertThrowsError(try NativeEvidenceEnvelope.seal(oversized, code: key))
+        XCTAssertThrowsError(try NativeEvidenceEnvelope.open(oversized, code: key))
+        XCTAssertThrowsError(try NativeEvidenceEnvelope.seal(oversized, code: key, scope: .workspace))
+    }
 }
