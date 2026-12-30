@@ -7,6 +7,35 @@ import CryptoKit
 struct NativeWorkspaceView: View {
     let language: NativeShellLocale
     let notesOnly: Bool
+    @State private var noteOrigin = "all"
+    private func origin(_ entry: NativeWorkspace.Entry) -> String {
+        for kind in ["academy", "mission", "article", "release", "interview"] where entry.id.hasPrefix(kind + "-") { return kind }
+        return "manual"
+    }
+    private var noteNavigator: some View {
+        let french = language.identifier == "fr"
+        let kinds = ["all", "academy", "mission", "article", "release", "interview", "manual"]
+        let titles = french ? ["Toutes les notes", "Academy", "Missions", "Veille", "Livraisons", "Entretiens", "Autres notes"] :
+            ["All notes", "Academy", "Missions", "Briefing", "Releases", "Interviews", "Other notes"]
+        let entries = snapshot[.notes]
+        return Section {
+            Picker(french ? "Origine" : "Source", selection: $noteOrigin) {
+                ForEach(kinds.indices, id: \.self) { i in
+                    let count = i == 0 ? entries.count : entries.filter { origin($0) == kinds[i] }.count
+                    Text(titles[i] + " · " + String(count)).tag(kinds[i])
+                }
+            }
+            if entries.isEmpty {
+                Text(french ? "Conserve une leçon ou un article depuis sa fiche. Retrouve ici sa source et ajoute ce que tu veux appliquer." : "Save a lesson or article from its detail screen. Revisit its source here and add what you want to apply.")
+            }
+            NavigationLink {
+                edit(.notes, nil, template: RoleTemplate(id: "decision", group: .notes,
+                    title: french ? "Décision à vérifier" : "Decision to revisit",
+                    body: french ? "Question\n\nSource\n\nCe que je retiens\n\nDécision\n\nProchaine action\n\nDate de révision" : "Question\n\nSource\n\nKey takeaway\n\nDecision\n\nNext action\n\nReview date",
+                    icon: "checklist"))
+            } label: { Label(french ? "Préparer une décision" : "Prepare a decision", systemImage: "checklist") }
+        }
+    }
     let missions: [Mission]
     let saveMission: ((Mission, Mission) -> Bool)?
     let target: NativeWorkspace.Entry?
@@ -159,6 +188,7 @@ struct NativeWorkspaceView: View {
                 }
             }
             if notesOnly {
+                if ready { noteNavigator }
                 Section {
                     Label(tr(.local), systemImage: "internaldrive")
                         .foregroundStyle(.secondary)
@@ -178,7 +208,7 @@ struct NativeWorkspaceView: View {
                 if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                    visibleGroups.allSatisfy({ filtered(snapshot[$0]).isEmpty }) {
                     Section {
-                        Button(NativeReleaseQualityCopy.text(.clearFilters, language.identifier)) { query = "" }
+                        Button(NativeReleaseQualityCopy.text(.clearFilters, language.identifier)) { query = ""; noteOrigin = "all" }
                             .accessibilityIdentifier("native-workspace-clear-search")
                     }
                 }
@@ -467,8 +497,9 @@ struct NativeWorkspaceView: View {
 
     private func filtered(_ entries: [NativeWorkspace.Entry]) -> [NativeWorkspace.Entry] {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return entries }
-        return entries.filter {
+        let scoped = notesOnly && noteOrigin != "all" ? entries.filter { origin($0) == noteOrigin } : entries
+        guard !term.isEmpty else { return scoped }
+        return scoped.filter {
             $0.title.localizedStandardContains(term) || $0.body.localizedStandardContains(term)
         }
     }
