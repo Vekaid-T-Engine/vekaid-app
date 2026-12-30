@@ -42,8 +42,9 @@ public struct RootView: View {
     @AppStorage(NativeShellLocale.preferenceKey) private var preferredLanguage = ""
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @State private var showIdent = true
-    @State private var identBackgroundedAt: TimeInterval?
+    // Account changes rebuild the root. Only the first active root in this process owns the intro.
+    @MainActor private static var didPresentIntro = false
+    @State private var showIdent = false
     @State private var commandSearch = false
     @State private var productGuide = false
     @State private var pendingGuideDestination: NativeProductGuideDestination?
@@ -91,6 +92,7 @@ public struct RootView: View {
     public var body: some View {
         Group {
             entryContent
+                .allowsHitTesting(!showIdent || reduceMotion)
         }
         // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
         // articles stayed in French under another interface language (build 26 physical review).
@@ -133,7 +135,7 @@ public struct RootView: View {
         .tint(VEKAIDTheme.tint)   // silver / neutral titanium for controls
         .preferredColorScheme(.dark)
         .overlay {
-            if showIdent && !reduceMotion {
+            if showIdent && !reduceMotion && scenePhase == .active {
                 LaunchIdent().transition(.opacity).allowsHitTesting(false)
             }
         }
@@ -143,16 +145,12 @@ public struct RootView: View {
         .environment(\.defaultMinListRowHeight, NativeTouchTargets.minimum(inheritedListRowHeight, enlarged: largerTouchTargets))
         .onChange(of: scenePhase) { phase in
             if phase != .active { opticalEngine.endPreview() }
-            if phase == .background {
-                identBackgroundedAt = ProcessInfo.processInfo.systemUptime
-                showIdent = false
-            } else if phase == .active, let backgroundedAt = identBackgroundedAt {
-                identBackgroundedAt = nil
-                showIdent = NativeLaunchMotion.shouldReplay(
-                    afterBackground: ProcessInfo.processInfo.systemUptime - backgroundedAt,
-                    reduceMotion: reduceMotion
-                )
-            }
+            if phase != .active { showIdent = false }
+        }
+        .task(id: scenePhase) { @MainActor in
+            guard scenePhase == .active, !Task.isCancelled, !Self.didPresentIntro else { return }
+            Self.didPresentIntro = true
+            showIdent = !reduceMotion
         }
         .task(id: scenePhase) {
             if scenePhase == .active { await NativeReminderScheduler.opened(locale: language.identifier) }
@@ -224,7 +222,11 @@ public struct RootView: View {
                 .environment(\.vekaidOpticsSection, .ascent)
                 .environment(\.vekaidOpticsActive, selection == .academy)
             NavigationStack(path: $intelligenceRoutes) {
-                NativeIntelligenceHub(language: language, snapshot: $importedGitHubSnapshot)
+                NativeIntelligenceHub(language: language, snapshot: $importedGitHubSnapshot) {
+                    academyRoutes.removeAll()
+                    academySecurityRequests += 1
+                    selection = .academy
+                }
                     .toolbar { commandToolbar }
             }
                 .vekaidDockHost(opticalEngine: opticalEngine)
