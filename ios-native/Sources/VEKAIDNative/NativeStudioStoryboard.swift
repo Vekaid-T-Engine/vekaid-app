@@ -59,6 +59,7 @@ struct NativeStudioStoryboardView: View {
     @State private var notice = ""
     @State private var deletion: NativeStoryboard?
     @State private var newPlan = NativeStoryboard()
+    @State private var savedTitle = ""
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
 
     var body: some View {
@@ -68,7 +69,7 @@ struct NativeStudioStoryboardView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 if loaded {
                     NavigationLink {
-                        NativeStoryboardEditor(language: language, initial: newPlan) { value in
+                        NativeStoryboardEditor(language: language, initial: newPlan, creating: true) { value in
                             save(value, replacing: nil)
                         }
                     } label: {
@@ -77,6 +78,10 @@ struct NativeStudioStoryboardView: View {
                 }
                 if !notice.isEmpty { Text(notice).font(.footnote) }
             }
+            if !savedTitle.isEmpty {
+                Label(tr("Storyboard enregistré · ", "Storyboard saved · ") + savedTitle, systemImage: "checkmark.circle.fill")
+                    .accessibilityIdentifier("storyboard-saved")
+            }
             Section(tr("Mes storyboards", "My storyboards")) {
                 if loaded && projects.isEmpty {
                     Text(tr("Aucun storyboard", "No storyboards")).foregroundStyle(.secondary)
@@ -84,7 +89,7 @@ struct NativeStudioStoryboardView: View {
                 ForEach(projects) { project in
                     HStack {
                         NavigationLink {
-                            NativeStoryboardEditor(language: language, initial: project) { value in
+                            NativeStoryboardEditor(language: language, initial: project, creating: false) { value in
                                 save(value, replacing: project)
                             }
                         } label: {
@@ -130,7 +135,7 @@ struct NativeStudioStoryboardView: View {
         }
         do {
             try NativeStoryboardStore.write(next, at: scope, expected: projects)
-            projects = next; newPlan = NativeStoryboard(); return true
+            projects = next; savedTitle = value.title; newPlan = NativeStoryboard(); return true
         } catch { return false }
     }
     private func remove(_ project: NativeStoryboard) {
@@ -139,7 +144,8 @@ struct NativeStudioStoryboardView: View {
         do {
             let next = projects.filter { $0.id != project.id }
             try NativeStoryboardStore.write(next, at: scope, expected: projects)
-            projects = next; notice = ""
+            projects = next; savedTitle = ""; notice = ""
+            NativeStoryboardEditor.clearRecovery(project.id.uuidString)
         } catch { notice = tr("Suppression impossible. Recharge les données.", "Deletion failed. Reload data.") }
     }
 }
@@ -151,7 +157,58 @@ private struct NativeStoryboardEditor: View {
     @State private var notice = ""
     @Environment(\.dismiss) private var dismiss
 
-    init(language: NativeShellLocale, initial: NativeStoryboard, save: @escaping (NativeStoryboard) -> Bool) {
+    @Environment(\.scenePhase) private var phase
+    @State private var committed = false
+    @State private var editing = false
+    private let baseline: NativeStoryboard
+    private let recoveryKey: String
+    @State private var owner = NativeAccountLoadToken()
+    private static let key = "vekaid.native.studio.storyRecovery.v1"
+    private struct Recovery: Codable {
+        let baseline: NativeStoryboard?
+        let draft: NativeStoryboard
+    }
+
+    static func clearRecovery(_ key: String) {
+        let name = NativeAccounts.storageKey(Self.key)
+        guard var entries = UserDefaults.standard.dictionary(forKey: name) else { return }
+        entries.removeValue(forKey: key)
+        if entries.isEmpty { UserDefaults.standard.removeObject(forKey: name) }
+        else { UserDefaults.standard.set(entries, forKey: name) }
+    }
+
+    private func restore() {
+        guard !editing, owner.matchesCurrent() else { return }
+        editing = true
+        let name = NativeAccounts.storageKey(Self.key)
+        guard let data = UserDefaults.standard.dictionary(forKey: name)?[recoveryKey] as? Data else { return }
+        guard let item = try? JSONDecoder().decode(Recovery.self, from: data),
+              item.baseline == (recoveryKey == "new" ? nil : baseline) else {
+            editing = false
+            notice = tr("Brouillon incompatible. Copie automatique suspendue.", "Conflicting draft. Autosave paused.")
+            return
+        }
+        draft = item.draft
+        notice = tr("Brouillon récupéré. Enregistre pour valider.", "Draft restored. Save to confirm.")
+    }
+
+    private func checkpoint() {
+        guard editing, !committed, owner.matchesCurrent() else { return }
+        if draft == baseline { Self.clearRecovery(recoveryKey); return }
+        let record = Recovery(baseline: recoveryKey == "new" ? nil : baseline, draft: draft)
+        let name = NativeAccounts.storageKey(Self.key)
+        var entries = UserDefaults.standard.dictionary(forKey: name) ?? [:]
+        guard let data = try? JSONEncoder().encode(record), data.count <= 400_000 else {
+            notice = tr("Brouillon trop volumineux pour la récupération.", "Draft too large for recovery.")
+            return
+        }
+        entries[recoveryKey] = data
+        UserDefaults.standard.set(entries, forKey: name)
+    }
+
+    init(language: NativeShellLocale, initial: NativeStoryboard, creating: Bool, save: @escaping (NativeStoryboard) -> Bool) {
+        baseline = initial
+        recoveryKey = creating ? "new" : initial.id.uuidString
         self.language = language; self.save = save; _draft = State(initialValue: initial)
     }
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
@@ -179,6 +236,16 @@ private struct NativeStoryboardEditor: View {
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
+                if recoveryKey == "new", draft == baseline {
+                    Button(tr("Bande-annonce tech · 6 plans de 5 s", "Tech trailer · six 5-second shots")) {
+                        draft.title = tr("Bande-annonce technologique", "Technology trailer")
+                        draft.shots = [tr("Le problème", "The problem"), tr("Le produit", "The product"),
+                                       tr("Le geste clé", "Key interaction"), tr("La démonstration", "Demonstration"),
+                                       tr("Le résultat", "Result"), tr("L’appel à l’action", "Call to action")].map {
+                            NativeStoryboard.Shot(visual: $0)
+                        }
+                    }
+                }
                 TextField(tr("Titre du projet", "Project title"), text: $draft.title)
                 Text(tr("Durée totale : \(draft.totalSeconds) s", "Total duration: \(draft.totalSeconds) s")).font(.headline.monospacedDigit())
                 if !notice.isEmpty { Text(notice).font(.footnote) }
@@ -219,12 +286,23 @@ private struct NativeStoryboardEditor: View {
             }
         }
         .navigationTitle(tr("Storyboard", "Storyboard"))
+        .onAppear { restore() }
+        .task(id: draft) {
+            do { try await Task.sleep(nanoseconds: 450_000_000) } catch { return }
+            if !Task.isCancelled { checkpoint() }
+        }
+        .onChange(of: phase) { if $0 != .active { checkpoint() } }
+        .onDisappear { checkpoint() }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(tr("Enregistrer", "Save")) {
-                    if save(draft) { dismiss() }
+                    if owner.matchesCurrent(), save(draft) {
+                        committed = true
+                        if editing { Self.clearRecovery(recoveryKey) }
+                        dismiss()
+                    }
                     else { notice = tr("Enregistrement impossible : données modifiées ou limite atteinte.", "Unable to save: data changed or limit reached.") }
-                }.disabled(!draft.valid)
+                }.buttonStyle(.borderedProminent).disabled(!draft.valid)
             }
         }
     }
