@@ -28,6 +28,11 @@ final class NativeBriefingSpeechTests: XCTestCase {
         }
         XCTAssertEqual(NativeBriefingSpeech.title("zh-Hans", stopping: false), "朗读")
         XCTAssertEqual(NativeBriefingSpeech.title("fr", stopping: true), "Arrêter")
+        for language in NativeShellLocale.supported {
+            XCTAssertFalse(NativeBriefingSpeech.backgroundLabel(language).isEmpty, language)
+            XCTAssertFalse(NativeBriefingSpeech.backgroundUnavailableLabel(language).isEmpty, language)
+        }
+        XCTAssertEqual(NativeBriefingSpeech.backgroundLabel("de"), "Bei gesperrtem Bildschirm weiterlesen")
     }
     func testNaturalBlockQueueKeepsCanonicalIDsAndUTF16Offsets() {
         let content = NativeBriefingContent(title: "标题", category: "Excluded", summary: "概要。",

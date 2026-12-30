@@ -99,6 +99,33 @@ enum NativeBriefingSpeech {
         return copy[index]
     }
 
+    static func backgroundLabel(_ language: String) -> String {
+        (backgroundCopy[language] ?? backgroundCopy["en"]!).0
+    }
+
+    static func backgroundUnavailableLabel(_ language: String) -> String {
+        (backgroundCopy[language] ?? backgroundCopy["en"]!).1
+    }
+
+    private static let backgroundCopy: [String: (String, String)] = [
+        "fr": ("Continuer la lecture écran verrouillé", "Audio en arrière-plan indisponible. Garde cet écran ouvert."),
+        "en": ("Keep playing when locked", "Background audio unavailable. Keep this screen open."),
+        "de": ("Bei gesperrtem Bildschirm weiterlesen", "Hintergrundaudio nicht verfügbar. Lass diesen Bildschirm geöffnet."),
+        "es": ("Seguir leyendo con la pantalla bloqueada", "Audio en segundo plano no disponible. Mantén esta pantalla abierta."),
+        "it": ("Continua ad ascoltare con lo schermo bloccato", "Audio in background non disponibile. Mantieni aperta questa schermata."),
+        "pt": ("Continuar a leitura com o ecrã bloqueado", "Áudio em segundo plano indisponível. Mantém este ecrã aberto."),
+        "nl": ("Blijf lezen met vergrendeld scherm", "Achtergrondaudio niet beschikbaar. Houd dit scherm open."),
+        "ar": ("متابعة القراءة مع قفل الشاشة", "الصوت في الخلفية غير متاح. أبقِ هذه الشاشة مفتوحة."),
+        "hi": ("लॉक स्क्रीन के साथ पढ़ना जारी रखें", "पृष्ठभूमि ऑडियो उपलब्ध नहीं है। इस स्क्रीन को खुला रखें।"),
+        "id": ("Lanjutkan membaca saat layar terkunci", "Audio latar belakang tidak tersedia. Biarkan layar ini tetap terbuka."),
+        "ja": ("画面ロック中も読み上げを続ける", "バックグラウンド再生を利用できません。この画面を開いたままにしてください。"),
+        "ko": ("화면 잠금 상태에서 계속 듣기", "백그라운드 오디오를 사용할 수 없습니다. 이 화면을 열린 상태로 유지하세요."),
+        "ru": ("Продолжать чтение при заблокированном экране", "Фоновое аудио недоступно. Не закрывайте этот экран."),
+        "tr": ("Ekran kilitliyken okumaya devam et", "Arka plan sesi kullanılamıyor. Bu ekranı açık tut."),
+        "vi": ("Tiếp tục đọc khi khóa màn hình", "Không khả dụng âm thanh nền. Giữ màn hình này mở."),
+        "zh-Hans": ("锁屏时继续朗读", "后台音频不可用。请保持此屏幕打开。")
+    ]
+
     private static let playbackControls: [String: [String]] = [
         "en": ["Pause", "Resume", "Reading speed"],
         "fr": ["Pause", "Reprendre", "Vitesse de lecture"],
@@ -397,7 +424,9 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
                                        utterance: AVSpeechUtterance) {
         let id = ObjectIdentifier(utterance)
         let text = utterance.speechString as NSString
-        guard characterRange.location != NSNotFound, characterRange.location < text.length,
+        guard characterRange.location != NSNotFound, characterRange.location >= 0,
+              characterRange.location < text.length,
+              characterRange.length >= 0,
               characterRange.length <= text.length - characterRange.location else { return }
         let word = text.substring(with: characterRange)
         Task { @MainActor [weak self] in
@@ -425,7 +454,11 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
             guard let self else { return }
             if self.previewID == id { self.stop(); return }
             guard self.segments.removeValue(forKey: id) != nil else { return }
-            if self.segments.isEmpty { self.stop() }
+            if self.segments.isEmpty {
+                // A natural finish stays complete until replay or explicit stop; only stop() resets to zero.
+                self.stop()
+                self.progress = 1
+            }
         }
     }
 
