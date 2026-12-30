@@ -649,47 +649,6 @@ struct VEKAIDDockSurface<S: Shape>: View {
     }
 }
 
-private struct VEKAIDDockBend: Shape {
-    var center: CGFloat
-    var lift: CGFloat
-
-    var animatableData: AnimatablePair<CGFloat, CGFloat> {
-        get { AnimatablePair(center, lift) }
-        set { (center, lift) = (newValue.first, newValue.second) }
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let radius = min(22, rect.width / 2, rect.height / 2)
-        let top = rect.minY
-        let left = rect.minX + radius
-        let right = rect.maxX - radius
-        let peak = min(max(center, left), right)
-        let leading = max(left, peak - 32)
-        let trailing = min(right, peak + 32)
-        let raised = top - lift
-        return Path { path in
-            path.move(to: CGPoint(x: left, y: top))
-            path.addLine(to: CGPoint(x: leading, y: top))
-            path.addCurve(to: CGPoint(x: peak, y: raised),
-                          control1: CGPoint(x: (leading + peak) / 2, y: top),
-                          control2: CGPoint(x: (leading + peak) / 2, y: raised))
-            path.addCurve(to: CGPoint(x: trailing, y: top),
-                          control1: CGPoint(x: (peak + trailing) / 2, y: raised),
-                          control2: CGPoint(x: (peak + trailing) / 2, y: top))
-            path.addLine(to: CGPoint(x: right, y: top))
-            path.addArc(center: CGPoint(x: right, y: top + radius), radius: radius,
-                        startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
-            path.addArc(center: CGPoint(x: right, y: rect.maxY - radius), radius: radius,
-                        startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
-            path.addArc(center: CGPoint(x: left, y: rect.maxY - radius), radius: radius,
-                        startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
-            path.addArc(center: CGPoint(x: left, y: top + radius), radius: radius,
-                        startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
-            path.closeSubpath()
-        }
-    }
-}
-
 struct VEKAIDDock<ID: Hashable>: View {
     let items: [VEKAIDDockItem<ID>]
     @Binding var selection: ID
@@ -705,7 +664,6 @@ struct VEKAIDDock<ID: Hashable>: View {
     @ScaledMetric(relativeTo: .caption2) private var iconSize: CGFloat = 22
     @State private var width: CGFloat = 0
     @State private var dragX: CGFloat?
-    @State private var pressedItem: ID?
     @State private var decision: VEKAIDDockDragRule.Decision = .undecided
     @State private var ignoreTapsUntil = Date.distantPast
     @GestureState private var touching = false
@@ -724,14 +682,11 @@ struct VEKAIDDock<ID: Hashable>: View {
     private var glide: Animation? { reduceMotion ? nil : VEKAIDDockDragRule.glide }
 
     var body: some View {
-        let hitShape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        let pressedCenter = visual.firstIndex { $0.id == pressedItem }.map { geometry.center(of: $0) }
-        let bend = !reduceMotion && (dragX != nil || pressedCenter != nil)
-        let shape = VEKAIDDockBend(center: dragX != nil ? indicatorX : (pressedCenter ?? indicatorX),
-                                   lift: bend ? 6 : 0)
+        // A fixed material silhouette; press and drag feedback no longer deform the dock.
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         HStack(spacing: VEKAIDDockGeometry.spacing) {
-            ForEach(Array(visual.enumerated()), id: \.element.id) { index, item in
-                dockButton(item, index: index)
+            ForEach(visual) { item in
+                dockButton(item)
             }
         }
         .padding(VEKAIDDockGeometry.inset)
@@ -751,10 +706,10 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         }
         .overlay {
-            shape.stroke(Color.white.opacity(highContrast ? 0.6 : 0.20), lineWidth: 1)
+            shape.stroke(VEKAIDTheme.ink.opacity(highContrast ? 0.6 : 0.20), lineWidth: 1)
                 .allowsHitTesting(false)
         }
-        .contentShape(hitShape)
+        .contentShape(shape)
         .coordinateSpace(name: "vekaid.dock")
         .highPriorityGesture(dragGesture, including: .all)
         .onChange(of: touching) { isTouching in
@@ -782,7 +737,7 @@ struct VEKAIDDock<ID: Hashable>: View {
 
     private func indicator(height: CGFloat) -> some View {
         Capsule()
-            .fill(highContrast ? Color.white : VEKAIDTheme.accessibleAccent)
+            .fill(highContrast ? VEKAIDTheme.ink : VEKAIDTheme.accessibleAccent)
             .frame(width: max(0, min(32, geometry.itemWidth - 8)), height: 3)
             .position(x: indicatorX, y: 4)
             .opacity(width > 0 ? 1 : 0)
@@ -833,7 +788,7 @@ struct VEKAIDDock<ID: Hashable>: View {
         withAnimation(glide) { dragX = nil }
     }
 
-    private func dockButton(_ item: VEKAIDDockItem<ID>, index: Int) -> some View {
+    private func dockButton(_ item: VEKAIDDockItem<ID>) -> some View {
         let selected = item.id == selection
         return Button {
             guard dragX == nil, Date() >= ignoreTapsUntil else { return }
@@ -845,19 +800,22 @@ struct VEKAIDDock<ID: Hashable>: View {
             }
         } label: {
             dockLabel(item, selected: selected)
-                .foregroundStyle((previewIndex ?? selectedIndex) == index && !highContrast
-                                 ? VEKAIDTheme.accessibleAccent : Color(white: highContrast ? 1 : 0.95))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion) { pressed in
-            withAnimation(reduceMotion || dragX != nil ? nil : VEKAIDMotionTokens.press) {
-                if pressed {
-                    pressedItem = item.id
-                } else if pressedItem == item.id {
-                    pressedItem = nil
+                .foregroundStyle(selected ? VEKAIDTheme.paper : VEKAIDTheme.ink)
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 17, style: .continuous)
+                            .fill(VEKAIDTheme.selectedFill)
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                                    .strokeBorder(VEKAIDTheme.paper.opacity(highContrast ? 0.85 : 0.24), lineWidth: 1)
+                            }
+                            .padding(.vertical, 3)
+                            .allowsHitTesting(false)
+                    }
                 }
-            }
-        })
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(VEKAIDDockButtonStyle(reduceMotion: reduceMotion) { _ in })
         .accessibilityLabel(item.title)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier(item.identifier)
