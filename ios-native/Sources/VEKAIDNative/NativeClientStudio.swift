@@ -194,6 +194,8 @@ private struct NativeStudioToolkit: View {
     @State private var videoExportToken = UUID()
     @State private var recorder: AVAudioRecorder?
     @State private var recording = false
+    @State private var recordingPermissionToken = UUID()
+    @State private var requestingRecordingPermission = false
     @State private var isVisible = false
     @State private var speechRecognizer: SFSpeechRecognizer?
     @State private var recognition: SFSpeechRecognitionTask?
@@ -408,10 +410,15 @@ private struct NativeStudioToolkit: View {
                 cancelNarrationExport()
                 cancelScriptGeneration()
                 cancelVideoExport()
+                cancelAudioExport()
+                player?.pause()
+                speech.stopSpeaking(at: .immediate)
+                if phase == .background { invalidateRecordingPermission() }
             }
         }
         .onDisappear {
             isVisible = false
+            invalidateRecordingPermission()
             audioLoadToken = UUID()
             cancelAudioExport()
             cancelVideoExport()
@@ -675,7 +682,9 @@ private struct NativeStudioToolkit: View {
             }
             Button(t("Terminer l’enregistrement", "Finish recording")) { finishRecording() }
         } else {
-            Button(t("Enregistrer ma voix", "Record my voice")) { beginRecording() }.disabled(recognizing || exporting)
+            Button(t("Enregistrer ma voix", "Record my voice")) { beginRecording() }
+                .disabled(recognizing || exporting || requestingRecordingPermission)
+            if requestingRecordingPermission { ProgressView(t("Autorisation microphone", "Microphone permission")) }
         }
         if let player {
             HStack {
@@ -811,12 +820,28 @@ private struct NativeStudioToolkit: View {
     }
     #endif
 
+    private func invalidateRecordingPermission() {
+        recordingPermissionToken = UUID()
+        requestingRecordingPermission = false
+    }
+
     private func beginRecording() {
-        guard !recording, !recognizing, !exporting else { return }
+        guard isVisible, scenePhase == .active, !recording, !recognizing, !exporting,
+              !requestingRecordingPermission else { return }
+        let origin = NativeAccountLoadToken()
+        let token = UUID()
+        recordingPermissionToken = token
+        requestingRecordingPermission = true
         AVAudioSession.sharedInstance().requestRecordPermission { allowed in
             DispatchQueue.main.async {
-                guard isVisible, !recording, !recognizing, !exporting, allowed, scenePhase == .active else {
+                guard recordingPermissionToken == token else { return }
+                requestingRecordingPermission = false
+                guard isVisible, origin.matchesCurrent() else { return }
+                guard allowed else {
                     error = t("Autorisation microphone non accordée.", "Microphone permission not granted."); return
+                }
+                guard !recording, !recognizing, !exporting, scenePhase == .active else {
+                    error = t("Appuie à nouveau pour commencer l’enregistrement.", "Tap again to start recording."); return
                 }
                 do {
                     player?.pause(); speech.stopSpeaking(at: .immediate)
@@ -1041,7 +1066,7 @@ private struct NativeStudioToolkit: View {
     }
 
     private func exportAudioClip() {
-        guard !exporting, !recording, !recognizing, let source,
+        guard isVisible, scenePhase == .active, !exporting, !recording, !recognizing, let source,
               start.isFinite, end.isFinite, start >= 0, end <= duration, end > start,
               let session = AVAssetExportSession(asset: AVURLAsset(url: source), presetName: AVAssetExportPresetAppleM4A),
               session.supportedFileTypes.contains(.m4a) else { return }
@@ -1060,7 +1085,7 @@ private struct NativeStudioToolkit: View {
         session.exportAsynchronously {
             DispatchQueue.main.async {
                 guard audioExportToken == token else { try? FileManager.default.removeItem(at: url); return }
-                guard origin.matchesCurrent(), isVisible else {
+                guard origin.matchesCurrent(), isVisible, scenePhase == .active else {
                     audioExportSession = nil; exporting = false
                     try? FileManager.default.removeItem(at: url); return
                 }
