@@ -62,11 +62,15 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     @Published private var observations = NativeBridgeReading()
     var reading: NativeLocalLiveReport? { observations.current }
     enum Status {
-        case idle, paired, received, unavailable, keyRejected, keyRemovalFailed, disconnected, pairFailed
+        case idle, paired, received, unavailable, timedOut, keyRejected, keyRemovalFailed, disconnected, pairFailed
     }
     @Published private(set) var status: Status = .idle
     @Published private(set) var busy = false
-    private nonisolated let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
+    private nonisolated let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForResource = 20
+        return URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+    }()
     private var generation = 0
     @Published private var refreshingGeneration: Int?
     private var retry = NativeBridgeRetry()
@@ -127,18 +131,22 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     }
     func pair(_ raw: String) async {
         guard visible, !busy, !Task.isCancelled else { return }
+        let pairingGeneration = generation
         busy = true
         defer { if !Task.isCancelled { busy = false } }
         do {
             let invite = try DeviceInvitation(raw)
             let data = try await request(host: invite.host, path: "/v1/pair", code: invite.code)
-            guard visible, !Task.isCancelled else { return }
+            guard visible, generation == pairingGeneration, !Task.isCancelled else { return }
             let response = try JSONDecoder().decode([String:String].self, from: data)
             guard let token = response["credential"], token.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil else { throw DeviceError.invalid }
             let next = DeviceCredential(host: invite.host, token: token)
             try DeviceVault.save(next); paused = false; generation += 1; credential = next; observations.reset(); retry.recovered()
             status = .paired; await refresh(whenPairing: true)
-        } catch { if !Task.isCancelled { status = .pairFailed } }
+        } catch {
+            guard visible, generation == pairingGeneration, !Task.isCancelled else { return }
+            status = (error as? URLError)?.code == .timedOut ? .timedOut : .pairFailed
+        }
     }
     func refresh(whenPairing: Bool = false) async {
         guard shouldPoll, !Task.isCancelled, (!busy || whenPairing), let c = credential,
@@ -168,10 +176,11 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         } catch {
             guard ticket == generation, !Task.isCancelled else { return }
             retry.failed()
-            status = .unavailable
+            status = (error as? URLError)?.code == .timedOut ? .timedOut : .unavailable
         }
     }
     func disconnect() {
+        busy = false
         generation += 1
         operation?.cancel()
         operation = nil
@@ -208,6 +217,10 @@ struct NativeLiveView: View {
         case .paired: return copy(.connecting)
         case .received: return copy(.received)
         case .unavailable: return copy(.unavailable)
+        case .timedOut:
+            return language.identifier == "fr"
+                ? "Délai dépassé. Vérifie que le PC est éveillé, que Connect est ouvert et que Tailscale est connecté sur les deux appareils. Réessaie avec un nouveau QR si nécessaire."
+                : "Request timed out. Check that the PC is awake, Connect is running and Tailscale is connected on both devices. Retry with a fresh QR if needed."
         case .keyRejected: return copy(.keyRejected)
         case .keyRemovalFailed: return copy(.keyRemovalFailed)
         case .pairFailed: return copy(.pairFailed)
