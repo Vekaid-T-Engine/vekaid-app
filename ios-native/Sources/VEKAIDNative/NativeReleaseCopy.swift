@@ -26,6 +26,15 @@ enum NativeReleaseCopy {
     }
 
     static func check(_ entry: NativeReleaseCheck, language: NativeShellLocale) -> (title: String, detail: String) {
+        if language.identifier == "fr" {
+            let copy = entry.copy(french: true)
+            switch entry {
+            case .build: return ("Compilation et tests", copy.detail)
+            case .title: return ("Titre et description de la page", copy.detail)
+            case .canonical: return ("Adresse canonique et aperçu social", copy.detail)
+            default: return copy
+            }
+        }
         guard let rows = translatedChecks[language.identifier],
               let index = NativeReleaseCheck.allCases.firstIndex(of: entry) else {
             return entry.copy(french: language.identifier == "fr")
@@ -45,7 +54,7 @@ enum NativeReleaseCopy {
 
     private static let labels: [String: [String]] = [
         "fr": [
-            "Build → Test → Secure → Deploy → Discover → Prove", "Suivi manuel sur cet appareil. Vérifie les services externes avant de cocher.", "Importer la checklist du Web",
+            "Construire → Tester → Sécuriser → Déployer → Faire découvrir → Prouver", "Consigne tes résultats par projet et par version. Les contrôles externes restent manuels.", "Importer les contrôles du Web",
             "Checklist de livraison", "Aperçu de l’import", "Ajouter les vérifications",
             "Fermer", "À ajouter", "Conservées",
             "Import terminé ; la checklist locale reste prioritaire.", "Opération impossible. Aucune vérification enregistrée n’a été modifiée.", "Création visuelle & média",
