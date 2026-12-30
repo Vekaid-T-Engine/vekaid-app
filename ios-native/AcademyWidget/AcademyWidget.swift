@@ -93,6 +93,7 @@ private struct LessonCard: View {
 struct AcademyWidgets: WidgetBundle {
     var body: some Widget {
         AcademyWidget()
+        BriefingWidget()
         if #available(iOS 16.2, *) {
             AcademyProgressWidget()
         }
@@ -109,6 +110,137 @@ struct AcademyWidget: Widget {
         }
         .configurationDisplayName("VEKAID Academy")
         .description(DailyProvider.french ? "Une question par jour, sa réponse le soir." : "A daily question with an evening answer.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+
+// The same public edition decoder, bounded transport and last-good cache as the app.
+// Extension storage is separate; no account, token, personal preference or App Group.
+private struct BriefingWidgetEntry: TimelineEntry {
+    let date: Date
+    let publishedAt: Date?
+    let title: String?
+    let summary: String?
+    let source: String?
+    let language: String?
+    let count: Int
+    let dotCount: Int
+    let current: Bool
+
+    init(date: Date, edition: NativeBriefingEdition?) {
+        self.date = date
+        publishedAt = edition?.generatedAt
+        let article = edition?.items.first
+        let content = article?.localized(NativeBriefingEdition.locale(Locale.current.identifier))
+        title = content?.title
+        summary = content?.summary
+        source = article?.displaySource
+        language = content?.language
+        count = edition?.verifiedArticleCount ?? 0
+        dotCount = edition?.items.filter(\.isDot).count ?? 0
+        current = edition?.isCurrent(now: date) ?? false
+    }
+}
+
+private struct BriefingWidgetProvider: TimelineProvider {
+    private static let repository = NativeBriefingRepository()
+
+    func placeholder(in context: Context) -> BriefingWidgetEntry {
+        BriefingWidgetEntry(date: Date(), edition: nil)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (BriefingWidgetEntry) -> Void) {
+        Task {
+            let now = Date()
+            let reading = await Self.repository.offline(now: now)
+            completion(BriefingWidgetEntry(date: now, edition: reading?.edition))
+        }
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<BriefingWidgetEntry>) -> Void) {
+        Task {
+            let now = Date()
+            // Public read only. The repository refuses redirects, caps data, rejects stale
+            // network editions and preserves the last verified edition if fetching fails.
+            let update = try? await Self.repository.refresh(now: now)
+            let reading: NativeBriefingRead?
+            if let current = update?.reading { reading = current }
+            else { reading = await Self.repository.offline(now: now) }
+            let entry = BriefingWidgetEntry(date: now, edition: reading?.edition)
+            var entries = [entry]
+            var refresh = now.addingTimeInterval(entry.current ? 3 * 3600 : 3600)
+            if entry.current, let edition = reading?.edition {
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+                let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+                    ?? now.addingTimeInterval(24 * 3600)
+                let staleAt = min(midnight, edition.generatedAt.addingTimeInterval(24 * 3600)).addingTimeInterval(1)
+                if staleAt > now {
+                    entries.append(BriefingWidgetEntry(date: staleAt, edition: edition))
+                    refresh = min(refresh, staleAt)
+                }
+            }
+            // WidgetKit can defer requested refreshes. The dated stale entry remains explicit.
+            completion(Timeline(entries: entries, policy: .after(refresh)))
+        }
+    }
+}
+
+private struct BriefingWidgetCard: View {
+    let entry: BriefingWidgetEntry
+    @Environment(\.widgetFamily) private var family
+    private var fr: Bool { DailyProvider.french }
+    private let graphite = Color(red: 0.075, green: 0.09, blue: 0.115)
+    private let titanium = Color(red: 0.63, green: 0.78, blue: 0.92)
+
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            content.containerBackground(for: .widget) { graphite }
+        } else {
+            content.padding().background(graphite)
+        }
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Label("VEKAID", systemImage: "newspaper").font(.caption.bold()).foregroundStyle(titanium)
+                Spacer()
+                Text(entry.publishedAt == nil ? (fr ? "Indisponible" : "Unavailable") : (entry.current ? (fr ? "Aujourd’hui" : "Today") : (fr ? "Édition précédente" : "Previous edition")))
+                    .font(.caption2.weight(.semibold))
+            }
+            if let date = entry.publishedAt, let title = entry.title {
+                HStack(spacing: 4) {
+                    Text(date, style: .date)
+                    Text("· \(entry.count)/15 · Dot \(entry.dotCount)")
+                }.font(.caption2).foregroundStyle(Color.white.opacity(0.75))
+                Text(title).font(.subheadline.bold()).lineLimit(family == .systemLarge ? 4 : 2)
+                if family == .systemLarge, let summary = entry.summary {
+                    Text(summary).font(.caption).lineLimit(5)
+                }
+                if let source = entry.source {
+                    Text(source + (entry.language == nil ? "" : " · " + (entry.language ?? "").uppercased()))
+                        .font(.caption2).foregroundStyle(Color.white.opacity(0.75)).lineLimit(1)
+                }
+            } else {
+                Text(fr ? "Édition indisponible" : "Edition unavailable").font(.subheadline)
+            }
+            Spacer(minLength: 0)
+            Text(fr ? "Ouvrir la veille" : "Open briefing").font(.caption2.bold()).foregroundStyle(titanium)
+        }
+        .foregroundStyle(Color.white)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+struct BriefingWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "VEKAID.Briefing.Daily", provider: BriefingWidgetProvider()) { entry in
+            BriefingWidgetCard(entry: entry).widgetURL(URL(string: "vekaid-briefing://daily"))
+        }
+        .configurationDisplayName(DailyProvider.french ? "VEKAID Veille" : "VEKAID Briefing")
+        .description(DailyProvider.french ? "L’édition internationale vérifiée, avec date et contribution Dot." : "The verified international edition, with date and Dot contribution.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
