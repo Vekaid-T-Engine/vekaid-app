@@ -173,6 +173,7 @@ private struct NativeStudioToolkit: View {
     @State private var script = ""
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.shortDraft.v1")) private var shortDraft = ""
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.voiceDraft.v1")) private var voiceDraft = ""
+    @AppStorage(NativeAccounts.storageKey(StudioNarrationSettings.key)) private var settingsData = Data()
     @State private var restoredDraft = false
     @State private var generatedDraft = ""
     @State private var generatingDraft = false
@@ -202,6 +203,10 @@ private struct NativeStudioToolkit: View {
     @State private var narrationLocale = ""
     @State private var pitch = 1.0
 
+    private var currentSettings: StudioNarrationSettings {
+        StudioNarrationSettings(locale: narrationLocale, voice: voiceID, pitch: pitch, rate: rate)
+    }
+
     private var voiceLocales: [String] {
         Array(Set(AVSpeechSynthesisVoice.speechVoices().map(\.language))).sorted()
     }
@@ -229,15 +234,18 @@ private struct NativeStudioToolkit: View {
 
     private var narrationControls: some View {
         Group {
-            Picker(t("Langue de narration", "Narration language"), selection: $narrationLocale) {
+            Picker(t("Langue de narration", "Narration language"), selection: Binding(
+                get: { narrationLocale },
+                set: { locale in
+                    speech.stopSpeaking(at: .immediate)
+                    voiceID = ""
+                    narrationLocale = locale
+                }
+            )) {
                 Text(t("Langue de l’application", "App language")).tag("")
                 ForEach(voiceLocales, id: \.self) { code in
                     Text(language.locale.localizedString(forIdentifier: code) ?? code).tag(code)
                 }
-            }
-            .onChange(of: narrationLocale) { _ in
-                speech.stopSpeaking(at: .immediate)
-                voiceID = ""
             }
             if voices.isEmpty {
                 Text(t("Choisis une langue disposant d’une voix installée.", "Choose a language with an installed voice."))
@@ -247,7 +255,7 @@ private struct NativeStudioToolkit: View {
                 ForEach(voices, id: \.identifier) { voice in Text(voice.name + " · " + voice.language).tag(voice.identifier) }
             }
             Text(t("Vitesse", "Speed"))
-            Slider(value: $rate, in: 0.35...0.6)
+            Slider(value: $rate, in: 0.35...0.6, step: 0.01)
             Text(t("Hauteur de voix", "Pitch"))
             Slider(value: $pitch, in: 0.8...1.2, step: 0.05)
             Button(t("Réinitialiser la voix", "Reset voice")) {
@@ -299,8 +307,21 @@ private struct NativeStudioToolkit: View {
             isVisible = true
             guard !restoredDraft else { return }
             if kind == .shortform { script = shortDraft }
-            if kind == .voice { script = voiceDraft }
+            if kind == .voice {
+                script = voiceDraft
+                if let saved = StudioNarrationSettings.restore(settingsData) {
+                    narrationLocale = voiceLocales.contains(saved.locale) ? saved.locale : ""
+                    pitch = saved.pitch
+                    rate = saved.rate
+                    voiceID = voices.contains(where: { $0.identifier == saved.voice }) ? saved.voice : ""
+                }
+            }
             restoredDraft = true
+        }
+        .onChange(of: currentSettings) { settings in
+            guard kind == .voice, restoredDraft, let data = try? JSONEncoder().encode(settings),
+                  data != settingsData else { return }
+            settingsData = data
         }
         .onChange(of: script) { value in
             guard restoredDraft else { return }

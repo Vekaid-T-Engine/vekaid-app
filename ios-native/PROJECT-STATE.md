@@ -269,3 +269,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Studio local speech controls
 - Base e76a57450f1f2d56f9adaa979909f849c92bfc68. Select any installed Apple narration locale independently of UI language. Default follows app language. Shared voice, pitch and rate construction for preview and export. Reset and unavailable voice state. Recording and transcription block new narration. No model download, billing, change to transcription locale or minimum OS.
 - Static review verified both call sites. Playback and exported audio fidelity remain unverified. Separate neural experiment not merged.
+
+
+### Persist Studio narration controls
+- Base 00562a310c9981da744d38f1b64bfc221e0864a6. Account-specific Codable settings for locale, voice, rate and pitch, with personal key cleanup. Existing text drafts unchanged. Validate ranges and installed voices on restore. Changing the picker clears voice selection without clearing it during restoration.
+- Static review only. Added focused XCTest, pending execution and device testing across accounts and missing voice packs.
