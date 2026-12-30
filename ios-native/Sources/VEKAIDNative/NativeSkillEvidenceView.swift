@@ -406,6 +406,14 @@ struct NativeLessonEvidenceView: View {
         self.language = language
     }
 
+    init(exercise: AcademySafetyExercise, language: NativeShellLocale) {
+        reference = exercise.source(french: language.identifier == "fr")
+        audit = nil
+        self.language = language
+        title = exercise.title(language.identifier == "fr")
+        practice = exercise.task(language.identifier == "fr")
+    }
+
     init(audit: NativeWorkspace.Entry, language: NativeShellLocale) {
         self.audit = audit
         self.language = language

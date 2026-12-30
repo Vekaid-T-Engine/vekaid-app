@@ -269,6 +269,11 @@ struct AcademyView: View {
             // third tile with a narrow, hyphenated label.
             let evidenceShell = NativeShellLocale.resolve(language.locale, systemIdentifier: systemLocale.identifier)
             NavigationLink {
+                AcademySafetyExercises(language: evidenceShell)
+            } label: {
+                NativeUXRoute(title: guide("Exercices de cybersécurité", "Cybersecurity exercises", language), icon: "shield.checkered")
+            }.buttonStyle(NativeEditorialPressStyle()).accessibilityIdentifier("academy-safety-exercises")
+            NavigationLink {
                 NativeSkillEvidenceView(language: evidenceShell)
             } label: {
                 NativeUXRoute(title: NativeSkillEvidenceView.title(evidenceShell), icon: "list.bullet.clipboard")

@@ -254,3 +254,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Windows guide
 - Candidate app download and help pinned to 9a6dad6b7835e9a98ea597c8985e2bec0a070519. ZIP blob verified on branch. No simulator, dispatch or production release. Physical PC/iPhone pairing still pending.
+
+
+### External defensive exercises
+- Base 5de9511740fbbd98c92005174f16b9f452b56b69. Academy now links to Jigsaw's phishing recognition quiz and a Cybermalveillance.gouv.fr PDF, with fictional-data instructions and manual evidence recording using the public source as reference. No tracking or automatic grade. These two exercises do not cover the full practical lab requirement.
+- Source routes checked. External navigation and evidence acceptance on device pending.
