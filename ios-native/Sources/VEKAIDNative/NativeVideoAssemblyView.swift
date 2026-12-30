@@ -3,6 +3,32 @@ import SwiftUI
 import AVFoundation
 import AVKit
 import UniformTypeIdentifiers
+import PhotosUI
+import CoreTransferable
+
+private struct AssemblyPhotoMovie: Transferable, Sendable {
+    let url: URL
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { received in
+            let source = received.file
+            let info = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+            guard info.isRegularFile == true, info.isSymbolicLink != true,
+                  let bytes = info.fileSize, (1...209_715_200).contains(bytes) else { throw CocoaError(.fileReadTooLarge) }
+            let ext = source.pathExtension.lowercased()
+            let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension(["mov", "mp4", "m4v"].contains(ext) ? ext : "mov")
+            do {
+                try FileManager.default.copyItem(at: source, to: temporary)
+                try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: temporary.path)
+                try Task.checkCancellation()
+                return Self(url: temporary)
+            } catch {
+                try? FileManager.default.removeItem(at: temporary)
+                throw error
+            }
+        }
+    }
+}
 
 /// Native local assembly, retaining source sound. Deliberately requires consistent
 /// frame geometry to avoid rotated or cropped output without a compositing pipeline.
@@ -23,6 +49,31 @@ struct NativeVideoAssemblyView: View {
         self.plan = plan
     }
     @State private var selectedShot: UUID?
+    @State private var photoMovie: PhotosPickerItem?
+    @State private var showingPhotos = false
+    @State private var chooseSource = false
+
+    @MainActor private func loadPhotoMovie(_ item: PhotosPickerItem) {
+        guard !busy, visible, owner.matchesCurrent() else { photoMovie = nil; return }
+        let ticket = UUID()
+        operation = ticket; busy = true
+        Task { @MainActor in
+            do {
+                guard let movie = try await item.loadTransferable(type: AssemblyPhotoMovie.self) else { throw CocoaError(.fileReadCorruptFile) }
+                guard operation == ticket, visible, owner.matchesCurrent() else {
+                    try? FileManager.default.removeItem(at: movie.url)
+                    return
+                }
+                busy = false; photoMovie = nil
+                add(movie.url, temporary: true)
+            } catch {
+                if operation == ticket {
+                    busy = false; photoMovie = nil
+                    notice = tr("Impossible de charger cette vidéo de Photos. Vérifie sa disponibilité et la limite de 200 Mo.", "Cannot load this video from Photos. Check availability and the 200 MB limit.")
+                }
+            }
+        }
+    }
     @State private var folder: URL?
     @State private var previousManifest: Data?
     @State private var failedLoad = false
@@ -209,7 +260,7 @@ struct NativeVideoAssemblyView: View {
                 Button {
                     choosingVoice = false
                     selectedShot = shot.id
-                    picking = true
+                    chooseSource = true
                 } label: {
                     VStack(alignment: .leading) {
                         Label("\(index + 1) · \(shot.seconds) s · " + shot.visual, systemImage: linked ? "checkmark.circle" : "film")
@@ -266,7 +317,7 @@ struct NativeVideoAssemblyView: View {
                 Text(tr("Montage local", "Local assembly")).font(.title2.bold())
                 Text(tr("Importe jusqu’à six clips de mêmes dimensions et orientation. Découpe-les, réorganise-les et choisis le son de chaque clip avant d’exporter un MP4. Les fichiers restent sur l’appareil.", "Import up to six clips with matching dimensions and orientation. Trim, reorder and choose audio for each clip before exporting an MP4. Files stay on this device.")).font(.footnote).foregroundStyle(.secondary)
                 if projectID == nil {
-                    Button { selectedShot = nil; picking = true } label: { Label(tr("Ajouter un clip", "Add clip"), systemImage: "plus.circle") }
+                    Button { selectedShot = nil; choosingVoice = false; chooseSource = true } label: { Label(tr("Ajouter un clip", "Add clip"), systemImage: "plus.circle") }
                         .disabled(busy || clips.count >= 6)
                 } else if !failedLoad && !clips.isEmpty {
                     Button(tr("Enregistrer le montage", "Save assembly")) {
@@ -343,7 +394,7 @@ struct NativeVideoAssemblyView: View {
                 if !cues.isEmpty {
                     Text(tr("Sous-titres séparés au format SRT, sans incrustation dans le MP4.", "Separate SRT captions, not burned into the MP4.")).font(.footnote)
                 }
-                if busy {
+                if session != nil {
                     Button(tr("Annuler l’export", "Cancel export")) { session?.cancelExport() }.disabled(session == nil)
                 }
             }
@@ -360,6 +411,13 @@ struct NativeVideoAssemblyView: View {
             if let player, phase == .active { playback(player) }
         }
         .navigationTitle(tr("Assembler", "Assemble"))
+        .confirmationDialog(tr("Ajouter une vidéo", "Add video"), isPresented: $chooseSource, titleVisibility: .visible) {
+            Button("Photos") { showingPhotos = true }
+            Button(tr("Fichiers", "Files")) { picking = true }
+            Button(tr("Annuler", "Cancel"), role: .cancel) {}
+        }
+        .photosPicker(isPresented: $showingPhotos, selection: $photoMovie, matching: .videos, preferredItemEncoding: .current)
+        .onChange(of: photoMovie) { if let item = $0 { loadPhotoMovie(item) } }
         .fileImporter(isPresented: $picking, allowedContentTypes: choosingVoice ? [.audio] : [.movie]) { result in
             switch result {
             case .success(let url):
@@ -378,6 +436,7 @@ struct NativeVideoAssemblyView: View {
             if value != .active { player?.pause(); persist() }
         }
         .onDisappear {
+            photoMovie = nil
             visible = false; operation = UUID(); session?.cancelExport(); session = nil; busy = false
             discardOutput()
             if projectID != nil { persist() }
@@ -388,7 +447,7 @@ struct NativeVideoAssemblyView: View {
         }
     }
 
-    @MainActor private func add(_ original: URL) {
+    @MainActor private func add(_ original: URL, temporary: Bool = false) {
         guard !busy, clips.count < 6, owner.matchesCurrent(), !failedLoad else { return }
         let shot = plan.first { $0.id == selectedShot }
         if projectID != nil && (shot == nil || folder == nil || clips.contains(where: { $0.shot == selectedShot })) { return }
@@ -396,6 +455,7 @@ struct NativeVideoAssemblyView: View {
         busy = true; notice = ""
         let token = UUID(); operation = token
         Task { @MainActor in
+            defer { if temporary { try? FileManager.default.removeItem(at: original) } }
             let suffix = original.pathExtension.lowercased()
             let local = (folder ?? FileManager.default.temporaryDirectory).appendingPathComponent(clipID.uuidString).appendingPathExtension(["mov", "mp4", "m4v"].contains(suffix) ? suffix : "mov")
             do {
@@ -419,7 +479,7 @@ struct NativeVideoAssemblyView: View {
                 guard owner.matchesCurrent() else { throw CocoaError(.fileReadUnknown) }
                 let length = range.duration.seconds
                 let cut = min(1, Double(shot?.seconds ?? 600) / length)
-                let clip = Clip(id: clipID, url: local, title: original.lastPathComponent, seconds: length, bytes: size,
+                let clip = Clip(id: clipID, url: local, title: temporary ? tr("Vidéo de Photos", "Photos video") : original.lastPathComponent, seconds: length, bytes: size,
                                 endFraction: cut, shot: shot?.id, subtitle: shot?.dialogue ?? "")
                 clips.append(clip)
                 if !persist() {
