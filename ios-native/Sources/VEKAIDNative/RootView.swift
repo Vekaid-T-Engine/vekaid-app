@@ -95,7 +95,14 @@ public struct RootView: View {
         // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
         // articles stayed in French under another interface language (build 26 physical review).
         .onOpenURL { url in
-            if let route = DailyPracticeRoute(url: url) { dailyPractice = route }
+            if let route = DailyPracticeRoute(url: url) {
+                dailyPractice = route
+            } else if url.absoluteString == "vekaid-briefing://daily" {
+                // Public widget requests never bypass entry, onboarding or device lock.
+                dailyPractice = nil
+                selection = .home
+                homeCommands = [.briefing]
+            }
         }
         .environment(\.locale, language.locale)
         .environment(\.threadMissionAccess, loaded && !failed
