@@ -17,10 +17,43 @@ struct NativeWorkspaceNode: Codable, Hashable {
     }
 }
 
-private struct NativeWorkspaceEdge: Codable, Identifiable {
+struct NativeWorkspaceEdge: Codable, Equatable, Identifiable {
     let id: UUID
     let from: NativeWorkspaceNode
     let to: NativeWorkspaceNode
+}
+
+/// Link records survive while both endpoints remain active or restorable from the trash.
+enum NativeWorkspaceLinkRules {
+    static let baseKey = "vekaid.native.workspaceLinks.v1"
+    static let maxLinks = 500
+    static let maxBytes = 1_000_000
+
+    static func decode(_ data: Data) -> [NativeWorkspaceEdge]? {
+        if data.isEmpty { return [] }
+        guard data.count <= maxBytes,
+              let decoded = try? JSONDecoder().decode([NativeWorkspaceEdge].self, from: data),
+              decoded.count <= maxLinks, Set(decoded.map(\.id)).count == decoded.count else { return nil }
+        return decoded
+    }
+
+    static func encode(_ links: [NativeWorkspaceEdge]) -> Data? {
+        guard links.count <= maxLinks,
+              let encoded = try? JSONEncoder().encode(links), encoded.count <= maxBytes else { return nil }
+        return encoded
+    }
+
+    static func reconcile(_ links: [NativeWorkspaceEdge], in snapshot: NativeWorkspace.Snapshot,
+                          trash: [NativeWorkspace.TrashRecord] = []) -> [NativeWorkspaceEdge] {
+        let available = Set(NativeWorkspace.Group.allCases.flatMap { group in
+            snapshot[group].map { NativeWorkspaceNode(group, $0) }
+        } + trash.map { NativeWorkspaceNode($0.group, $0.entry) })
+        var seen = Set<Set<NativeWorkspaceNode>>()
+        return links.filter { edge in
+            guard edge.from != edge.to, available.contains(edge.from), available.contains(edge.to) else { return false }
+            return seen.insert(Set([edge.from, edge.to])).inserted
+        }
+    }
 }
 
 struct NativeWorkspaceLinksView: View {
@@ -29,19 +62,17 @@ struct NativeWorkspaceLinksView: View {
     let entry: NativeWorkspace.Entry
     let missions: [Mission]
     let saveMission: ((Mission, Mission) -> Bool)?
-    @AppStorage(NativeAccounts.storageKey("vekaid.native.workspaceLinks.v1")) private var data = Data()
+    @State private var data = Data()
+    @State private var loadedToken: NativeAccountLoadToken?
+    @State private var originToken = NativeAccountLoadToken()
+    @AppStorage(NativeAccounts.activeSpaceKey) private var activeSpace = ""
     @State private var snapshot: NativeWorkspace.Snapshot?
     @State private var query = ""
     @State private var filter: NativeWorkspace.Group = .notes
     @State private var notice = ""
     @State private var pendingRemove: UUID?
     private var source: NativeWorkspaceNode { .init(group, entry) }
-    private var edges: [NativeWorkspaceEdge]? {
-        if data.isEmpty { return [] }
-        guard let decoded = try? JSONDecoder().decode([NativeWorkspaceEdge].self, from: data),
-              decoded.count <= 500, Set(decoded.map(\.id)).count == decoded.count else { return nil }
-        return decoded
-    }
+    private var edges: [NativeWorkspaceEdge]? { NativeWorkspaceLinkRules.decode(data) }
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
     private func groupTitle(_ group: NativeWorkspace.Group) -> String {
         switch group { case .notes: return "Second Brain"; case .studio: return "Studio"; case .audit: return tr("Audit", "Audit") }
@@ -51,12 +82,13 @@ struct NativeWorkspaceLinksView: View {
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
-                Text(entry.title).font(.title2.bold())
+                if originToken.matchesCurrent() { Text(entry.title).font(.title2.bold()) }
                 Text(tr("Relie des notes existantes pour retrouver le contexte d’une décision. Les liens sont locaux, bidirectionnels à la consultation et ne modifient pas le texte des notes.", "Link existing notes to recover decision context. Links are local, visible from either end, and do not alter note text.")).font(.footnote).foregroundStyle(.secondary)
                 Button(tr("Actualiser les notes", "Refresh notes")) { reload() }
                 if !notice.isEmpty { Text(notice).font(.footnote) }
             }
-            if let snapshot, source.resolve(in: snapshot) != nil, edges != nil {
+            if let snapshot, let loadedToken, loadedToken.matchesCurrent(),
+               source.resolve(in: snapshot) != nil, edges != nil {
                 Section(tr("Liens existants", "Existing links")) {
                     if adjacent.isEmpty { Text(tr("Aucun lien.", "No links.")).foregroundStyle(.secondary) }
                     ForEach(adjacent) { edge in
@@ -100,20 +132,69 @@ struct NativeWorkspaceLinksView: View {
             }
         }
         .navigationTitle(tr("Relations", "Relationships"))
-        .task { reload() }
+        .onAppear { reload() }
+        .onChange(of: activeSpace) { _ in reload() }
         .confirmationDialog(tr("Retirer cette relation ?", "Remove this relationship?"), isPresented: Binding(get: { pendingRemove != nil }, set: { if !$0 { pendingRemove = nil } }), titleVisibility: .visible) {
             Button(tr("Retirer", "Remove"), role: .destructive) { if let id = pendingRemove { remove(id) }; pendingRemove = nil }
             Button(tr("Annuler", "Cancel"), role: .cancel) { pendingRemove = nil }
         }
     }
     private func reload() {
-        do { snapshot = try NativeWorkspaceStore.defaultStore().load(); notice = "" }
-        catch { snapshot = nil; notice = tr("Impossible de charger les notes.", "Unable to load notes.") }
+        let token = NativeAccountLoadToken()
+        guard token == originToken else {
+            snapshot = nil; data = Data(); loadedToken = nil; pendingRemove = nil; query = ""
+            notice = tr("Espace modifié.", "Account space changed.")
+            return
+        }
+        do {
+            let store = try NativeWorkspaceStore.defaultStore()
+            let snapshot = try store.load()
+            let trash = try store.trash(in: snapshot)
+            guard token.matchesCurrent() else { return }
+            let key = token.space.key(NativeWorkspaceLinkRules.baseKey)
+            let defaults = UserDefaults.standard
+            let raw = defaults.object(forKey: key)
+            guard raw == nil || raw is Data else {
+                self.snapshot = nil; data = Data(); loadedToken = nil
+                notice = tr("Liens indisponibles. Aucune écriture effectuée.", "Links unavailable. Nothing was written.")
+                return
+            }
+            let stored = (raw as? Data) ?? Data()
+            guard let decoded = NativeWorkspaceLinkRules.decode(stored) else {
+                self.snapshot = nil
+                data = Data()
+                loadedToken = nil
+                notice = tr("Liens indisponibles. Aucune écriture effectuée.", "Links unavailable. Nothing was written.")
+                return
+            }
+            let reconciled = NativeWorkspaceLinkRules.reconcile(decoded, in: snapshot, trash: trash)
+            var current = stored
+            if reconciled != decoded {
+                guard let encoded = NativeWorkspaceLinkRules.encode(reconciled) else {
+                    self.snapshot = nil
+                    data = Data()
+                    loadedToken = nil
+                    notice = tr("Enregistrement impossible.", "Unable to save.")
+                    return
+                }
+                UserDefaults.standard.set(encoded, forKey: key)
+                current = encoded
+            }
+            self.snapshot = snapshot
+            data = current
+            loadedToken = token
+            notice = ""
+        } catch {
+            snapshot = nil
+            data = Data()
+            loadedToken = nil
+            notice = tr("Impossible de charger les notes.", "Unable to load notes.")
+        }
     }
     private func add(_ target: NativeWorkspaceNode) {
         reload()
         guard let snapshot, source.resolve(in: snapshot) != nil, target.resolve(in: snapshot) != nil,
-              source != target, var links = edges, links.count < 500,
+              source != target, var links = edges, links.count < NativeWorkspaceLinkRules.maxLinks,
               !links.contains(where: { ($0.from == source && $0.to == target) || ($0.to == source && $0.from == target) }) else {
             notice = tr("Relation déjà présente, indisponible ou limite atteinte.", "Relationship already exists, unavailable, or limit reached."); return
         }
@@ -121,13 +202,17 @@ struct NativeWorkspaceLinksView: View {
         persist(links)
     }
     private func remove(_ id: UUID) {
+        guard originToken.matchesCurrent() else { return }
+        reload()
         guard let links = edges else { return }
         persist(links.filter { $0.id != id })
     }
     private func persist(_ links: [NativeWorkspaceEdge]) {
-        guard let encoded = try? JSONEncoder().encode(links), encoded.count <= 1_000_000 else {
+        guard let token = loadedToken, token.matchesCurrent(),
+              let encoded = NativeWorkspaceLinkRules.encode(links) else {
             notice = tr("Enregistrement impossible.", "Unable to save."); return
         }
+        UserDefaults.standard.set(encoded, forKey: token.space.key(NativeWorkspaceLinkRules.baseKey))
         data = encoded
         notice = tr("Relations enregistrées.", "Relationships saved.")
     }

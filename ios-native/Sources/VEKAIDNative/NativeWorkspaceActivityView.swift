@@ -1,20 +1,37 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// Calendar windows use local midnight boundaries so DST changes cannot stretch or shorten a day.
+enum NativeWorkspaceActivityWindow {
+    static func lastSevenDays(now: Date, calendar: Calendar = .current) -> Range<Date> {
+        let today = calendar.startOfDay(for: now)
+        let lower = calendar.date(byAdding: .day, value: -6, to: today) ?? today
+        let upper = calendar.date(byAdding: .day, value: 1, to: today)
+            ?? today.addingTimeInterval(86_400)
+        return lower..<upper
+    }
+
+    static func nextReview(after date: Date, count: Int, calendar: Calendar = .current) -> Date {
+        let days = [3, 7, 21][min(max(count - 1, 0), 2)]
+        return calendar.date(byAdding: .day, value: days, to: date)
+            ?? date.addingTimeInterval(Double(days) * 86_400)
+    }
+}
+
 /// Review dates live beside Workspace v21, not in its backwards-compatible backup.
 private struct NativeNoteReview: Codable {
     let count: Int
     let at: Date
-    var next: Date { at.addingTimeInterval(Double([3, 7, 21][min(max(count - 1, 0), 2)]) * 86400) }
+    var next: Date { NativeWorkspaceActivityWindow.nextReview(after: at, count: count) }
 }
 
 private struct NativeNoteReviews {
-    private static func url() throws -> URL {
-        try NativeAccounts.personalFolder("VEKAID-Local").appendingPathComponent("note-reviews-v1.json")
+    private static func url(in folder: URL) -> URL {
+        folder.appendingPathComponent("note-reviews-v1.json")
     }
-    static func load() throws -> [String: NativeNoteReview] {
+    static func load(in folder: URL) throws -> [String: NativeNoteReview] {
         do {
-            let raw = try NativeWorkspace.boundedRead(url())
+            let raw = try NativeWorkspace.boundedRead(url(in: folder))
             let values = try JSONDecoder().decode([String: NativeNoteReview].self, from: raw)
             guard values.count <= NativeWorkspace.groupLimit,
                   values.allSatisfy({ (1...256).contains($0.key.utf16.count)
@@ -26,13 +43,14 @@ private struct NativeNoteReviews {
         }
     }
 
-    static func mark(_ id: String, validIDs: Set<String>, repeatSoon: Bool) throws -> [String: NativeNoteReview] {
+    static func mark(_ id: String, validIDs: Set<String>, repeatSoon: Bool,
+                     in folder: URL) throws -> [String: NativeNoteReview] {
         guard validIDs.contains(id) else { throw NativeWorkspace.Rejection.changed }
-        var values = try load().filter { validIDs.contains($0.key) }
+        var values = try load(in: folder).filter { validIDs.contains($0.key) }
         let count = repeatSoon ? 1 : min((values[id]?.count ?? 0) + 1, 3)
         values[id] = NativeNoteReview(count: count, at: Date())
         let data = try JSONEncoder().encode(values)
-        let path = try url()
+        let path = url(in: folder)
         try FileManager.default.createDirectory(at: path.deletingLastPathComponent(), withIntermediateDirectories: true)
         #if os(iOS)
         try data.write(to: path, options: [.atomic, .completeFileProtection])
@@ -52,6 +70,8 @@ struct NativeWorkspaceActivityView: View {
     @State private var group: NativeWorkspace.Group = .notes
     @State private var document: NativeWorkspaceMarkdownDocument?
     @State private var exporting = false
+    @State private var loadedToken: NativeAccountLoadToken?
+    @AppStorage(NativeAccounts.activeSpaceKey) private var activeSpace = ""
 
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
     private func date(_ value: String) -> Date? {
@@ -62,8 +82,11 @@ struct NativeWorkspaceActivityView: View {
         return f.date(from: value)
     }
     private var recent: [NativeWorkspace.Entry] {
-        let start = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
-        return notes.filter { (date($0.date) ?? .distantPast) >= start }
+        let window = NativeWorkspaceActivityWindow.lastSevenDays(now: Date())
+        return notes.filter { entry in
+            guard let value = date(entry.date) else { return false }
+            return window.contains(value)
+        }
     }
     private var due: [NativeWorkspace.Entry] {
         let now = Date()
@@ -76,8 +99,11 @@ struct NativeWorkspaceActivityView: View {
             }
     }
     private var reviewedThisWeek: Int {
-        let start = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
-        return notes.filter { (reviews[$0.id]?.at ?? .distantPast) >= start }.count
+        let window = NativeWorkspaceActivityWindow.lastSevenDays(now: Date())
+        return notes.filter { note in
+            guard let reviewed = reviews[note.id]?.at else { return false }
+            return window.contains(reviewed)
+        }.count
     }
     @State private var weeklyExpanded: Set<String> = []
 
@@ -91,7 +117,7 @@ struct NativeWorkspaceActivityView: View {
         VEKAIDSignatureList(editorial: true) {
             if loading { ProgressView() }
             if error { Text(tr("Données indisponibles", "Data unavailable")).foregroundStyle(.secondary) }
-            if !loading && !error {
+            if !loading && !error && loadedToken?.matchesCurrent() == true {
                 Section {
                     Text(tr("\(recent.count) notes ajoutées en sept jours", "\(recent.count) notes added in seven days"))
                     ForEach(recent.prefix(10)) { note in
@@ -146,35 +172,78 @@ struct NativeWorkspaceActivityView: View {
             }
         }
         .navigationTitle(tr("Activité", "Activity"))
-        .task { reload() }
+        .onAppear { reload() }
+        .onChange(of: activeSpace) { _ in
+            notes = []; reviews = [:]; weeklyExpanded = []; loadedToken = nil
+            document = nil; exporting = false
+            reload()
+        }
         .fileExporter(isPresented: $exporting, document: document, contentType: .plainText, defaultFilename: "VEKAID-\(group.rawValue).md") { result in
             defer { document = nil }
             if case .failure(let failure) = result, (failure as? CocoaError)?.code != .userCancelled { error = true }
         }
     }
 
+    private func store(in folder: URL) -> NativeWorkspaceStore {
+        NativeWorkspaceStore(path: folder.appendingPathComponent("workspace-v21.json"))
+    }
+
     private func reload() {
+        let token = NativeAccountLoadToken()
+        if loadedToken != token { notes = []; reviews = [:]; weeklyExpanded = [] }
         do {
-            notes = try NativeWorkspaceStore.defaultStore().load()[.notes]
-            reviews = try NativeNoteReviews.load()
+            let folder = try NativeAccounts.personalFolder("VEKAID-Local")
+            let notes = try store(in: folder).load()[.notes]
+            let reviews = try NativeNoteReviews.load(in: folder)
+            guard token.matchesCurrent() else {
+                self.notes = []
+                self.reviews = [:]
+                loadedToken = nil
+                error = false
+                loading = false
+                return
+            }
+            self.notes = notes
+            self.reviews = reviews
+            loadedToken = token
             error = false
         } catch { self.error = true }
         loading = false
     }
     private func mark(_ note: NativeWorkspace.Entry, repeatSoon: Bool) {
+        guard let token = loadedToken, token.matchesCurrent() else {
+            notes = []
+            reviews = [:]
+            loadedToken = nil
+            error = false
+            return
+        }
         do {
-            let current = try NativeWorkspaceStore.defaultStore().load()[.notes]
+            let folder = try NativeAccounts.personalFolder("VEKAID-Local")
+            let current = try store(in: folder).load()[.notes]
             guard current.contains(note) else { throw NativeWorkspace.Rejection.changed }
-            reviews = try NativeNoteReviews.mark(note.id, validIDs: Set(current.map(\.id)), repeatSoon: repeatSoon)
+            let updated = try NativeNoteReviews.mark(note.id, validIDs: Set(current.map(\.id)),
+                                                     repeatSoon: repeatSoon, in: folder)
+            guard token.matchesCurrent() else {
+                notes = []
+                reviews = [:]
+                loadedToken = nil
+                error = false
+                return
+            }
+            reviews = updated
             notes = current
         } catch { self.error = true }
     }
     private func export() {
+        guard let token = loadedToken, token.matchesCurrent() else { return }
         do {
-            let snapshot = try NativeWorkspaceStore.defaultStore().load()
+            let folder = try NativeAccounts.personalFolder("VEKAID-Local")
+            let snapshot = try store(in: folder).load()
             let text = snapshot[group].map { entry in
                 "## " + entry.title.replacingOccurrences(of: "\n", with: " ") + "\n\n" + entry.date + "\n\n" + entry.body + "\n"
             }.joined(separator: "\n---\n\n")
+            guard token.matchesCurrent() else { return }
             document = NativeWorkspaceMarkdownDocument(data: Data(text.utf8))
             exporting = true
         } catch { self.error = true }

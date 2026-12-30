@@ -1,5 +1,87 @@
 import SwiftUI
 
+/// Captured once before reading personal stores; stale asynchronous results are discarded.
+struct NativeAccountLoadToken: Equatable, Sendable {
+    let space: NativeAccounts.Space
+
+    init(defaults: UserDefaults = .standard) {
+        space = NativeAccounts.activeSpace(defaults)
+    }
+
+    func matchesCurrent(_ defaults: UserDefaults = .standard) -> Bool {
+        space == NativeAccounts.activeSpace(defaults)
+    }
+}
+
+enum NativeUnifiedSearchDateRange: Int, CaseIterable, Identifiable {
+    case all = 0, today = 1, week = 7, month = 30
+    var id: Int { rawValue }
+    func title(_ fr: Bool) -> String {
+        switch self {
+        case .all: return fr ? "Toutes les dates" : "Any date"
+        case .today: return fr ? "Aujourd’hui" : "Today"
+        case .week: return fr ? "7 derniers jours" : "Last 7 days"
+        case .month: return fr ? "30 derniers jours" : "Last 30 days"
+        }
+    }
+    func bounds(now: Date, calendar: Calendar = .current) -> Range<Date>? {
+        guard self != .all else { return nil }
+        let today = calendar.startOfDay(for: now)
+        let upper = calendar.date(byAdding: .day, value: 1, to: today)
+            ?? today.addingTimeInterval(86_400)
+        let lower = calendar.date(byAdding: .day, value: -(max(rawValue, 1) - 1), to: today) ?? today
+        return lower..<upper
+    }
+}
+
+enum NativeUnifiedSearchDateParser {
+    static func date(_ value: String?) -> Date? {
+        guard let value, !value.isEmpty else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = iso.date(from: value) { return date }
+        iso.formatOptions = [.withInternetDateTime]
+        if let date = iso.date(from: value) { return date }
+        guard value.count == 10 else { return nil }
+        let parts = value.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.count == 3,
+              let year = Int(parts[0]), let month = Int(parts[1]), let day = Int(parts[2]) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        guard let date = calendar.date(from: DateComponents(year: year, month: month, day: day)) else { return nil }
+        let check = calendar.dateComponents([.year, .month, .day], from: date)
+        guard check.year == year, check.month == month, check.day == day else { return nil }
+        return date
+    }
+}
+
+enum NativeSearchHistory {
+    static let enabledBaseKey = "vekaid.native.searchHistoryEnabled.v1"
+    static let baseKey = "vekaid.native.searchHistory.v1"
+    static let limit = 12
+    static let maxLength = 120
+
+    static func terms(from data: Data, enabled: Bool) -> [String] {
+        guard enabled, let decoded = try? JSONDecoder().decode([String].self, from: data),
+              decoded.count <= limit,
+              decoded.allSatisfy({ !$0.isEmpty && $0.count <= maxLength &&
+                  $0 == $0.trimmingCharacters(in: .whitespacesAndNewlines) }) else { return [] }
+        return decoded
+    }
+
+    static func adding(_ term: String, to data: Data, enabled: Bool) -> Data {
+        guard enabled else { return Data() }
+        let trimmed = term.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.count <= maxLength else { return data }
+        let next = [trimmed] + terms(from: data, enabled: true).filter { $0 != trimmed }
+        return (try? JSONEncoder().encode(Array(next.prefix(limit)))) ?? Data()
+    }
+
+    static func cleared(enabled: Bool, data: Data) -> Data {
+        enabled ? data : Data()
+    }
+}
+
 /// A temporary in-memory lookup across existing account-local stores. No new persistent index.
 struct NativeUnifiedSearchView: View {
     let language: NativeShellLocale
@@ -11,46 +93,87 @@ struct NativeUnifiedSearchView: View {
     @State private var filter: Module?
     @State private var loading = true
     @State private var unavailable: [Module] = []
-    @State private var dateRange: DateRange = .all
-    @AppStorage(NativeAccounts.storageKey("vekaid.native.searchHistoryEnabled.v1")) private var historyEnabled = false
-    @AppStorage(NativeAccounts.storageKey("vekaid.native.searchHistory.v1")) private var historyData = Data()
+    @State private var dateRange: NativeUnifiedSearchDateRange = .all
+    @State private var historyEnabled = false
+    @State private var historyData = Data()
+    @State private var historyToken: NativeAccountLoadToken?
+    @State private var resultToken: NativeAccountLoadToken?
+    @State private var originToken = NativeAccountLoadToken()
+    @AppStorage(NativeAccounts.activeSpaceKey) private var activeSpace = ""
+    @State private var loadGeneration = UUID()
 
-    private enum DateRange: Int, CaseIterable, Identifiable {
-        case all = 0, today = 1, week = 7, month = 30
-        var id: Int { rawValue }
-        func title(_ fr: Bool) -> String {
-            switch self {
-            case .all: return fr ? "Toutes les dates" : "Any date"
-            case .today: return fr ? "Aujourd’hui" : "Today"
-            case .week: return fr ? "7 derniers jours" : "Last 7 days"
-            case .month: return fr ? "30 derniers jours" : "Last 30 days"
+    private var history: [String] {
+        guard let token = historyToken, token.matchesCurrent() else { return [] }
+        return NativeSearchHistory.terms(from: historyData, enabled: historyEnabled)
+    }
+
+    private func syncSpace() {
+        let token = NativeAccountLoadToken()
+        guard token == originToken else {
+            loadGeneration = UUID()
+            items = []; unavailable = []; query = ""; filter = nil; dateRange = .all
+            historyData = Data(); historyEnabled = false; historyToken = nil; resultToken = nil
+            loading = false
+            return
+        }
+        if let resultToken, !resultToken.matchesCurrent() {
+            items = []
+            unavailable = []
+            self.resultToken = nil
+        }
+        if historyToken != token {
+            historyToken = token
+            let defaults = UserDefaults.standard
+            historyEnabled = defaults.bool(forKey: token.space.key(NativeSearchHistory.enabledBaseKey))
+            let dataKey = token.space.key(NativeSearchHistory.baseKey)
+            let stored = defaults.data(forKey: dataKey) ?? Data()
+            if historyEnabled {
+                historyData = stored
+            } else {
+                if !stored.isEmpty { defaults.removeObject(forKey: dataKey) }
+                historyData = Data()
             }
+        } else if !historyEnabled && !historyData.isEmpty {
+            clearHistory()
         }
     }
-    private var history: [String] {
-        guard historyEnabled, let decoded = try? JSONDecoder().decode([String].self, from: historyData),
-              decoded.count <= 12, decoded.allSatisfy({ $0.count <= 120 }) else { return [] }
-        return decoded
+
+    private func setHistoryEnabled(_ enabled: Bool) {
+        syncSpace()
+        guard let token = historyToken, token.matchesCurrent() else { return }
+        historyEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: token.space.key(NativeSearchHistory.enabledBaseKey))
+        if !enabled { clearHistory() }
     }
+
+    private func clearHistory() {
+        historyData = Data()
+        guard let token = historyToken, token.matchesCurrent() else { return }
+        UserDefaults.standard.removeObject(forKey: token.space.key(NativeSearchHistory.baseKey))
+        historyData = NativeSearchHistory.cleared(enabled: historyEnabled, data: historyData)
+    }
+
     private func remember() {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard historyEnabled, !term.isEmpty, term.count <= 120 else { return }
-        let next = [term] + history.filter { $0 != term }
-        if let bytes = try? JSONEncoder().encode(Array(next.prefix(12))) { historyData = bytes }
-    }
-    private func parseDate(_ value: String?) -> Date? {
-        guard let value, !value.isEmpty else { return nil }
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = iso.date(from: value) { return date }
-        iso.formatOptions = [.withInternetDateTime]
-        if let date = iso.date(from: value) { return date }
-        guard value.count == 10 else { return nil }
-        let format = DateFormatter()
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.calendar = Calendar(identifier: .gregorian)
-        format.dateFormat = "yyyy-MM-dd"
-        return format.date(from: value)
+        if let resultToken, !resultToken.matchesCurrent() {
+            items = []
+            self.resultToken = nil
+            historyData = Data()
+            return
+        }
+        syncSpace()
+        guard let token = historyToken, token.matchesCurrent(),
+              resultToken == nil || resultToken == token else {
+            historyData = Data()
+            return
+        }
+        guard historyEnabled else {
+            if !historyData.isEmpty { clearHistory() }
+            return
+        }
+        let next = NativeSearchHistory.adding(query, to: historyData, enabled: true)
+        guard next != historyData else { return }
+        historyData = next
+        UserDefaults.standard.set(next, forKey: token.space.key(NativeSearchHistory.baseKey))
     }
 
     private enum Module: String, CaseIterable, Identifiable {
@@ -94,18 +217,17 @@ struct NativeUnifiedSearchView: View {
     private var fr: Bool { language.identifier == "fr" }
     private func tr(_ a: String, _ b: String) -> String { fr ? a : b }
     private var visible: [Hit] {
+        guard originToken.matchesCurrent(), resultToken?.matchesCurrent() == true else { return [] }
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return [] }
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let lower = calendar.date(byAdding: .day, value: 1 - dateRange.rawValue, to: today) ?? today
-        let upper = calendar.date(byAdding: .day, value: 1, to: today) ?? Date()
+        let window = dateRange.bounds(now: Date(), calendar: calendar)
         return Array(items.lazy.filter { item in
             guard (filter == nil || item.module == filter),
                   [item.title, item.body, item.source].contains(where: { $0.localizedStandardContains(term) }) else { return false }
-            guard dateRange != .all else { return true }
-            guard let date = parseDate(item.date) else { return false }
-            return date >= lower && date < upper
+            guard let window else { return true }
+            guard let date = NativeUnifiedSearchDateParser.date(item.date) else { return false }
+            return window.contains(date)
         }.prefix(100))
     }
 
@@ -135,18 +257,19 @@ struct NativeUnifiedSearchView: View {
                     ForEach(Module.allCases) { module in Text(module.title(fr)).tag(Optional(module)) }
                 }
                 Picker(tr("Date", "Date"), selection: $dateRange) {
-                    ForEach(DateRange.allCases) { range in Text(range.title(fr)).tag(range) }
+                    ForEach(NativeUnifiedSearchDateRange.allCases) { range in Text(range.title(fr)).tag(range) }
                 }
                 if dateRange != .all {
                     Text(tr("Les éléments sans date sont exclus.", "Undated items are excluded.")).font(.caption).foregroundStyle(.secondary)
                 }
-                Toggle(tr("Conserver mes recherches sur cet appareil", "Keep my searches on this device"), isOn: $historyEnabled)
+                Toggle(tr("Conserver mes recherches sur cet appareil", "Keep my searches on this device"),
+                       isOn: Binding(get: { historyEnabled }, set: { setHistoryEnabled($0) }))
                 if historyEnabled && !history.isEmpty {
                     DisclosureGroup(tr("Recherches récentes", "Recent searches")) {
                         ForEach(history, id: \.self) { term in
                             Button { query = term; dateRange = .all } label: { Label(term, systemImage: "clock.arrow.circlepath") }
                         }
-                        Button(tr("Effacer l’historique", "Clear history"), role: .destructive) { historyData = Data() }
+                        Button(tr("Effacer l’historique", "Clear history"), role: .destructive) { clearHistory() }
                     }
                 }
                 if loading { ProgressView() }
@@ -171,9 +294,10 @@ struct NativeUnifiedSearchView: View {
         }
         .searchable(text: $query, prompt: Text(tr("Rechercher partout", "Search everywhere")))
         .onSubmit(of: .search) { remember() }
-        .onChange(of: historyEnabled) { enabled in if !enabled { historyData = Data() } }
+        .onAppear { syncSpace() }
+        .onChange(of: activeSpace) { _ in syncSpace() }
         .navigationTitle(tr("Recherche locale", "Local search"))
-        .task { await load() }
+        .task { syncSpace(); await load() }
         .refreshable { await load() }
     }
 
@@ -235,11 +359,20 @@ struct NativeUnifiedSearchView: View {
     }
 
     @MainActor private func load() async {
+        syncSpace()
+        let token = NativeAccountLoadToken()
+        guard token == originToken else { return }
+        let generation = UUID()
+        loadGeneration = generation
+        resultToken = nil
+        items = []
+        unavailable = []
         loading = true
-        defer { loading = false }
+        defer { if loadGeneration == generation { loading = false } }
         var result: [Hit] = []
         var missing: [Module] = []
         if let edition = await reader.offline() {
+            guard token.matchesCurrent(), loadGeneration == generation else { return }
             for article in edition.edition.items {
                 let content = article.localized(language.identifier)
                 result.append(Hit(id: "briefing-" + article.url.absoluteString, module: .briefing, title: content.title,
@@ -280,8 +413,9 @@ struct NativeUnifiedSearchView: View {
                                   date: evidence.createdAt, evidenceID: evidence.id))
             }
         } catch { missing.append(.evidence) }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, token.matchesCurrent(), loadGeneration == generation else { return }
         items = result
         unavailable = missing
+        resultToken = token
     }
 }
