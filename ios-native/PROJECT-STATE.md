@@ -237,3 +237,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Optional Academy session Live Activity
 - Base 51073853664c9fce5fd4c03a0c11c9d5d19ea7c8. Public target only, iOS 16.2+. Explicit toolbar action to request or stop local activity. Only answered count, total and language flag shared. Lock Screen and Dynamic Island presentations use the same source definition. No remote push token. Stop when leaving session controls, stale after an hour.
 - Static review of target wiring and data fields. Device validation pending for availability, dismissal, toolbar overflow, app lock, session completion/restart and rapid answers. No build or simulator run.
+
+
+### Connect — optional local invitation presence
+- Base 004655644012caf3b9635955c4eeeb9178fe2714. Explicit, 15-second iOS Bonjour browse for _vekaid-pair._tcp. No endpoint is used to authorize or open a connection. Existing QR and Tailscale checks remain. Windows troubleshooting option requests an announcement only during a valid invitation using Apple-signed Bonjour/dns-sd.exe if installed. No token, invite link or TXT data passed. Normal clear/expiry/exit stops the child. Local network peers can see advertised host presence.
+- PowerShell parser accepted new function block. Not tested on LAN. Companion download remains pinned to the existing release without this optional feature. Requires updated companion packaging, availability check of the signed tool, actual iPhone permission and timeout testing. No app build.

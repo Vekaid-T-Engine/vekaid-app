@@ -24,6 +24,9 @@ struct NativeWindowsConnectionGuide: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             NativeUXPanel(title: tr("2. Connecter mon iPhone", "2. Connect my iPhone"), icon: "lock.shield", emphasized: false) {
+                if Bundle.main.object(forInfoDictionaryKey: "NSBonjourServices") != nil {
+                    InvitationPresenceView(french: fr)
+                }
                 Text(tr("Dans VEKAID Connect, clique sur le grand bouton Connecter mon iPhone. L’assistant vérifie Python et Tailscale, lance le service et prépare le QR. Autorise uniquement les demandes que tu comprends.", "In VEKAID Connect select the large Connect my iPhone button. It checks Python and Tailscale, starts the service and prepares the QR. Approve only requests you understand."))
                 Text(tr("Si nécessaire, installe Python et Tailscale depuis leurs sites officiels. Connecte Tailscale sur les deux appareils au même réseau privé autorisé. Laisse la fenêtre du service ouverte.", "If needed, install Python and Tailscale from their official sites. Sign in to the same authorized private network on both devices. Keep the service window open."))
                     .font(.footnote).foregroundStyle(.secondary)

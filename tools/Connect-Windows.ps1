@@ -71,6 +71,7 @@ $script:pendingActions = New-Object System.Collections.Queue
 function Invoke-CompanionAction([string]$actionID) {
     try {
         switch ($actionID) {
+            'bonjour' { Invoke-InvitationPresence; break }
             'check' { Invoke-CheckPrerequisites; break }
             'python' { Start-Process 'https://www.python.org/downloads/windows/'; break }
             'tailscale' { Start-Process 'https://tailscale.com/download'; break }
@@ -180,7 +181,7 @@ function Set-Status($value) {
 $script:stepLabel = Add-Text (T '1  Préparer  ·  2  Connexion privée  ·  3  Scanner' '1  Prepare  ·  2  Private network  ·  3  Scan') 29 -Muted
 Add-Button (T 'Connecter mon iPhone' 'Connect my iPhone') 'guided' -Primary
 function Update-Advanced {
-    foreach($id in @('check','python','tailscale','start','https','installqr','pair','help')){
+    foreach($id in @('check','python','tailscale','start','https','installqr','pair','bonjour','help')){
         if($script:controls.ContainsKey($id)){$script:controls[$id].Visible = $script:advanced}
     }
     if($script:controls.ContainsKey('advanced')){
@@ -339,7 +340,40 @@ function Invoke-InstallQR {
     Set-Status (T 'Composant QR installé. Tu peux générer une invitation.' 'QR component installed. You can generate an invitation.')
 }
 Add-Button (T 'Installer le composant QR gratuit (facultatif)' 'Install the free QR component (optional)') 'installqr' -Secondary
+$script:presenceProcess = $null
+function Stop-InvitationPresence {
+    $process = $script:presenceProcess
+    $script:presenceProcess = $null
+    if($null -ne $process){
+        try { if(!$process.HasExited){$process.Kill()} } catch {} finally { $process.Dispose() }
+    }
+}
+function Invoke-InvitationPresence {
+    if($script:presenceProcess){
+        Stop-InvitationPresence
+        Set-Status (T 'Annonce Bonjour arrêtée.' 'Bonjour announcement stopped.')
+        return
+    }
+    if(!$script:invite -or [DateTime]::Now -ge $script:expires){
+        Set-Status (T 'Génère une invitation au préalable.' 'Generate an invitation first.')
+        return
+    }
+    $binary = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Bonjour\dns-sd.exe'
+    if(!(Test-Path -LiteralPath $binary -PathType Leaf)){
+        Set-Status (T 'Outil Bonjour indisponible. Utilise le QR.' 'Bonjour tool unavailable. Use the QR code.')
+        return
+    }
+    $signature = Get-AuthenticodeSignature -LiteralPath $binary
+    if($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )O=Apple Inc\.(,|$)'){
+        Set-Status (T 'Signature Apple non vérifiée. Utilise le QR.' 'Apple signature unverified. Use the QR code.')
+        return
+    }
+    if([DateTime]::Now -ge $script:expires){return}
+    $script:presenceProcess = Start-Process -FilePath $binary -ArgumentList @('-R','VEKAID','_vekaid-pair._tcp','local.','443') -WindowStyle Hidden -PassThru
+    Set-Status (T 'Annonce demandée. Clique à nouveau pour arrêter. Le QR reste nécessaire.' 'Announcement requested. Click again to stop. QR still required.')
+}
 function Clear-Invitation {
+    Stop-InvitationPresence
     if($picture -and !$picture.IsDisposed){
         if($picture.Image){$picture.Image.Dispose();$picture.Image=$null}
         $picture.Visible = $false
@@ -395,6 +429,7 @@ function Invoke-GenerateInvitation {
     $script:panel.ScrollControlIntoView($picture)
     Set-Status (T 'Scanne le QR dans Live Intelligence puis touche Associer cet appareil. Invitation à usage unique, valable 5 min.' 'Scan the QR in Live Intelligence then tap Pair this device. Single-use invitation, valid 5 min.')
 }
+Add-Button (T 'Bonjour : annoncer le PC sur le réseau local / arrêter' 'Bonjour: advertise this PC on the local network / stop') 'bonjour' -Secondary
 Add-Button (T 'Générer une nouvelle invitation' 'Generate a new invitation') 'pair'
 Add-Button (T 'Recopier le lien privé' 'Copy private link again') 'copy' -Secondary
 Add-Button (T 'Aide et options de dépannage' 'Help and troubleshooting') 'advanced' -Secondary
