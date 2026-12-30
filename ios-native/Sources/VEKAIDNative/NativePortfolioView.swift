@@ -50,14 +50,16 @@ struct NativePortfolioView: View {
                 if !linkedOnly {
                     if let application {
                         let linked = records.filter { application.arguments[$0.id] != nil }
-                        if linked.count == application.arguments.count {
-                            NavigationLink {
-                                NativeApplicationPrep(language: language, entries: linked, draft: application)
-                            } label: {
-                                Label(language.identifier == "fr" ? "Reprendre ma candidature" : "Resume application", systemImage: "doc.text")
-                            }
-                        } else {
-                            Text(language.identifier == "fr" ? "Une preuve du brouillon est indisponible." : "A draft record is unavailable.")
+                        NavigationLink {
+                            NativeApplicationPrep(language: language, entries: linked, draft: application)
+                        } label: {
+                            Label(language.identifier == "fr" ? "Reprendre ma candidature" : "Resume application", systemImage: "doc.text")
+                        }
+                        if linked.count != application.arguments.count {
+                            Text(language.identifier == "fr"
+                                 ? "Une preuve est indisponible : son texte reste récupérable dans le brouillon, sans être partagé."
+                                 : "A proof is unavailable: its text can still be recovered from the draft and is never shared.")
+                                .font(.footnote).foregroundStyle(.secondary)
                         }
                         Button(language.identifier == "fr" ? "Supprimer la candidature enregistrée" : "Delete saved application", role: .destructive) {
                             deletingApplication = true
@@ -274,10 +276,24 @@ private struct NativePortfolioDocument: FileDocument {
 
 enum NativePortfolioExport {
     static func shareReference(_ item: NativeSkillEvidence) -> String {
-        if item.ref.hasPrefix("vekaid-audit:") { return "" }
-        if item.ref.hasPrefix("vekaid-mission:"), UUID(uuidString: String(item.ref.dropFirst("vekaid-mission:".count))) != nil { return "" }
-        if item.ref.hasPrefix("vekaid-lesson:"), Int(item.ref.dropFirst("vekaid-lesson:".count)) != nil { return "" }
-        return item.ref
+        let value = item.ref.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.hasPrefix("vekaid-"),
+              let url = URL(string: value),
+              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              let host = url.host?.lowercased(), !host.isEmpty,
+              url.user == nil, url.password == nil,
+              !isPrivateHost(host) else { return "" }
+        return value
+    }
+
+    private static func isPrivateHost(_ host: String) -> Bool {
+        // A syntactic filter, not a DNS/public-reachability assertion. Exclude all literal
+        // addresses and local/private naming conventions rather than risk exporting them.
+        let name = host.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        if !name.contains(".") || name.contains(":") || name.contains("[") { return true }
+        if name.split(separator: ".").allSatisfy({ $0.allSatisfy(\.isNumber) }) { return true }
+        return [".local", ".localhost", ".localdomain", ".internal", ".lan", ".home", ".home.arpa", ".ts.net"]
+            .contains { name.hasSuffix($0) }
     }
 
     private static func escaped(_ value: String) -> String {

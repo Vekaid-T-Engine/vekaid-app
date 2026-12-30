@@ -358,6 +358,7 @@ struct NativeOnboardingView: View {
     private func heading(_ key: NativeOnboarding.TextKey, id: String) -> some View {
         Text(copy(key))
             .font(.largeTitle.bold())
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier(id)
     }
@@ -367,6 +368,8 @@ struct NativeOnboardingView: View {
 
 // Account-scoped, optional setup. Every selection is persisted immediately; Skip never erases it.
 struct NativePersonalSetup: View {
+    /// Seven persisted questions: role, level, goal, interest, pace, name and photo.
+    static let stepCount = 7
     static let levelKey = "vekaid.native.personal.level.v1"
     static let interestKey = "vekaid.native.personal.interest.v1"
     static let goalKey = "vekaid.native.personal.goal.v1"
@@ -413,27 +416,34 @@ struct NativePersonalSetup: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 12) {
-                HStack {
+                HStack(alignment: .center, spacing: 8) {
                     let target = NativeTouchTargets.minimum(44, enlarged: largerTouchTargets)
                     Button { if step > 0 { move(step - 1) } else if editing { complete() } } label: {
-                        Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: target, height: target)
+                        Image(systemName: "chevron.backward").font(.body.weight(.semibold)).frame(width: target, height: target)
                             .background(.white.opacity(0.09), in: Circle())
                     }
                     // On the first step of the initial setup, Back must not silently skip every
-                    // remaining question: "Passer" remains the explicit skip action.
+                    // remaining question: "Passer" remains the explicit skip action. In edit mode
+                    // step 1 Back returns to the caller instead of restarting the initial setup.
                     .disabled(step == 0 && !editing)
                     .opacity(step == 0 && !editing ? 0 : 1)
                     .accessibilityHidden(step == 0 && !editing)
                     .accessibilityLabel(Text(NativeOnboarding.text(.back, locale: language.identifier)))
-                    Spacer()
-                    Text("\(step + 1) / 7").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                    Spacer()
+                    .accessibilityIdentifier("native-personal-setup-back")
+                    Spacer(minLength: 4)
+                    Text(verbatim: NativeLocalizedCount.isolated(step + 1, locale: language.locale) + " / "
+                        + NativeLocalizedCount.isolated(Self.stepCount, locale: language.locale))
+                        .font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
                     Button(NativeOnboarding.text(.skip, locale: language.identifier), action: complete)
-                        .font(.subheadline.weight(.semibold)).frame(minHeight: target)
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: target)
                         .accessibilityIdentifier("native-personal-setup-skip")
                 }
                 HStack(spacing: 5) {
-                    ForEach(0..<7, id: \.self) { index in
+                    ForEach(0..<Self.stepCount, id: \.self) { index in
                         Capsule().fill(index <= step ? VEKAIDTheme.accessibleAccent : Color.white.opacity(0.13))
                             .frame(height: 4)
                     }
@@ -465,7 +475,7 @@ struct NativePersonalSetup: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                Button { if step == 6 { complete() } else { move(step + 1) } } label: {
+                Button { if step == Self.stepCount - 1 { complete() } else { move(step + 1) } } label: {
                     Text(copy(step == 6 ? .openSpaceAction : .continueAction))
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)

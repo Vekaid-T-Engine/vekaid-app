@@ -170,6 +170,7 @@ struct NativeCareerGoalView: View {
         .navigationTitle(tr("Cap professionnel", "Career goal"))
         .task { reload() }
         .onAppear { if loaded { reload() } }
+        .onChange(of: plan.active?.id) { _ in confirmDelete = false }
         .confirmationDialog(tr("Supprimer ce cap ?", "Delete goal?"), isPresented: $confirmDelete) {
             Button(tr("Supprimer", "Delete"), role: .destructive) {
                 guard let active = plan.active else { return }

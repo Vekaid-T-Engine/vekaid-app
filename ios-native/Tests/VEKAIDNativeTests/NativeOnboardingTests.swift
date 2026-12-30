@@ -33,6 +33,21 @@ final class NativeOnboardingTests: XCTestCase {
         }
     }
 
+    func testPersonalSetupHasSevenStepsAndNamesAllSixProfilesInSixteenLanguages() {
+        XCTAssertEqual(NativePersonalSetup.stepCount, 7)
+        XCTAssertEqual(NativeLearnerProfile.allCases.count, 6)
+        for code in NativeShellLocale.supported {
+            let names = NativeLearnerProfile.allCases.map { $0.name(code) }
+            XCTAssertTrue(names.allSatisfy { !$0.isEmpty }, code)
+            XCTAssertEqual(Set(names).count, 6, code)
+            for profile in NativeLearnerProfile.allCases {
+                let plan = profile.experience(code)
+                XCTAssertFalse(plan.headline.isEmpty, "\(code) \(profile.rawValue)")
+                XCTAssertFalse(plan.action.isEmpty, "\(code) \(profile.rawValue)")
+            }
+        }
+    }
+
     func testWalkthroughOnlyAdvancesOnRealDestinationsAndNeverRestartsItself() {
         XCTAssertEqual(NativeHomeWalkthrough.inactive.visitingWork(), .inactive)
         XCTAssertEqual(NativeHomeWalkthrough.inactive.visitingAcademy(), .inactive)

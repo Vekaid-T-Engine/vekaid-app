@@ -92,6 +92,51 @@ final class NativeAccountsTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: NativeAccounts.Space.account(ada).key("vekaid.native.missions.v1")))
     }
 
+    func testUnreadableRegistryIsNeverTreatedAsAnAbsentOrEmptyAccountList() throws {
+        let corrupt = Data("not-an-account-list".utf8)
+        defaults.set(corrupt, forKey: NativeAccountRegistry.storageKey)
+        XCTAssertThrowsError(try NativeAccountRegistry.load(defaults)) {
+            XCTAssertEqual($0 as? NativeAccountRegistry.StorageFailure, .unreadableRegistry)
+        }
+        XCTAssertThrowsError(try NativeAccountRegistry.signIn(provider: .email, subject: "uid", attachGuestData: false, defaults: defaults))
+        XCTAssertEqual(defaults.data(forKey: NativeAccountRegistry.storageKey), corrupt, "Sign-in never overwrites unreadable accounts")
+        XCTAssertThrowsError(try NativeAccountRegistry.delete(ada, defaults: defaults))
+        XCTAssertEqual(defaults.data(forKey: NativeAccountRegistry.storageKey), corrupt, "Delete never wipes other accounts")
+    }
+
+    func testWrongRegistryValueTypeIsNotTreatedAsFirstLaunch() throws {
+        defaults.set("unreadable-fixture", forKey: NativeAccountRegistry.storageKey)
+        XCTAssertThrowsError(try NativeAccountRegistry.load(defaults))
+        XCTAssertThrowsError(try NativeAccountRegistry.signIn(provider: .email, subject: "fixture", attachGuestData: false, defaults: defaults))
+        XCTAssertEqual(defaults.string(forKey: NativeAccountRegistry.storageKey), "unreadable-fixture")
+    }
+
+    func testGuestAndAccountsKeepFictitiousDataIsolated() throws {
+        let key = "vekaid.native.missions.v1"
+        let first = try NativeAccountRegistry.signIn(provider: .apple, subject: "fixture-a", attachGuestData: true, defaults: defaults)
+        let second = try NativeAccountRegistry.signIn(provider: .google, subject: "fixture-b", attachGuestData: false, defaults: defaults)
+        let guest = Data("guest-fixture".utf8), a = Data("account-a-fixture".utf8), b = Data("account-b-fixture".utf8)
+        defaults.set(guest, forKey: key)
+        defaults.set(a, forKey: NativeAccounts.Space.account(first.id).key(key))
+        defaults.set(b, forKey: NativeAccounts.Space.account(second.id).key(key))
+
+        defaults.set(first.id.uuidString, forKey: NativeAccounts.activeSpaceKey)
+        XCTAssertEqual(defaults.data(forKey: NativeAccounts.storageKey(key, defaults: defaults)), a)
+        defaults.set(second.id.uuidString, forKey: NativeAccounts.activeSpaceKey)
+        XCTAssertEqual(defaults.data(forKey: NativeAccounts.storageKey(key, defaults: defaults)), b)
+        defaults.removeObject(forKey: NativeAccounts.activeSpaceKey)
+        XCTAssertEqual(defaults.data(forKey: NativeAccounts.storageKey(key, defaults: defaults)), guest)
+
+        let support = FileManager.default.temporaryDirectory.appendingPathComponent("vekaid-isolation-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: support) }
+        try NativeAccountRegistry.delete(first.id, defaults: defaults, supportRoot: support)
+        XCTAssertNil(defaults.object(forKey: NativeAccounts.Space.account(first.id).key(key)))
+        XCTAssertEqual(defaults.data(forKey: NativeAccounts.Space.account(second.id).key(key)), b)
+        XCTAssertEqual(defaults.data(forKey: key), guest)
+        XCTAssertEqual(try NativeAccountRegistry.load(defaults).map(\.id), [second.id])
+    }
+
     func testLinksAreUniqueAndTheLastOneStays() throws {
         var account = NativeAccounts.Account(id: ada, links: [.init(provider: .google, subject: "g-1", linkedAt: .now)], createdAt: .now)
         XCTAssertThrowsError(try account.link(.init(provider: .google, subject: "g-2", linkedAt: .now)))

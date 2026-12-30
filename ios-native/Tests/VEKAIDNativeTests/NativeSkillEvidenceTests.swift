@@ -119,6 +119,32 @@ extension NativeSkillEvidenceTests {
         XCTAssertEqual(preview.additions, [linked])
     }
 
+    func testPortfolioExportNeverLeaksInternalOrLocalReferences() throws {
+        let blocked = [
+            "vekaid-audit:42", "vekaid-mission:" + UUID().uuidString, "vekaid-lesson:42",
+            "file:///private/tmp/evidence.json", "/Users/example/Library/evidence",
+            "C:\\Users\\example\\evidence.json", "http://localhost:8080/report",
+            "http://127.0.0.1/report", "https://192.168.1.8/private",
+            "http://[fd00::1]/private", "https://workstation.example.ts.net/private", "http://intranet/report",
+            "https://user:secret@example.com/public",
+        ]
+        var blockedItems: [NativeSkillEvidence] = []
+        for reference in blocked {
+            let item = try NativeEvidenceRegister.make(skill: .git, kind: .project, proof: "Actual outcome",
+                                                       reference: reference)
+            XCTAssertEqual(NativePortfolioExport.shareReference(item), "", reference)
+            blockedItems.append(item)
+        }
+        let publicItem = try NativeEvidenceRegister.make(skill: .git, kind: .project, proof: "Actual outcome",
+                                                         reference: "https://example.com/public")
+        let language = NativeShellLocale.resolve("en", systemIdentifier: "en")
+        let html = try XCTUnwrap(String(data: NativePortfolioExport.html([publicItem] + blockedItems, language: language), encoding: .utf8))
+        XCTAssertTrue(html.contains("https://example.com/public"))
+        for reference in blocked {
+            XCTAssertFalse(html.contains(reference), reference)
+        }
+    }
+
 }
 
 

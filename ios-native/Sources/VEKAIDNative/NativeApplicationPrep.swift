@@ -42,7 +42,10 @@ struct ApplicationDraft: Codable, Equatable {
     }
 
     static func load() throws -> Self? {
-        let path = try location()
+        try read(from: try location())
+    }
+
+    static func read(from path: URL) throws -> Self? {
         guard FileManager.default.fileExists(atPath: path.path) else { return nil }
         let bytes = try NativeWorkspace.boundedRead(path)
         guard bytes.count <= 1_000_000 else { throw NativeEvidenceRegister.Failure.limit }
@@ -52,16 +55,46 @@ struct ApplicationDraft: Codable, Equatable {
     }
 
     func save() throws {
+        try write(to: try Self.location())
+    }
+
+    func write(to url: URL) throws {
         try validate()
         let bytes = try JSONEncoder().encode(self)
         guard bytes.count <= 1_000_000 else { throw NativeEvidenceRegister.Failure.limit }
-        let url = try Self.location()
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         #if os(iOS)
         try bytes.write(to: url, options: [.atomic, .completeFileProtection])
         #else
         try bytes.write(to: url, options: .atomic)
         #endif
+    }
+
+    /// Writes only when the on-disk draft is still the revision the screen started from.
+    /// A newer draft saved elsewhere is never overwritten silently.
+    @discardableResult
+    func save(replacing expected: Self?, at url: URL) throws -> Bool {
+        let current = try Self.read(from: url)
+        guard current == expected else { return false }
+        try write(to: url)
+        return true
+    }
+
+    /// Draft texts whose proof record disappeared stay recoverable in the UI but outside shares.
+    func unlinkedArguments(entryIDs: [String]) -> [(id: String, value: ApplicationArgument)] {
+        let known = Set(entryIDs)
+        return arguments.filter { id, value in
+            !known.contains(id) && (!value.requirement.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                !value.response.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }.sorted { $0.key < $1.key }.map { (id: $0.key, value: $0.value) }
+    }
+
+    /// Compares only the fields edited by the application screen, ignoring recoverable orphan texts.
+    func sameVisibleContent(as other: Self, entryIDs: [String]) -> Bool {
+        guard role == other.role, employer == other.employer else { return false }
+        return entryIDs.allSatisfy { id in
+            (arguments[id] ?? ApplicationArgument()) == (other.arguments[id] ?? ApplicationArgument())
+        }
     }
 }
 
@@ -77,9 +110,29 @@ struct NativeApplicationPrep: View {
     @State private var employer = ""
     @State private var arguments: [String: ApplicationArgument] = [:]
     @State private var approved = false
+    @State private var baseline: ApplicationDraft?
+    @State private var draftLocation: URL?
     private var fr: Bool { language.identifier == "fr" }
+    private var entryIDs: [String] { entries.map(\.id) }
     private var report: String? {
-        ApplicationArgument.report(role: role, employer: employer, orderedIDs: entries.map(\.id), arguments: arguments)
+        ApplicationArgument.report(role: role, employer: employer, orderedIDs: entryIDs, arguments: arguments)
+    }
+    private var candidate: ApplicationDraft {
+        var rows = entries.reduce(into: [String: ApplicationArgument]()) { result, item in
+            result[item.id] = arguments[item.id] ?? ApplicationArgument()
+        }
+        // Preserve texts whose proof disappeared so saving never silently erases recoverable data.
+        if let baseline {
+            for (id, value) in baseline.arguments where !entryIDs.contains(id) { rows[id] = value }
+        }
+        return ApplicationDraft(role: role, employer: employer, arguments: rows)
+    }
+    private var hasUnsavedChanges: Bool {
+        guard loaded else { return false }
+        return !candidate.sameVisibleContent(as: baseline ?? ApplicationDraft(role: "", employer: "", arguments: [:]), entryIDs: entryIDs)
+    }
+    private var orphaned: [(id: String, value: ApplicationArgument)] {
+        baseline?.unlinkedArguments(entryIDs: entryIDs) ?? []
     }
 
     private func field(_ id: String, _ path: WritableKeyPath<ApplicationArgument, String>) -> Binding<String> {
@@ -99,8 +152,35 @@ struct NativeApplicationPrep: View {
             }
             if allowSave {
                 Section {
+                    if hasUnsavedChanges {
+                        Label(fr ? "Modifications non enregistrées" : "Unsaved changes", systemImage: "circle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                            .accessibilityIdentifier("native-application-unsaved")
+                    }
                     Button(fr ? "Enregistrer le brouillon" : "Save draft") { confirmSave = true }
                     if !notice.isEmpty { Text(notice).font(.footnote) }
+                }
+            }
+            if !orphaned.isEmpty {
+                Section {
+                    Text(fr ? "Textes récupérés sans preuve disponible. Ils restent consultables mais ne sont jamais partagés."
+                         : "Recovered texts without an available proof. They remain readable and are never shared.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    ForEach(Array(orphaned.enumerated()), id: \.offset) { entry in
+                        VStack(alignment: .leading, spacing: 6) {
+                            if !entry.element.value.requirement.isEmpty {
+                                Text(verbatim: entry.element.value.requirement).font(.subheadline.weight(.semibold))
+                                    .textSelection(.enabled)
+                            }
+                            if !entry.element.value.response.isEmpty {
+                                Text(verbatim: entry.element.value.response).font(.subheadline)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                    }
+                } header: {
+                    Text(fr ? "Brouillon à récupérer" : "Draft to recover")
                 }
             }
             ForEach(entries) { item in
@@ -127,20 +207,30 @@ struct NativeApplicationPrep: View {
         .onAppear {
             guard !loaded else { return }
             loaded = true
+            draftLocation = try? ApplicationDraft.location()
             if let draft {
+                baseline = draft
                 role = draft.role
                 employer = draft.employer
                 arguments = draft.arguments
+            } else {
+                baseline = nil
             }
         }
         .confirmationDialog(fr ? "Remplacer le brouillon de candidature de ce compte ?" : "Replace this account’s application draft?", isPresented: $confirmSave, titleVisibility: .visible) {
             Button(fr ? "Enregistrer" : "Save") {
-                let rows = entries.reduce(into: [String: ApplicationArgument]()) { result, item in
-                    result[item.id] = arguments[item.id] ?? ApplicationArgument()
-                }
                 do {
-                    try ApplicationDraft(role: role, employer: employer, arguments: rows).save()
-                    notice = fr ? "Brouillon enregistré sur cet appareil." : "Draft saved on this device."
+                    guard let url = draftLocation, try ApplicationDraft.location() == url else {
+                        notice = fr ? "Le compte a changé. Rien n’a été enregistré." : "The account changed. Nothing was saved."
+                        return
+                    }
+                    if try candidate.save(replacing: baseline, at: url) {
+                        baseline = candidate
+                        notice = fr ? "Brouillon enregistré sur cet appareil." : "Draft saved on this device."
+                    } else {
+                        notice = fr ? "Un brouillon plus récent a été enregistré ailleurs. Rien n’a été écrasé."
+                            : "A newer draft was saved elsewhere. Nothing was overwritten."
+                    }
                 } catch { notice = fr ? "Enregistrement impossible. Vérifie la taille du brouillon." : "Could not save. Check the draft size." }
             }
         }

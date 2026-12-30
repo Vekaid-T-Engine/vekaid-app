@@ -16,10 +16,22 @@ import UIKit
 enum NativeAccountRegistry {
     static let storageKey = "vekaid.native.accounts.v1"
 
+    enum StorageFailure: Error, Equatable { case unreadableRegistry }
+
+    /// Distinguishes an absent registry (first launch) from a registry that exists but cannot
+    /// be decoded. Writes and destructive flows use this strict reader so unreadable account
+    /// data is never mistaken for an empty list and overwritten.
+    static func load(_ defaults: UserDefaults = .standard) throws -> [NativeAccounts.Account] {
+        guard let stored = defaults.object(forKey: storageKey) else { return [] }
+        guard let data = stored as? Data else { throw StorageFailure.unreadableRegistry }
+        do { return try JSONDecoder().decode([NativeAccounts.Account].self, from: data) }
+        catch { throw StorageFailure.unreadableRegistry }
+    }
+
+    /// Read-only view for display. Empty only when absent or unreadable; never use it to
+    /// decide that an account does not exist.
     static func accounts(_ defaults: UserDefaults = .standard) -> [NativeAccounts.Account] {
-        guard let data = defaults.data(forKey: storageKey),
-              let list = try? JSONDecoder().decode([NativeAccounts.Account].self, from: data) else { return [] }
-        return list
+        (try? load(defaults)) ?? []
     }
 
     private static func store(_ list: [NativeAccounts.Account], _ defaults: UserDefaults) {
@@ -40,7 +52,7 @@ enum NativeAccountRegistry {
                        defaults: UserDefaults = .standard, now: Date = .now) throws -> NativeAccounts.Account {
         let subject = subject.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !subject.isEmpty, subject.count <= 255 else { throw NativeAccounts.Failure.verificationFailed }
-        var list = accounts(defaults)
+        var list = try load(defaults)
         let account: NativeAccounts.Account
         if let found = list.first(where: { $0.links.contains { $0.provider == provider && $0.subject == subject } }) {
             account = found
@@ -66,6 +78,9 @@ enum NativeAccountRegistry {
     /// preferences are then kept so the user can retry, and nothing of the guest space has
     /// been changed.
     static func delete(_ id: UUID, defaults: UserDefaults = .standard, supportRoot: URL? = nil) throws {
+        // Refuse before touching any preference, folder or keychain item when the registry
+        // cannot be read: otherwise the remaining accounts would be silently erased.
+        let remaining = try load(defaults).filter { $0.id != id }
         let space = NativeAccounts.Space.account(id)
         let prefix = space.key("")
         let root = try supportRoot ?? FileManager.default.url(
@@ -85,7 +100,7 @@ enum NativeAccountRegistry {
         }
         deleteKeychainItems(prefix: space.keychainAccount(""))
         if NativeAccounts.activeSpace(defaults) == space { signOut(defaults) }
-        store(accounts(defaults).filter { $0.id != id }, defaults)
+        store(remaining, defaults)
         // The account is gone from every lookup; only its staged folders remain to be reclaimed.
         NativeAccountFolderStaging.remove(staged)
     }
@@ -229,6 +244,10 @@ final class NativeAccountSession: ObservableObject {
     let available: [NativeAccounts.Provider]
     private let defaults: UserDefaults
     private let info: [String: Any]
+    /// Keychain access is replaceable in tests only; the app always uses NativeEmailSessionStore.
+    var emailSessionSave: (String, UUID) -> Bool = NativeEmailSessionStore.save
+    var emailSessionRead: (UUID) -> String? = NativeEmailSessionStore.read
+    var emailSessionRemove: (UUID) -> Void = NativeEmailSessionStore.remove
     private var webSession: ASWebAuthenticationSession?
     private var webAnchor: NativeWebAuthAnchor?
 
@@ -391,11 +410,11 @@ final class NativeAccountSession: ObservableObject {
     private func openVerified(_ session: NativeEmailAuth.Session, auth: NativeEmailAuth, attachGuestData: Bool) async -> Bool {
         do {
             let uid = try await auth.verifiedUID(session)
-            let known = NativeAccountRegistry.accounts(defaults).contains {
+            let known = try NativeAccountRegistry.load(defaults).contains {
                 $0.links.contains { $0.provider == .email && $0.subject == uid }
             }
             guard open(.email, subject: uid, attachGuestData: attachGuestData), let id = account?.id else { return false }
-            guard NativeEmailSessionStore.save(session.refreshToken, account: id) else {
+            guard emailSessionSave(session.refreshToken, id) else {
                 // Without the refresh token the Firebase user could never be deleted from the
                 // device (App Review 5.1.1(v)): never open the account without it.
                 if known {
@@ -428,7 +447,7 @@ final class NativeAccountSession: ObservableObject {
     }
 
     func signOut() {
-        if let id = account?.id { NativeEmailSessionStore.remove(account: id) }
+        if let id = account?.id { emailSessionRemove(id) }
         pendingVerification = nil
         verificationAddress = nil
         verificationResendAfter = nil
@@ -445,7 +464,7 @@ final class NativeAccountSession: ObservableObject {
         // If the server cannot be reached, nothing is deleted and the user can retry.
         let serverDone = defaults.bool(forKey: Self.serverDeletedKey(id))
         if !serverDone && account?.links.contains(where: { $0.provider == .email }) == true {
-            guard let auth = emailAuth, let refresh = NativeEmailSessionStore.read(account: id) else {
+            guard let auth = emailAuth, let refresh = emailSessionRead(id) else {
                 phase = .failed
                 return false
             }
@@ -457,7 +476,7 @@ final class NativeAccountSession: ObservableObject {
                         throw NativeEmailAuth.Failure.invalidResponse
                     }
                     // Keep the rotated credential if the subsequent server deletion fails.
-                    guard NativeEmailSessionStore.save(renewed.refreshToken, account: id) else {
+                    guard emailSessionSave(renewed.refreshToken, id) else {
                         phase = .failed
                         return false
                     }

@@ -24,6 +24,20 @@ Statuts : 🔴 Absent · 🟠 Partiellement développé · 🔵 Développé mais
 
 Aucun simulateur, aucune compilation IPA, aucun test iPhone, aucune modification Firebase/GitHub Actions/Guardian/Harness, aucune fusion.
 
+## 0. Passe Lot 2 — branche `deepseek/build70-lot2-750d612`
+
+Base : `f2d8921` (règle Windows/WSL), worktree propre au départ. Aucun merge, aucune modification de la candidate ni des fichiers interdits. Validation limitée à la règle Windows/WSL ; aucun simulateur, Xcode, IPA ou test iPhone.
+
+| Lot | État | Fichiers / preuves ciblées | Commit |
+|---|---|---|---|
+| 1. Comptes et récupération | 🟠 code livré, non exécuté sur iOS | `NativeAccountSession` : chargement strict du registre, échec de lecture distingué d’un compte absent, reprise `USER_NOT_FOUND`, rollback si sauvegarde Keychain échouée (closures remplaçables). `NativeEmailAuthView` : mode e-mail désactivé pendant requête. Tests ciblés ajoutés dans `NativeEmailAuthTests` et `NativeAccountsTests` (données fictives, isolation invité/comptes). `swiftc -parse` ciblé OK ; `git diff --check` OK. | `4e12ee3` |
+| 2. Accueil et accessibilité | 🟠 code livré, non exécuté sur iOS | `NativeOnboardingView` : 7 étapes nommées (`stepCount`), compteur localisé, libellés Retour/Passer, saut explicite et retour édition conservés, titres multilignes. `NativeSignInView` / `NativeEmailAuthView` : libellés et messages multilignes. Test statique 7 étapes / 6 profils / 16 langues ajouté dans `NativeOnboardingTests`. `swiftc -parse` ciblé OK ; `git diff --check` OK. | `1b23079` |
+| 3. Traductions | 🟠 table prioritaire ajoutée, non branchée aux vues | Inventaire indicatif du 30/12 : 39 fichiers Swift contiennent encore 798 motifs FR/EN directs (`tr(`, comparaison `fr`, ternaire), hors tables localisées. Nouvelle table `NativeBriefingCopy` : 24 clés × 16 langues pour le flux Veille, variables `{count}`/`{total}` et nombres localisés via `NativeLocalizedCount`. Test `NativeBriefingCopyTests` ajouté. Harnais Swift pur 16 langues/24 clés : `BRIEF_COPY_OK`. `swiftc -parse` ciblé OK ; `git diff --check` OK. | lot 3 |
+
+| 4. Carrière | 🟠 code livré, non exécuté sur iOS | `NativeApplicationPrep` : brouillon plus récent jamais écrasé (`save(replacing:at:)`), signalement des modifications non enregistrées, récupération affichée des textes dont la preuve a disparu sans les partager ni les effacer à l’enregistrement. `NativePortfolioView` : reprise possible malgré une preuve manquante ; `shareReference` limité aux URL http(s) publiques (blocage `vekaid-*`, chemins locaux, hôtes privés, identifiants intégrés). `NativeCareerGoalView` : confirmation de suppression révoquée si le cap actif change. Tests ajoutés dans `NativeApplicationPrepTests` et `NativeSkillEvidenceTests` (HTML sans fuite de références). `swiftc -parse` ciblé OK ; `git diff --check` OK. | lot 4 |
+
+Limites : aucune exécution XCTest ni SwiftUI iOS ; les vues des autres modules ne sont pas modifiées par le lot 3 (tables préparées séparément, conformément au périmètre). La revue linguistique humaine des 16 langues reste une vérification éditoriale non réalisée.
+
 ## 1. Matrice d’audit — exigences IPA 68/69 et axes attribués
 
 | Fonctionnalité demandée | État | Implémentation existante (fichiers / fonctions) | Commit de référence | Défauts constatés / corrigés | Travail restant | Validation nécessaire |
@@ -88,3 +102,6 @@ Après le push de nos commits, `git fetch origin --prune` a montré que `origin/
 - `562fdf6` — conservation de l’objectif apprenant + correctif navigation onboarding (inclut `NativeOnboardingView.swift`).
 
 Notre branche reste basée sur `033b97d` + `6e0f47f` et n’inclut pas ces trois commits. Fichiers en chevauchement textuel à réconcilier manuellement avant toute fusion : `NativeAccountSession.swift`, `NativeEmailAuth.swift`, `NativeOnboardingView.swift`, `NativeEmailAuthTests.swift`. Aucun merge n’a été effectué ; la candidate n’a pas été modifiée.
+
+
+**Candidate integration note:** sublots 1–4 selected from the immutable snapshot; the candidate's PROJECT-STATE documents the reconciliation. Windows/WSL acceptance policy at the top remains authoritative.
