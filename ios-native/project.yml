@@ -37,6 +37,7 @@ targets:
     type: app-extension
     platform: iOS
     sources:
+      - path: Sources/VEKAIDNative/AcademyLiveAttributes.swift
       - path: AcademyWidget
         excludes: [Info.plist]
       - path: Sources/VEKAIDNative/AcademyResources/Academy-practice-v1.json

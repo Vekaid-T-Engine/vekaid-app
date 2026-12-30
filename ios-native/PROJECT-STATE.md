@@ -232,3 +232,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Open the daily widget question
 - Base aa315961f40311f00c6bb5a18aaf242bee3fe56f. Public app only registers a practice URL and retains the audio mode. Widget emits the local lesson ID. Route accepts canonical four-digit known practice questions, presents the existing Academy detail under mainTabs after account entry and setup. Existing scene lock covers sheets. No account data or writes in URL processing.
 - Checked all 175 pack IDs against URL shape. Added focused route tests, not run. Verify cold launch, account changes, lock screen, locale, dismissal and actual device tap before release.
+
+
+### Optional Academy session Live Activity
+- Base 51073853664c9fce5fd4c03a0c11c9d5d19ea7c8. Public target only, iOS 16.2+. Explicit toolbar action to request or stop local activity. Only answered count, total and language flag shared. Lock Screen and Dynamic Island presentations use the same source definition. No remote push token. Stop when leaving session controls, stale after an hour.
+- Static review of target wiring and data fields. Device validation pending for availability, dismissal, toolbar overflow, app lock, session completion/restart and rapid answers. No build or simulator run.

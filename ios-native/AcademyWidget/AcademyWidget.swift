@@ -90,6 +90,15 @@ private struct LessonCard: View {
 }
 
 @main
+struct AcademyWidgets: WidgetBundle {
+    var body: some Widget {
+        AcademyWidget()
+        if #available(iOS 16.2, *) {
+            AcademyProgressWidget()
+        }
+    }
+}
+
 struct AcademyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "VEKAID.Academy.Daily", provider: DailyProvider()) { entry in

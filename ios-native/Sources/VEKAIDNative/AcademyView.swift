@@ -930,6 +930,14 @@ private struct AcademySessionView: View {
         }
         .toolbar {
             if !session.finished {
+                #if os(iOS) && canImport(ActivityKit)
+                if #available(iOS 16.2, *), Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool == true {
+                    ToolbarItem(placement: .primaryAction) {
+                        AcademyLiveControl(answered: session.answeredCount, total: session.lessons.count,
+                                           french: language.locale == "fr")
+                    }
+                }
+                #endif
                 ToolbarItem(placement: .primaryAction) {
                     Button { confirmRestart = true } label: { Image(systemName: "arrow.counterclockwise") }
                         .accessibilityLabel(text(.restart))
