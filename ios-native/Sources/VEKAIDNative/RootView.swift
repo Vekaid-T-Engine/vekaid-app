@@ -512,20 +512,41 @@ public struct RootView: View {
         }
     }
 
-    private var home: some View {
-        NativeProductCanvas(ambientMotion: selection == .home && homeCommands.isEmpty) {
-            NativeMissionHero(title: NativeEditorialCopy.headline(language),
-                              context: language.text(.today),
-                              searchLabel: NativeCommandCopy(language).title,
-                              profileLabel: language.text(.you),
-                              onSearch: {
-                                  pendingCommand = nil
-                                  commandSearch = true
-                              },
-                              onProfile: { selection = .you }) {
-                EmptyView()
-            }
-            personalHome
+    @AppStorage(NativeAccounts.storageKey(NativeAccounts.personalPlanMinutesKey)) private var homeMinutes = 15
+    private enum HomeBlock: Hashable { case suggestions, learning, projects, news, code, evidence }
+
+    private var homeOrder: [HomeBlock] {
+        var order: [HomeBlock] = []
+        if homeWalkthrough == .missions { order.append(.projects) }
+        if homeWalkthrough == .academy { order.append(.learning) }
+        switch personalGoal {
+        case "job": order += [.evidence, .suggestions]
+        case "build": order += [.projects, .code]
+        case "watch": order += [.suggestions, .evidence]
+        case "learn": order += [.suggestions]
+        default: break
+        }
+        if personalLevel == "new" || homeMinutes <= 10 { order += [.learning, .suggestions] }
+        if personalInterest == "security" || personalInterest == "systems" { order.append(.news) }
+        switch profile {
+        case .developer: order += [.code, .projects, .evidence]
+        case .technician, .itPro: order += [.projects, .news, .evidence]
+        case .cyberSwitch: order += [.news, .learning, .code]
+        case .student, .beginner: order += [.learning, .evidence, .projects]
+        case nil: order.append(.suggestions)
+        }
+        order += [.suggestions, .learning, .projects, .news, .code, .evidence]
+        var seen = Set<HomeBlock>()
+        return order.filter { block in
+            if block == .news && personalGoal == "watch" { return false }
+            if block == .learning && personalGoal == "learn" && homeWalkthrough != .academy { return false }
+            return seen.insert(block).inserted
+        }
+    }
+
+    @ViewBuilder private func homeBlock(_ block: HomeBlock) -> some View {
+        switch block {
+        case .suggestions:
             NativeForYouPanel(language: language, open: openSuggestion, launch: launchProfile,
                               active: selection == .home && homeCommands.isEmpty && !productGuide && !commandSearch && !homeMissionComposer,
                               primaryPresentedAbove: homeRoleAsset != nil ||
@@ -533,6 +554,7 @@ public struct RootView: View {
                                   (personalGoal == "learn" && profile == .cyberSwitch && personalInterest == "security") ||
                                   (personalGoal == "build" && profile == .itPro))
             if profile == nil { NativeProductStartCard(language: language) { pendingGuideDestination = nil; productGuide = true } }
+        case .learning:
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .academy {
                 NativeHomeWalkthroughTip(step: .academy, language: language) {
                     homeWalkthrough = .finished
@@ -552,6 +574,7 @@ public struct RootView: View {
                 }.buttonStyle(NativeEditorialPressStyle())
                 .accessibilityIdentifier("native-home-open-academy")
             }
+        case .projects:
             if loaded && !failed && selection == .home && homeCommands.isEmpty && homeWalkthrough == .missions {
                 NativeHomeWalkthroughTip(step: .missions, language: language) {
                     homeWalkthrough = .finished
@@ -568,6 +591,7 @@ public struct RootView: View {
                 missionFilter = filter
                 selection = .work
             }
+        case .news:
             NavigationLink {
                 NativeBriefingView()
                     .vekaidZoomDestination("home-briefing-tile", in: homeMotion)
@@ -583,6 +607,7 @@ public struct RootView: View {
                 }
             }
             .buttonStyle(NativeEditorialPressStyle())
+        case .code:
             Button { openProductGuide(.code) } label: {
                 if homeFeaturedAsset == "ApprovedKeyboard" {
                     NativeProductRoute(title: NativeProductGuideDestination.code.title(language),
@@ -596,7 +621,26 @@ public struct RootView: View {
             }
             .buttonStyle(NativeEditorialPressStyle())
             .accessibilityIdentifier("native-home-open-code")
+        case .evidence:
             NativeTodayEvidenceRow(language: language)
+        }
+    }
+
+    private var home: some View {
+        NativeProductCanvas(ambientMotion: selection == .home && homeCommands.isEmpty) {
+            NativeMissionHero(title: NativeEditorialCopy.headline(language),
+                              context: language.text(.today),
+                              searchLabel: NativeCommandCopy(language).title,
+                              profileLabel: language.text(.you),
+                              onSearch: {
+                                  pendingCommand = nil
+                                  commandSearch = true
+                              },
+                              onProfile: { selection = .you }) {
+                EmptyView()
+            }
+            personalHome
+            ForEach(homeOrder, id: \.self) { block in homeBlock(block) }
             NativeHomeCoverageView(language: language, githubImported: importedGitHubSnapshot != nil,
                                    active: selection == .home) {
                 intelligenceRoutes.removeAll()
