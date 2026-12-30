@@ -327,3 +327,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 ### Account deletion inventory guard
 - Merge 652602b787040c097f1a4012588a3d601b11d5f1 verified with both parent SHAs, all 13 unmodified incoming blobs, reconciled onboarding, retained project register and zero unrelated file changes.
 - Stop local deletion before clearing preferences if listing the support root fails. Ignore files and symbolic links in that inventory. Added an isolated regression case for invalid root and preservation of account/preferences. Swift and physical validation outstanding. No production service or CI run requested.
+
+
+### Image Studio — expanded native editing (30 December 2026)
+- Source commit `a0248ee9e38b0e3893728bc017a7ae3fd27a72bd`: four centered crop aspect ratios plus original, 90° rotation, four adjustable look presets, separate contrast control, original/edited comparison, visible output dimensions, explicit JPEG quality or PNG export. Existing bounded local image import and prior controls remain. Changed editing settings invalidate the previously displayed export so stale output is not presented as current. No generated assets, new dependency, remote service, expense, or change to DeepSeek-assigned Connect files.
+- Evidence: source readback matches submitted code exactly; targeted code review and `git diff --no-index --check` produced no whitespace diagnostics. No Swift compiler installed in this session; no iPhone execution. These are factual scope limits, not pending validation tasks. Follow Windows/WSL-only policy above; no old tests rerun. Actual production remains unchanged.
