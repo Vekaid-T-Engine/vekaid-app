@@ -383,15 +383,15 @@ struct NativePersonalSetup: View {
     @AppStorage(NativeAccounts.storageKey(NativeAccounts.personalPlanMinutesKey)) private var minutes = 15
     @AppStorage(NativeAccounts.storageKey(NativeLocalProfile.storageKey)) private var profileData = Data()
     @State private var alias = ""
-    private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
+    @Environment(\.vekaidLargerTouchTargets) private var largerTouchTargets
+
+    private func copy(_ key: NativePersonalSetupCopy.Key) -> String {
+        NativePersonalSetupCopy.text(key, language.identifier)
+    }
+
     private var headings: [String] { [
-        tr("Quel est ton profil ?", "What describes you?"),
-        tr("Où en es-tu ?", "Where are you starting?"),
-        tr("Quel est ton objectif ?", "What is your goal?"),
-        tr("Qu’est-ce qui t’intéresse ?", "What interests you?"),
-        tr("À ton rythme", "At your own pace"),
-        tr("Comment t’appeler ?", "What should we call you?"),
-        tr("Ton espace, ton image", "Your space, your photo")
+        copy(.roleTitle), copy(.levelTitle), copy(.goalTitle), copy(.interestTitle),
+        copy(.paceTitle), copy(.nameTitle), copy(.photoTitle)
     ] }
     private func complete() { if editing { dismiss() } else { finish() } }
     private func saveAlias(_ value: String) {
@@ -411,13 +411,8 @@ struct NativePersonalSetup: View {
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
     @FocusState private var aliasFocused: Bool
     private var explanations: [String] { [
-        tr("Les outils et contenus de ton espace s’adaptent à ton métier.", "Your workspace and content adapt to your profession."),
-        tr("On ajuste le volume de la première révision à ton niveau.", "We adjust the size of the first review to your experience."),
-        tr("Ton accueil mettra en avant ce qui te rapproche de ton objectif.", "Your home prioritizes what helps you reach your goal."),
-        tr("Tes recommandations et ta veille donnent la priorité à ce sujet.", "Your recommendations and briefing prioritize this topic."),
-        tr("Choisis un objectif de temps réaliste. Tu pourras le modifier.", "Choose a realistic time goal. You can change it later."),
-        tr("Un prénom ou un pseudo suffit. Tu peux aussi ne rien indiquer.", "A first name or nickname is enough. You can also leave it blank."),
-        tr("Personnalise ton profil avec une photo ou garde ton avatar par défaut.", "Make your profile yours with a photo or keep the default avatar.")
+        copy(.roleBody), copy(.levelBody), copy(.goalBody), copy(.interestBody),
+        copy(.paceBody), copy(.nameBody), copy(.photoBody)
     ] }
     private func move(_ next: Int) {
         aliasFocused = false
@@ -427,8 +422,9 @@ struct NativePersonalSetup: View {
         VStack(spacing: 0) {
             VStack(spacing: 12) {
                 HStack {
+                    let target = NativeTouchTargets.minimum(44, enlarged: largerTouchTargets)
                     Button { if step > 0 { move(step - 1) } else if editing { complete() } } label: {
-                        Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 44, height: 44)
+                        Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: target, height: target)
                             .background(.white.opacity(0.09), in: Circle())
                     }
                     // On the first step of the initial setup, Back must not silently skip every
@@ -436,12 +432,12 @@ struct NativePersonalSetup: View {
                     .disabled(step == 0 && !editing)
                     .opacity(step == 0 && !editing ? 0 : 1)
                     .accessibilityHidden(step == 0 && !editing)
-                    .accessibilityLabel(tr("Retour", "Back"))
+                    .accessibilityLabel(Text(NativeOnboarding.text(.back, locale: language.identifier)))
                     Spacer()
                     Text("\(step + 1) / 7").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     Spacer()
-                    Button(tr("Passer", "Skip"), action: complete)
-                        .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    Button(NativeOnboarding.text(.skip, locale: language.identifier), action: complete)
+                        .font(.subheadline.weight(.semibold)).frame(minHeight: target)
                         .accessibilityIdentifier("native-personal-setup-skip")
                 }
                 HStack(spacing: 5) {
@@ -460,7 +456,10 @@ struct NativePersonalSetup: View {
                                 .clipShape(RoundedRectangle(cornerRadius: 20))
                                 .accessibilityHidden(true)
                         }
-                        Text(headings[step]).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                        Text(headings[step]).font(.largeTitle.bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("native-personal-setup-title")
                         Text(explanations[step]).font(.body).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         questions
@@ -475,12 +474,15 @@ struct NativePersonalSetup: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
                 Button { if step == 6 { complete() } else { move(step + 1) } } label: {
-                    Text(step == 6 ? tr("Ouvrir mon espace", "Open my space") : tr("Continuer", "Continue"))
+                    Text(copy(step == 6 ? .openSpaceAction : .continueAction))
+                        .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 }.buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .accessibilityIdentifier("native-personal-setup-next")
-                Text(tr("Facultatif · Modifiable dans ton profil", "Optional · Editable in Profile"))
+                Text(copy(.optionalNote))
                     .font(.caption).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }.padding(.horizontal, 24).padding(.vertical, 10)
              .frame(maxWidth: 540).frame(maxWidth: .infinity)
              .background(Color(red: 0.075, green: 0.08, blue: 0.095))
@@ -499,29 +501,29 @@ struct NativePersonalSetup: View {
                 choice(item.name(language.identifier), icon: item.icon, selected: role == item.rawValue) { role = item.rawValue }
             }
         case 1:
-            choice(tr("Je découvre", "New to it"), icon: "leaf", selected: level == "new") { level = "new" }
-            choice(tr("J’ai des bases", "Some experience"), icon: "book", selected: level == "some") { level = "some" }
-            choice(tr("Je pratique déjà", "Experienced"), icon: "checkmark.seal", selected: level == "experienced") { level = "experienced" }
+            choice(copy(.levelNew), icon: "leaf", selected: level == "new") { level = "new" }
+            choice(copy(.levelSome), icon: "book", selected: level == "some") { level = "some" }
+            choice(copy(.levelExperienced), icon: "checkmark.seal", selected: level == "experienced") { level = "experienced" }
         case 2:
-            choice(tr("Apprendre", "Learn"), icon: "graduationcap", selected: objective == "learn") { objective = "learn" }
-            choice(tr("Trouver un emploi", "Find a job"), icon: "briefcase", selected: objective == "job") { objective = "job" }
-            choice(tr("Construire des projets", "Build projects"), icon: "hammer", selected: objective == "build") { objective = "build" }
-            choice(tr("Rester à jour", "Stay informed"), icon: "newspaper", selected: objective == "watch") { objective = "watch" }
+            choice(copy(.goalLearn), icon: "graduationcap", selected: objective == "learn") { objective = "learn" }
+            choice(copy(.goalJob), icon: "briefcase", selected: objective == "job") { objective = "job" }
+            choice(copy(.goalBuild), icon: "hammer", selected: objective == "build") { objective = "build" }
+            choice(copy(.goalWatch), icon: "newspaper", selected: objective == "watch") { objective = "watch" }
         case 3:
-            choice(tr("Cybersécurité", "Cybersecurity"), icon: "shield", selected: interest == "security") { interest = "security" }
-            choice("IA / AI", icon: "brain", selected: interest == "ai") { interest = "ai" }
-            choice(tr("Développement", "Development"), icon: "chevron.left.forwardslash.chevron.right", selected: interest == "dev") { interest = "dev" }
-            choice(tr("Systèmes & réseaux", "Systems & networks"), icon: "network", selected: interest == "systems") { interest = "systems" }
-            choice(tr("Cloud & DevOps", "Cloud & DevOps"), icon: "cloud", selected: interest == "cloud") { interest = "cloud" }
-            choice(tr("Données & recherche", "Data & research"), icon: "chart.bar", selected: interest == "data") { interest = "data" }
-            choice(tr("Mobile & logiciels", "Mobile & software"), icon: "iphone", selected: interest == "mobile") { interest = "mobile" }
-            choice(tr("Toute la tech", "All tech"), icon: "globe", selected: interest == "all") { interest = "all" }
+            choice(copy(.interestSecurity), icon: "shield", selected: interest == "security") { interest = "security" }
+            choice(copy(.interestAI), icon: "brain", selected: interest == "ai") { interest = "ai" }
+            choice(copy(.interestDev), icon: "chevron.left.forwardslash.chevron.right", selected: interest == "dev") { interest = "dev" }
+            choice(copy(.interestSystems), icon: "network", selected: interest == "systems") { interest = "systems" }
+            choice(copy(.interestCloud), icon: "cloud", selected: interest == "cloud") { interest = "cloud" }
+            choice(copy(.interestData), icon: "chart.bar", selected: interest == "data") { interest = "data" }
+            choice(copy(.interestMobile), icon: "iphone", selected: interest == "mobile") { interest = "mobile" }
+            choice(copy(.interestAll), icon: "globe", selected: interest == "all") { interest = "all" }
         case 4:
             ForEach([5, 10, 15, 30], id: \.self) { time in
-                choice("\(time) min", icon: "clock", selected: minutes == time) { minutes = time }
+                choice(NativePersonalSetupCopy.minutes(time, language.identifier), icon: "clock", selected: minutes == time) { minutes = time }
             }
         case 5:
-            TextField(tr("Ton prénom ou pseudo", "Your name or nickname"), text: $alias)
+            TextField(copy(.aliasPlaceholder), text: $alias)
                 .textContentType(.nickname).focused($aliasFocused).submitLabel(.done).onSubmit { aliasFocused = false }.padding(14)
                 .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
                 .onChange(of: alias) { saveAlias($0) }
@@ -532,14 +534,19 @@ struct NativePersonalSetup: View {
     private func choice(_ title: String, icon: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: icon).frame(width: 28)
+                Image(systemName: icon).frame(width: 28).accessibilityHidden(true)
                 Text(title).multilineTextAlignment(.leading)
-                Spacer()
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? VEKAIDTheme.accessibleAccent : Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? VEKAIDTheme.accessibleAccent : Color.secondary)
+                    .accessibilityHidden(true)
             }
-            .padding(14).frame(minHeight: 54)
+            .padding(14)
+            .frame(minHeight: NativeTouchTargets.minimum(54, enlarged: largerTouchTargets))
             .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 16))
             .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? VEKAIDTheme.accessibleAccent : Color.white.opacity(0.12), lineWidth: 1.5) }
+            .contentShape(RoundedRectangle(cornerRadius: 16))
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -552,26 +559,29 @@ struct NativePersonalIdentity: View {
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.interestKey)) private var interest = ""
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.levelKey)) private var level = ""
     private var name: String? { (try? NativeLocalProfile.decode(data))?.alias }
+    private func copy(_ key: NativePersonalSetupCopy.Key) -> String {
+        NativePersonalSetupCopy.text(key, language.identifier)
+    }
     var body: some View {
         if name != nil || !avatar.isEmpty || !goal.isEmpty || !interest.isEmpty || !level.isEmpty {
             HStack(spacing: 14) {
                 NativePersonalPortrait(data: avatar, size: 54)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(name.map { (language.identifier == "fr" ? "Bonjour, " : "Hello, ") + $0 } ?? (language.identifier == "fr" ? "Ton espace" : "Your space"))
+                    Text(name.map { NativePersonalSetupCopy.greeting($0, language.identifier) } ?? copy(.yourSpace))
                         .font(.title3.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
                     if !goal.isEmpty { Text(goalLabel).font(.subheadline).foregroundStyle(VEKAIDTheme.muted) }
                 }
-                Spacer()
+                Spacer(minLength: 0)
             }.accessibilityElement(children: .combine)
         }
     }
     private var goalLabel: String {
-        let fr = language.identifier == "fr"
         switch goal {
-        case "learn": return fr ? "Apprendre" : "Learn"
-        case "job": return fr ? "Préparer mon avenir professionnel" : "Prepare my career"
-        case "build": return fr ? "Construire mes projets" : "Build my projects"
-        case "watch": return fr ? "Rester à jour" : "Stay informed"
+        case "learn": return copy(.goalLearn)
+        case "job": return copy(.goalJob)
+        case "build": return copy(.goalBuild)
+        case "watch": return copy(.goalWatch)
         default: return ""
         }
     }
@@ -596,16 +606,21 @@ struct NativePersonalPortrait: View {
 struct NativePersonalPhotoPicker: View {
     let language: NativeShellLocale
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.avatarKey)) private var avatar = Data()
+    @Environment(\.vekaidLargerTouchTargets) private var largerTouchTargets
     #if os(iOS)
     @State private var item: PhotosPickerItem?
     @State private var failed = false
     #endif
+    private func copy(_ key: NativePersonalSetupCopy.Key) -> String {
+        NativePersonalSetupCopy.text(key, language.identifier)
+    }
     var body: some View {
         VStack(alignment: .center, spacing: 12) {
             NativePersonalPortrait(data: avatar, size: 100)
             #if os(iOS)
             PhotosPicker(selection: $item, matching: .images) {
-                Label(language.identifier == "fr" ? "Choisir une photo" : "Choose a photo", systemImage: "photo")
+                Label(copy(.choosePhoto), systemImage: "photo")
+                    .frame(minHeight: NativeTouchTargets.minimum(44, enlarged: largerTouchTargets))
             }
             .task(id: item) {
                 guard let item else { return }
@@ -623,18 +638,25 @@ struct NativePersonalPhotoPicker: View {
                 avatar = jpeg
                 failed = false
             }
-            if failed { Text(language.identifier == "fr" ? "Impossible de lire cette photo." : "Unable to read this photo.").font(.footnote) }
+            if failed {
+                Text(copy(.photoFailed)).font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             #endif
             if !avatar.isEmpty {
-                Button(language.identifier == "fr" ? "Retirer la photo" : "Remove photo", role: .destructive) {
+                Button(copy(.removePhoto), role: .destructive) {
                     #if os(iOS)
                     item = nil
                     #endif
                     avatar = Data()
                 }
+                .frame(minHeight: NativeTouchTargets.minimum(44, enlarged: largerTouchTargets))
             }
-            Text(language.identifier == "fr" ? "Photo conservée sur cet appareil." : "Photo stays on this device.")
+            Text(copy(.photoLocal))
                 .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }.frame(maxWidth: .infinity)
     }
 }

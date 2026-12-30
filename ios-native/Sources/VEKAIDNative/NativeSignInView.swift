@@ -98,7 +98,7 @@ struct NativeSignInView: View {
                             .foregroundStyle(VEKAIDTheme.muted)
                     }
                     if orderedProviders.count < 4 {
-                        DisclosureGroup(language.identifier == "fr" ? "Autres options de connexion" : "Other sign-in options") {
+                        DisclosureGroup(NativeAuthCopy.text(.otherSignInOptions, language.identifier)) {
                             inactiveProviders
                         }
                         .tint(VEKAIDTheme.muted)
@@ -151,8 +151,9 @@ struct NativeSignInView: View {
                 }.padding(20)
             }
             if startup {
-                Text(mode == .createAccount ? (language.identifier == "fr" ? "Bienvenue dans VEKAID." : "Welcome to VEKAID.") : (language.identifier == "fr" ? "Heureux de te retrouver." : "Welcome back."))
+                Text(NativeAuthCopy.text(mode == .createAccount ? .welcomeVekaidTitle : .welcomeBackTitle, language.identifier))
                     .font(.largeTitle.weight(.bold))
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("native-signin-title")
             }

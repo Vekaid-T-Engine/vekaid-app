@@ -20,6 +20,7 @@ struct NativeEmailAuthView: View {
     @State private var leftForVerification = false
     @State private var verificationLink = ""
     @State private var linkRejected = false
+    @Environment(\.vekaidLargerTouchTargets) private var largerTouchTargets
 
     init(language: NativeShellLocale, session: NativeAccountSession, mode: NativeSignInView.Mode,
          attachGuestData: Bool, done: @escaping () -> Void) {
@@ -32,6 +33,14 @@ struct NativeEmailAuthView: View {
 
     private func text(_ key: NativeCommerceCopy.Key) -> String {
         NativeCommerceCopy.text(key, language.identifier)
+    }
+
+    private func auth(_ key: NativeAuthCopy.Key) -> String {
+        NativeAuthCopy.text(key, language.identifier)
+    }
+
+    private var touchTarget: CGFloat {
+        NativeTouchTargets.minimum(44, enlarged: largerTouchTargets)
     }
 
     private var configured: Bool { session.emailAuth != nil }
@@ -47,10 +56,13 @@ struct NativeEmailAuthView: View {
                         .frame(width: 42, height: 42).accessibilityHidden(true)
                     Text("VEKAID").font(.headline.weight(.semibold)).tracking(3)
                 }.padding(.vertical, 5)
-                Text(mode == .createAccount ? (language.identifier == "fr" ? "Crée ton espace." : "Create your space.") : (language.identifier == "fr" ? "Heureux de te retrouver." : "Welcome back."))
+                Text(mode == .createAccount ? auth(.createSpaceTitle) : auth(.welcomeBackTitle))
                     .font(.largeTitle.bold())
-                Text(language.identifier == "fr" ? "Retrouve tes projets, tes apprentissages et ta veille dans ton espace personnel." : "Return to your projects, learning and news in your personal space.")
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(mode == .createAccount ? auth(.createSpaceSubtitle) : auth(.welcomeBackSubtitle))
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if session.pendingVerification == nil {
                 VStack(alignment: .leading, spacing: 16) {
@@ -59,6 +71,7 @@ struct NativeEmailAuthView: View {
                     Text(text(.signInAction)).tag(NativeSignInView.Mode.signIn)
                 }
                 .pickerStyle(.segmented)
+                .accessibilityLabel(Text(auth(.accountTypeLabel)))
                 .accessibilityIdentifier("native-email-mode")
                 if !configured {
                     VStack(alignment: .leading, spacing: 2) {
@@ -102,9 +115,9 @@ struct NativeEmailAuthView: View {
                                 revealPassword.toggle()
                             } label: {
                                 Image(systemName: revealPassword ? "eye.slash" : "eye")
-                                    .frame(width: 44, height: 44)
+                                    .frame(width: touchTarget, height: touchTarget)
                             }.buttonStyle(.plain)
-                             .accessibilityLabel(language.identifier == "fr" ? (revealPassword ? "Masquer le mot de passe" : "Afficher le mot de passe") : (revealPassword ? "Hide password" : "Show password"))
+                             .accessibilityLabel(Text(auth(revealPassword ? .hidePassword : .showPassword)))
                         }
                     }.padding(.horizontal, 14).padding(.vertical, 8).background(fieldBackground)
                     if mode == .createAccount {
@@ -136,7 +149,10 @@ struct NativeEmailAuthView: View {
             }
             } else {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(text(.verifyCheck)).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Text(auth(.verifyTitle))
+                        .font(.title2.bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
                     if let address = session.verificationAddress {
                         Label(address, systemImage: "envelope")
                             .font(.body.weight(.medium))
@@ -156,14 +172,15 @@ struct NativeEmailAuthView: View {
                     .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
                     .disabled(working)
                     .accessibilityIdentifier("native-email-verified")
-                    DisclosureGroup(language.identifier == "fr" ? "Le lien ne s’ouvre pas ?" : "Link not opening?") {
-                        Text(language.identifier == "fr" ? "Vérifie aussi les indésirables. Copie le lien du dernier e-mail VEKAID et colle-le ici, sans le partager." : "Check spam too. Copy the link from the latest VEKAID email and paste it here. Do not share it.")
+                    DisclosureGroup(auth(.linkNotOpeningTitle)) {
+                        Text(auth(.linkNotOpeningBody))
                             .font(.footnote).foregroundStyle(.secondary)
-                        SecureField(language.identifier == "fr" ? "Lien de vérification" : "Verification link", text: $verificationLink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        SecureField(auth(.verificationLinkLabel), text: $verificationLink)
                             .textContentType(.URL).autocorrectionDisabled()
                             .padding(12).background(fieldBackground)
                             .accessibilityIdentifier("native-email-verification-link")
-                        Button(language.identifier == "fr" ? "Vérifier dans VEKAID" : "Verify in VEKAID") {
+                        Button(auth(.verifyInAppAction)) {
                             let pasted = verificationLink
                             verificationLink = ""
                             Task {
@@ -173,8 +190,9 @@ struct NativeEmailAuthView: View {
                         }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                             .disabled(working || verificationLink.isEmpty)
                         if linkRejected {
-                            Text(language.identifier == "fr" ? "Vérification non confirmée. Demande un nouveau lien et réessaie." : "Verification not confirmed. Request a new link and try again.")
+                            Text(auth(.linkNotConfirmed))
                                 .font(.footnote).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     TimelineView(.periodic(from: .now, by: 1)) { context in
