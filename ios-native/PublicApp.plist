@@ -12,7 +12,7 @@
     <key>CFBundleURLTypes</key>
     <array><dict>
         <key>CFBundleURLName</key><string>com.vekaid.app.academy</string>
-        <key>CFBundleURLSchemes</key><array><string>vekaid-academy</string></array>
+        <key>CFBundleURLSchemes</key><array><string>vekaid-academy</string><string>vekaid-briefing</string></array>
     </dict></array>
 </dict>
 </plist>
