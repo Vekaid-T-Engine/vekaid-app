@@ -32,6 +32,30 @@ final class NativeWorkspaceTests: XCTestCase {
         XCTAssertEqual(try NativeWorkspace.decode(NativeWorkspace.encode(incoming)), incoming)
     }
 
+    func testSyntheticWorkspaceImportNeverDuplicatesAcrossGroupsOrReplays() throws {
+        var local = NativeWorkspace.Snapshot()
+        var incoming = NativeWorkspace.Snapshot()
+        for group in NativeWorkspace.Group.allCases {
+            let prefix = group.rawValue
+            local[group] = (0..<10).map { entry("\(prefix)-local-\($0)", "local") }
+            incoming[group] = (0..<10).map { entry("\(prefix)-local-\($0)", "changed") }
+                + (10..<25).map { entry("\(prefix)-new-\($0)", "new") }
+        }
+        let preview = try NativeWorkspace.merge(local: local, incoming: incoming)
+        XCTAssertEqual(preview.added, 45)
+        XCTAssertEqual(preview.conflicts, 30)
+        let merged = preview.snapshot
+        for group in NativeWorkspace.Group.allCases {
+            XCTAssertEqual(merged[group].count, 25)
+            XCTAssertEqual(Set(merged[group].map(\.id)).count, 25)
+            XCTAssertEqual(Array(merged[group].prefix(10)), local[group])
+        }
+        let replay = try NativeWorkspace.merge(local: merged, incoming: incoming)
+        XCTAssertEqual(replay.added, 0)
+        XCTAssertEqual(replay.conflicts, 30)
+        XCTAssertEqual(replay.snapshot, merged)
+    }
+
     func testRestorePreservesOriginalIdentityAndRejectsConflictingEntry() throws {
         var original = NativeWorkspace.Snapshot()
         let target = entry("restore", "original")

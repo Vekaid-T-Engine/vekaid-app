@@ -111,10 +111,14 @@ struct NativeSecureBackupView<Plan: Sendable>: View {
             .disabled(busy)
             .navigationTitle(title)
             .toolbar {
-                Button(french ? "Fermer" : "Close") { dismiss() }.disabled(busy)
+                Button(french ? "Fermer" : "Close") {
+                    clearSecrets()
+                    dismiss()
+                }.disabled(busy)
             }
         }
         .interactiveDismissDisabled(busy)
+        .onDisappear { clearSecrets() }
         .fileExporter(isPresented: $exporting, document: document, contentType: .json,
                       defaultFilename: "vekaid-" + (scope == .workspace ? "workspace" : (scope == .missions ? "missions" : "evidence")) + "-encrypted") { result in
             document = nil
@@ -140,7 +144,11 @@ struct NativeSecureBackupView<Plan: Sendable>: View {
             document = SkillEvidenceBackupDocument(bytes: try NativeEvidenceEnvelope.seal(bytes, code: generated, scope: scope))
             exporting = true
         } catch {
-            status = french ? "Export impossible. Vérifie la taille du registre." : "Export failed. Check the register size."
+            status = sizeFailure(error)
+                ? (french ? "Export impossible : les données dépassent la taille autorisée. Rien n’a été exporté."
+                    : "Export failed: the data exceeds the allowed size. Nothing was exported.")
+                : (french ? "Export impossible. Vérifie la taille du registre."
+                    : "Export failed. Check the register size.")
         }
     }
 
@@ -162,8 +170,28 @@ struct NativeSecureBackupView<Plan: Sendable>: View {
                 }.value
                 review(plan)
             } catch {
-                status = french ? "Vérifie la clé et le fichier. Aucune donnée importée." : "Check the key and file. Nothing was imported."
+                status = sizeFailure(error)
+                    ? (french ? "Fichier trop volumineux ou données hors limite. Aucune donnée importée."
+                        : "File too large or data over the limit. Nothing was imported.")
+                    : (french ? "Vérifie la clé et le fichier. Aucune donnée importée."
+                        : "Check the key and file. Nothing was imported.")
             }
         }
+    }
+
+    private func clearSecrets() {
+        generated = ""
+        confirmation = ""
+        recovery = ""
+        document = nil
+        status = ""
+    }
+
+    private func sizeFailure(_ error: Error) -> Bool {
+        if let failure = error as? NativeEvidenceRegister.Failure, failure == .limit { return true }
+        if let failure = error as? NativeWorkspace.Rejection, failure == .size || failure == .groupLimit { return true }
+        if let failure = error as? NativeMissionWebImport.Failure, failure == .size || failure == .capacity { return true }
+        if let failure = error as? AcademyWebImport.Rejection, failure == .size { return true }
+        return false
     }
 }

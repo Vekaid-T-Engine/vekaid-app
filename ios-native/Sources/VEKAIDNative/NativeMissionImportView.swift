@@ -13,6 +13,7 @@ struct NativeMissionImportView: View {
     @State private var reading = false
     @State private var preview: NativeMissionWebImport.Preview?
     @State private var notice: String?
+    @State private var account: NativeAccounts.Space?
 
     private var copy: NativeMissionBackupCopy { NativeMissionBackupCopy(language) }
     static func title(_ language: NativeShellLocale) -> String {
@@ -62,6 +63,11 @@ struct NativeMissionImportView: View {
                         Text(verbatim: item.title).lineLimit(2)
                     }
                     Button(copy.text(.add)) {
+                        guard let expected = account, NativeAccounts.activeSpace() == expected else {
+                            notice = copy.text(.stale)
+                            self.preview = nil
+                            return
+                        }
                         if write(preview) {
                             notice = copy.text(.imported)
                         } else {
@@ -76,6 +82,7 @@ struct NativeMissionImportView: View {
         }
         .navigationTitle(Self.title(language))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { if account == nil { account = NativeAccounts.activeSpace() } }
         .sheet(isPresented: $secureBackup) {
             NativeSecureBackupView<NativeMissionWebImport.Preview>(
                 french: language.identifier == "fr", scope: .missions, canExport: !missions.isEmpty,
