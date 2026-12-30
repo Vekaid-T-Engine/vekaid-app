@@ -395,11 +395,9 @@ struct NativePersonalSetup: View {
     ] }
     private func complete() { if editing { dismiss() } else { finish() } }
     private func saveAlias(_ value: String) {
-        guard profileData.isEmpty || (try? NativeLocalProfile.decode(profileData)) != nil else { return }
-        let previous = try? NativeLocalProfile.decode(profileData)
-        guard let candidate = try? NativeLocalProfile.make(alias: value, focus: previous?.focus ?? ""),
-              let encoded = try? JSONEncoder().encode(candidate) else { return }
-        profileData = encoded
+        guard let next = try? NativeLocalProfile.updatingAlias(value, in: profileData),
+              next != profileData else { return }
+        profileData = next
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
@@ -421,10 +419,16 @@ struct NativePersonalSetup: View {
         VStack(spacing: 0) {
             VStack(spacing: 12) {
                 HStack {
-                    Button { if step > 0 { move(step - 1) } else { complete() } } label: {
+                    Button { if step > 0 { move(step - 1) } else if editing { complete() } } label: {
                         Image(systemName: "chevron.left").font(.body.weight(.semibold)).frame(width: 44, height: 44)
                             .background(.white.opacity(0.09), in: Circle())
-                    }.accessibilityLabel(tr("Retour", "Back"))
+                    }
+                    // On the first step of the initial setup, Back must not silently skip every
+                    // remaining question: "Passer" remains the explicit skip action.
+                    .disabled(step == 0 && !editing)
+                    .opacity(step == 0 && !editing ? 0 : 1)
+                    .accessibilityHidden(step == 0 && !editing)
+                    .accessibilityLabel(tr("Retour", "Back"))
                     Spacer()
                     Text("\(step + 1) / 7").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                     Spacer()
@@ -539,7 +543,10 @@ struct NativePersonalIdentity: View {
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.goalKey)) private var goal = ""
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.interestKey)) private var interest = ""
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.levelKey)) private var level = ""
-    private var name: String? { (try? NativeLocalProfile.decode(data))?.alias }
+    private var name: String? {
+        guard let value = try? NativeLocalProfile.decode(data), !value.alias.isEmpty else { return nil }
+        return value.alias
+    }
     var body: some View {
         if name != nil || !avatar.isEmpty || !goal.isEmpty || !interest.isEmpty || !level.isEmpty {
             HStack(spacing: 14) {

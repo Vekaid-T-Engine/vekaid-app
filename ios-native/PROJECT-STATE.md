@@ -304,3 +304,8 @@ Do not claim 100% integration or no regressions. A successful source commit is n
 
 ### Candidate scope after selection
 - NativeOnboardingView.swift excluded: clearing profileData to remove an alias would also delete the independent focus field. Keep that correction on the DeepSeek track pending preservation of focus. These source checks do not certify Firebase delivery, iPhone behavior or compilation.
+
+
+### Finish selective onboarding integration from 6e0f47fcf9f5aa320923a178ecd96ceecbae3480
+- Base 424ab130afd1e9a4d4841f3a9746e052c034fc2c. Adopt DeepSeek's first-step Back behavior. Reconcile alias deletion against the independent local profile focus field. Allow a nonempty goal without a nickname, clear storage only when both are empty, avoid rewriting invalid profiles and use the generic greeting for a blank alias. No modifications to DeepSeek's branch.
+- Added NativeAliasUpdateTests for removing and replacing the alias, empty state and unreadable data. Static review only. Swift/iPhone validation pending, including edit mode, Skip, Back and profile persistence.

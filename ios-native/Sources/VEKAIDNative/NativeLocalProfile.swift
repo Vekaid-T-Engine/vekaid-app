@@ -18,8 +18,20 @@ struct NativeLocalProfile: Codable, Equatable {
             return value
         }
         let name = try checked(alias, limit: 64)
-        guard !name.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
-        return try Self(version: 1, alias: name, focus: checked(focus, limit: 120))
+        let goal = try checked(focus, limit: 120)
+        guard !name.isEmpty || !goal.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        return Self(version: 1, alias: name, focus: goal)
+    }
+
+    static func updatingAlias(_ input: String, in data: Data) throws -> Data {
+        let prior = data.isEmpty ? nil : try decode(data)
+        let goal = prior?.focus ?? ""
+        if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && goal.isEmpty {
+            return Data()
+        }
+        let profile = try make(alias: input, focus: goal)
+        if profile == prior { return data }
+        return try JSONEncoder().encode(profile)
     }
 
     static func decode(_ source: Data) throws -> Self {
