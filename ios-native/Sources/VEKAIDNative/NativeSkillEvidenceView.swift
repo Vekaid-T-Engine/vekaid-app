@@ -586,13 +586,13 @@ enum NativeInterviewBank {
 /// Private, account-scoped interview practice. Self-assessment, not AI grading or certification.
 struct NativeInterviewPracticeView: View {
     let language: NativeShellLocale
-    let profile: NativeLearnerProfile?
+    @State private var profile: NativeLearnerProfile?
     @AppStorage private var saved: String
     @State private var selected = 0
     @State private var showGuide = false
     init(language: NativeShellLocale, profile: NativeLearnerProfile?) {
         self.language = language
-        self.profile = profile
+        _profile = State(initialValue: profile)
         _saved = AppStorage(wrappedValue: "", NativeAccounts.storageKey("vekaid.native.interviewDraft.v1"))
     }
     private var fr: Bool { language.identifier == "fr" }
@@ -613,14 +613,102 @@ struct NativeInterviewPracticeView: View {
         Binding(get: { answers[key] ?? "" }, set: { value in
             var updated = answers
             updated[key] = String(value.prefix(8000))
+            for i in criteria.indices { updated.removeValue(forKey: key + ".review.\(i)") }
             if let data = try? JSONEncoder().encode(updated), let string = String(data: data, encoding: .utf8) { saved = string }
         })
     }
+    private var criteria: [String] {
+        fr ? ["Contexte et objectif précis", "Action personnelle expliquée", "Résultat ou vérification concrète"] :
+             ["Clear context and goal", "Personal action explained", "Concrete result or verification"]
+    }
+
+    private func persist(_ values: [String: String]) {
+        if let data = try? JSONEncoder().encode(values), let string = String(data: data, encoding: .utf8) { saved = string }
+    }
+
+    private func checked(_ index: Int) -> Binding<Bool> {
+        let field = key + ".review.\(index)"
+        return Binding(get: { answers[field] == "yes" }, set: { value in
+            var values = answers
+            values[field] = value ? "yes" : nil
+            persist(values)
+        })
+    }
+
+    private var followUp: String {
+        if selected == 1 {
+            switch profile {
+            case .technician: return fr ? "Sur Windows, comment distingues-tu un problème de réseau d’un compte verrouillé ? Que dis-tu à l’utilisateur ?" : "On Windows, how do you distinguish a network issue from a locked account? What do you tell the user?"
+            case .developer: return fr ? "Quel test reproductible aurait détecté cette régression ?" : "What repeatable test would have caught this regression?"
+            case .itPro: return fr ? "Comment confirmes-tu le rétablissement du service ?" : "How do you verify service recovery?"
+            case .cyberSwitch: return fr ? "Quels éléments justifient une escalade ?" : "What evidence warrants escalation?"
+            default: break
+            }
+        }
+        if !checked(0).wrappedValue { return fr ? "Quel était l’objectif et quelle contrainte as-tu rencontrée ?" : "What was your goal and what constrained you?" }
+        if !checked(1).wrappedValue { return fr ? "Quelle décision as-tu prise personnellement et pourquoi ?" : "What decision did you make yourself and why?" }
+        return fr ? "Comment une autre personne pourrait-elle vérifier ton résultat ?" : "How could another person verify your result?"
+    }
+
+    private var review: some View {
+        Section(fr ? "Bilan personnel" : "Self-review") {
+            Text(fr ? "Relis ta réponse et coche uniquement ce que tu peux montrer dans le texte. Toute modification réinitialise ces trois critères." : "Check only what you can point to in the answer. Editing resets these three criteria.")
+                .font(.footnote)
+            ForEach(criteria.indices, id: \.self) { i in
+                Toggle(criteria[i], isOn: checked(i)).disabled(!completed.contains(selected))
+            }
+            Text(followUp).font(.headline)
+            if let previous = answers[key + ".previous"] {
+                DisclosureGroup(fr ? "Comparer avec ma réponse précédente" : "Compare with previous answer") {
+                    Text(verbatim: previous).textSelection(.enabled)
+                }
+            }
+            Button(fr ? "Conserver cette version et réessayer" : "Keep this version and retry") {
+                var values = answers
+                values[key + ".previous"] = values[key]
+                values.removeValue(forKey: key)
+                for i in criteria.indices { values.removeValue(forKey: key + ".review.\(i)") }
+                persist(values)
+            }.disabled(!completed.contains(selected))
+        }
+    }
+
+    private var summary: some View {
+        Section(fr ? "Bilan de la simulation" : "Session summary") {
+            let values = answers
+            let answered = completed
+            let prefix = (profile?.rawValue ?? "general") + "-"
+            Text(fr ? "Auto-évaluation, sans note de recrutement. Sélectionne une question pour la retravailler." : "Self-assessment without a hiring score. Select a question to revise it.")
+                .font(.footnote)
+            ForEach(prompts.indices, id: \.self) { i in
+                let missing = criteria.indices.filter { values[prefix + String(i) + ".review." + String($0)] != "yes" }
+                Button {
+                    selected = i
+                    showGuide = false
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text(prompts[i]).font(.subheadline.bold())
+                        if !answered.contains(i) { Text(fr ? "À rédiger" : "To answer") }
+                        else if let first = missing.first {
+                            Text((fr ? "À vérifier · " : "Check · ") + criteria[first])
+                        } else { Text(fr ? "Trois critères confirmés par toi" : "You confirmed all three criteria") }
+                    }
+                }
+            }
+        }
+    }
+
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(fr ? "Entraîne-toi avant un entretien" : "Practice before an interview").font(.title2.bold())
                 Text(fr ? "Tes réponses restent dans ton espace sur cet appareil. Utilise des faits, pas des compétences inventées." : "Answers stay in your space on this device. Use facts rather than invented skills.").foregroundStyle(.secondary)
+                Picker(fr ? "Profil de simulation" : "Practice profile", selection: $profile) {
+                    Text(fr ? "Général" : "General").tag(nil as NativeLearnerProfile?)
+                    ForEach(NativeLearnerProfile.allCases) { role in
+                        Text(role.name(language.identifier)).tag(Optional(role))
+                    }
+                }.onChange(of: profile) { _ in selected = 0; showGuide = false }
                 let written = completed
                 Text(fr ? "\(written.count) réponses sur \(prompts.count)" : "\(written.count) of \(prompts.count) answered")
                 Menu(fr ? "Choisir une question" : "Choose a question") {
@@ -647,6 +735,10 @@ struct NativeInterviewPracticeView: View {
                     Spacer()
                     Button(fr ? "Suivant" : "Next") { selected += 1; showGuide = false }.disabled(selected + 1 == prompts.count)
                 }.buttonStyle(.borderless)
+            }
+            if !completed.isEmpty || answers[key + ".previous"] != nil {
+                review
+                summary
             }
         }.navigationTitle(fr ? "Entretiens" : "Interviews")
     }
