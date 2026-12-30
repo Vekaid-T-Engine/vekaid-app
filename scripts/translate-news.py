@@ -5,6 +5,7 @@ import pathlib
 import re
 import sys
 from functools import lru_cache
+from collections import Counter
 
 # Use Argos' supported ONNX detector rather than legacy Stanza checkpoints.
 os.environ['ARGOS_CHUNK_TYPE'] = 'MINISBD'
@@ -148,10 +149,44 @@ def valid_value(value, limit):
             and len(value.encode('utf-16-le')) // 2 <= limit
             and not re.search(r'<[a-zA-Z/][^>]*>|(.{2,32})\1{5}', value))
 
-IDENTIFIER = re.compile(
-    r'\b(?:CVE-\d{4}-\d{4,}|GHSA-[\w-]+|CWE-\d+|\d{4}-\d\d-\d\d|'
-    r'v?\d+(?:\.\d+){1,5}(?:[-+][\w.-]*\w)?|b\d{4,}|Git rerere|Linux Next|llama\.cpp|SYCL)\b'
+# Use the same token boundaries for source and translated text. Unicode \b
+# is inconsistent when a Latin identifier touches CJK prose.
+TECHNICAL_PATTERN = (
+    r'CVE-\d{4}-\d{4,}|GHSA-[A-Za-z0-9-]+|CWE-\d+|\d{4}-\d\d-\d\d|'
+    r'v?\d+(?:\.\d+){1,5}(?:[-+][A-Za-z0-9_.-]*[A-Za-z0-9])?(?!\.\d)|'
+    r'b\d{4,}|Git rerere|Linux Next|llama\.cpp|SYCL'
 )
+IDENTIFIER = re.compile(r'(?<![A-Za-z0-9_])(?:' + TECHNICAL_PATTERN + r')(?![A-Za-z0-9_])')
+
+def protected_tokens(literals):
+    # Longest exact row-specific literals first; count complete tokens, not
+    # a shorter version embedded inside a longer or changed version.
+    pattern = '|'.join(re.escape(x) for x in sorted(filter(None, literals), key=lambda x: (-len(x), x)))
+    return re.compile(r'(?<![A-Za-z0-9_])(' + (pattern + '|' if pattern else '') +
+                      TECHNICAL_PATTERN + r')(?![A-Za-z0-9_])')
+
+def token_delta(tokens, original, translated):
+    expected = Counter(tokens.findall(original))
+    actual = Counter(tokens.findall(translated))
+    return expected - actual, actual - expected
+
+def token_diagnostic(tokens, original, translated):
+    missing, extra = token_delta(tokens, original, translated)
+    return 'missing=' + json.dumps(dict(missing), ensure_ascii=True) + \
+           ' unexpected=' + json.dumps(dict(extra), ensure_ascii=True)
+
+def join_protected_chunks(chunks):
+    # Translation engines may suppress surrounding whitespaces. Prevent
+    # accidental ASCII word concatenation at a restored identifier boundary.
+    result = ''
+    previous_protected = False
+    for value, protected in chunks:
+        if result and value and (protected or previous_protected):
+            if re.match(r'[A-Za-z0-9_]', result[-1]) and re.match(r'[A-Za-z0-9_]', value[0]):
+                result += ' '
+        result += value
+        previous_protected = protected
+    return result
 
 
 @lru_cache(maxsize=1)
@@ -177,9 +212,11 @@ def translation_engine(code):
 
 def translate_row(item, code, translate):
     old = item.get('translations', {}).get(code, {})
+    if not isinstance(old, dict):
+        old = {}
     sections = item.get('sections', [])
     cached = old.get('sections') or []
-    if len(cached) != len(sections):
+    if not isinstance(cached, list) or len(cached) != len(sections):
         cached = []
     kind = (item.get('ids') or [''])[0].partition('-')[0]
     literals = {item['title']} if kind in ('job', 'post') else set()
@@ -189,20 +226,11 @@ def translate_row(item, code, translate):
         literals.add(item['title'].partition(' · ')[2])
     if kind in ('release', 'post', 'job'):
         literals.add(item['source'])
-    pattern = '|'.join(re.escape(x) for x in sorted(filter(None, literals), key=len, reverse=True))
-    tokens = re.compile('(' + (pattern + '|' if pattern else '') + IDENTIFIER.pattern + ')')
-
-    from collections import Counter
+    tokens = protected_tokens(literals)
 
     def preserves(original, translated):
-        # CJK characters are Unicode word characters. A translated token immediately
-        # next to Chinese/Japanese text must not be mistaken for a missing identifier.
-        expected = Counter(tokens.findall(original))
-        if not expected:
-            return True
-        alternatives = '|'.join(re.escape(x) for x in sorted(expected, key=len, reverse=True))
-        exact = re.compile(r'(?<![A-Za-z0-9_])(' + alternatives + r')(?![A-Za-z0-9_])')
-        return Counter(exact.findall(translated)) == expected
+        missing, extra = token_delta(tokens, original, translated)
+        return not missing and not extra
 
     def render(text):
         stripped = text.strip()
@@ -250,35 +278,49 @@ def translate_row(item, code, translate):
                 # only the surrounding prose, in order. Never silently omit a clause.
                 chunks = []
                 for part in tokens.split(stripped):
-                    if not part or tokens.fullmatch(part) or not any(ch.isalpha() for ch in part):
-                        chunks.append(part)
+                    if not part:
+                        continue
+                    if tokens.fullmatch(part):
+                        chunks.append((part, True))
+                    elif not any(ch.isalpha() for ch in part):
+                        chunks.append((part, False))
                     else:
-                        chunks.append(part[:len(part)-len(part.lstrip())]
-                                      + checked(translate(part.strip()))
-                                      + part[len(part.rstrip()):])
-                result = ''.join(chunks).strip()
+                        chunks.append((part[:len(part)-len(part.lstrip())]
+                                       + checked(translate(part.strip()))
+                                       + part[len(part.rstrip()):], False))
+                result = join_protected_chunks(chunks).strip()
             if not preserves(stripped, result):
-                raise ValueError('Technical identifiers lost in translation for ' + code)
+                raise ValueError('Technical identifiers lost in translation for ' + code + ': ' +
+                                 token_diagnostic(tokens, stripped, result))
             result = checked(result)
+        if not preserves(stripped, result):
+            raise ValueError('Technical identifiers lost in translation for ' + code + ': ' +
+                             token_diagnostic(tokens, stripped, result))
         return text[:len(text)-len(text.lstrip())] + result + text[len(text.rstrip()):]
 
     def field(original, previous, limit, label):
         if valid_value(previous, limit) and preserves(original, previous):
             return previous
+        reason = "invalid output"
         try:
             result = render(original)
             if valid_value(result, limit) and preserves(original, result):
                 return result
-        except ValueError:
-            pass
-        # A long paragraph may fail as a single translation. Retry only by complete
-        # sentences, preserving every sentence and the same technical-token checks.
+            reason = token_diagnostic(tokens, original, result)
+        except ValueError as exc:
+            reason = str(exc)
+        # Retry complete sentences only. The reconstructed WHOLE field must
+        # still pass identical identifier counts, not merely each sentence.
         sentences = re.split(r'(?<=[.!?。؟])\s+(?=[A-ZÀ-ÖØ-Þ])', original.strip())
         if len(sentences) > 1:
-            result = ' '.join(render(sentence) for sentence in sentences)
-            if valid_value(result, limit):
-                return result
-        raise ValueError(f'Invalid translation: {code}, {item.get("ids")}, {label}')
+            try:
+                result = ' '.join(render(sentence) for sentence in sentences)
+                if valid_value(result, limit) and preserves(original, result):
+                    return result
+                reason = token_diagnostic(tokens, original, result)
+            except ValueError as exc:
+                reason = str(exc)
+        raise ValueError(f'Invalid translation: {code}, {item.get("ids")}, {label}: {reason}')
 
     row = {k: field(item[k], old.get(k), 6000 if k == 'summary' else 2048, k)
            for k in ('title', 'summary', 'category')}
@@ -296,16 +338,59 @@ def translate_row(item, code, translate):
     return row
 
 
+def recovery_rows(path, data):
+    if not path.is_file():
+        return None
+    try:
+        artifact = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(artifact, dict) or artifact.get('generatedAt') != data['generatedAt']:
+        return None
+    rows = artifact.get('rows')
+    return rows if isinstance(rows, list) and len(rows) == len(data['items']) else None
+
+
+def with_recovery(item, code, row):
+    if not isinstance(row, dict):
+        return item
+    return dict(item, translations={**item.get('translations', {}), code: row})
+
+
 if __name__ == '__main__':
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != '--check-existing'):
+        raise ValueError('Usage: translate-news.py locale [--check-existing]')
     code = sys.argv[1]
     if code not in JOB_TITLE:
         raise ValueError('Unexpected locale')
     data = json.loads(pathlib.Path('daily-briefing.json').read_text(encoding='utf-8'))
+    path = pathlib.Path('news-' + code + '.json')
+    existing = recovery_rows(path, data)
+
+    if len(sys.argv) == 3:
+        if existing is None:
+            sys.exit(1)
+
+        def no_translation(text):
+            raise ValueError('Translation required')
+
+        try:
+            rows = [translate_row(with_recovery(item, code, row), code, no_translation)
+                    for item, row in zip(data['items'], existing)]
+        except (ValueError, TypeError, KeyError) as exc:
+            print('Existing translation requires repair:', exc, file=sys.stderr)
+            sys.exit(1)
+        if rows != existing:
+            sys.exit(1)
+        print('Reused verified artifact:', code, len(rows), 'rows')
+        sys.exit(0)
 
     @lru_cache(maxsize=512)
     def translate(text):
         return translation_engine(code).translate(text)
 
-    rows = [translate_row(x, code, translate) for x in data['items']]
-    pathlib.Path('news-' + code + '.json').write_text(
-        json.dumps({'generatedAt': data['generatedAt'], 'rows': rows}, ensure_ascii=False), encoding='utf-8')
+    rows = [translate_row(with_recovery(item, code, existing[i] if existing is not None else None),
+                          code, translate)
+            for i, item in enumerate(data['items'])]
+    path.write_text(json.dumps({'generatedAt': data['generatedAt'], 'rows': rows},
+                               ensure_ascii=False), encoding='utf-8')
