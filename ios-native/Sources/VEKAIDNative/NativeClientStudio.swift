@@ -211,6 +211,10 @@ private struct NativeStudioToolkit: View {
     @State private var audioExportSession: AVAssetExportSession?
     @State private var audioExportToken = UUID()
     @State private var audioLoadToken = UUID()
+    @State private var audioEnvelope: [Double] = []
+    @State private var envelopeTask: Task<[Double], Never>?
+    @State private var envelopeToken = UUID()
+    @State private var envelopeUnavailable = false
     @State private var duration = 0.0
     @State private var start = 0.0
     @State private var end = 0.0
@@ -411,6 +415,7 @@ private struct NativeStudioToolkit: View {
                 cancelScriptGeneration()
                 cancelVideoExport()
                 cancelAudioExport()
+                cancelAudioEnvelope(clear: false)
                 player?.pause()
                 speech.stopSpeaking(at: .immediate)
                 if phase == .background { invalidateRecordingPermission() }
@@ -420,6 +425,7 @@ private struct NativeStudioToolkit: View {
             isVisible = false
             invalidateRecordingPermission()
             audioLoadToken = UUID()
+            cancelAudioEnvelope(clear: true)
             cancelAudioExport()
             cancelVideoExport()
             cancelNarrationExport()
@@ -990,6 +996,7 @@ private struct NativeStudioToolkit: View {
 
     @ViewBuilder private var audioClipControls: some View {
         Text(t("Découper l’audio", "Trim audio")).font(.headline)
+        audioEnvelopePreview
         Text(t("Début", "Start") + ": " + String(format: "%.2f s", start))
         Slider(value: Binding(get: { start }, set: { value in
             start = max(0, min(value, end - min(0.1, duration)))
@@ -1025,7 +1032,111 @@ private struct NativeStudioToolkit: View {
         }
     }
 
+    @ViewBuilder private var audioEnvelopePreview: some View {
+        if !audioEnvelope.isEmpty {
+            let peaks = audioEnvelope
+            let lower = start / duration
+            let upper = end / duration
+            Canvas { context, size in
+                guard size.width > 0, size.height > 0 else { return }
+                let step = size.width / CGFloat(peaks.count)
+                for (index, peak) in peaks.enumerated() {
+                    let fraction = (Double(index) + 0.5) / Double(peaks.count)
+                    let selected = fraction >= lower && fraction <= upper
+                    let height = max(2, CGFloat(peak) * size.height * 0.92)
+                    let bar = CGRect(x: CGFloat(index) * step + step * 0.17,
+                                     y: (size.height - height) / 2,
+                                     width: step * 0.66, height: height)
+                    context.fill(Path(bar), with: .color(selected ? VEKAIDTheme.accentSecondary : VEKAIDTheme.muted.opacity(0.35)))
+                }
+            }
+            .frame(height: 76)
+            .padding(8)
+            .background(VEKAIDTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityLabel(t("Aperçu échantillonné des amplitudes, sélection entre le début et la fin.", "Sampled amplitude preview, selection between start and end."))
+            Text(t("Aperçu échantillonné — les pics brefs peuvent ne pas apparaître.", "Sampled preview — brief peaks may not appear."))
+                .font(.caption).foregroundStyle(.secondary)
+        } else if envelopeTask != nil {
+            ProgressView(t("Analyse locale de l’audio", "Analyzing audio locally"))
+            Button(t("Annuler l’analyse", "Cancel analysis")) { cancelAudioEnvelope(clear: false) }
+        } else {
+            Button(t("Afficher la forme d’onde", "Show waveform"), action: generateAudioEnvelope)
+                .disabled(recording || recognizing || exporting)
+            if envelopeUnavailable {
+                Text(t("Aperçu indisponible pour ce fichier. La découpe reste accessible.", "Preview unavailable for this file. Trimming remains available."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func cancelAudioEnvelope(clear: Bool) {
+        envelopeToken = UUID()
+        envelopeTask?.cancel()
+        envelopeTask = nil
+        if clear {
+            audioEnvelope = []
+            envelopeUnavailable = false
+        }
+    }
+
+    private func generateAudioEnvelope() {
+        guard isVisible, scenePhase == .active, !recording, !recognizing, !exporting,
+              envelopeTask == nil, duration.isFinite, duration > 0, let source else { return }
+        let origin = NativeAccountLoadToken()
+        let token = UUID()
+        envelopeToken = token
+        envelopeUnavailable = false
+        let worker = Task.detached(priority: .utility) { Self.sampleAudioEnvelope(source) }
+        envelopeTask = worker
+        Task { @MainActor in
+            let values = await worker.value
+            guard token == envelopeToken else { return }
+            envelopeTask = nil
+            guard origin.matchesCurrent(), isVisible, scenePhase == .active,
+                  self.source == source, !worker.isCancelled else { return }
+            audioEnvelope = values
+            envelopeUnavailable = values.isEmpty
+        }
+    }
+
+    // Bounded local random-access preview, never a full-file PCM allocation.
+    // 72 evenly spaced windows of up to 2,048 frames; all channels are sampled.
+    nonisolated private static func sampleAudioEnvelope(_ url: URL) -> [Double] {
+        do {
+            let audio = try AVAudioFile(forReading: url)
+            let format = audio.processingFormat
+            let total = audio.length
+            let channels = Int(format.channelCount)
+            guard total > 0, total <= 40_000_000_000, (1...8).contains(channels),
+                  format.commonFormat == .pcmFormatFloat32, !format.isInterleaved,
+                  let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 2_048) else { return [] }
+            let bins = Int(min(72, total))
+            var peaks: [Double] = []
+            peaks.reserveCapacity(bins)
+            for index in 0..<bins {
+                guard !Task.isCancelled else { return [] }
+                let low = total * Int64(index) / Int64(bins)
+                let high = total * Int64(index + 1) / Int64(bins)
+                let count = min(Int64(buffer.frameCapacity), high - low)
+                guard count > 0 else { return [] }
+                audio.framePosition = low + (high - low - count) / 2
+                try audio.read(into: buffer, frameCount: AVAudioFrameCount(count))
+                guard buffer.frameLength > 0, let data = buffer.floatChannelData else { return [] }
+                var peak: Float = 0
+                for channel in 0..<channels {
+                    for frame in 0..<Int(buffer.frameLength) {
+                        let value = data[channel][frame]
+                        if value.isFinite { peak = max(peak, abs(value)) }
+                    }
+                }
+                peaks.append(Double(min(1, peak)))
+            }
+            return peaks
+        } catch { return [] }
+    }
+
     private func setAudioSource(_ url: URL) {
+        cancelAudioEnvelope(clear: true)
         stopRecognition()
         audioLoadToken = UUID()
         let token = audioLoadToken
