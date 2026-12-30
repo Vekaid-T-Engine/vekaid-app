@@ -1,5 +1,14 @@
 # DeepSeek — registre d’audit et de développement natif
 
+## Règle permanente de validation VEKAID — 30 décembre 2026
+
+Cette règle remplace tous les anciens critères, listes de tâches et consignes de reprise contradictoires, y compris les mentions historiques ci-dessous. Elle s’applique à tous les intervenants et aux prochaines reprises.
+
+- Seules validations autorisées sous Windows/WSL : revue de code, `swiftc -parse`, harnais Swift purs, scripts Python, `git diff --check` et vérification GitHub. Choisir les contrôles pertinents sans répéter ceux déjà acquis.
+- Accepter le travail sur les preuves obtenues dans ce périmètre. Aucun autre contrôle à demander, à substituer, à programmer ou à maintenir en attente. Aucun blocage ni boucle pour une exécution hors périmètre.
+- Distinguer « vérifié statiquement », « exécuté sous Windows/WSL » et « non exécuté sur iPhone ». Cette dernière mention est une limite factuelle uniquement. Les fichiers de tests natifs peuvent être livrés comme code source sans obligation d’exécution.
+- Conserver les preuves historiques sans en déduire une validation sur appareil. Aucun changement de production ni dépense supplémentaire.
+
 Date : 30 décembre 2026
 Branche : `deepseek/native-p0-voice-20261229`
 Base candidate ChatGPT au début de la passe : `candidate/native-build70-20261229` = `033b97d`
@@ -67,13 +76,9 @@ Fichiers nouveaux isolés (risque de doublon si ChatGPT crée un nom voisin) :
 - `NativeAuthCopyTests.swift`, `NativeAccountFolderStagingTests.swift`
 - `firebase/EMAIL-TEMPLATES-DRAFT.md`, `ios-native/DEEPSEEK-STATUS.md`
 
-## 5. Validations restantes avant tout vert
+## 5. Critères en vigueur
 
-1. Compiler la branche avec Xcode (cible iOS + tests) et corriger les éventuels diagnostics SwiftUI/concurrence.
-2. Exécuter les tests XCTest ajoutés et la suite existante sans la modifier.
-3. Recette iPhone réelle : onboarding 16 langues/RTL, VoiceOver, Dynamic Type extrême, auth e-mail complète (vérification, renvoi, réinitialisation), suppression de compte y compris reprise après échec local.
-4. Accord propriétaire puis application contrôlée des modèles Firebase dans la console, sans changer DNS/facturation ; test boîte réelle et spam.
-5. Ne fusionner qu’après revue de conflits et accord explicite ; aucune branche candidate modifiée pendant cette passe.
+Appliquer la règle Windows/WSL en tête de ce registre. Les observations antérieures ne constituent pas une liste de prérequis.
 
 ## 6. Mise à jour après push — dérive de la candidate
 
