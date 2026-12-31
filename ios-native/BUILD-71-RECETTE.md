@@ -121,3 +121,37 @@ Avant cette passe, les 40 commits précédents avaient déjà rapproché les onz
 - Python Windows, 505 identifiants distincts alignés dans les deux banques FR/EN. Les 505 positions du cycle donnent 505 questions différentes. Contrôle du calcul, sans lancement de l’extension.
 - Python Windows, 160 libellés Release et 64 libellés Connect non vides pour les 16 langues. Le premier contrôle de QR a été ajusté pour reconnaître 二维码 en chinois simplifié. Ces contrôles ne valident pas la qualité linguistique globale.
 - Relecture GitHub exacte des 17 fichiers de code, tests et configuration à a6cb1106. Aucun marqueur de conflit ni déséquilibre textuel des accolades et directives conditionnelles. Aucune compilation ou validation d’exécution Swift.
+
+## 31 décembre 2026 — matrice cumulative après d324c8c7
+
+Cette matrice actualise les statuts du tableau initial. Les scénarios détaillés, les exigences transversales et les réserves précédentes restent applicables. [Diff du code](https://github.com/Vekaid-T-Engine/vekaid-app/compare/d324c8c75ac88a73d5b46c46c423ce9002fb0f66...3993d87371240db99bf9539c96cb7597a785d70c). La colonne technique indique la portée de la preuve. Une relecture seule laisse la validation technique ouverte. Aucun résultat de recette IPA 70 ne valide un nouveau parcours de la 71.
+
+|IPA70|Implémenté, périmètre et preuve|Validé techniquement|Validé fonctionnellement|En attente de recette physique|Bloqué ou restant|
+|---|---|---|---|---|---|
+|01|Fonds et composants 4b65ee96, 82f55597|Revue seule|Non|Comparer les onglets, contraste et mouvement réduit|Photos et harmonisation|
+|02|Langue et protections des liens ab6ef7e6, c4aef685|Revue seule|Non|Recevoir, vérifier, expirer et renvoyer|Accès Firebase MFA, modèles, DNS et délivrabilité|
+|03|Ressource Google 7e6bec59|Revue seule|Non|Connexion et retour des deux fournisseurs|Capacités Apple à confirmer|
+|04|Seuil conservé, gestion de session|Revue seule|Non|Saisie, remplissage, récupération|Ergonomie et parcours réel|
+|05|Ordre Home 9cf48885 et missions f697393b|Revue seule|Non|Comparer six profils et deux durées, reprendre une mission|Mesurer la différenciation|
+|06|Position du cadre, historique et taille exportée 7b6e3be7|60 cas géométriques Python|Non|Recadrer, pivoter, annuler, rétablir, rouvrir le fichier|Rendu et VoiceOver|
+|07|Brouillon concurrent 75382d91, copie indépendante fbcf1f61|Revue seule|Non|Modifier deux versions, conserver les deux puis rouvrir|Vérifier limite et conflit de fichier|
+|08|Import vidéo et explications 68c8f3be|Revue seule|Non|Sélectionner un film local puis iCloud, annuler et réessayer|Formats et autorisations|
+|09|Introduction et navigation directe f697393b|Revue seule|Non|Démarrage à froid, widget, arrière-plan et mouvement réduit|Distinguer retour et nouveau processus|
+|10|Comparaison avant écriture Home, entretien et storyboard f697393b, 286fc243, 75382d91|Revue seule|Non|Fermer, rouvrir, changer de compte, simuler un brouillon obsolète|Durabilité et isolation à confirmer|
+|11|Chronologie aa0c7a4b, 5ee908c8 et relecture MP4 68c8f3be|Revue seule|Non|Couper, narrer, exporter et relire MP4 et SRT hors application|Contrôler la synchronisation et la piste sonore|
+|12|Conservation de la proposition, voir historique|Revue seule|Non|Annuler une nouvelle demande et réutiliser la précédente|Pertinence par métier et hors sujet|
+|13|Libellés de veille 8ba3df51, 3993d873|80 entrées non vides, 16 langues|Non|Texte long, RTL et VoiceOver|Couverture générale et qualité linguistique|
+|14|Veille cceacf32, 8ba3df51, 3993d873|JSON publié et modèle Python ci-dessous|Publication seule|Ouvrir Sécurité, alterner, filtrer, lire et revenir|Diversité, images et écran noir à vérifier|
+|15|Association et reprise Connect 9787f5c8, 87ce2994, a6cb1106|Revue et preuves antérieures limitées|Non|Installer, associer, redémarrer puis remplacer le PC|Distribution Windows non signée|
+|16|Rapport de livraison 7a4f062e, c06e3cb0|Revue et libellés historiques|Non|Traiter une anomalie, changer de version et partager|Confirmer absence de données privées dans le rapport|
+|17|Widget, activité et Academy 47c974df, 927080c7, 0f50878e, f697393b|505 identifiants FR/EN, preuve antérieure|Non|Ouvrir la question exacte à froid et à chaud, vérifier la progression|Extension et activité sur appareil|
+|18|Note vers mission 326a9002, actualisation Home f697393b|Revue seule|Non|Créer depuis une note, retrouver dans Home, rouvrir sans doublon|Continuité entre comptes et modules|
+|19|Bilan 5ca13255, navigation et plan partageable 286fc243|Revue seule|Non|Réviser une réponse et inspecter le partage sans réponses privées|Pertinence du bilan et persistance|
+
+### Portée des nouvelles preuves
+
+- GitHub à 3993d873, neuf commits de code sur sept fichiers Swift depuis d324c8c7. Contenus relus à l’identique, accolades et directives conditionnelles équilibrées textuellement, aucun marqueur de conflit. DeepSeek toujours à 0b2350bef11bfea08c76e2fc99bfdd0466977215. Aucun apport ultérieur à intégrer. Le rapprochement et les sept preuves historiques restent limités aux versions indiquées plus haut.
+- Windows, calcul Python de la position du cadre pour trois tailles, quatre rapports et cinq positions avant arrondi des pixels. Aucun rendu Core Image. L’export vidéo contrôle dans le code la taille, la durée finie positive, la vidéo et l’audio attendu. Avertissement si écart supérieur à 0,25 s. Aucun MP4 généré ici.
+- Correction du décompte Dot pour le [flux publié](https://github.com/Vekaid-T-Engine/vekaid-app/blob/d1b3650fa6df3267dcce072f04d375a3f59a1d6b/daily-briefing.json) du [run 52879764572](https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/52879764572). Sur 15 URL distinctes, 9 nouveautés dont 0 de Dot et 6 reprises attribuées à Dot. Douze liens sur github.com et trois autres domaines. Le nombre de domaines ne mesure ni les éditeurs indépendants ni la diversité des sujets.
+- Python Windows, simulation sur les 32 768 sous-ensembles des 15 positions publiées. Conservation des indices, premier tour avec un article par domaine présent et ordre interne stable. Le tri est facultatif. Aucun changement de collecte, de sélection Dot ou de publication.
+- Aucun ancien test, aucune compilation Swift ou Xcode, aucune exécution iOS. Livraison 71 non validée. Les critères de sécurité, gratuité, accessibilité, références visuelles, Academy, voix et interconnexion restent ouverts jusqu’à preuve adaptée.
