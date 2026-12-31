@@ -370,10 +370,34 @@ def translate_row(item, code, translate, translate_english=None):
             intro, quote = original.split(marker)
             if intro.strip() and quote.strip():
                 try:
-                    prefix = render_phrases(intro.strip())
-                    excerpt = render_phrases(quote.strip(), engine=translate_english)
+                    # Localize only the exact generator template, keeping both values.
+                    template = re.fullmatch(
+                        r"([A-Za-z0-9_@./+-]+) est un paquet de l’écosystème ([^,\n]{1,60}), "
+                        r"utilisé comme dépendance par d’autres logiciels\.", intro.strip())
+                    part = "intro"
+                    if template:
+                        package, ecosystem = template.groups()
+                        prefix = (f"{package} là một gói trong hệ sinh thái {ecosystem}, "
+                                  "được các phần mềm khác sử dụng làm phần phụ thuộc.")
+                    else:
+                        prefix = render_phrases(intro.strip())
+                    # Never send inline code or the publisher's Markdown heading
+                    # markers to the model. Translate the heading text as prose.
+                    blocks = re.split(r"(`[A-Za-z0-9_.:+/-]+`|#{1,6}(?=\s)| — )", quote.strip())
+                    translated_blocks = []
+                    for index, block in enumerate(blocks):
+                        part = f"English block {index}"
+                        if index % 2 or not block.strip():
+                            translated_blocks.append(block)
+                            continue
+                        value = render_phrases(block.strip(), engine=translate_english)
+                        translated_blocks.append(block[:len(block)-len(block.lstrip())] +
+                                                 value + block[len(block.rstrip()):])
+                    excerpt = ''.join(translated_blocks)
+                    if re.findall(r"`[^`]+`", excerpt) != re.findall(r"`[^`]+`", quote):
+                        raise ValueError("Inline code changed")
                 except ValueError as exc:
-                    raise ValueError(f'Invalid bilingual translation: {code}, {item.get("ids")}, {label}: {exc}') from exc
+                    raise ValueError(f'Invalid bilingual translation: {code}, {item.get("ids")}, {label}, {part}: {exc}') from exc
                 combined = prefix + " Tóm tắt chính thức (bản gốc tiếng Anh): " + excerpt
                 if not valid_value(combined, limit):
                     raise ValueError("Invalid bilingual segment: " + value_rejection(combined, limit))
