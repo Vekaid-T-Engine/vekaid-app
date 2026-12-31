@@ -584,6 +584,52 @@ enum NativeInterviewBank {
 }
 
 /// Private, account-scoped interview practice. Self-assessment, not AI grading or certification.
+private enum InterviewProgress {
+    static func answered(_ drafts: [String: String], profile: NativeLearnerProfile?, questions: [String]) -> Set<Int> {
+        let prefix = (profile?.rawValue ?? "general") + "-"
+        return Set(questions.indices.filter { index in
+            !(drafts[prefix + String(index)] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        })
+    }
+}
+
+struct NativeInterviewResume: View {
+    let language: NativeShellLocale
+    let profile: NativeLearnerProfile?
+    @AppStorage(NativeAccounts.storageKey("vekaid.native.interviewDraft.v1")) private var saved = ""
+    private static let titles = [
+        "fr": "Reprendre l’entretien",
+        "en": "Resume interview",
+        "de": "Interview fortsetzen",
+        "es": "Retomar la entrevista",
+        "it": "Riprendi il colloquio",
+        "pt": "Retomar a entrevista",
+        "nl": "Gesprek hervatten",
+        "ar": "متابعة المقابلة",
+        "hi": "इंटरव्यू जारी रखें",
+        "ru": "Продолжить собеседование",
+        "ja": "面接練習を再開",
+        "ko": "면접 연습 계속하기",
+        "tr": "Mülakata devam et",
+        "vi": "Tiếp tục phỏng vấn",
+        "id": "Lanjutkan wawancara",
+        "zh-Hans": "继续模拟面试",
+    ]
+    var body: some View {
+        if !saved.isEmpty, let drafts = try? JSONDecoder().decode([String: String].self, from: Data(saved.utf8)) {
+            let questions = NativeInterviewBank.prompts(profile: profile, fr: language.identifier == "fr")
+            let answered = InterviewProgress.answered(drafts, profile: profile, questions: questions)
+            if let next = questions.indices.first(where: { !answered.contains($0) }), !answered.isEmpty {
+                NavigationLink {
+                    NativeInterviewPracticeView(language: language, profile: profile, startAt: next)
+                } label: {
+                    NativeProductRoute(title: (Self.titles[language.identifier] ?? Self.titles["en"]!) + " · \(answered.count)/\(questions.count)", icon: "person.wave.2")
+                }.accessibilityIdentifier("native-home-resume-interview")
+            }
+        }
+    }
+}
+
 struct NativeInterviewPracticeView: View {
     let language: NativeShellLocale
     @State private var profile: NativeLearnerProfile?
@@ -593,9 +639,11 @@ struct NativeInterviewPracticeView: View {
     private let draftKey: String
     @State private var selected = 0
     @State private var showGuide = false
-    init(language: NativeShellLocale, profile: NativeLearnerProfile?) {
+    init(language: NativeShellLocale, profile: NativeLearnerProfile?, startAt: Int = 0) {
         self.language = language
         _profile = State(initialValue: profile)
+        let questions = NativeInterviewBank.prompts(profile: profile, fr: language.identifier == "fr")
+        _selected = State(initialValue: questions.indices.contains(startAt) ? startAt : 0)
         let storage = NativeAccounts.storageKey("vekaid.native.interviewDraft.v1")
         draftKey = storage
         _saved = AppStorage(wrappedValue: "", storage)
@@ -603,11 +651,7 @@ struct NativeInterviewPracticeView: View {
     private var fr: Bool { language.identifier == "fr" }
     private var prompts: [String] { NativeInterviewBank.prompts(profile: profile, fr: fr) }
     private var completed: Set<Int> {
-        let drafts = answers
-        let prefix = (profile?.rawValue ?? "general") + "-"
-        return Set(prompts.indices.filter { index in
-            !(drafts[prefix + String(index)] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        })
+        InterviewProgress.answered(answers, profile: profile, questions: prompts)
     }
     private var decodedDrafts: [String: String]? {
         if saved.isEmpty { return [:] }
