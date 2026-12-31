@@ -250,13 +250,13 @@ private struct NativeStudioToolkit: View {
         pickedMovie = nil
     }
 
-    @MainActor private func prepareMovie(photo: PhotosPickerItem? = nil, temporaryFile: URL? = nil) {
+    @MainActor private func prepareMovie(photo: PhotosPickerItem? = nil, sourceFile: URL? = nil) {
         guard movieImport == nil, !exporting, isVisible, scriptOwner.matchesCurrent() else { return }
         let ticket = UUID()
         movieImportID = ticket
         error = nil
         movieImport = Task { @MainActor in
-            var candidate = temporaryFile
+            var candidate: URL? = nil
             defer {
                 if let candidate { try? FileManager.default.removeItem(at: candidate) }
                 if movieImportID == ticket { movieImport = nil; pickedMovie = nil }
@@ -265,6 +265,16 @@ private struct NativeStudioToolkit: View {
                 if let photo {
                     let transferred = try await photo.loadTransferable(type: AssemblyPhotoMovie.self)
                     candidate = transferred?.url
+                } else if let sourceFile {
+                    let copy = Task.detached(priority: .userInitiated) {
+                        let access = sourceFile.startAccessingSecurityScopedResource()
+                        defer { if access { sourceFile.stopAccessingSecurityScopedResource() } }
+                        return try AssemblyPhotoMovie.protectedCopy(of: sourceFile)
+                    }
+                    let imported = try await withTaskCancellationHandler(operation: {
+                        try await copy.value
+                    }, onCancel: { copy.cancel() })
+                    candidate = imported.url
                 }
                 try Task.checkCancellation()
                 guard let url = candidate else { throw CocoaError(.fileReadCorruptFile) }
@@ -1308,6 +1318,7 @@ private struct NativeStudioToolkit: View {
 
     private func importFile(_ original: URL) throws {
         error = nil
+        if kind == .video { prepareMovie(sourceFile: original); return }
         let access = original.startAccessingSecurityScopedResource()
         defer { if access { original.stopAccessingSecurityScopedResource() } }
         let size = try original.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
@@ -1331,11 +1342,7 @@ private struct NativeStudioToolkit: View {
                 imagePanel = 0
                 image = UIImage(cgImage: cg)
             } else { error = t("Image non lisible. Les retouches précédentes sont conservées.", "Unreadable image. Previous edits retained.") }
-        case .video:
-            guard try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize == size else {
-                throw CocoaError(.fileReadCorruptFile)
-            }
-            prepareMovie(temporaryFile: destination)
+        case .video: return // Handled before the synchronous path for small documents.
         case .shortform:
             let incoming = try String(contentsOf: destination, encoding: .utf8)
             guard scriptOwner.matchesCurrent(), incoming.count <= 20_000,
