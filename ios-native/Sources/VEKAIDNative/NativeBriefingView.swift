@@ -227,7 +227,6 @@ struct NativeBriefingView: View {
                     .pickerStyle(.menu)
                     .frame(minHeight: 48)
                     .onChange(of: archiveDate) { _ in selectedCategory = nil; chosenHost = nil }
-                    .onChange(of: reading.edition.generatedAt) { _ in chosenHost = nil; selectedCategory = nil }
                 }
                 status
                 Button {
@@ -307,7 +306,7 @@ struct NativeBriefingView: View {
                             .accessibilityIdentifier("native-briefing-edition-count")
                     }
                     if focus == .all { editionDetails(reading.edition) }
-                    let dotCount = reading.edition.items.filter(\.isDot).count
+                    let dotCount = scoped.filter(\.isDot).count
                     if focus == .dot || focus == .all {
                         Label("Dot · " + NativeBriefingCopy.published(dotCount, language), systemImage: "person.crop.circle")
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
@@ -367,7 +366,7 @@ struct NativeBriefingView: View {
                                         .font(.subheadline)
                                         .foregroundStyle(VEKAIDTheme.muted)
                                         .lineLimit(position == lead ? 4 : 3)
-                                    Text(verbatim: [article.displaySource, article.url.host, article.date].compactMap { $0 }.joined(separator: " · "))
+                                    Text(verbatim: article.displaySource + (article.url.host.map { " · " + $0 } ?? "") + " · " + article.date)
                                         .font(.caption).foregroundStyle(VEKAIDTheme.muted)
                                         .fixedSize(horizontal: false, vertical: true)
                                     if content.language != language {
@@ -446,6 +445,7 @@ struct NativeBriefingView: View {
                 await refresh()
             }
         }
+        .onChange(of: displayed?.edition.generatedAt) { _ in chosenHost = nil; selectedCategory = nil }
         .onChange(of: briefingScenePhase) { phase in
             guard phase == .active, !refreshing,
                   NativeBriefingEdition.shouldRefreshOnActivation(lastChecked: checkedAt, now: Date())
