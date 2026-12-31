@@ -144,13 +144,31 @@ EDITORIAL_KEYS = ('Contexte', 'Ce qui change réellement', 'Termes techniques',
                   'Impact concret', 'Exemple accessible', 'À retenir et limites')
 
 
+PUBLICATION_ENTITY = re.compile(r'&(?:quot|#39|amp|lt|gt|apos);')
+PUBLICATION_CONTROL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\u202a\u202b\u202d\u202e]')
+
+def publication_text(value):
+    if not isinstance(value, str):
+        return value
+    for _ in range(3):
+        if not PUBLICATION_ENTITY.search(value):
+            break
+        value = PUBLICATION_ENTITY.sub(lambda m: html.unescape(m.group()), value)
+    return value
+
 def valid_value(value, limit):
     return (isinstance(value, str) and bool(value.strip())
+            and not PUBLICATION_CONTROL.search(value)
+            and not PUBLICATION_ENTITY.search(value)
             and len(value.encode('utf-16-le')) // 2 <= limit
             and not re.search(r'<[a-zA-Z/][^>]*>|(.{2,32})\1{5}', value))
 
 def value_rejection(value, limit):
-    # Diagnostic only: valid_value remains the acceptance gate.
+    if isinstance(value, str):
+        if PUBLICATION_CONTROL.search(value):
+            return 'control character'
+        if PUBLICATION_ENTITY.search(value):
+            return 'encoded entity'
     if not isinstance(value, str):
         return 'not-text'
     if not value.strip():
@@ -264,7 +282,7 @@ def translate_row(item, code, translate, translate_english=None):
             return text
 
         def checked(value):
-            result = html.unescape(value).strip()
+            result = publication_text(html.unescape(value)).strip()
             if not valid_value(result, 6000):
                 raise ValueError('Invalid machine translation for ' + code + ': ' + value_rejection(result, 6000))
             return result
@@ -359,6 +377,7 @@ def translate_row(item, code, translate, translate_english=None):
             return result
 
     def field(original, previous, limit, label):
+        previous = publication_text(previous)
         if valid_value(previous, limit) and preserves(original, previous):
             return previous
         reason = "invalid output"
@@ -494,7 +513,14 @@ if __name__ == '__main__':
             print('Existing translation requires repair:', exc, file=sys.stderr)
             sys.exit(1)
         if rows != existing:
-            sys.exit(1)
+            # no_translation above guarantees no model call. Recheck all fields
+            # before saving only the canonicalized, publication-safe cache.
+            for item, row in zip(data['items'], rows):
+                if translate_row(with_recovery(item, code, row), code, no_translation) != row:
+                    sys.exit(1)
+            path.write_text(json.dumps({'generatedAt': data['generatedAt'], 'rows': rows},
+                                       ensure_ascii=False), encoding='utf-8')
+            print("Canonicalized cached fields for publication:", code)
         print('Reused verified artifact:', code, len(rows), 'rows')
         sys.exit(0)
 
