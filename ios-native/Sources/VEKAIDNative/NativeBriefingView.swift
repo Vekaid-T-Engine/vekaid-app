@@ -64,6 +64,50 @@ struct NativeBriefingView: View {
         return (profile.flatMap { profiles[$0] } ?? []).union(interests[interest] ?? [])
     }
 
+    private static let compositionLabels = [
+        "fr": ["Nouveautés","Reprises","Nouveautés Dot","Domaines web"],
+        "en": ["New stories","Carried over","New from Dot","Web domains"],
+        "de": ["Neue Beiträge","Übernommen","Neu von Dot","Webdomains"],
+        "es": ["Nuevas noticias","Recuperadas","Nuevas de Dot","Dominios web"],
+        "it": ["Nuove notizie","Riprese","Novità da Dot","Domini web"],
+        "pt": ["Novas notícias","Mantidas","Novas da Dot","Domínios web"],
+        "nl": ["Nieuwe artikelen","Overgenomen","Nieuw van Dot","Webdomeinen"],
+        "ar": ["أخبار جديدة","من إصدار سابق","جديد Dot","نطاقات الويب"],
+        "hi": ["नई खबरें","पिछले अंक से","Dot से नई खबरें","वेब डोमेन"],
+        "ru": ["Новые материалы","Из прошлых выпусков","Новое от Dot","Веб-домены"],
+        "ja": ["新着記事","前号からの再掲","Dot の新着","ウェブドメイン"],
+        "ko": ["새 기사","이전 호 기사","Dot 신규 기사","웹 도메인"],
+        "tr": ["Yeni haberler","Önceki sayıdan","Dot’tan yeni haberler","Web alan adları"],
+        "vi": ["Tin mới","Tin từ bản trước","Tin mới từ Dot","Tên miền"],
+        "id": ["Berita baru","Dari edisi sebelumnya","Berita baru dari Dot","Domain web"],
+        "zh-Hans": ["新增报道","沿用报道","Dot 新增报道","网站域名"],
+    ]
+
+    private func editionDetails(_ edition: NativeBriefingEdition) -> some View {
+        let labels = Self.compositionLabels[language] ?? Self.compositionLabels["en"]!
+        let hosts = Dictionary(grouping: edition.items.compactMap { $0.url.host?.lowercased() }, by: { $0 })
+        let ordered = hosts.keys.sorted { a, b in
+            let lhs = hosts[a]?.count ?? 0
+            let rhs = hosts[b]?.count ?? 0
+            return lhs == rhs ? a < b : lhs > rhs
+        }
+        let count = { (value: Int) in NativeLocalizedCount.isolated(value, locale: Locale(identifier: language)) }
+        return VStack(alignment: .leading, spacing: 6) {
+            if let counts = edition.compositionCounts {
+                LabeledContent(labels[0], value: count(counts.fresh))
+                LabeledContent(labels[1], value: count(counts.carried))
+                if let selected = counts.freshDot {
+                    LabeledContent(labels[2], value: count(selected))
+                }
+            }
+            DisclosureGroup(labels[3] + " · " + count(hosts.count)) {
+                ForEach(ordered, id: \.self) { host in
+                    LabeledContent(host, value: count(hosts[host]?.count ?? 0))
+                }
+            }
+        }.font(.footnote).accessibilityIdentifier("briefing-edition-composition")
+    }
+
     private func matchesFocus(_ item: NativeBriefingArticle) -> Bool {
         switch focus {
         case .all: return true // Priority topics are ranked, not hidden; the complete edition remains accessible.
@@ -213,6 +257,7 @@ struct NativeBriefingView: View {
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                             .accessibilityIdentifier("native-briefing-edition-count")
                     }
+                    if focus == .all { editionDetails(reading.edition) }
                     let dotCount = reading.edition.items.filter(\.isDot).count
                     if focus == .dot || focus == .all {
                         Label("Dot · " + NativeBriefingCopy.published(dotCount, language), systemImage: "person.crop.circle")
