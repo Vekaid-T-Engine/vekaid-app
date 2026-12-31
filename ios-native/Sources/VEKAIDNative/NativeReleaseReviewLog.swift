@@ -2,7 +2,7 @@ import SwiftUI
 import Foundation
 
 /// Account-local manual acceptance records. Never promote a checklist to a tested build.
-private struct NativeReleaseReviewRecord: Codable, Identifiable {
+struct NativeReleaseReviewRecord: Codable, Identifiable, Equatable {
     let id: UUID
     let version: String
     let date: Date
@@ -22,6 +22,39 @@ struct NativeReleaseReviewDraft: Equatable {
     var project = ""
     var appProject = true
     var stage = 0
+
+    var isStarted: Bool {
+        !project.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || stage != 0 || !appProject ||
+        !version.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+        !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || result != "pending"
+    }
+
+    mutating func reset() { self = NativeReleaseReviewDraft() }
+}
+
+/// Exported reports never include free-form notes, which may contain private data.
+enum NativeReleaseReviewReport {
+    static func resultLabel(_ value: String, french: Bool) -> String {
+        switch value {
+        case "accepted": return french ? "Acceptée par moi" : "Accepted by me"
+        case "anomaly": return french ? "Anomalie constatée" : "Issue observed"
+        default: return french ? "À vérifier" : "Needs verification"
+        }
+    }
+
+    static func text(_ record: NativeReleaseReviewRecord, french: Bool) -> String {
+        [
+            french ? "VEKAID · Recette de version (rapport local)" : "VEKAID · Release acceptance (local report)",
+            (french ? "Version : " : "Version: ") + record.version,
+            record.date.formatted(),
+            resultLabel(record.result, french: french),
+            (french ? "Checklist déclarative" : "Self-reported checklist") + " \(record.checked)/\(record.total)",
+            french ? "Notes détaillées exclues du rapport partagé (conservées uniquement sur cet appareil)."
+                : "Detailed notes excluded from the shared report (kept on this device only).",
+            french ? "Rapport saisi manuellement, pas une preuve de compilation automatique."
+                : "Manually entered report; not proof of automated compilation."
+        ].joined(separator: "\n\n")
+    }
 }
 
 struct NativeReleaseReviewLog: View {
@@ -104,11 +137,7 @@ struct NativeReleaseReviewLog: View {
         return try? JSONDecoder().decode([NativeReleaseReviewRecord].self, from: data)
     }
     private func resultLabel(_ value: String) -> String {
-        switch value {
-        case "accepted": return tr("Acceptée par moi", "Accepted by me")
-        case "anomaly": return tr("Anomalie constatée", "Issue observed")
-        default: return tr("À vérifier", "Needs verification")
-        }
+        NativeReleaseReviewReport.resultLabel(value, french: language.identifier == "fr")
     }
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
@@ -124,6 +153,7 @@ struct NativeReleaseReviewLog: View {
                     Text(resultLabel("accepted")).tag("accepted")
                 }
                 Text(tr("Résultats, anomalies ou preuve", "Results, issues or evidence")).font(.headline)
+                Text(tr("Le rapport inclut la version, l’étape, la plateforme, la date et le bilan. Le nom du projet et les notes restent privés. Évite les données sensibles dans la version.", "The report includes the version, stage, platform, date and outcome. Project name and notes stay private. Keep sensitive data out of the version.")).font(.footnote)
                 TextEditor(text: $notes).frame(minHeight: 110)
                 LabeledContent(tr("Checklist actuelle (déclarative)", "Current checklist (self-reported)"), value: "\(checked)/\(total)")
                 Button(tr("Enregistrer une révision", "Record revision")) { save() }
@@ -199,8 +229,9 @@ struct NativeReleaseReviewLog: View {
         return true
     }
     private func report(_ record: NativeReleaseReviewRecord) -> String {
-        [record.project ?? "", record.isApp.map { $0 ? "App" : "Web" } ?? "", stageName(record.stage), record.version, record.date.formatted(), resultLabel(record.result),
-         tr("Checklist déclarative", "Self-reported checklist") + " \(record.checked)/\(record.total)",
-         record.notes, tr("Rapport saisi manuellement, pas une preuve de compilation automatique.", "Manually entered report; not proof of automated compilation.")].joined(separator: "\n\n")
+        let platform = record.isApp.map { $0 ? "App" : "Web" } ?? ""
+        return [platform, stageName(record.stage),
+                NativeReleaseReviewReport.text(record, french: language.identifier == "fr")]
+            .filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 }
