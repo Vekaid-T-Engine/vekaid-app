@@ -227,6 +227,7 @@ private struct NativeStudioToolkit: View {
     @State private var writingNarration = false
     @State private var exporting = false
     @State private var error: String?
+    @ScaledMetric(relativeTo: .title) private var prompterSize: CGFloat = 36
     @State private var teleprompter = false
     private var fr: Bool { language.identifier == "fr" }
     private func t(_ f: String, _ e: String) -> String { fr ? f : e }
@@ -363,7 +364,7 @@ private struct NativeStudioToolkit: View {
         }
         .sheet(isPresented: $teleprompter) {
             NavigationStack {
-                ScrollView { Text(script).font(.system(size: 36, weight: .medium)).padding(24).frame(maxWidth: .infinity, alignment: .leading) }
+                ScrollView { Text(script).font(.system(size: prompterSize, weight: .medium)).padding(24).frame(maxWidth: .infinity, alignment: .leading) }
                     .background(Color.black).foregroundStyle(.white)
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(t("Fermer", "Close")) { teleprompter = false } } }
             }.preferredColorScheme(.dark)
@@ -523,11 +524,25 @@ private struct NativeStudioToolkit: View {
         let turns: Int
     }
     @State private var previousEdits: [Edit] = []
+    @State private var undoneEdits: [Edit] = []
+    private var currentEdit: Edit {
+        Edit(saturation: saturation, brightness: brightness, contrast: contrast, ratio: cropRatio, turns: quarterTurns)
+    }
     private func rememberEdit() {
-        previousEdits = Array(previousEdits.suffix(19)) + [Edit(saturation: saturation, brightness: brightness, contrast: contrast, ratio: cropRatio, turns: quarterTurns)]
+        previousEdits = Array(previousEdits.suffix(19)) + [currentEdit]
+        undoneEdits.removeAll()
     }
     private func undoEdit() {
         guard let edit = previousEdits.popLast() else { return }
+        undoneEdits.append(currentEdit)
+        applyEdit(edit)
+    }
+    private func redoEdit() {
+        guard let edit = undoneEdits.popLast() else { return }
+        previousEdits.append(currentEdit)
+        applyEdit(edit)
+    }
+    private func applyEdit(_ edit: Edit) {
         setImageLook(edit.saturation, edit.brightness, edit.contrast)
         cropRatio = edit.ratio
         quarterTurns = edit.turns
@@ -536,18 +551,32 @@ private struct NativeStudioToolkit: View {
     private func imagePreview(_ original: UIImage) -> some View {
         VStack(spacing: 4) {
             canvas(original)
-            HStack {
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(showOriginal ? t("Image originale", "Original image") : t("Aperçu retouché", "Edited preview"))
+                .accessibilityValue(zoom.formatted(.number.precision(.fractionLength(1))) + "×")
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: zoom = min(5, zoom + 0.5)
+                    case .decrement: zoom = max(1, zoom - 0.5)
+                    @unknown default: return
+                    }
+                    pan = .zero
+                }
+            ScrollView(.horizontal, showsIndicators: true) {
+            HStack(spacing: 12) {
                 Button { showOriginal.toggle() } label: {
                     Label(showOriginal || comparing ? t("Original", "Original") : t("Comparer", "Compare"), systemImage: "square.on.square")
                 }
-                Spacer()
                 Button(action: undoEdit) { Image(systemName: "arrow.uturn.backward").frame(width: 44, height: 44) }
                     .disabled(previousEdits.isEmpty).accessibilityLabel(t("Annuler la retouche", "Undo edit"))
+                Button(action: redoEdit) { Image(systemName: "arrow.uturn.forward").frame(width: 44, height: 44) }
+                    .disabled(undoneEdits.isEmpty).accessibilityLabel(t("Rétablir la retouche", "Redo edit"))
                 if zoom > 1 {
                     Button("1×") { zoom = 1; pan = .zero }.accessibilityLabel(t("Réinitialiser le zoom", "Reset zoom"))
                 }
                 Button(t("Exporter", "Export")) { imagePanel = 5; showOriginal = false }
             }.padding(.horizontal)
+            }
         }.background(.regularMaterial)
     }
 
@@ -1104,6 +1133,7 @@ private struct NativeStudioToolkit: View {
                let cg = CGImageSourceCreateThumbnailAtIndex(input, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 3072] as CFDictionary) {
                 zoom = 1; pan = .zero
                 previousEdits.removeAll()
+                undoneEdits.removeAll()
                 imagePanel = 0
                 image = UIImage(cgImage: cg)
             } else { image = nil }
