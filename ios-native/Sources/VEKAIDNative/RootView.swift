@@ -99,14 +99,11 @@ public struct RootView: View {
         // The language chosen in VEKAID, not only the iPhone's: Veille read the system locale, so
         // articles stayed in French under another interface language (build 26 physical review).
         .onOpenURL { url in
-            if let route = DailyPracticeRoute(url: url) {
-                if dailyPractice?.id != route.id { pendingPractice = url.absoluteString }
-            } else if url.absoluteString == "vekaid-briefing://daily" {
-                // Public widget requests never bypass entry, onboarding or device lock.
-                pendingPractice = ""
+            if url.absoluteString == "vekaid-academy://session" || url.absoluteString == "vekaid-briefing://daily" {
                 dailyPractice = nil
-                selection = .home
-                homeCommands = [.briefing]
+                pendingPractice = url.absoluteString
+            } else if let route = DailyPracticeRoute(url: url) {
+                if dailyPractice?.id != route.id { pendingPractice = url.absoluteString }
             }
         }
         .environment(\.locale, language.locale)
@@ -182,10 +179,24 @@ public struct RootView: View {
         } else if onboardingCompleted || enteredAppDuringThisLaunch {
             mainTabs
                 .task(id: scenePhase == .active && !showIdent ? pendingPractice : "") {
-                    guard scenePhase == .active, !showIdent, !pendingPractice.isEmpty,
-                          let url = URL(string: pendingPractice), let target = DailyPracticeRoute(url: url),
-                          !Task.isCancelled else { return }
-                    dailyPractice = target
+                    guard scenePhase == .active, !showIdent, !Task.isCancelled, !pendingPractice.isEmpty else { return }
+                    // Widget destinations are consumed only after account choice and onboarding.
+                    switch pendingPractice {
+                    case "vekaid-academy://session":
+                        // Keep a running lesson and its unsaved screen state intact.
+                        selection = .academy
+                        pendingPractice = ""
+                    case "vekaid-briefing://daily":
+                        selection = .home
+                        homeCommands = [.briefing]
+                        pendingPractice = ""
+                    default:
+                        guard let url = URL(string: pendingPractice), let target = DailyPracticeRoute(url: url) else {
+                            pendingPractice = ""
+                            return
+                        }
+                        dailyPractice = target
+                    }
                 }
                 .sheet(item: $dailyPractice) { route in
                     NavigationStack {
