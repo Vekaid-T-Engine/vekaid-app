@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 import PhotosUI
 import CoreTransferable
 
-private struct AssemblyPhotoMovie: Transferable, Sendable {
+struct AssemblyPhotoMovie: Transferable, Sendable {
     let url: URL
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(importedContentType: .movie) { received in
@@ -20,6 +20,9 @@ private struct AssemblyPhotoMovie: Transferable, Sendable {
             do {
                 try FileManager.default.copyItem(at: source, to: temporary)
                 try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: temporary.path)
+                guard try temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize == bytes else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
                 try Task.checkCancellation()
                 return Self(url: temporary)
             } catch {
