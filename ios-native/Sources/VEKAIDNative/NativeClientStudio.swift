@@ -178,6 +178,50 @@ private struct NativeStudioToolkit: View {
     @State private var imageFormat = "jpg"
     @State private var jpegQuality = 0.92
     @State private var script = ""
+    @State private var scriptOwner = NativeAccountLoadToken()
+    @State private var scriptBaseline = ""
+    @State private var scriptConflict = false
+    @State private var pendingText: String?
+    private var scriptInput: Binding<String> {
+        Binding(get: { script }, set: { value in
+            guard value.count <= 20_000 else {
+                error = t("Limite de 20 000 caractères. Le texte précédent est conservé.", "20,000 character limit. Previous text retained.")
+                return
+            }
+            script = value
+        })
+    }
+
+    private func loadScriptDraft() {
+        guard scriptOwner.matchesCurrent() else { return }
+        scriptBaseline = kind == .shortform ? shortDraft : voiceDraft
+        script = scriptBaseline
+        scriptConflict = false
+    }
+
+    @ViewBuilder private var textImportPreview: some View {
+        if let pendingText {
+            Text(t("Aperçu avant import", "Preview before import")).font(.headline)
+            Text(pendingText).lineLimit(5).privacySensitive()
+            let combined = script.isEmpty ? pendingText : script + "\n\n" + pendingText
+            Button(t("Ajouter au scénario", "Append to script")) {
+                guard scriptOwner.matchesCurrent(), !scriptConflict, combined.count <= 20_000 else { return }
+                script = combined
+                self.pendingText = nil
+            }.disabled(combined.count > 20_000 || scriptConflict)
+            if combined.count > 20_000 {
+                Text(t("L’ensemble dépasserait 20 000 caractères.", "Combined text would exceed 20,000 characters.")).font(.footnote)
+            }
+            if !script.isEmpty {
+                Button(t("Remplacer le scénario par ce texte", "Replace script with this text"), role: .destructive) {
+                    guard scriptOwner.matchesCurrent(), !scriptConflict else { return }
+                    script = pendingText
+                    self.pendingText = nil
+                }.disabled(scriptConflict)
+            }
+            Button(t("Annuler l’import", "Cancel import"), role: .cancel) { self.pendingText = nil }
+        }
+    }
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.shortDraft.v1")) private var shortDraft = ""
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.voiceDraft.v1")) private var voiceDraft = ""
     @AppStorage(NativeAccounts.storageKey(StudioNarrationSettings.key)) private var settingsData = Data()
@@ -347,6 +391,13 @@ private struct NativeStudioToolkit: View {
                 case .voice: voiceTool
                 }
             }
+            if scriptConflict && scriptOwner.matchesCurrent() {
+                Section {
+                    Text(t("Sauvegarde suspendue. Partage ton texte avant de recharger la version enregistrée.", "Saving paused. Share your text before reloading the saved version."))
+                    ShareLink(item: script) { Text(t("Partager mon texte", "Share my text")) }
+                    Button(t("Recharger la version enregistrée", "Reload saved version"), action: loadScriptDraft)
+                }
+            }
             if let output {
                 Section(t("Résultat", "Output")) {
                     ShareLink(item: output) { Label(t("Exporter le fichier", "Export file"), systemImage: "square.and.arrow.up") }
@@ -382,9 +433,8 @@ private struct NativeStudioToolkit: View {
                 if kind == .voice, duration == 0, let source { setAudioSource(source) }
                 return
             }
-            if kind == .shortform { script = shortDraft }
+            if kind == .shortform || kind == .voice { loadScriptDraft() }
             if kind == .voice {
-                script = voiceDraft
                 if let saved = StudioNarrationSettings.restore(settingsData) {
                     narrationLocale = voiceLocales.contains(saved.locale) ? saved.locale : ""
                     pitch = saved.pitch
@@ -409,14 +459,19 @@ private struct NativeStudioToolkit: View {
         }
         .onChange(of: script) { value in
             guard restoredDraft else { return }
-            let bounded = String(value.prefix(20_000))
-            if bounded != value { script = bounded }
-            if kind == .shortform {
-                shortDraft = bounded
-                cancelScriptGeneration()
-                output = nil
+            guard kind == .shortform || kind == .voice, scriptOwner.matchesCurrent() else { return }
+            if kind == .shortform { cancelScriptGeneration(); output = nil }
+            else { invalidateNarrationOutput() }
+            let storedText = kind == .shortform ? shortDraft : voiceDraft
+            guard value.count <= 20_000, storedText == scriptBaseline || storedText == value else {
+                scriptConflict = true
+                return
             }
-            if kind == .voice { voiceDraft = bounded; invalidateNarrationOutput() }
+            if storedText != value {
+                if kind == .shortform { shortDraft = value } else { voiceDraft = value }
+            }
+            scriptConflict = (kind == .shortform ? shortDraft : voiceDraft) != value
+            if !scriptConflict { scriptBaseline = value }
         }
         .onChange(of: scenePhase) { phase in
             if phase != .active {
@@ -804,15 +859,16 @@ private struct NativeStudioToolkit: View {
             Label(t("Créer un storyboard", "Create a storyboard"), systemImage: "rectangle.split.3x1")
         }
         Text(t("Accroche, plans et conclusion", "Hook, shots and ending")).font(.headline)
-        TextEditor(text: $script).frame(minHeight: 180)
-        importButton
+        TextEditor(text: scriptInput).frame(minHeight: 180)
+        importButton.disabled(pendingText != nil)
+        textImportPreview
         NavigationLink {
             AnyView(NativeStudioToolkit(kind: .video, language: language))
         } label: {
             Label(t("Importer et monter des vidéos dans Video Studio", "Import and edit clips in Video Studio"), systemImage: "film")
         }
         Button(t("Ajouter une structure", "Add structure")) {
-            script += (script.isEmpty ? "" : "\n\n") + t("Accroche —\nPlan 1 —\nPlan 2 —\nConclusion —", "Hook —\nShot 1 —\nShot 2 —\nEnding —")
+            scriptInput.wrappedValue = script + (script.isEmpty ? "" : "\n\n") + t("Accroche —\nPlan 1 —\nPlan 2 —\nConclusion —", "Hook —\nShot 1 —\nShot 2 —\nEnding —")
         }
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
@@ -837,7 +893,13 @@ private struct NativeStudioToolkit: View {
             let combined = script.isEmpty ? generatedDraft : script + "\n\n" + generatedDraft
             if combined.count <= 20_000 {
                 Button(t("Ajouter à mon brouillon", "Add to my draft")) {
+                    guard scriptOwner.matchesCurrent(), !scriptConflict, shortDraft == scriptBaseline else {
+                        scriptConflict = true
+                        return
+                    }
                     shortDraft = combined
+                    guard shortDraft == combined else { scriptConflict = true; return }
+                    scriptBaseline = combined
                     script = combined
                     generatedDraft = ""
                 }
@@ -854,7 +916,7 @@ private struct NativeStudioToolkit: View {
     @ViewBuilder private var voiceTool: some View {
         Text(t("Narration locale de prévisualisation", "Local narration preview")).font(.headline)
         Text(t("Les voix disponibles dépendent de l’iPhone. Ce moteur n’est pas une voix neuronale VEKAID.", "Available voices depend on the iPhone. This is not a VEKAID neural voice.")).font(.footnote).foregroundStyle(.secondary)
-        TextEditor(text: $script).frame(minHeight: 140).disabled(exporting)
+        TextEditor(text: scriptInput).frame(minHeight: 140).disabled(exporting)
         narrationControls
         Button(t("Écouter un extrait comparatif", "Preview a comparison sample")) {
             let excerpt = String(script.trimmingCharacters(in: .whitespacesAndNewlines).prefix(240))
@@ -1138,7 +1200,6 @@ private struct NativeStudioToolkit: View {
 
     private func importFile(_ original: URL) throws {
         error = nil
-        output = nil
         let access = original.startAccessingSecurityScopedResource()
         defer { if access { original.stopAccessingSecurityScopedResource() } }
         let size = try original.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
@@ -1146,13 +1207,13 @@ private struct NativeStudioToolkit: View {
         guard size > 0 && size <= limit else { error = t("Fichier vide ou trop volumineux pour cet outil.", "File empty or too large for this tool."); return }
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(original.pathExtension)
         try FileManager.default.copyItem(at: original, to: destination)
-        source = destination
+        if kind == .video || kind == .voice { source = destination; output = nil }
         switch kind {
         case .image:
-            showOriginal = false
             // Downsample the editable preview/output to bound memory on older iPhones.
             if let input = CGImageSourceCreateWithURL(destination as CFURL, nil),
                let cg = CGImageSourceCreateThumbnailAtIndex(input, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 3072] as CFDictionary) {
+                source = destination; showOriginal = false
                 zoom = 1; pan = .zero
                 setImageLook(1, 0, 1)
                 cropRatio = "original"; cropPosition = 0.5; quarterTurns = 0
@@ -1161,8 +1222,7 @@ private struct NativeStudioToolkit: View {
                 undoneEdits.removeAll()
                 imagePanel = 0
                 image = UIImage(cgImage: cg)
-            } else { image = nil }
-            if image == nil { error = t("Image non lisible.", "Image could not be read.") }
+            } else { error = t("Image non lisible. Les retouches précédentes sont conservées.", "Unreadable image. Previous edits retained.") }
         case .video:
             captions = []
             captionScopeIsClip = false
@@ -1176,7 +1236,14 @@ private struct NativeStudioToolkit: View {
                     captionEnd = min(duration, 2)
                 }
             }
-        case .shortform: script = try String(contentsOf: destination, encoding: .utf8)
+        case .shortform:
+            let incoming = try String(contentsOf: destination, encoding: .utf8)
+            guard scriptOwner.matchesCurrent(), incoming.count <= 20_000,
+                  !incoming.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                error = t("Import refusé. Choisis un texte UTF-8 de 1 à 20 000 caractères.", "Import rejected. Choose 1–20,000 characters of UTF-8 text.")
+                return
+            }
+            pendingText = incoming
         case .voice: setAudioSource(destination)
         }
     }
