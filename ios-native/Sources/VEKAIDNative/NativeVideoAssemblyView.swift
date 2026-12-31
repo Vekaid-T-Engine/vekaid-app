@@ -307,11 +307,18 @@ struct NativeVideoAssemblyView: View {
         }
     }
 
+    @State private var playbackStarts: [UUID: CMTime] = [:]
+    @State private var playbackCaptions: [NativeStudioCaption] = []
+
+    private func captionLine(_ clip: Clip) -> String {
+        clip.subtitle.split(whereSeparator: { $0.isNewline }).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+    }
+
     private var cues: [NativeStudioCaption] {
         var offset = 0.0
         return clips.compactMap { clip in
             defer { offset += clip.selectedSeconds }
-            let line = clip.subtitle.split(whereSeparator: { $0.isNewline }).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+            let line = captionLine(clip)
             guard !line.isEmpty else { return nil }
             return NativeStudioCaption(start: offset, end: offset + clip.selectedSeconds, text: line)
         }
@@ -373,7 +380,7 @@ struct NativeVideoAssemblyView: View {
             VideoPlayer(player: current).frame(height: 180)
             TimelineView(.periodic(from: .now, by: 0.2)) { _ in
                 let time = current.currentTime().seconds
-                let line = cues.first { $0.start <= time && time < $0.end }?.text ?? ""
+                let line = playbackCaptions.first { $0.start <= time && time < $0.end }?.text ?? ""
                 Text(String(format: "%.1f s", time.isFinite ? time : 0) + "  " + line)
                     .font(.caption.monospacedDigit()).lineLimit(2).frame(maxWidth: .infinity, minHeight: 34)
             }
@@ -447,9 +454,8 @@ struct NativeVideoAssemblyView: View {
                         Text(String(format: "%.2f s / %.2f s", clip.selectedSeconds, clip.seconds)).font(.caption)
                         if let player {
                             Button {
-                                guard let slot = clips.firstIndex(where: { $0.id == clip.id }) else { return }
-                                let seconds = clips.prefix(slot).reduce(0.0) { $0 + $1.selectedSeconds }
-                                player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600),
+                                guard let boundary = playbackStarts[clip.id] else { return }
+                                player.seek(to: boundary,
                                             toleranceBefore: .zero, toleranceAfter: .zero)
                             } label: {
                                 Label(tr("Aller au début du clip", "Jump to clip start"), systemImage: "backward.end")
@@ -654,6 +660,7 @@ struct NativeVideoAssemblyView: View {
 
     @MainActor private func discardOutput() {
         player?.pause(); player = nil
+        playbackStarts = [:]; playbackCaptions = []
         if let captionFile { try? FileManager.default.removeItem(at: captionFile) }
         captionFile = nil
         if let output { try? FileManager.default.removeItem(at: output) }
@@ -673,6 +680,8 @@ struct NativeVideoAssemblyView: View {
                 guard let video = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
                       let audio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { throw CocoaError(.fileWriteUnknown) }
                 let levels = AVMutableAudioMixInputParameters(track: audio)
+                var starts: [UUID: CMTime] = [:]
+                var timedCaptions: [NativeStudioCaption] = []
                 var cursor = CMTime.zero
                 var geometry: CGSize?
                 var orientation: CGAffineTransform?
@@ -710,7 +719,14 @@ struct NativeVideoAssemblyView: View {
                             levels.setVolume(Float(clip.gain), at: position)
                         }
                     }
-                    cursor = CMTimeAdd(cursor, range.duration)
+                    // Use the time ranges actually inserted, including the source timescale rounding.
+                    starts[clip.id] = cursor
+                    let next = CMTimeAdd(cursor, range.duration)
+                    let line = captionLine(clip)
+                    if !line.isEmpty {
+                        timedCaptions.append(NativeStudioCaption(start: cursor.seconds, end: next.seconds, text: line))
+                    }
+                    cursor = next
                 }
                 guard visible, operation == token else { return }
                 let mix = AVMutableAudioMix()
@@ -731,6 +747,8 @@ struct NativeVideoAssemblyView: View {
                     try layer.insertTimeRange(CMTimeRange(start: range.start, duration: length), of: track, at: .zero)
                 }
                 guard owner.matchesCurrent() else { throw CocoaError(.fileReadUnknown) }
+                playbackStarts = starts
+                playbackCaptions = timedCaptions
                 if preview {
                     let item = AVPlayerItem(asset: composition)
                     if !mix.inputParameters.isEmpty { item.audioMix = mix }
@@ -742,6 +760,7 @@ struct NativeVideoAssemblyView: View {
                       exporter.supportedFileTypes.contains(.mp4) else { throw CocoaError(.fileWriteUnknown) }
                 if !mix.inputParameters.isEmpty { exporter.audioMix = mix }
                 exporter.outputURL = destination; exporter.outputFileType = .mp4
+                let subtitlePayload = timedCaptions.isEmpty ? nil : NativeStudioCaption.srt(timedCaptions)
                 session = exporter
                 exporter.exportAsynchronously {
                     DispatchQueue.main.async {
@@ -750,10 +769,10 @@ struct NativeVideoAssemblyView: View {
                         guard owner.matchesCurrent() else { try? FileManager.default.removeItem(at: destination); return }
                         if exporter.status == .completed {
                             output = destination; player = AVPlayer(url: destination)
-                            if !cues.isEmpty {
+                            if let subtitlePayload {
                                 let subtitles = destination.deletingPathExtension().appendingPathExtension("srt")
                                 do {
-                                    try Data(NativeStudioCaption.srt(cues).utf8).write(to: subtitles, options: [.atomic, .completeFileProtection])
+                                    try Data(subtitlePayload.utf8).write(to: subtitles, options: [.atomic, .completeFileProtection])
                                     captionFile = subtitles
                                 } catch {
                                     notice = tr("MP4 prêt, écriture du SRT impossible.", "MP4 ready, SRT could not be saved.")
