@@ -79,6 +79,7 @@ struct NativeVideoAssemblyView: View {
     @State private var failedLoad = false
     @State private var opened = false
     @State private var captionFile: URL?
+    @State private var outputDetails = ""
     @State private var choosingVoice = false
     @State private var voiceTrack: URL?
     private static let voiceTypes = ["caf", "m4a", "wav", "mp3", "aiff"]
@@ -467,6 +468,13 @@ struct NativeVideoAssemblyView: View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(tr("Montage local", "Local assembly")).font(.title2.bold())
+                if projectID == nil {
+                    Text(tr("Montage rapide temporaire. Ajoute les clips, vérifie le résultat puis exporte avant de quitter. Pour reprendre plus tard, pars d’un storyboard enregistré.",
+                            "Quick edits are temporary. Add clips, preview and export before leaving. Start from a saved storyboard to resume later."))
+                } else {
+                    Text(tr("Choisis un plan pour lui associer une vidéo. Règle la coupe, le son et les sous-titres, puis prévisualise. Le projet conserve tes modifications sur cet appareil.",
+                            "Select a shot to attach a video. Adjust the trim, audio and captions, then preview. Project edits are stored on this device."))
+                }
                 Text(tr("Jusqu’à \(clipLimit) vidéos de même résolution et orientation. 200 Mo par clip, 500 Mo et 10 min au total avant découpe. Les fichiers restent sur l’appareil.", "Up to \(clipLimit) videos at matching resolution and orientation. 200 MB each, 500 MB and 10 minutes total before trimming. Files stay on this device.")).font(.footnote).foregroundStyle(.secondary)
                 if projectID == nil {
                     Button { selectedShot = nil; choosingVoice = false; chooseSource = true } label: { Label(tr("Ajouter un clip", "Add clip"), systemImage: "plus.circle") }
@@ -565,7 +573,10 @@ struct NativeVideoAssemblyView: View {
             }
             if let output {
                 Section(tr("Résultat", "Output")) {
+                    Text(outputDetails).font(.subheadline.monospacedDigit())
+                    Text(tr("Pour conserver la vidéo, partage-la vers Fichiers avant de quitter ou de retoucher le montage.", "To keep the video, share it to Files before leaving or editing again.")).font(.footnote)
                     if let captionFile {
+                        Text(tr("Garde le MP4 et le SRT dans le même dossier avec le même nom de base. Dans un lecteur compatible, sélectionne le SRT comme piste de sous-titres.", "Keep the MP4 and SRT together with matching base names. Select the SRT as the subtitle track in a compatible player.")).font(.footnote)
                         ShareLink(items: [output, captionFile], preview: { file in
                             SharePreview(Text(verbatim: file.lastPathComponent))
                         }) {
@@ -793,15 +804,44 @@ struct NativeVideoAssemblyView: View {
                       exporter.supportedFileTypes.contains(.mp4) else { throw CocoaError(.fileWriteUnknown) }
                 if !mix.inputParameters.isEmpty { exporter.audioMix = mix }
                 exporter.outputURL = destination; exporter.outputFileType = .mp4
+                let expectedDuration = cursor.seconds
+                let expectsAudio = narration != nil || !mix.inputParameters.isEmpty
                 let subtitlePayload = timedCaptions.isEmpty ? nil : NativeStudioCaption.srt(timedCaptions)
                 session = exporter
                 exporter.exportAsynchronously {
                     DispatchQueue.main.async {
                         guard visible, operation == token else { try? FileManager.default.removeItem(at: destination); return }
-                        busy = false; session = nil
-                        guard owner.matchesCurrent() else { try? FileManager.default.removeItem(at: destination); return }
+                        session = nil
+                        guard owner.matchesCurrent() else { busy = false; try? FileManager.default.removeItem(at: destination); return }
                         if exporter.status == .completed {
-                            output = destination; player = AVPlayer(url: destination)
+                            Task { @MainActor in
+                                defer { if operation == token { busy = false } }
+                                do {
+                                    let asset = AVURLAsset(url: destination)
+                                    let duration = try await asset.load(.duration)
+                                    let videoTracks = try await asset.loadTracks(withMediaType: .video)
+                                    let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+                                    guard let bytes = try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+                                          bytes > 0, duration.seconds.isFinite, duration.seconds > 0,
+                                          !videoTracks.isEmpty, !expectsAudio || !audioTracks.isEmpty else {
+                                        throw CocoaError(.fileReadCorruptFile)
+                                    }
+                                    guard visible, operation == token, owner.matchesCurrent() else {
+                                        try? FileManager.default.removeItem(at: destination)
+                                        return
+                                    }
+                                    outputDetails = String(format: "MP4 · %.2f s · ", duration.seconds)
+                                        + ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+                                    if abs(duration.seconds - expectedDuration) > 0.25 {
+                                        notice = tr("La durée du fichier diffère du montage. Vérifie la fin de la vidéo et le SRT.", "File duration differs from the timeline. Check the end of the video and the SRT.")
+                                    }
+                                    output = destination
+                                    player = AVPlayer(url: destination)
+                                } catch {
+                                    try? FileManager.default.removeItem(at: destination)
+                                    if operation == token { notice = tr("Export illisible ou piste manquante. Tes clips restent disponibles.", "Unreadable export or missing track. Your clips are still available.") }
+                                    return
+                                }
                             if let subtitlePayload {
                                 let subtitles = destination.deletingPathExtension().appendingPathExtension("srt")
                                 do {
@@ -811,7 +851,9 @@ struct NativeVideoAssemblyView: View {
                                     notice = tr("MP4 prêt, écriture du SRT impossible.", "MP4 ready, SRT could not be saved.")
                                 }
                             }
+                            }
                         } else {
+                            busy = false
                             try? FileManager.default.removeItem(at: destination)
                             notice = exporter.error?.localizedDescription ?? tr("Export annulé ou impossible.", "Export cancelled or failed.")
                         }
