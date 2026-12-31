@@ -22,6 +22,25 @@ struct NativeBriefingView: View {
     @State private var showSourceDetails = false
     @State private var showRefreshRequest = false
     @State private var alternateDomains = false
+    @State private var chosenHost: String?
+    private static let illustrationLabels = [
+        "fr": "Photo d’illustration",
+        "en": "Illustrative photo",
+        "de": "Symbolfoto",
+        "es": "Imagen ilustrativa",
+        "it": "Foto illustrativa",
+        "pt": "Foto ilustrativa",
+        "nl": "Illustratieve foto",
+        "ar": "صورة توضيحية",
+        "hi": "प्रतीकात्मक तस्वीर",
+        "ru": "Иллюстративное фото",
+        "ja": "イメージ写真",
+        "ko": "이해를 돕기 위한 사진",
+        "tr": "Temsili fotoğraf",
+        "vi": "Ảnh minh họa",
+        "id": "Foto ilustrasi",
+        "zh-Hans": "示意照片",
+    ]
     @State private var selectedCategory: String?
     @State private var personalOnly = true
     @AppStorage(NativeAccounts.storageKey(NativeBriefingReadHistory.key)) private var readHistory = Data()
@@ -101,13 +120,28 @@ struct NativeBriefingView: View {
                     LabeledContent(labels[2], value: count(selected))
                 }
             }
-            if hosts.count > 1 {
+            if let chosenHost {
+                Button { self.chosenHost = nil } label: {
+                    Label(chosenHost, systemImage: "xmark.circle")
+                }.accessibilityLabel(NativeReleaseQualityCopy.text(.clearFilters, language) + " · " + chosenHost)
+            } else if hosts.count > 1 {
                 Toggle(labels[4], isOn: $alternateDomains)
                     .accessibilityIdentifier("briefing-alternate-domains")
             }
             DisclosureGroup(labels[3] + " · " + count(hosts.count)) {
                 ForEach(ordered, id: \.self) { host in
-                    LabeledContent(host, value: count(hosts[host]?.count ?? 0))
+                    Button {
+                        chosenHost = chosenHost == host ? nil : host
+                        selectedCategory = nil
+                    } label: {
+                        HStack {
+                            Text(verbatim: host).multilineTextAlignment(.leading)
+                            Spacer()
+                            Text(count(hosts[host]?.count ?? 0))
+                            if chosenHost == host { Image(systemName: "checkmark") }
+                        }.frame(minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(.borderless)
+                    .accessibilityAddTraits(chosenHost == host ? .isSelected : [])
                 }
             }
         }.font(.footnote).accessibilityIdentifier("briefing-edition-composition")
@@ -130,9 +164,10 @@ struct NativeBriefingView: View {
         let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let result = edition.items.enumerated().filter { _, item in
             guard matchesFocus(item) else { return false }
+            if focus == .all, let chosenHost, item.url.host?.lowercased() != chosenHost { return false }
             let content = item.localized(language)
             guard selectedCategory == nil || content.category == selectedCategory else { return false }
-            return term.isEmpty || ([content.title, content.summary, item.source, item.title, content.category] + content.sections.flatMap { [$0.heading, $0.body] })
+            return term.isEmpty || ([content.title, content.summary, item.source, item.title, content.category, item.url.host ?? ""] + content.sections.flatMap { [$0.heading, $0.body] })
                 .contains { $0.localizedStandardContains(term) }
         }
         let personalized = personalOnly && focus == .all && selectedCategory == nil && term.isEmpty
@@ -191,7 +226,8 @@ struct NativeBriefingView: View {
                     } label: { Label(text("Archives"), systemImage: "archivebox") }
                     .pickerStyle(.menu)
                     .frame(minHeight: 48)
-                    .onChange(of: archiveDate) { _ in selectedCategory = nil }
+                    .onChange(of: archiveDate) { _ in selectedCategory = nil; chosenHost = nil }
+                    .onChange(of: reading.edition.generatedAt) { _ in chosenHost = nil; selectedCategory = nil }
                 }
                 status
                 Button {
@@ -229,7 +265,7 @@ struct NativeBriefingView: View {
                         Text(NativeBriefingCopy.text(.ai, language)).tag(Focus.ai)
                     }
                     .pickerStyle(.segmented)
-                    .onChange(of: focus) { _ in selectedCategory = nil }
+                    .onChange(of: focus) { _ in selectedCategory = nil; chosenHost = nil }
                     .accessibilityIdentifier("native-briefing-source-filter")
                     if focus == .technology {
                         Text(NativeBriefingCopy.text(.specialistWatch, language))
@@ -242,7 +278,9 @@ struct NativeBriefingView: View {
                             .onChange(of: interest) { _ in selectedCategory = nil }
                             .accessibilityIdentifier("native-briefing-personal-filter")
                     }
-                    let scoped = reading.edition.items.filter { matchesFocus($0) }
+                    let scoped = reading.edition.items.filter { item in
+                        matchesFocus(item) && (focus != .all || chosenHost == nil || item.url.host?.lowercased() == chosenHost)
+                    }
                     let categories = Array(Set(scoped.map { $0.localized(language).category })).sorted()
                     if categories.count > 1 {
                         NativeAnchoredFilterBar(items: [nil as String?] + categories.map { Optional($0) },
@@ -284,6 +322,8 @@ struct NativeBriefingView: View {
                             NativeEditorialPhoto(asset: cover(for: first.element), height: 128)
                                 .accessibilityHidden(true)
                                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            Text(Self.illustrationLabels[language] ?? Self.illustrationLabels["en"]!)
+                                .font(.caption).foregroundStyle(VEKAIDTheme.muted)
                         }
                         NativeUXCount(value: entries.count, total: scoped.count,
                                       locale: Locale(identifier: language))
@@ -327,7 +367,7 @@ struct NativeBriefingView: View {
                                         .font(.subheadline)
                                         .foregroundStyle(VEKAIDTheme.muted)
                                         .lineLimit(position == lead ? 4 : 3)
-                                    Text(verbatim: article.displaySource + " · " + article.date)
+                                    Text(verbatim: [article.displaySource, article.url.host, article.date].compactMap { $0 }.joined(separator: " · "))
                                         .font(.caption).foregroundStyle(VEKAIDTheme.muted)
                                         .fixedSize(horizontal: false, vertical: true)
                                     if content.language != language {
