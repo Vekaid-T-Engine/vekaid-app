@@ -68,6 +68,11 @@ public struct RootView: View {
     // Only the validated public URL survives a change of account/root identity.
     @SceneStorage("vekaid.widget.pendingPractice.v1") private var pendingPractice = ""
     @State private var dailyPractice: DailyPracticeRoute?
+    private var readyWidgetDestination: String {
+        guard scenePhase == .active, !showIdent, !commandSearch, !productGuide,
+              !homeMissionComposer else { return "" }
+        return pendingPractice
+    }
     @State private var academySecurityRequests = 0
 
     /// The app recreates RootView when this device key changes, so every personal value is
@@ -105,9 +110,11 @@ public struct RootView: View {
         // articles stayed in French under another interface language (build 26 physical review).
         .onOpenURL { url in
             if url.absoluteString == "vekaid-academy://session" || url.absoluteString == "vekaid-briefing://daily" {
+                showIdent = false
                 dailyPractice = nil
                 pendingPractice = url.absoluteString
             } else if let route = DailyPracticeRoute(url: url) {
+                showIdent = false
                 if dailyPractice?.id != route.id { pendingPractice = url.absoluteString }
             }
         }
@@ -188,8 +195,8 @@ public struct RootView: View {
             }
         } else if onboardingCompleted || enteredAppDuringThisLaunch {
             mainTabs
-                .task(id: scenePhase == .active && !showIdent ? pendingPractice : "") {
-                    guard scenePhase == .active, !showIdent, !Task.isCancelled, !pendingPractice.isEmpty else { return }
+                .task(id: readyWidgetDestination) {
+                    guard !Task.isCancelled, !readyWidgetDestination.isEmpty else { return }
                     // Widget destinations are consumed only after account choice and onboarding.
                     switch pendingPractice {
                     case "vekaid-academy://session":
@@ -440,7 +447,7 @@ public struct RootView: View {
     // A selected goal takes precedence over the generic profile introduction.
     private var homeGoalAsset: String? {
         switch personalGoal {
-        case "watch": return "ApprovedCity"
+        case "watch": return profile?.briefingEditorialAsset ?? "ApprovedCity"
         case "job": return "EditorialHumanSupport"
         case "build": return profile == .itPro ? "EditorialServer" : "ApprovedKeyboard"
         case "learn": return profile?.academyEditorialAsset ?? "EditorialLearning"
@@ -461,9 +468,10 @@ public struct RootView: View {
             if personalGoal == "watch" {
                 NavigationLink { NativeBriefingView() } label: {
                     NativeEditorialFeature(title: language.identifier == "fr" ? "Ma veille personnalisée" : "My personalized watch",
-                        asset: "ApprovedCity", subtitle: NativeProductGuideCopy.instruction(.briefing, language.identifier), icon: "newspaper", height: 164)
+                        asset: homeGoalAsset ?? "ApprovedCity", subtitle: NativeProductGuideCopy.instruction(.briefing, language.identifier), icon: "newspaper", height: 164)
                 }.buttonStyle(NativeEditorialPressStyle())
             } else if personalGoal == "job" {
+                NativeInterviewResume(language: language, profile: profile)
                 NavigationLink { NativeCareerGoalView(language: language) } label: {
                     NativeEditorialFeature(title: language.identifier == "fr" ? "Préparer mon avenir professionnel" : "Prepare my career",
                         asset: "EditorialHumanSupport", subtitle: language.identifier == "fr" ? "Relier tes compétences à un objectif professionnel." : "Connect your skills to a career goal.", icon: "target", height: 164)
