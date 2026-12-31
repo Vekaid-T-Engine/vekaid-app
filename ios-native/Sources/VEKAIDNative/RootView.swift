@@ -10,6 +10,9 @@ public struct RootView: View {
     }
     /// Missions of the active space (NativeAccounts): today's key for the guest.
     @AppStorage private var stored: Data
+    @State private var missionBaseline: Data?
+    @State private var missionOwner = NativeAccountLoadToken()
+    private let missionStorageKey: String
     @AppStorage("vekaid.native.reduceMotion.v1") private var appReduceMotion = false
     @AppStorage("vekaid.native.increasedContrast.v1") private var appIncreasedContrast = false
     @AppStorage(NativeReadingMode.preferenceKey) private var simplifiedReading = false
@@ -79,7 +82,9 @@ public struct RootView: View {
 
     public init() {
         _learner = AppStorage(wrappedValue: "", NativeAccounts.storageKey(NativeLearnerProfile.storageKey))
-        _stored = AppStorage(wrappedValue: Data(), NativeAccounts.storageKey("vekaid.native.missions.v1"))
+        let key = NativeAccounts.storageKey("vekaid.native.missions.v1")
+        missionStorageKey = key
+        _stored = AppStorage(wrappedValue: Data(), key)
         #if canImport(UIKit)
         VEKAIDNavigationAppearance.install()
         #endif
@@ -146,14 +151,21 @@ public struct RootView: View {
         .onChange(of: scenePhase) { phase in
             if phase != .active { opticalEngine.endPreview() }
             if phase != .active { showIdent = false }
+            else if loaded { refreshMissionSnapshot() }
         }
         .task(id: scenePhase) { @MainActor in
             guard scenePhase == .active, !Task.isCancelled, !Self.didPresentIntro else { return }
             Self.didPresentIntro = true
-            showIdent = !reduceMotion
+            showIdent = !reduceMotion && pendingPractice.isEmpty
         }
         .task(id: scenePhase) {
             if scenePhase == .active { await NativeReminderScheduler.opened(locale: language.identifier) }
+        }
+        .onChange(of: reduceMotion) { reduced in
+            if reduced { showIdent = false }
+        }
+        .onChange(of: stored) { _ in
+            if loaded { refreshMissionSnapshot() }
         }
         .task(id: showIdent && !reduceMotion) {
             guard showIdent else { return }
@@ -163,10 +175,8 @@ public struct RootView: View {
         }
         .task {
             guard !loaded else { return }
-            defer { loaded = true }
-            guard !stored.isEmpty else { return }
-            do { missions = try JSONDecoder().decode([Mission].self, from: stored) }
-            catch { failed = true }
+            refreshMissionSnapshot()
+            loaded = true
         }
     }
 
@@ -1654,13 +1664,39 @@ public struct RootView: View {
         }
     }
 
+    private func currentMissionData() -> Data? {
+        guard missionOwner.matchesCurrent(),
+              missionStorageKey == NativeAccounts.storageKey("vekaid.native.missions.v1") else { return nil }
+        guard let raw = UserDefaults.standard.object(forKey: missionStorageKey) else { return Data() }
+        return raw as? Data
+    }
+
+    private func refreshMissionSnapshot() {
+        guard let data = currentMissionData() else { failed = true; return }
+        guard data != missionBaseline || failed else { return }
+        do {
+            let decoded = data.isEmpty ? [Mission]() : try JSONDecoder().decode([Mission].self, from: data)
+            guard Set(decoded.map(\.id)).count == decoded.count else { failed = true; return }
+            missions = decoded
+            missionBaseline = data
+            failed = false
+        } catch { failed = true }
+    }
+
     private func save(_ proposal: [Mission], measureNewMission: Bool = false) -> Bool {
-        guard loaded, !failed else { return false }
+        guard loaded, !failed, let baseline = missionBaseline,
+              Set(proposal.map(\.id)).count == proposal.count else { return false }
+        guard currentMissionData() == baseline else {
+            refreshMissionSnapshot()
+            return false
+        }
         do {
             let bytes = try JSONEncoder().encode(proposal)
             guard bytes.count <= 5_000_000 else { return false }
             let added = measureNewMission && proposal.count == missions.count + 1
             stored = bytes
+            guard currentMissionData() == bytes else { refreshMissionSnapshot(); return false }
+            missionBaseline = bytes
             missions = proposal
             if added { NativeProductMetrics().record(.missionCreated) }
             return true
