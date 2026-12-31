@@ -41,6 +41,7 @@ struct AcademyView: View {
     @AppStorage(NativeAccounts.storageKey(NativePersonalSetup.levelKey)) private var personalLevel = ""
     @State private var allStudyCards = false
     private let targetLessonID: Int?
+    @State private var browseAfterMissingTarget = false
 
     private var preferredLessonIDs: [Int] {
         let roleIDs: [Int]
@@ -97,7 +98,7 @@ struct AcademyView: View {
         Group {
             if let catalogue, let language {
                 Group {
-                    if let targetLessonID {
+                    if let targetLessonID, !browseAfterMissingTarget {
                         if let lesson = (language.lessons + practiceDomains.flatMap(\.questions)).first(where: { $0.id == targetLessonID }) {
                             detail(lesson, language, sequence: [lesson])
                         } else {
@@ -105,7 +106,7 @@ struct AcademyView: View {
                                 Text(practiceDataFailed ? migration(.loadFailed) : NativeWorkspaceCopy.text(.noResults, language.locale))
                                     .foregroundStyle(.secondary)
                                 Button(migration(.retry), action: load)
-                                NavigationLink(shell.text(.academy)) { AcademyView() }
+                                Button(shell.text(.academy)) { browseAfterMissingTarget = true }
                             }.padding()
                         }
                     } else {
