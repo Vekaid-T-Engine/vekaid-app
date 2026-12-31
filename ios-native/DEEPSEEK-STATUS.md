@@ -41,6 +41,7 @@ Base : `f2d8921` (règle Windows/WSL), worktree propre au départ. Aucun merge, 
 | 9. Diagnostics | 🟠 code livré, non exécuté sur iOS | `NativeIncidentNotebookView` : brouillon unique conservé entre étapes et navigations, verrouillage des choix dès la première observation, confirmation avant abandon d’un incident commencé, fiche suivie par identifiant explicite puis rechargée exactement après édition ou suppression dans Workspace/Historique. `NativeVerifiedStatusView` : statuts distincts vérifié / ancien / inconnu / indisponible (icônes, résumé, historique et rapport), décodage rétrocompatible de l’historique `available`, fraîcheur à 1 h séparée. `NativeReleaseReviewLog` / `NativeReleaseView` : brouillon de recette conservé pendant les allers-retours, rapport partagé sans les notes libres, rappel que la sauvegarde de checklist n’exporte jamais les notes. Tests ajoutés dans `NativeDiagnosticsLot9Tests` ; harnais Swift pur : `DIAGNOSTICS_LOT9_OK`, `swiftc -parse` ciblé OK ; `git diff --check` OK. | `478e840` |
 | 10. Connect iOS | 🟠 code livré, non exécuté sur iOS | `NativeLiveView` : statut `timedOut` distinct de l’indisponibilité (copie 16 langues reprise de `live-locales.js`), tickets de génération invalidés à la déconnexion/au cycle de vie pour ignorer les retours tardifs, `busy` libéré même si le relevé initial est refusé, politique de polling pure couvrant pause/reprise/visibilité/expiration. `InvitationPresenceView` : une annonce Bonjour reste purement informative (aucun jeton ni autorisation), `.waiting` traité comme indisponibilité, délai et indisponibilité distincts et orientés vers le QR. `NativeWindowsConnectionGuide` : QR toujours requis à l’étape 3, même avec annonce locale. Tests ajoutés dans `NativeConnectLot10Tests` ; harnais Swift pur : `CONNECT_LOT10_OK`, `swiftc -parse` ciblé OK ; `git diff --check` OK. | `5702e27` |
 | 11. Documents et OCR | 🟠 code livré, non exécuté sur iOS | `NativeEvidenceAttachment` : distinction `empty`/`limit` avant lecture et pendant le flux borné, lecture de fichier régulier uniquement. `NativeEvidenceAttachmentView` : sélection OCR invalidée et tâche annulée à tout changement de fichier, retrait ou changement de source, résultats tardifs ignorés ; messages dédiés fichier vide/format non pris en charge en 16 langues ; conservation du texte déjà saisi déjà couverte par le bouton explicite d’insertion d’extrait (`6979472`). `remove`/`checkSpace` limitent l’écriture à l’espace de compte actif ; test d’isolation ajouté. Tests : `NativeEvidenceAttachmentTests` (iOS) et `NativeAttachmentLot11Tests` (pur) ; harnais Swift pur : `ATTACHMENTS_LOT11_OK`, `swiftc -parse` ciblé OK ; `git diff --check` OK. | `e1742ab` |
+| 12. Revue transversale (lecture seule) | 🟠 revue statique livrée, non exécutée sur iOS | Diff IPA 69 → candidate `68ac151` (puis candidate observée `6d37cb3`), widget, Studio et livraison. `swiftc -parse` : candidate `68ac151` 303 fichiers exit 0 ; `6d37cb3` 269 fichiers principaux/tests exit 0 ; HEAD 274 fichiers exit 0. Scripts Python/Node : compilation syntaxique OK. Constats détaillés §12 : plist de la cible interne incomplet, corbeille Studio sans libellé d’accessibilité dans `68ac151` (corrigée dans `6d37cb3`), FR/EN résiduels, typecheck iOS non exécuté. | commit registre `[skip ci]` |
 
 Limites : aucune exécution XCTest ni SwiftUI iOS ; les vues des autres modules ne sont pas modifiées par le lot 3 (tables préparées séparément, conformément au périmètre). La revue linguistique humaine des 16 langues reste une vérification éditoriale non réalisée.
 
@@ -108,3 +109,43 @@ Après le push de nos commits, `git fetch origin --prune` a montré que `origin/
 - `562fdf6` — conservation de l’objectif apprenant + correctif navigation onboarding (inclut `NativeOnboardingView.swift`).
 
 Notre branche reste basée sur `033b97d` + `6e0f47f` et n’inclut pas ces trois commits. Fichiers en chevauchement textuel à réconcilier manuellement avant toute fusion : `NativeAccountSession.swift`, `NativeEmailAuth.swift`, `NativeOnboardingView.swift`, `NativeEmailAuthTests.swift`. Aucun merge n’a été effectué ; la candidate n’a pas été modifiée.
+
+## 12. Revue transversale en lecture seule — Lot 12
+
+Périmètre : diff `bf7becfc330b39e5bf218e0979438d5d64dedfdf` (IPA 69) → `68ac151` (candidate au début de la revue ; 101 fichiers, +9461/−404), widget, Studio et fichiers de livraison inclus. Aucune source candidate modifiée. La candidate a avancé pendant la revue jusqu’à `6d37cb3` (308 fichiers Swift) ; les constats cités ont été revérifiés sur ce snapshot quand indiqué.
+
+### 12.1 Erreurs Swift probables
+
+- `swiftc -parse` : candidate `68ac151` 303 fichiers Swift → exit 0 ; candidate `6d37cb3` 269 fichiers Sources/Tests/HostedTests/App → exit 0 ; HEAD 274 fichiers → exit 0. Aucune erreur de syntaxe.
+- Script statique : aucun type de haut niveau dupliqué, aucun `try!`/`as!`/`fatalError`/`TODO` détecté dans les sources candidate.
+- Typecheck iOS non exécuté (SwiftUI/UIKit/AVFoundation/ActivityKit absents sous WSL) : des erreurs de typage ou de concurrence restent possibles. Points sensibles examinés, gardés par compilation conditionnelle ou disponibilité : `NativeClientStudio.swift:157-158,437-438,514-515` (`FoundationModels`, iOS 26.0), `NativeSignatureComponents.swift:1135-1136,1150-1151` (iOS 18), `VEKAIDDesign.swift:1004,1016` (feedback iOS 17), `AcademyWidget.swift:96-98` (Live Activity 16.2).
+
+### 12.2 Cible et disponibilité iOS
+
+- Incohérence confirmée : `project.yml:100` (`68ac151` ; `:104` dans `6d37cb3`) donne `INFOPLIST_FILE: AudioBackground.plist` à `VEKAIDInternal`, qui ne contient que `UIBackgroundModes` audio, alors que `PublicApp.plist` porte `NSSupportsLiveActivities` (:5), `NSLocalNetworkUsageDescription` (:8), `NSBonjourServices` (:10), `CFBundleURLTypes` et le schéma `vekaid-academy` (:12-15 ; `vekaid-briefing` ajouté dans `6d37cb3`). La cible interne perd Live Activities, description Bonjour et schéma d’URL ; la cible publique `VEKAID` embarque `AcademyWidget` (`project.yml:14`) et utilise `PublicApp.plist` (:25).
+- Déploiement iOS 16.0 (`project.yml:3-4`). Tous les usages d’API post-16 repérés sont sous `@available`/`#available`/`#if canImport` ; aucun défaut de disponibilité confirmé statiquement, compilation non exécutée.
+
+### 12.3 Navigation et accessibilité
+
+- `NativeClientStudio.swift:413` (`68ac151`) : bouton corbeille des sous-titres (`Button … Image(systemName: "trash")`) sans `.accessibilityLabel`, donc non nommé pour VoiceOver. Corrigé dans `6d37cb3` (`Label(t("Supprimer", "Delete"), systemImage: "trash")`, ligne 594). Les autres boutons icônes suspects du scan sont nommés ou décoratifs (`NativeBriefingView.swift:686,692`, `NativeOnboardingView.swift:427`, `RootView.swift:691`).
+- Widget Académie : `AcademyWidget.swift:106-108` ouvre `vekaid-academy://practice/<id>` ; `DailyPracticeRoute` valide strictement le format et l’identifiant, `RootView.swift:97-99` route l’URL, la feuille est présentée en `RootView.swift:176-187`. Si l’URL arrive avant la fin de l’onboarding ou de la connexion, la feuille n’apparaît qu’après l’entrée (état conservé, non testé sur appareil).
+- Limite de contenu du widget : `AcademyWidget.swift:29-32` ne lit que `Academy-practice-v1.json` (175 questions FR/EN) alors que l’app charge aussi `Academy-practice-v2.json` (`AcademyPracticeBank.swift:183-186`). Pas de bug, mais tirage widget limité au socle v1.
+- `NativeClientStudio.swift:301` (`68ac151`) : texte de script en `.font(.system(size: 36))` fixe, sans mise à l’échelle Dynamic Type — risque d’accessibilité P2.
+- Navigation, VoiceOver, gestes, RTL et tailles d’écran réels non testés.
+
+### 12.4 Rapprochement registre ↔ preuves ↔ lacunes
+
+- Cohérence : ce registre (§0 lots 1-11) marque le code livré non exécuté sur iOS et ne revendique aucun test Xcode/iPhone ; `PROJECT-STATE.md:38` indique de son côté « No Swift compiler... No simulator, full regression suite, device run, or IPA compilation was launched ». Aucune preuve n’est surestimée.
+- Preuves réelles distinguées :
+  - vérifié statiquement : revue de code, scripts d’audit, `git diff --check`, SHA-256, `py_compile` de `check-academy-extension.py`, `device_auth.py`, `check-ipa-brand.py`, `node --check scripts/briefing-world.cjs` ;
+  - exécuté sous Windows/WSL : `swiftc -parse` ciblé/global, harnais Swift purs (`BRIEF_COPY_OK`, `BRIEFING_LOT6_OK`, `SECOND_BRAIN_LOT7_OK`, `ACADEMY_LOT8_OK`, `DIAGNOSTICS_LOT9_OK`, `CONNECT_LOT10_OK`, `ATTACHMENTS_LOT11_OK`) ;
+  - non exécuté sur iPhone : compilation/typecheck SwiftUI iOS, XCTest, simulateur/appareil, Firebase réel, Keychain/Bonjour, OCR PDFKit/Vision, export AVFoundation, Live Activity, test Windows réel du ZIP Connect.
+- Lot 12 : les 5 points sont traités par revue statique et documentation uniquement.
+
+### 12.5 Risques résiduels et preuves Windows/WSL par priorité
+
+- P0 — aucun défaut bloquant confirmé statiquement ; absence de validation iOS = limite factuelle, pas preuve de succès.
+- P1 — aucune compilation Xcode/typecheck SwiftUI ; cible interne sans plist public (widget, Bonjour et liens profonds non validables dans cette variante) ; FR/EN résiduels dans les fichiers modifiés (63 fichiers source changés ; ex. `NativeLearnerProfile.swift` 72 motifs, `NativeCareerGoalView.swift` 49) : les 16 langues ne sont pas complètes hors tables ciblées.
+- P1/P2 — accessibilité : corbeille Studio corrigée dans `6d37cb3` mais non revérifiée sur appareil ; texte Studio à taille fixe ; aucun test VoiceOver/Dynamic Type/RTL.
+- P2 — widget limité au pack v1 ; comportements OCR/AVFoundation/PDFKit/Live Activity/Bonjour/Keychain non exécutables localement.
+- Livraison vérifiée : `downloads/VEKAID-Connect-1.2-RC.zip` SHA-256 `706dda6469569aaf700038c93b7022f11f88e6536829bd19a2db3750e667a06f` identique au `.sha256` ; `tools/Connect-Windows.ps1` embarqué identique au bit près à la source `68ac151` (UTF-8 BOM) ; `docs/CONNECT-WINDOWS-RC.md` rappelle qu’aucun test Windows réel ne peut être déduit de l’archive ; workflow build 70 (`device_version=70`, `VEKAID_DEVICE_BUILD` exporté) vérifié statiquement ; `AcademyWidget/Info.plist` valide (`com.apple.widgetkit-extension`), `project.yml` copie `Academy-practice-v1.json`, JSON FR/EN à 175 questions. Non exécuté : build IPA, CI/dépôt, test Windows réel.
