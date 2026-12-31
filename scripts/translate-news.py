@@ -383,7 +383,8 @@ def translate_row(item, code, translate, translate_english=None):
                         prefix = render_phrases(intro.strip())
                     # Never send inline code or the publisher's Markdown heading
                     # markers to the model. Translate the heading text as prose.
-                    blocks = re.split(r"(`[A-Za-z0-9_.:+/-]+`|#{1,6}(?=\s)| — )", quote.strip())
+                    inline = r"`[^`]+`"
+                    blocks = re.split(r"(" + inline + r"|#{1,6}(?=\s)| — )", quote.strip())
                     translated_blocks = []
                     for index, block in enumerate(blocks):
                         part = f"English block {index}"
@@ -394,7 +395,7 @@ def translate_row(item, code, translate, translate_english=None):
                         translated_blocks.append(block[:len(block)-len(block.lstrip())] +
                                                  value + block[len(block.rstrip()):])
                     excerpt = ''.join(translated_blocks)
-                    if re.findall(r"`[^`]+`", excerpt) != re.findall(r"`[^`]+`", quote):
+                    if re.findall(inline, excerpt) != re.findall(inline, quote):
                         raise ValueError("Inline code changed")
                 except ValueError as exc:
                     raise ValueError(f'Invalid bilingual translation: {code}, {item.get("ids")}, {label}, {part}: {exc}') from exc
