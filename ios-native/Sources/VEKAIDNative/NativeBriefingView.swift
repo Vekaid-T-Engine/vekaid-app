@@ -21,6 +21,7 @@ struct NativeBriefingView: View {
     @State private var checkRevision = 0
     @State private var showSourceDetails = false
     @State private var showRefreshRequest = false
+    @State private var alternateDomains = false
     @State private var selectedCategory: String?
     @State private var personalOnly = true
     @AppStorage(NativeAccounts.storageKey(NativeBriefingReadHistory.key)) private var readHistory = Data()
@@ -65,22 +66,22 @@ struct NativeBriefingView: View {
     }
 
     private static let compositionLabels = [
-        "fr": ["Nouveautés","Reprises","Nouveautés Dot","Domaines web"],
-        "en": ["New stories","Carried over","New from Dot","Web domains"],
-        "de": ["Neue Beiträge","Übernommen","Neu von Dot","Webdomains"],
-        "es": ["Nuevas noticias","Recuperadas","Nuevas de Dot","Dominios web"],
-        "it": ["Nuove notizie","Riprese","Novità da Dot","Domini web"],
-        "pt": ["Novas notícias","Mantidas","Novas da Dot","Domínios web"],
-        "nl": ["Nieuwe artikelen","Overgenomen","Nieuw van Dot","Webdomeinen"],
-        "ar": ["أخبار جديدة","من إصدار سابق","جديد Dot","نطاقات الويب"],
-        "hi": ["नई खबरें","पिछले अंक से","Dot से नई खबरें","वेब डोमेन"],
-        "ru": ["Новые материалы","Из прошлых выпусков","Новое от Dot","Веб-домены"],
-        "ja": ["新着記事","前号からの再掲","Dot の新着","ウェブドメイン"],
-        "ko": ["새 기사","이전 호 기사","Dot 신규 기사","웹 도메인"],
-        "tr": ["Yeni haberler","Önceki sayıdan","Dot’tan yeni haberler","Web alan adları"],
-        "vi": ["Tin mới","Tin từ bản trước","Tin mới từ Dot","Tên miền"],
-        "id": ["Berita baru","Dari edisi sebelumnya","Berita baru dari Dot","Domain web"],
-        "zh-Hans": ["新增报道","沿用报道","Dot 新增报道","网站域名"],
+        "fr": ["Nouveautés","Reprises","Nouveautés Dot","Domaines web","Alterner les domaines web"],
+        "en": ["New stories","Carried over","New from Dot","Web domains","Alternate web domains"],
+        "de": ["Neue Beiträge","Übernommen","Neu von Dot","Webdomains","Webdomains abwechseln"],
+        "es": ["Nuevas noticias","Recuperadas","Nuevas de Dot","Dominios web","Alternar dominios web"],
+        "it": ["Nuove notizie","Riprese","Novità da Dot","Domini web","Alterna domini web"],
+        "pt": ["Novas notícias","Mantidas","Novas da Dot","Domínios web","Alternar domínios da web"],
+        "nl": ["Nieuwe artikelen","Overgenomen","Nieuw van Dot","Webdomeinen","Webdomeinen afwisselen"],
+        "ar": ["أخبار جديدة","من إصدار سابق","جديد Dot","نطاقات الويب","التناوب بين نطاقات الويب"],
+        "hi": ["नई खबरें","पिछले अंक से","Dot से नई खबरें","वेब डोमेन","वेब डोमेन बारी-बारी से दिखाएँ"],
+        "ru": ["Новые материалы","Из прошлых выпусков","Новое от Dot","Веб-домены","Чередовать домены сайтов"],
+        "ja": ["新着記事","前号からの再掲","Dot の新着","ウェブドメイン","ドメインを交互に表示"],
+        "ko": ["새 기사","이전 호 기사","Dot 신규 기사","웹 도메인","웹 도메인 번갈아 표시"],
+        "tr": ["Yeni haberler","Önceki sayıdan","Dot’tan yeni haberler","Web alan adları","Web alan adlarını sırayla göster"],
+        "vi": ["Tin mới","Tin từ bản trước","Tin mới từ Dot","Tên miền","Luân phiên tên miền"],
+        "id": ["Berita baru","Dari edisi sebelumnya","Berita baru dari Dot","Domain web","Tampilkan domain web bergantian"],
+        "zh-Hans": ["新增报道","沿用报道","Dot 新增报道","网站域名","交替显示不同域名的报道"],
     ]
 
     private func editionDetails(_ edition: NativeBriefingEdition) -> some View {
@@ -99,6 +100,10 @@ struct NativeBriefingView: View {
                 if let selected = counts.freshDot {
                     LabeledContent(labels[2], value: count(selected))
                 }
+            }
+            if hosts.count > 1 {
+                Toggle(labels[4], isOn: $alternateDomains)
+                    .accessibilityIdentifier("briefing-alternate-domains")
             }
             DisclosureGroup(labels[3] + " · " + count(hosts.count)) {
                 ForEach(ordered, id: \.self) { host in
@@ -130,23 +135,29 @@ struct NativeBriefingView: View {
             return term.isEmpty || ([content.title, content.summary, item.source, item.title, content.category] + content.sections.flatMap { [$0.heading, $0.body] })
                 .contains { $0.localizedStandardContains(term) }
         }
-        guard personalOnly && focus == .all && selectedCategory == nil && term.isEmpty else { return result }
+        let personalized = personalOnly && focus == .all && selectedCategory == nil && term.isEmpty
+        guard personalized || (alternateDomains && focus == .all) else { return result }
         // Keep stable article offsets for navigation. Each topic gets a turn before repeats.
         let preferred = result.filter { priorities.contains($0.element.category) }
         let other = result.filter { !priorities.contains($0.element.category) }
-        var pending = preferred + other
-        var ranked: [(offset: Int, element: NativeBriefingArticle)] = []
-        while !pending.isEmpty {
-            var topics = Set<String>()
-            var deferred: [(offset: Int, element: NativeBriefingArticle)] = []
-            for entry in pending {
-                let topic = entry.element.category
-                if topics.insert(topic).inserted { ranked.append(entry) }
-                else { deferred.append(entry) }
+        typealias Entry = (offset: Int, element: NativeBriefingArticle)
+        func interleave(_ input: [Entry], by key: (NativeBriefingArticle) -> String) -> [Entry] {
+            var pending = input
+            var ranked: [Entry] = []
+            while !pending.isEmpty {
+                var seen = Set<String>()
+                var deferred: [Entry] = []
+                for entry in pending {
+                    if seen.insert(key(entry.element)).inserted { ranked.append(entry) }
+                    else { deferred.append(entry) }
+                }
+                pending = deferred
             }
-            pending = deferred
+            return ranked
         }
-        return ranked
+        let ordered = personalized ? interleave(preferred + other, by: { $0.category }) : result
+        guard alternateDomains else { return ordered }
+        return interleave(ordered) { $0.url.host?.lowercased() ?? $0.source }
     }
 
     private func cover(for article: NativeBriefingArticle?) -> String {
