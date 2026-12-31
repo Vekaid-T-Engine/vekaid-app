@@ -8,7 +8,7 @@ import AVFoundation
 #endif
 
 struct NativeBriefingView: View {
-    enum Focus: String, CaseIterable { case all, dot, ai }
+    enum Focus: String, CaseIterable { case all, dot, ai, technology }
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var briefingScenePhase
     @State private var reader = NativeBriefingRepository()
@@ -67,6 +67,10 @@ struct NativeBriefingView: View {
     private func matchesFocus(_ item: NativeBriefingArticle) -> Bool {
         switch focus {
         case .all: return true // Priority topics are ranked, not hidden; the complete edition remains accessible.
+        case .technology:
+            return item.isAI || ["Développement", "Agents", "Apple", "Android", "DevOps", "DevSecOps",
+                                 "Systèmes", "Cloud", "Infrastructures", "Réseaux", "Informatique",
+                                 "Cybersécurité", "Données", "Technologie", "Technologies"].contains(item.category)
         case .dot: return item.isDot
         case .ai: return item.isAI
         }
@@ -105,7 +109,10 @@ struct NativeBriefingView: View {
         switch article?.category {
         case "Réseaux", "Cloud", "DevOps", "Systèmes", "Infrastructures", "Cybersécurité": return "EditorialServer"
         case "Développement", "Agents", "IA", "Intelligence artificielle", "Apple", "Android": return "ApprovedKeyboard"
-        case "Recherche", "Données", "Opportunités": return "EditorialLearning"
+        case "Recherche", "Données", "Sciences", "Science", "Santé", "Médecine": return "EditorialLearning"
+        case "Opportunités", "Formation": return "ApprovedStudent"
+        case "Économie", "Géopolitique", "International", "Monde": return "ApprovedCity"
+        case "DevSecOps", "Informatique": return "ApprovedServers"
         default: return profile?.briefingEditorialAsset ?? "ApprovedCity"
         }
     }
@@ -162,13 +169,14 @@ struct NativeBriefingView: View {
                 NativeProductGroup(text("Veille · Actualités mondiales")) {
                     Picker(NativeBriefingCopy.text(.feed, language), selection: $focus) {
                         Text(NativeBriefingCopy.text(.all, language)).tag(Focus.all)
-                        Text(NativeBriefingCopy.text(.aiTech, language)).tag(Focus.dot)
+                        Text(NativeBriefingCopy.text(.aiTech, language)).tag(Focus.technology)
+                        Text(verbatim: "Dot").tag(Focus.dot)
                         Text(NativeBriefingCopy.text(.ai, language)).tag(Focus.ai)
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: focus) { _ in selectedCategory = nil }
                     .accessibilityIdentifier("native-briefing-source-filter")
-                    if focus == .dot {
+                    if focus == .technology {
                         Text(NativeBriefingCopy.text(.specialistWatch, language))
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     }
@@ -190,7 +198,7 @@ struct NativeBriefingView: View {
                     }
                     let entries = self.entries(reading.edition)
                     if entries.isEmpty {
-                        Text(focus == .dot && scoped.isEmpty
+                        Text(focus == .technology && scoped.isEmpty
                              ? NativeBriefingCopy.text(.emptyWatch, language)
                              : (AcademyNativeLabels.text("Aucun résultat", locale: language) ?? "No results"))
                             .foregroundStyle(.secondary)
@@ -206,11 +214,8 @@ struct NativeBriefingView: View {
                             .accessibilityIdentifier("native-briefing-edition-count")
                     }
                     let dotCount = reading.edition.items.filter(\.isDot).count
-                    if focus == .dot || (focus == .all && dotCount != published) {
-                        Label("Dot · " + (dotCount < 15
-                            ? NativeBriefingCopy.partialEdition(dotCount, total: 15, language)
-                            : NativeBriefingCopy.published(dotCount, language)),
-                              systemImage: dotCount < 15 ? "info.circle" : "checkmark.circle")
+                    if focus == .dot || focus == .all {
+                        Label("Dot · " + NativeBriefingCopy.published(dotCount, language), systemImage: "person.crop.circle")
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                             .accessibilityIdentifier("native-briefing-dot-count")
                     }
@@ -249,7 +254,7 @@ struct NativeBriefingView: View {
                                             .fixedSize(horizontal: false, vertical: true)
                                         Spacer(minLength: 4)
                                         if article.isDot {
-                                            Label(NativeBriefingCopy.text(.aiTech, language), systemImage: "sparkles")
+                                            Label("Dot", systemImage: "person.crop.circle")
                                                 .font(.caption.weight(.semibold))
                                                 .foregroundStyle(VEKAIDTheme.ink)
                                         }
