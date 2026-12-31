@@ -563,6 +563,21 @@ struct NativeBriefingDetail: View {
                     }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("briefing-read-aloud")
+                    if !content.sections.isEmpty {
+                        Menu {
+                            ForEach(content.sections.indices, id: \.self) { index in
+                                Button(content.sections[index].heading) {
+                                    speech.stop()
+                                    depth = .explanation
+                                    speech.play(content, background: backgroundReading, startingAt: 2 + 2 * index)
+                                }
+                            }
+                        } label: {
+                            Label(NativeBriefingSpeech.sectionLabel(controlLanguage), systemImage: "list.bullet.rectangle")
+                        }
+                        .disabled(installedVoices.isEmpty)
+                        .accessibilityIdentifier("briefing-play-section")
+                    }
                     .listRowBackground(articleSurface)
                     Menu {
                         Button {
