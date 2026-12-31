@@ -1,21 +1,9 @@
 import SwiftUI
 
-struct NativeIncidentNotebookView: View {
-    let language: NativeShellLocale
-    @State private var scenario: Scenario = .slow
-    private enum Scope { case unknown, individual, shared }
-    @State private var scope: Scope = .unknown
-    @State private var step = 0
-    @State private var observations: [String] = Array(repeating: "", count: 4)
-    @State private var context = ""
-    @State private var outcome = ""
-    @State private var notice: String?
-    @State private var savedEntry: NativeWorkspace.Entry?
-    private var saved: Bool { savedEntry != nil }
-    private var fr: Bool { language.identifier == "fr" }
-    private func tr(_ a: String, _ b: String) -> String { fr ? a : b }
-
-    private enum Scenario: String, CaseIterable, Identifiable {
+/// In-progress incident kept in the view state so step changes and pushed screens
+/// (history, Workspace, linked evidence) never drop the user's answers.
+struct NativeIncidentDraft: Equatable {
+    enum Scenario: String, CaseIterable, Identifiable {
         case slow, network, storage, account
         var id: String { rawValue }
         func title(_ fr: Bool) -> String {
@@ -44,26 +32,76 @@ struct NativeIncidentNotebookView: View {
         }
     }
 
-    private var prompts: [String] {
+    enum Scope: String, CaseIterable {
+        case unknown, individual, shared
+        func title(_ fr: Bool) -> String {
+            switch self {
+            case .unknown: return fr ? "Périmètre inconnu" : "Unknown scope"
+            case .individual: return fr ? "Cas isolé" : "Individual issue"
+            case .shared: return fr ? "Incident collectif" : "Shared incident"
+            }
+        }
+    }
+
+    var scenario: Scenario = .slow
+    var scope: Scope = .unknown
+    var step = 0
+    var observations: [String] = Array(repeating: "", count: 4)
+    var context = ""
+    var outcome = ""
+
+    /// Any real content or explicit choice makes leaving a destructive action.
+    var hasStarted: Bool {
+        guard step == 0, scenario == .slow, scope == .unknown else { return true }
+        if !context.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            !outcome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        return observations.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    /// Once an observation exists the prompts must not change under saved answers.
+    var choicesLocked: Bool {
+        step > 0 || observations.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    mutating func reset() { self = NativeIncidentDraft() }
+
+    func prompts(_ fr: Bool) -> [String] {
         var list = scenario.questions(fr)
-        guard scope != .unknown else { return list }
-        if scope == .shared {
-            list[1] = tr("Délimite les services touchés et l’heure de début. Consulte les alertes internes sans collecter d’identifiants.", "Record affected services and onset time. Check internal alerts without collecting identifiers.")
-            list[2] = tr("Cherche un incident collectif ouvert. Transmets l’impact au responsable du service avant toute intervention individuelle.", "Check for an existing outage. Report impact to the service owner before individual action.")
-            list[3] = tr("Le responsable confirme-t-il la reprise ? Note la vérification des utilisateurs ou la prochaine échéance de suivi.", "Has the owner confirmed recovery? Record user verification or the next follow-up time.")
-        } else {
-            list[1] = tr("Compare avec un poste fonctionnel autorisé. ", "Compare with an authorized working device. ") + list[1]
+        switch scope {
+        case .unknown:
+            return list
+        case .shared:
+            list[1] = fr ? "Délimite les services touchés et l’heure de début. Consulte les alertes internes sans collecter d’identifiants." : "Record affected services and onset time. Check internal alerts without collecting identifiers."
+            list[2] = fr ? "Cherche un incident collectif ouvert. Transmets l’impact au responsable du service avant toute intervention individuelle." : "Check for an existing outage. Report impact to the service owner before individual action."
+            list[3] = fr ? "Le responsable confirme-t-il la reprise ? Note la vérification des utilisateurs ou la prochaine échéance de suivi." : "Has the owner confirmed recovery? Record user verification or the next follow-up time."
+        case .individual:
+            list[1] = (fr ? "Compare avec un poste fonctionnel autorisé. " : "Compare with an authorized working device. ") + list[1]
         }
         return list
     }
+}
 
-    private var scopeTitle: String {
-        switch scope {
-        case .unknown: return tr("Périmètre inconnu", "Unknown scope")
-        case .individual: return tr("Cas isolé", "Individual issue")
-        case .shared: return tr("Incident collectif", "Shared incident")
-        }
+enum NativeIncidentLookup {
+    /// Identify the saved audit entry by its own identifier, never by list position.
+    static func auditEntry(id: String?, in snapshot: NativeWorkspace.Snapshot) -> NativeWorkspace.Entry? {
+        guard let id, !id.isEmpty else { return nil }
+        return snapshot[.audit].first { $0.id == id }
     }
+}
+
+struct NativeIncidentNotebookView: View {
+    let language: NativeShellLocale
+    @Environment(\.dismiss) private var dismiss
+    @State private var draft = NativeIncidentDraft()
+    @State private var notice: String?
+    @State private var savedID: String?
+    @State private var savedEntry: NativeWorkspace.Entry?
+    @State private var confirmAbandon = false
+    private var saved: Bool { savedID != nil }
+    private var fr: Bool { language.identifier == "fr" }
+    private func tr(_ a: String, _ b: String) -> String { fr ? a : b }
+    private var prompts: [String] { draft.prompts(fr) }
+    private var scopeTitle: String { draft.scope.title(fr) }
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
@@ -75,43 +113,39 @@ struct NativeIncidentNotebookView: View {
                 } label: {
                     Label(tr("Historique des incidents et audits", "Incident and audit history"), systemImage: "clock.arrow.circlepath")
                 }
-                Picker(tr("Incident", "Incident"), selection: $scenario) {
-                    ForEach(Scenario.allCases) { item in Text(item.title(fr)).tag(item) }
-                }.disabled(step > 0 || !observations.allSatisfy(\.isEmpty))
-                Picker(tr("Périmètre", "Scope"), selection: $scope) {
-                    Text(tr("À déterminer", "Unknown")).tag(Scope.unknown)
-                    Text(tr("Cas isolé", "Individual")).tag(Scope.individual)
-                    Text(tr("Plusieurs utilisateurs", "Multiple users")).tag(Scope.shared)
-                }.disabled(step > 0 || observations.dropFirst().contains { !$0.isEmpty })
-                TextField(tr("Contexte non confidentiel", "Non-confidential context"), text: $context, axis: .vertical).disabled(saved)
+                Picker(tr("Incident", "Incident"), selection: $draft.scenario) {
+                    ForEach(NativeIncidentDraft.Scenario.allCases) { item in Text(item.title(fr)).tag(item) }
+                }.disabled(saved || draft.choicesLocked)
+                Picker(tr("Périmètre", "Scope"), selection: $draft.scope) {
+                    Text(tr("À déterminer", "Unknown")).tag(NativeIncidentDraft.Scope.unknown)
+                    Text(tr("Cas isolé", "Individual")).tag(NativeIncidentDraft.Scope.individual)
+                    Text(tr("Plusieurs utilisateurs", "Multiple users")).tag(NativeIncidentDraft.Scope.shared)
+                }.disabled(saved || draft.choicesLocked)
+                TextField(tr("Contexte non confidentiel", "Non-confidential context"), text: $draft.context, axis: .vertical).disabled(saved)
             }
-            if step < 4 {
+            if draft.step < 4 {
                 Section {
-                    ProgressView(value: Double(step + 1), total: 4)
-                    Text(prompts[step]).font(.headline)
-                    TextField(tr("Observations", "Observations"), text: $observations[step], axis: .vertical)
+                    ProgressView(value: Double(draft.step + 1), total: 4)
+                    Text(prompts[draft.step]).font(.headline)
+                    TextField(tr("Observations", "Observations"), text: $draft.observations[draft.step], axis: .vertical)
                         .lineLimit(3...6)
-                    Button(tr("Étape suivante", "Next step")) { step += 1 }
-                        .disabled(observations[step].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || observations[step].utf16.count > 1800)
-                    if step > 0 { Button(tr("Précédent", "Previous")) { step -= 1 } }
+                    Button(tr("Étape suivante", "Next step")) { draft.step += 1 }
+                        .disabled(draft.observations[draft.step].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.observations[draft.step].utf16.count > 1800)
+                    if draft.step > 0 { Button(tr("Précédent", "Previous")) { draft.step -= 1 } }
                 }
             } else {
                 Section {
-                    TextField(tr("Résultat, cause probable ou escalade", "Outcome, probable cause or escalation"), text: $outcome, axis: .vertical).disabled(saved)
+                    TextField(tr("Résultat, cause probable ou escalade", "Outcome, probable cause or escalation"), text: $draft.outcome, axis: .vertical).disabled(saved)
                     Button(tr("Enregistrer dans Workspace", "Save in Workspace")) { save() }
-                        .disabled(saved || outcome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || outcome.utf16.count > 1800 || context.utf16.count > 1800)
-                    if !saved { Button(tr("Revoir les observations", "Review observations")) { step = 3 } }
+                        .disabled(saved || draft.outcome.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.outcome.utf16.count > 1800 || draft.context.utf16.count > 1800)
+                    if !saved { Button(tr("Revoir les observations", "Review observations")) { draft.step = 3 } }
                     if let notice { Text(notice).font(.footnote) }
                     if saved {
                         Button(tr("Nouvel incident", "New incident")) {
-                            step = 0
-                            observations = Array(repeating: "", count: 4)
-                            context = ""
-                            outcome = ""
+                            draft.reset()
                             notice = nil
+                            savedID = nil
                             savedEntry = nil
-                            scope = .unknown
-                            scenario = .slow
                         }
                         if let savedEntry {
                             NavigationLink {
@@ -126,17 +160,63 @@ struct NativeIncidentNotebookView: View {
             }
         }
         .navigationTitle(tr("Carnet d’incidents", "Incident notebook"))
+        .navigationBarBackButtonHidden(draft.hasStarted && !saved)
+        .toolbar {
+            if draft.hasStarted && !saved {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button { confirmAbandon = true } label: {
+                        Label(tr("Retour", "Back"), systemImage: "chevron.left")
+                    }
+                    .accessibilityLabel(tr("Retour", "Back"))
+                }
+            }
+        }
+        .confirmationDialog(tr("Abandonner cet incident commencé ?", "Abandon this started incident?"),
+                            isPresented: $confirmAbandon, titleVisibility: .visible) {
+            Button(tr("Abandonner l’incident", "Discard incident"), role: .destructive) {
+                draft.reset()
+                notice = nil
+                savedID = nil
+                savedEntry = nil
+                dismiss()
+            }
+            Button(tr("Continuer", "Keep editing"), role: .cancel) {}
+        } message: {
+            Text(tr("Les observations non enregistrées seront perdues.", "Unsaved observations will be lost."))
+        }
+        .onAppear { refreshSavedEntry() }
+    }
+
+    /// The linked fiche may have been edited from Workspace or History while away.
+    /// Reload the exact entry by ID so linked evidence keeps a valid snapshot.
+    private func refreshSavedEntry() {
+        guard let savedID else { return }
+        do {
+            let snapshot = try NativeWorkspaceStore.defaultStore().load()
+            savedEntry = NativeIncidentLookup.auditEntry(id: savedID, in: snapshot)
+            if savedEntry == nil {
+                notice = tr("Fiche liée introuvable ou supprimée.", "Linked entry missing or deleted.")
+            }
+        } catch {
+            notice = tr("Lecture de la fiche liée impossible.", "Unable to read the linked entry.")
+        }
     }
 
     private func save() {
         do {
             let store = try NativeWorkspaceStore.defaultStore()
-            let detail = zip(prompts, observations).map { $0 + "\n" + $1 }.joined(separator: "\n\n")
-            let body = scopeTitle + "\n" + context + "\n\n" + detail + "\n\n" + outcome
+            let newID = UUID()
+            let detail = zip(prompts, draft.observations).map { $0 + "\n" + $1 }.joined(separator: "\n\n")
+            let body = scopeTitle + "\n" + draft.context + "\n\n" + detail + "\n\n" + draft.outcome
             let snapshot = try NativeWorkspace.edited(store.load(), group: .audit, replacing: nil,
-                                                       title: scenario.title(fr), body: body)
+                                                       title: draft.scenario.title(fr), body: body, newID: newID)
             try store.save(snapshot)
-            savedEntry = snapshot[.audit].first
+            guard let entry = NativeIncidentLookup.auditEntry(id: newID.uuidString, in: snapshot) else {
+                notice = tr("Enregistrement impossible", "Unable to save")
+                return
+            }
+            savedID = entry.id
+            savedEntry = entry
             notice = tr("Fiche enregistrée ; résultat déclaré, non certifié.", "Entry saved; outcome self-reported, not certified.")
         } catch { notice = tr("Enregistrement impossible", "Unable to save") }
     }

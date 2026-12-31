@@ -20,6 +20,7 @@ struct NativeReleaseView: View {
     @State private var reading = false
     @State private var notice: String?
     @State private var pendingOnly = false
+    @State private var reviewDraft = NativeReleaseReviewDraft()
     @Namespace private var releaseGlassNamespace
     @State private var lastCompleted: NativeReleaseCheck?
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -134,12 +135,14 @@ struct NativeReleaseView: View {
                     .vekaidSystemAction(emphasis: .secondary)
                     .disabled(store == nil || reading)
                     .accessibilityIdentifier("release-backup-export")
+                    Text(NativeCodeRuleBook.text("La sauvegarde exportée ne contient que la checklist et ses dates, jamais les notes de recette.", "The exported backup contains only the checklist and its dates, never review notes.", locale: language.identifier))
+                        .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     if reading { ProgressView() }
                     if let notice { Text(notice).foregroundStyle(VEKAIDTheme.muted) }
                 }
                 if store != nil {
                     NavigationLink {
-                        NativeReleaseReviewLog(language: language, checked: records.filter { $0.status == .done }.count, total: NativeReleaseCheck.allCases.count)
+                        NativeReleaseReviewLog(language: language, checked: records.filter { $0.status == .done }.count, total: NativeReleaseCheck.allCases.count, draft: $reviewDraft)
                     } label: {
                         NativeProductRoute(title: language.identifier == "fr" ? "Recette et historique des versions" : "Acceptance and release history", icon: "list.clipboard")
                     }.buttonStyle(NativeEditorialPressStyle())
