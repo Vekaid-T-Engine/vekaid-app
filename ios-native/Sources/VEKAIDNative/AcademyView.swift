@@ -18,6 +18,9 @@ struct AcademyView: View {
     @AppStorage(NativeShellLocale.preferenceKey) private var chosenLocale = ""
     @State private var query = ""
     @State private var progress = AcademyProgress()
+    @State private var progressOwner = NativeAccountLoadToken()
+    @State private var progressViewID = UUID()
+    private static let progressChanged = Notification.Name("VEKAID.Academy.progressCommitted")
     @State private var dataFailed = false
     @State private var persistenceFailed = false
     @State private var storeURL: URL?
@@ -98,8 +101,12 @@ struct AcademyView: View {
                         if let lesson = (language.lessons + practiceDomains.flatMap(\.questions)).first(where: { $0.id == targetLessonID }) {
                             detail(lesson, language, sequence: [lesson])
                         } else {
-                            Text(NativeWorkspaceCopy.text(.noResults, language.locale))
-                                .foregroundStyle(.secondary)
+                            VStack(spacing: 16) {
+                                Text(practiceDataFailed ? migration(.loadFailed) : NativeWorkspaceCopy.text(.noResults, language.locale))
+                                    .foregroundStyle(.secondary)
+                                Button(migration(.retry), action: load)
+                                NavigationLink(shell.text(.academy)) { AcademyView() }
+                            }.padding()
                         }
                     } else {
                         library(catalogue, language)
@@ -152,6 +159,15 @@ struct AcademyView: View {
             }
         }
         .task(id: chosenLocale + systemLocale.identifier) { load() }
+        .onReceive(NotificationCenter.default.publisher(for: Self.progressChanged)) { event in
+            guard let sender = event.object as? UUID, sender != progressViewID,
+                  progressOwner.matchesCurrent(), let storeURL,
+                  (try? AcademyProgress.url()) == storeURL else { return }
+            do {
+                progress = try AcademyProgress.read(at: storeURL)
+                persistenceFailed = false
+            } catch { persistenceFailed = true }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
                 let url = try result.get()
@@ -595,6 +611,7 @@ struct AcademyView: View {
     }
 
     private func load() {
+        guard progressOwner.matchesCurrent() else { return }
         do {
             let index = try AcademyCatalog.index()
             let code = AcademyCatalog.preferredLocale(chosenLocale.isEmpty ? systemLocale.identifier : chosenLocale,
@@ -626,10 +643,17 @@ struct AcademyView: View {
     }
 
     private func save(_ next: AcademyProgress) -> Bool {
-        guard let storeURL, !persistenceFailed else { return false }
+        guard progressOwner.matchesCurrent(), let storeURL, !persistenceFailed else { return false }
         do {
+            guard try AcademyProgress.url() == storeURL else { persistenceFailed = true; return false }
+            let current = try AcademyProgress.read(at: storeURL)
+            guard current == progress else {
+                progress = current
+                return false
+            }
             try next.write(at: storeURL)
             progress = next
+            NotificationCenter.default.post(name: Self.progressChanged, object: progressViewID)
             return true
         } catch {
             persistenceFailed = true
@@ -638,7 +662,8 @@ struct AcademyView: View {
     }
 
     private func prepareExport() {
-        guard let catalogue, let storeURL, !persistenceFailed else { return }
+        guard progressOwner.matchesCurrent(), let catalogue, let storeURL, !persistenceFailed,
+              (try? AcademyProgress.url()) == storeURL else { return }
         backupNotice = nil
         do {
             exportDocument = AcademyBackupDocument(bytes: try AcademyNativeBackup.encode(
@@ -649,10 +674,12 @@ struct AcademyView: View {
     }
 
     private func commitImport() {
-        guard let preview = importPreview, let storeURL, !persistenceFailed else { return }
+        guard progressOwner.matchesCurrent(), let preview = importPreview, let storeURL, !persistenceFailed,
+              (try? AcademyProgress.url()) == storeURL else { return }
         importPreview = nil
         do {
             progress = try preview.commit(at: storeURL)
+            NotificationCenter.default.post(name: Self.progressChanged, object: progressViewID)
             if preview.isNative { backupNotice = .restored }
             else { importedCount = preview.reviewAdditions }
         } catch {
