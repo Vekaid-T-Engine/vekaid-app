@@ -165,6 +165,33 @@ struct NativeBriefingEdition: Decodable, Sendable {
     let generatedAt: Date
     let items: [NativeBriefingArticle]
 
+    // Optional publisher metadata. Older feeds may omit it or use another format.
+    struct Composition: Decodable, Sendable {
+        private enum Keys: String, CodingKey { case mode, newItems, carriedItems, dot }
+        private enum DotKeys: String, CodingKey { case selected }
+        let fresh: Int?
+        let carried: Int?
+        let selectedDot: Int?
+
+        init(from decoder: Decoder) throws {
+            let fields = try? decoder.container(keyedBy: Keys.self)
+            let supported = (try? fields?.decode(String.self, forKey: .mode)) == "on-demand"
+            fresh = supported ? (try? fields?.decode(Int.self, forKey: .newItems)) : nil
+            carried = supported ? (try? fields?.decode(Int.self, forKey: .carriedItems)) : nil
+            let dot = try? fields?.nestedContainer(keyedBy: DotKeys.self, forKey: .dot)
+            selectedDot = supported ? (try? dot?.decode(Int.self, forKey: .selected)) : nil
+        }
+    }
+    var engine: Composition? = nil
+
+    var compositionCounts: (fresh: Int, carried: Int, freshDot: Int?)? {
+        guard let fresh = engine?.fresh, let carried = engine?.carried,
+              (0...items.count).contains(fresh), carried == items.count - fresh else { return nil }
+        let selected = engine?.selectedDot
+        let actual = items.prefix(fresh).filter(\.isDot).count
+        return (fresh, carried, selected == actual ? selected : nil)
+    }
+
     /// Number of fully validated articles retained in this edition.
     var verifiedArticleCount: Int { items.count }
     var isPartialEdition: Bool { items.count < 15 }
