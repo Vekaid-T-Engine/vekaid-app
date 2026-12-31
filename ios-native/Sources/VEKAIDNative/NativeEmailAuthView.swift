@@ -153,7 +153,7 @@ struct NativeEmailAuthView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     if let address = session.verificationAddress {
-                        Label(address, systemImage: "envelope")
+                        Label(address, systemImage: "envelope").privacySensitive()
                             .font(.body.weight(.medium))
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
@@ -179,7 +179,8 @@ struct NativeEmailAuthView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         SecureField(auth(.verificationLinkLabel), text: $verificationLink)
-                            .textContentType(.URL).autocorrectionDisabled()
+                            .textContentType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
+                            .privacySensitive()
                             .padding(12).background(fieldBackground)
                             .disabled(working)
                             .accessibilityIdentifier("native-email-verification-link")
@@ -187,8 +188,9 @@ struct NativeEmailAuthView: View {
                             let pasted = verificationLink
                             verificationLink = ""
                             Task {
-                                linkRejected = !(await session.confirmVerificationLink(pasted, attachGuestData: attachGuestData))
-                                if !linkRejected { done() }
+                                let confirmed = await session.confirmVerificationLink(pasted, attachGuestData: attachGuestData)
+                                linkRejected = !confirmed && session.emailFailure == .notVerified
+                                if confirmed { done() }
                             }
                         }.buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
                             .disabled(working || verificationLink.isEmpty)
@@ -213,6 +215,22 @@ struct NativeEmailAuthView: View {
                         .disabled(working || remaining > 0)
                         .buttonStyle(VEKAIDActionStyle(emphasis: .quiet))
                         .accessibilityIdentifier("native-email-resend")
+                    }
+                    if session.emailFailure == .invalidCredentials || session.emailFailure == .userNotFound {
+                        Button(text(.signInAction)) {
+                            let address = session.verificationAddress ?? email
+                            session.discardPendingVerification()
+                            email = address
+                            password = ""
+                            verificationLink = ""
+                            leftForVerification = false
+                            linkRejected = false
+                            mode = .signIn
+                            field = .password
+                        }
+                        .disabled(working)
+                        .buttonStyle(VEKAIDActionStyle(emphasis: .secondary))
+                        .accessibilityIdentifier("native-email-recover-session")
                     }
                     Button(text(.cancel)) {
                         session.discardPendingVerification()
@@ -239,9 +257,15 @@ struct NativeEmailAuthView: View {
         .preferredColorScheme(.dark)
         .navigationTitle(mode == .createAccount ? text(.createAccount) : text(.signInAction))
         .navigationBarTitleDisplayMode(.inline)
+        .onDisappear {
+            password = ""
+            verificationLink = ""
+            revealPassword = false
+        }
         .onChange(of: scenePhase) { next in
             if next != .active { revealPassword = false }
             if next == .background && session.pendingVerification != nil {
+                verificationLink = ""
                 leftForVerification = true
             } else if next == .active && leftForVerification {
                 leftForVerification = false
