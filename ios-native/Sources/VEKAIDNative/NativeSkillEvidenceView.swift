@@ -758,6 +758,34 @@ struct NativeInterviewPracticeView: View {
         }
     }
 
+    @State private var planStatus = ""
+    private var planIdentity: String {
+        let role = profile?.rawValue ?? "general"
+        let values = answers
+        let answered = completed
+        let states = prompts.indices.map { index -> String in
+            guard answered.contains(index) else { return "x" }
+            let base = role + "-" + String(index) + ".review."
+            return criteria.indices.map { values[base + String($0)] == "yes" ? "1" : "0" }.joined()
+        }
+        return "interview-plan-" + role + "-" + (fr ? "fr" : "en") + "-" + states.joined(separator: "-")
+    }
+
+    private func storePracticePlan() {
+        guard draftOwner.matchesCurrent(), decodedDrafts != nil, !saveIssue, !completed.isEmpty else { return }
+        let role = profile?.name(language.identifier) ?? (fr ? "Général" : "General")
+        do {
+            let outcome = try NativeWorkspaceCapture.capture(id: planIdentity,
+                title: (fr ? "Révision entretien · " : "Interview practice · ") + role, body: revisionPlan)
+            let saved = outcome == .saved
+            planStatus = fr
+                ? (saved ? "Plan enregistré." : "Plan déjà enregistré.") + " Ouvre Second Brain → Entretiens pour le transformer en mission."
+                : (saved ? "Plan saved." : "Plan already saved.") + " Open Second Brain → Interviews to turn it into a mission."
+        } catch {
+            planStatus = fr ? "Copie impossible. Vérifie la corbeille et le stockage." : "Unable to save. Check trash and storage."
+        }
+    }
+
     private var revisionPlan: String {
         let role = profile?.name(language.identifier) ?? (fr ? "Général" : "General")
         let prefix = (profile?.rawValue ?? "general") + "-"
@@ -785,6 +813,12 @@ struct NativeInterviewPracticeView: View {
             let prefix = (profile?.rawValue ?? "general") + "-"
             Text(fr ? "Auto-évaluation, sans note de recrutement. Sélectionne une question pour la retravailler." : "Self-assessment without a hiring score. Select a question to revise it.")
                 .font(.footnote)
+            Button(action: storePracticePlan) {
+                Label(fr ? "Garder le plan dans Second Brain" : "Save plan to Second Brain", systemImage: "bookmark")
+            }
+            .disabled(answered.isEmpty || saveIssue || decodedDrafts == nil)
+            .onChange(of: planIdentity) { _ in planStatus = "" }
+            if !planStatus.isEmpty { Text(planStatus).font(.footnote) }
             ShareLink(item: revisionPlan) {
                 Label(fr ? "Partager le plan de révision" : "Share practice plan", systemImage: "square.and.arrow.up")
             }
