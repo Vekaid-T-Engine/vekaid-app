@@ -349,6 +349,16 @@ struct NativeVideoAssemblyView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("\(index + 1). " + clip.title).font(.headline)
                         Text(String(format: "%.2f s / %.2f s", clip.selectedSeconds, clip.seconds)).font(.caption)
+                        if let player {
+                            Button {
+                                guard let slot = clips.firstIndex(where: { $0.id == clip.id }) else { return }
+                                let seconds = clips.prefix(slot).reduce(0.0) { $0 + $1.selectedSeconds }
+                                player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600),
+                                            toleranceBefore: .zero, toleranceAfter: .zero)
+                            } label: {
+                                Label(tr("Aller au début du clip", "Jump to clip start"), systemImage: "backward.end")
+                            }.buttonStyle(.borderless)
+                        }
                         if let shotID = clip.shot {
                             Text(plan.first(where: { $0.id == shotID })?.visual ?? tr("Plan retiré du storyboard", "Shot removed from storyboard")).font(.caption)
                         }
@@ -418,6 +428,11 @@ struct NativeVideoAssemblyView: View {
             if let output {
                 Section(tr("Résultat", "Output")) {
                     if let captionFile {
+                        ShareLink(items: [output, captionFile], preview: { file in
+                            SharePreview(Text(verbatim: file.lastPathComponent))
+                        }) {
+                            Label(tr("Partager le MP4 et le SRT", "Share MP4 and SRT"), systemImage: "square.and.arrow.up.on.square")
+                        }
                         ShareLink(item: captionFile) { Label(tr("Partager le SRT", "Share SRT"), systemImage: "captions.bubble") }
                     }
                     ShareLink(item: output) { Label(tr("Partager le MP4", "Share MP4"), systemImage: "square.and.arrow.up") }
