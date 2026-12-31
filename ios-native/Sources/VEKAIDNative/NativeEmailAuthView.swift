@@ -44,6 +44,30 @@ struct NativeEmailAuthView: View {
         NativeTouchTargets.minimum(44, enlarged: largerTouchTargets)
     }
 
+    private static let mailTips = [
+        "fr": "Vérifie aussi les indésirables. Utilise le lien du dernier courriel demandé et ne le partage jamais.",
+        "en": "Check your spam folder too. Use the link from your latest request and never share it.",
+        "de": "Prüfe auch den Spamordner. Verwende den zuletzt angeforderten Link und gib ihn niemals weiter.",
+        "es": "Revisa también el correo no deseado. Usa el último enlace solicitado y no lo compartas.",
+        "it": "Controlla anche lo spam. Usa il link dell’ultima richiesta e non condividerlo.",
+        "pt": "Verifique também o spam. Use o link da solicitação mais recente e não o compartilhe.",
+        "nl": "Controleer ook je spammap. Gebruik de laatst aangevraagde link en deel deze nooit.",
+        "ar": "تحقّق أيضًا من البريد العشوائي. استخدم رابط آخر رسالة طلبتها ولا تشاركه مع أحد.",
+        "hi": "स्पैम फ़ोल्डर भी देखें। सबसे हाल में माँगे गए लिंक का इस्तेमाल करें और इसे किसी से साझा न करें।",
+        "ru": "Проверьте папку «Спам». Используйте последнюю запрошенную ссылку и никому её не передавайте.",
+        "ja": "迷惑メールも確認してください。最後にリクエストしたリンクを使い、他の人には共有しないでください。",
+        "ko": "스팸함도 확인하세요. 마지막으로 요청한 링크를 사용하고 다른 사람과 공유하지 마세요.",
+        "tr": "Spam klasörünü de kontrol et. Son istediğin bağlantıyı kullan ve kimseyle paylaşma.",
+        "vi": "Kiểm tra cả thư rác. Dùng liên kết bạn yêu cầu gần nhất và không chia sẻ với bất kỳ ai.",
+        "id": "Periksa juga folder spam. Gunakan tautan yang terakhir Anda minta dan jangan bagikan kepada siapa pun.",
+        "zh-Hans": "请同时检查垃圾邮件。使用最近一次申请的链接，切勿与他人分享。",
+    ]
+    private var mailTip: String { Self.mailTips[language.identifier] ?? Self.mailTips["en"]! }
+    private var validNewPassword: Bool { NativeEmailAuth.passwordLength.contains(password.count) }
+    private var canSubmit: Bool {
+        configured && !working && !normalizedAddress.isEmpty && !password.isEmpty &&
+        (mode == .signIn || validNewPassword)
+    }
     private var configured: Bool { session.emailAuth != nil }
     private var working: Bool { session.phase == .working }
     private var normalizedAddress: String { email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
@@ -113,7 +137,7 @@ struct NativeEmailAuthView: View {
                             .autocorrectionDisabled()
                             .focused($field, equals: .password)
                             .submitLabel(.go)
-                            .onSubmit { if configured && !working && !email.isEmpty && !password.isEmpty { field = nil; Task { await submit() } } }
+                            .onSubmit { if canSubmit { field = nil; Task { await submit() } } }
                             .disabled(working)
                             .accessibilityIdentifier("native-email-password")
                             Button {
@@ -127,7 +151,17 @@ struct NativeEmailAuthView: View {
                         }
                     }.padding(.horizontal, 14).padding(.vertical, 8).background(fieldBackground)
                     if mode == .createAccount {
-                        Text(text(.passwordRule)).font(.caption).foregroundStyle(.secondary)
+                        Label(text(.passwordRule), systemImage: validNewPassword ? "checkmark.circle.fill" : "circle")
+                            .font(.caption).foregroundStyle(validNewPassword ? Color.primary : Color.secondary)
+                            .accessibilityValue(Text(password.isEmpty ? "" : (validNewPassword ? "✓" : text(.errorWeakPassword))))
+                        if !password.isEmpty && password.count < NativeEmailAuth.passwordLength.lowerBound {
+                            ProgressView(value: Double(min(password.count, NativeEmailAuth.passwordLength.lowerBound)),
+                                         total: Double(NativeEmailAuth.passwordLength.lowerBound))
+                                .accessibilityLabel(Text(text(.passwordRule)))
+                                .privacySensitive()
+                        } else if password.count > NativeEmailAuth.passwordLength.upperBound {
+                            Text(text(.errorWeakPassword)).font(.caption)
+                        }
                     }
                 }
                 Text(text(.signInPrivacy)).font(.footnote).foregroundStyle(.secondary)
@@ -142,7 +176,7 @@ struct NativeEmailAuthView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(VEKAIDActionStyle(emphasis: session.pendingVerification == nil ? .primary : .quiet))
-                .disabled(!configured || working || email.isEmpty || password.isEmpty)
+                .disabled(!canSubmit)
                 .accessibilityIdentifier("native-email-submit")
                 if mode == .signIn { resetControl }
             }
@@ -161,6 +195,7 @@ struct NativeEmailAuthView: View {
                     }
                     if session.emailFailure == nil {
                         Text(text(.verifySent)).fixedSize(horizontal: false, vertical: true)
+                        Text(mailTip).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     Button {
                         Task { await checkVerification() }
@@ -336,7 +371,7 @@ struct NativeEmailAuthView: View {
     }
 
     private var message: String? {
-        if mode == .signIn, resetSentAddress == normalizedAddress { return text(.resetSent) }
+        if mode == .signIn, resetSentAddress == normalizedAddress { return text(.resetSent) + "\n" + mailTip }
         switch session.emailFailure {
         case nil, .some(.notConfigured): return nil
         case .some(.invalidEmail): return text(.invalidEmail)
@@ -350,6 +385,7 @@ struct NativeEmailAuthView: View {
     }
 
     private func submit() async {
+        guard canSubmit else { return }
         resetSentAddress = nil
         let address = normalizedAddress
         switch mode {
