@@ -326,6 +326,39 @@ struct NativeVideoAssemblyView: View {
 
     private var clipLimit: Int { projectID == nil ? 6 : 40 }
     @State private var confirmPartial = false
+    @State private var captionTarget: UUID?
+
+    @ViewBuilder private func shotDetail(_ clip: Clip, id: UUID) -> some View {
+        if let shot = plan.first(where: { $0.id == id }) {
+            Text(shot.visual).font(.caption)
+            if !shot.dialogue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               shot.dialogue != clip.subtitle {
+                Button {
+                    captionTarget = clip.id
+                } label: {
+                    Label(tr("Reprendre le texte du plan", "Use storyboard text"), systemImage: "text.badge.plus")
+                }
+                .buttonStyle(.borderless)
+                .disabled(busy || failedLoad)
+                .confirmationDialog(tr("Remplacer ce sous-titre ?", "Replace this caption?"),
+                                    isPresented: Binding(get: { captionTarget == clip.id },
+                                                         set: { if !$0 && captionTarget == clip.id { captionTarget = nil } }),
+                                    titleVisibility: .visible) {
+                    Button(tr("Remplacer le sous-titre", "Replace caption")) {
+                        guard !busy, owner.matchesCurrent(),
+                              let index = clips.firstIndex(where: { $0.id == clip.id && $0.shot == id }) else { return }
+                        let previous = clips[index].subtitle
+                        clips[index].subtitle = shot.dialogue
+                        if persist() { discardOutput() } else { clips[index].subtitle = previous }
+                    }
+                    Button(tr("Conserver ma version", "Keep my version"), role: .cancel) {}
+                } message: { Text(verbatim: shot.dialogue) }
+            }
+        } else {
+            Label(tr("Plan retiré du storyboard", "Shot removed from storyboard"), systemImage: "exclamationmark.triangle")
+                .font(.caption)
+        }
+    }
     private var missingShots: Int {
         let linked = Set(clips.compactMap(\.shot))
         return plan.filter { !linked.contains($0.id) }.count
@@ -462,7 +495,7 @@ struct NativeVideoAssemblyView: View {
                             }.buttonStyle(.borderless)
                         }
                         if let shotID = clip.shot {
-                            Text(plan.first(where: { $0.id == shotID })?.visual ?? tr("Plan retiré du storyboard", "Shot removed from storyboard")).font(.caption)
+                            shotDetail(clip, id: shotID)
                         }
                         TextField(tr("Sous-titre de ce clip", "Caption for this clip"), text: Binding(
                             get: { clips.first(where: { $0.id == clip.id })?.subtitle ?? "" },
