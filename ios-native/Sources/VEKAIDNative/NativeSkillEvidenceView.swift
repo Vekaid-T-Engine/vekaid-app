@@ -588,12 +588,17 @@ struct NativeInterviewPracticeView: View {
     let language: NativeShellLocale
     @State private var profile: NativeLearnerProfile?
     @AppStorage private var saved: String
+    @State private var draftOwner = NativeAccountLoadToken()
+    @State private var saveIssue = false
+    private let draftKey: String
     @State private var selected = 0
     @State private var showGuide = false
     init(language: NativeShellLocale, profile: NativeLearnerProfile?) {
         self.language = language
         _profile = State(initialValue: profile)
-        _saved = AppStorage(wrappedValue: "", NativeAccounts.storageKey("vekaid.native.interviewDraft.v1"))
+        let storage = NativeAccounts.storageKey("vekaid.native.interviewDraft.v1")
+        draftKey = storage
+        _saved = AppStorage(wrappedValue: "", storage)
     }
     private var fr: Bool { language.identifier == "fr" }
     private var prompts: [String] { NativeInterviewBank.prompts(profile: profile, fr: fr) }
@@ -604,17 +609,18 @@ struct NativeInterviewPracticeView: View {
             !(drafts[prefix + String(index)] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         })
     }
-    private var answers: [String: String] {
-        guard let data = saved.data(using: .utf8), let value = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
-        return value
+    private var decodedDrafts: [String: String]? {
+        if saved.isEmpty { return [:] }
+        return try? JSONDecoder().decode([String: String].self, from: Data(saved.utf8))
     }
+    private var answers: [String: String] { decodedDrafts ?? [:] }
     private var key: String { (profile?.rawValue ?? "general") + "-" + String(selected) }
     private var response: Binding<String> {
         Binding(get: { answers[key] ?? "" }, set: { value in
             var updated = answers
             updated[key] = String(value.prefix(8000))
             for i in criteria.indices { updated.removeValue(forKey: key + ".review.\(i)") }
-            if let data = try? JSONEncoder().encode(updated), let string = String(data: data, encoding: .utf8) { saved = string }
+            persist(updated)
         })
     }
     private var criteria: [String] {
@@ -623,7 +629,13 @@ struct NativeInterviewPracticeView: View {
     }
 
     private func persist(_ values: [String: String]) {
-        if let data = try? JSONEncoder().encode(values), let string = String(data: data, encoding: .utf8) { saved = string }
+        let raw = UserDefaults.standard.object(forKey: draftKey)
+        guard draftOwner.matchesCurrent(), decodedDrafts != nil,
+              (raw == nil && saved.isEmpty) || (raw as? String) == saved,
+              let data = try? JSONEncoder().encode(values),
+              let string = String(data: data, encoding: .utf8) else { saveIssue = true; return }
+        saved = string
+        saveIssue = UserDefaults.standard.string(forKey: draftKey) != string
     }
 
     private func checked(_ index: Int) -> Binding<Bool> {
@@ -746,18 +758,43 @@ struct NativeInterviewPracticeView: View {
         }
     }
 
-    private var summary: some View {
+    private var revisionPlan: String {
+        let role = profile?.name(language.identifier) ?? (fr ? "Général" : "General")
+        let prefix = (profile?.rawValue ?? "general") + "-"
+        let values = answers
+        let answered = completed
+        let questions = prompts
+        let rows = questions.indices.map { index -> String in
+            let missing = criteria.indices.compactMap { criterion -> String? in
+                values[prefix + String(index) + ".review." + String(criterion)] == "yes" ? nil : criteria[criterion]
+            }
+            let action: String
+            if !answered.contains(index) { action = fr ? "Rédiger une première réponse" : "Draft an answer" }
+            else if missing.isEmpty { action = fr ? "Répéter sans notes en une minute" : "Rehearse in one minute without notes" }
+            else { action = missing.joined(separator: " · ") }
+            return "\(index + 1). \(questions[index])\n→ " + action
+        }
+        let title = fr ? "Plan de révision personnel" : "Personal practice plan"
+        return ([title + " · " + role, "\(answered.count) / \(questions.count)"] + rows).joined(separator: "\n\n")
+    }
+
+    private func summary(_ reader: ScrollViewProxy) -> some View {
         Section(fr ? "Bilan de la simulation" : "Session summary") {
             let values = answers
             let answered = completed
             let prefix = (profile?.rawValue ?? "general") + "-"
             Text(fr ? "Auto-évaluation, sans note de recrutement. Sélectionne une question pour la retravailler." : "Self-assessment without a hiring score. Select a question to revise it.")
                 .font(.footnote)
+            ShareLink(item: revisionPlan) {
+                Label(fr ? "Partager le plan de révision" : "Share practice plan", systemImage: "square.and.arrow.up")
+            }
+            Text(fr ? "Le plan contient le profil, les questions et les points à retravailler. Tes réponses restent privées." : "The plan includes the role, questions and practice priorities. Your answers stay private.").font(.footnote)
             ForEach(prompts.indices, id: \.self) { i in
                 let missing = criteria.indices.filter { values[prefix + String(i) + ".review." + String($0)] != "yes" }
                 Button {
                     selected = i
                     showGuide = false
+                    reader.scrollTo("interview-question", anchor: .top)
                 } label: {
                     VStack(alignment: .leading) {
                         Text(prompts[i]).font(.subheadline.bold())
@@ -772,8 +809,13 @@ struct NativeInterviewPracticeView: View {
     }
 
     var body: some View {
+        ScrollViewReader { reader in
         VEKAIDSignatureList(editorial: true) {
             Section {
+                if decodedDrafts == nil || saveIssue {
+                    Text(fr ? "Enregistrement impossible. Les données existantes sont conservées. Rouvre l’entretien avant de continuer." : "Unable to save. Existing data was preserved. Reopen the interview before continuing.")
+                        .foregroundStyle(.secondary)
+                }
                 Text(fr ? "Entraîne-toi avant un entretien" : "Practice before an interview").font(.title2.bold())
                 Text(fr ? "Tes réponses restent dans ton espace sur cet appareil. Utilise des faits, pas des compétences inventées." : "Answers stay in your space on this device. Use facts rather than invented skills.").foregroundStyle(.secondary)
                 Picker(fr ? "Profil de simulation" : "Practice profile", selection: $profile) {
@@ -794,8 +836,9 @@ struct NativeInterviewPracticeView: View {
                         }
                     }
                 }
-                Text(prompts[selected]).font(.headline)
-                TextEditor(text: response).frame(minHeight: 180)
+                Text(prompts[selected]).font(.headline).id("interview-question")
+                TextEditor(text: response).frame(minHeight: 180).privacySensitive()
+                    .accessibilityLabel(prompts[selected]).disabled(decodedDrafts == nil || saveIssue)
                 Button(fr ? "Conseils pour structurer la réponse" : "Tips to structure your answer") { showGuide.toggle() }
                 if showGuide {
                     Text(fr ? "Situation : le contexte. Tâche : ton objectif. Action : ce que tu as réellement fait. Résultat : un résultat mesurable ou vérifiable, puis ce que tu ferais autrement." : "Situation: context. Task: your goal. Action: what you actually did. Result: a measurable or verifiable result, then what you would change.")
@@ -811,8 +854,9 @@ struct NativeInterviewPracticeView: View {
             }
             if !completed.isEmpty || answers[key + ".previous"] != nil {
                 review
-                summary
+                summary(reader)
             }
+        }
         }.navigationTitle(fr ? "Entretiens" : "Interviews")
     }
 }
