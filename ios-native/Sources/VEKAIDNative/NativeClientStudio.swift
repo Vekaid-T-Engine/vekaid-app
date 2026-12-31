@@ -148,6 +148,7 @@ struct NativeClientStudioView: View {
 #if os(iOS)
 import AVFoundation
 import AVKit
+import PhotosUI
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import ImageIO
@@ -238,6 +239,62 @@ private struct NativeStudioToolkit: View {
     @State private var captionScopeIsClip = false
     @State private var videoExportSession: AVAssetExportSession?
     @State private var videoExportToken = UUID()
+    @State private var pickedMovie: PhotosPickerItem?
+    @State private var movieImport: Task<Void, Never>?
+    @State private var movieImportID = UUID()
+
+    private func cancelMovieImport() {
+        movieImportID = UUID()
+        movieImport?.cancel()
+        movieImport = nil
+        pickedMovie = nil
+    }
+
+    @MainActor private func prepareMovie(photo: PhotosPickerItem? = nil, temporaryFile: URL? = nil) {
+        guard movieImport == nil, !exporting, isVisible, scriptOwner.matchesCurrent() else { return }
+        let ticket = UUID()
+        movieImportID = ticket
+        error = nil
+        movieImport = Task { @MainActor in
+            var candidate = temporaryFile
+            defer {
+                if let candidate { try? FileManager.default.removeItem(at: candidate) }
+                if movieImportID == ticket { movieImport = nil; pickedMovie = nil }
+            }
+            do {
+                if let photo {
+                    let transferred = try await photo.loadTransferable(type: AssemblyPhotoMovie.self)
+                    candidate = transferred?.url
+                }
+                try Task.checkCancellation()
+                guard let url = candidate else { throw CocoaError(.fileReadCorruptFile) }
+                let asset = AVURLAsset(url: url)
+                let length = try await asset.load(.duration)
+                let tracks = try await asset.loadTracks(withMediaType: .video)
+                let playable = try await asset.load(.isPlayable)
+                guard length.seconds.isFinite, length.seconds > 0, !tracks.isEmpty, playable else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                guard movieImportID == ticket, !Task.isCancelled, isVisible,
+                      scriptOwner.matchesCurrent(), !exporting else { return }
+                player?.pause()
+                source = url
+                candidate = nil
+                output = nil
+                captions = []
+                captionScopeIsClip = false
+                resetCaptionEditor()
+                duration = length.seconds
+                start = 0
+                end = length.seconds
+                captionEnd = min(duration, 2)
+                player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
+            } catch {
+                guard movieImportID == ticket, !Task.isCancelled, scriptOwner.matchesCurrent() else { return }
+                self.error = t("Vidéo non chargée. Vérifie le format, la disponibilité iCloud et la limite de 200 Mo. Le montage précédent est conservé.", "Video not loaded. Check the format, iCloud availability and 200 MB limit. Previous edits were kept.")
+            }
+        }
+    }
     @State private var recorder: AVAudioRecorder?
     @State private var recording = false
     @State private var recordingPermissionToken = UUID()
@@ -489,6 +546,7 @@ private struct NativeStudioToolkit: View {
         }
         .onDisappear {
             isVisible = false
+            cancelMovieImport()
             invalidateRecordingPermission()
             audioLoadToken = UUID()
             cancelAudioEnvelope(clear: true)
@@ -780,8 +838,16 @@ private struct NativeStudioToolkit: View {
         } label: {
             Label(t("Assembler plusieurs clips", "Assemble multiple clips"), systemImage: "film.stack")
         }
-        importButton.disabled(exporting)
-        if let player {
+        PhotosPicker(selection: $pickedMovie, matching: .videos, preferredItemEncoding: .current) {
+            Label(t("Importer une vidéo de Photos", "Import a video from Photos"), systemImage: "photo.on.rectangle")
+        }
+        .onChange(of: pickedMovie) { if let item = $0 { prepareMovie(photo: item) } }
+        .disabled(exporting || movieImport != nil)
+        importButton.disabled(exporting || movieImport != nil)
+        if movieImport != nil {
+            ProgressView(t("Vérification de la vidéo…", "Checking video…"))
+            Button(t("Annuler l’import", "Cancel import"), role: .cancel, action: cancelMovieImport)
+        } else if let player {
             VideoPlayer(player: player).frame(height: 240)
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                 let seconds = player.currentTime().seconds
@@ -1249,7 +1315,7 @@ private struct NativeStudioToolkit: View {
         guard size > 0 && size <= limit else { error = t("Fichier vide ou trop volumineux pour cet outil.", "File empty or too large for this tool."); return }
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathExtension(original.pathExtension)
         try FileManager.default.copyItem(at: original, to: destination)
-        if kind == .video || kind == .voice { source = destination; output = nil }
+        if kind == .voice { source = destination; output = nil }
         switch kind {
         case .image:
             // Downsample the editable preview/output to bound memory on older iPhones.
@@ -1266,18 +1332,10 @@ private struct NativeStudioToolkit: View {
                 image = UIImage(cgImage: cg)
             } else { error = t("Image non lisible. Les retouches précédentes sont conservées.", "Unreadable image. Previous edits retained.") }
         case .video:
-            captions = []
-            captionScopeIsClip = false
-            resetCaptionEditor()
-            player = AVPlayer(url: destination)
-            duration = 0; start = 0; end = 0
-            let origin = NativeAccountLoadToken()
-            Task { @MainActor in
-                if let value = try? await AVURLAsset(url: destination).load(.duration), value.seconds.isFinite, value.seconds > 0, source == destination, origin.matchesCurrent(), isVisible {
-                    duration = value.seconds; end = duration
-                    captionEnd = min(duration, 2)
-                }
+            guard try destination.resourceValues(forKeys: [.fileSizeKey]).fileSize == size else {
+                throw CocoaError(.fileReadCorruptFile)
             }
+            prepareMovie(temporaryFile: destination)
         case .shortform:
             let incoming = try String(contentsOf: destination, encoding: .utf8)
             guard scriptOwner.matchesCurrent(), incoming.count <= 20_000,
