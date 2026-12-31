@@ -162,6 +162,7 @@ struct NativeVideoAssemblyView: View {
         let start: Double
         let end: Double
         let muted: Bool
+        let gain: Double?
         let shot: UUID?
         let subtitle: String
     }
@@ -203,7 +204,7 @@ struct NativeVideoAssemblyView: View {
                     throw CocoaError(.fileReadCorruptFile)
                 }
                 return Clip(id: item.id, url: url, title: item.title, seconds: item.seconds, bytes: item.bytes,
-                            startFraction: item.start, endFraction: item.end, muted: item.muted,
+                            startFraction: item.start, endFraction: item.end, muted: item.muted, gain: min(1, max(0, item.gain ?? 1)),
                             shot: item.shot, subtitle: item.subtitle)
             }
             guard restored.reduce(0, { $0 + $1.bytes }) <= 524_288_000,
@@ -225,7 +226,7 @@ struct NativeVideoAssemblyView: View {
             }
             let items = clips.map { c in
                 Entry(id: c.id, filename: c.url.lastPathComponent, title: c.title, seconds: c.seconds, bytes: c.bytes,
-                      start: c.startFraction, end: c.endFraction, muted: c.muted, shot: c.shot, subtitle: c.subtitle)
+                      start: c.startFraction, end: c.endFraction, muted: c.muted, gain: c.gain, shot: c.shot, subtitle: c.subtitle)
             }
             let data = try JSONEncoder().encode(items)
             guard data.count <= 256_000 else { throw CocoaError(.fileWriteUnknown) }
@@ -292,6 +293,7 @@ struct NativeVideoAssemblyView: View {
         var startFraction: Double = 0
         var endFraction: Double = 1
         var muted = false
+        var gain = 1.0
         var shot: UUID? = nil
         var subtitle = ""
 
@@ -310,6 +312,20 @@ struct NativeVideoAssemblyView: View {
     private var fr: Bool { language.identifier == "fr" }
     private func tr(_ a: String, _ b: String) -> String { fr ? a : b }
     private var totalBytes: Int { clips.reduce(0) { $0 + $1.bytes } }
+
+    private func volumeControl(_ clip: Clip) -> some View {
+        let label = tr("Son du clip", "Clip audio")
+        return VStack(alignment: .leading) {
+            Text("\(label) · \(Int((clip.gain * 100).rounded())) %").font(.caption.monospacedDigit())
+            Slider(value: Binding(get: { clips.first(where: { $0.id == clip.id })?.gain ?? clip.gain },
+                                  set: { value in
+                guard !busy, let index = clips.firstIndex(where: { $0.id == clip.id }) else { return }
+                clips[index].gain = value
+                discardOutput()
+            }), in: 0...1, step: 0.05)
+            .accessibilityLabel(label)
+        }.disabled(busy)
+    }
 
     var body: some View {
         VEKAIDSignatureList(editorial: true) {
@@ -368,6 +384,7 @@ struct NativeVideoAssemblyView: View {
                                 discardOutput()
                             }))
                             .disabled(busy)
+                        if !clip.muted { volumeControl(clip) }
                         HStack {
                             Button { clips.swapAt(index, index - 1); discardOutput() } label: { Image(systemName: "arrow.up") }
                                 .disabled(busy || index == 0).accessibilityLabel(tr("Monter", "Move up"))
@@ -536,6 +553,7 @@ struct NativeVideoAssemblyView: View {
                 let composition = AVMutableComposition()
                 guard let video = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
                       let audio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { throw CocoaError(.fileWriteUnknown) }
+                let levels = AVMutableAudioMixInputParameters(track: audio)
                 var cursor = CMTime.zero
                 var geometry: CGSize?
                 var orientation: CGAffineTransform?
@@ -570,12 +588,18 @@ struct NativeVideoAssemblyView: View {
                                 audio.insertEmptyTimeRange(CMTimeRange(start: audioEnd, end: position))
                             }
                             try audio.insertTimeRange(common, of: sound, at: position)
+                            levels.setVolume(Float(clip.gain), at: position)
                         }
                     }
                     cursor = CMTimeAdd(cursor, range.duration)
                 }
                 guard visible, operation == token else { return }
-                if CMTimeCompare(audio.timeRange.duration, .zero) <= 0 { composition.removeTrack(audio) }
+                let mix = AVMutableAudioMix()
+                if CMTimeCompare(audio.timeRange.duration, .zero) <= 0 {
+                    composition.removeTrack(audio)
+                } else {
+                    mix.inputParameters = [levels]
+                }
                 if let narration {
                     let voice = AVURLAsset(url: narration)
                     guard let track = try await voice.loadTracks(withMediaType: .audio).first,
@@ -589,12 +613,15 @@ struct NativeVideoAssemblyView: View {
                 }
                 guard owner.matchesCurrent() else { throw CocoaError(.fileReadUnknown) }
                 if preview {
-                    player = AVPlayer(playerItem: AVPlayerItem(asset: composition))
+                    let item = AVPlayerItem(asset: composition)
+                    if !mix.inputParameters.isEmpty { item.audioMix = mix }
+                    player = AVPlayer(playerItem: item)
                     busy = false
                     return
                 }
                 guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality),
                       exporter.supportedFileTypes.contains(.mp4) else { throw CocoaError(.fileWriteUnknown) }
+                if !mix.inputParameters.isEmpty { exporter.audioMix = mix }
                 exporter.outputURL = destination; exporter.outputFileType = .mp4
                 session = exporter
                 exporter.exportAsynchronously {
