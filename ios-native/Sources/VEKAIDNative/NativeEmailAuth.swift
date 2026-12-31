@@ -172,7 +172,13 @@ struct NativeEmailAuth {
     /// Accept only this Firebase project's HTTPS verification links; never browse or log the code.
     func applyVerificationLink(_ input: String, session: Session) async throws {
         guard let code = verificationCode(from: input) else { throw Failure.notVerified }
-        if (try? await verifiedUID(session)) == session.uid { return }
+        // Consume a single-use link only for a valid, still unverified session.
+        do {
+            _ = try await verifiedUID(session)
+            return
+        } catch Failure.notVerified {
+            // Expected for a pending account. Other lookup failures propagate.
+        }
         let response = try await send("update", ["oobCode": code])
         guard let json = try? JSONSerialization.jsonObject(with: response) as? [String: Any],
               json["localId"] as? String == session.uid else { throw Failure.notVerified }
@@ -241,7 +247,7 @@ struct NativeEmailAuth {
         let code = message.split(whereSeparator: { $0 == ":" || $0.isWhitespace }).first.map(String.init) ?? message
         switch code {
         case "EMAIL_EXISTS": return .emailExists
-        case "INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND", "INVALID_PASSWORD": return .invalidCredentials
+        case "INVALID_LOGIN_CREDENTIALS", "EMAIL_NOT_FOUND", "INVALID_PASSWORD", "TOKEN_EXPIRED", "INVALID_ID_TOKEN": return .invalidCredentials
         case "WEAK_PASSWORD", "PASSWORD_DOES_NOT_MEET_REQUIREMENTS", "PASSWORD_TOO_LONG": return .weakPassword
         case "INVALID_EMAIL", "MISSING_EMAIL": return .invalidEmail
         case "TOO_MANY_ATTEMPTS_TRY_LATER": return .tooManyAttempts
