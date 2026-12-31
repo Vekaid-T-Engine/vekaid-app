@@ -277,6 +277,42 @@ private struct NativeStoryboardEditor: View {
         checkpoint()
     }
 
+    @State private var priorTiming: NativeStoryboard?
+    @State private var appliedTiming: NativeStoryboard?
+
+    private var timingTools: some View {
+        DisclosureGroup(tr("Adapter la durée des plans", "Fit shots to a duration")) {
+            Text(tr("Répartis la durée en secondes entières. Les premiers plans reçoivent le reste. Les clips déjà découpés gardent leurs coupes.", "Split whole seconds evenly. Earlier shots receive any remainder. Existing clip trims stay unchanged."))
+                .font(.footnote)
+            ForEach([15, 30, 60, 90, 120], id: \.self) { duration in
+                Button(tr("Répartir \(duration) s", "Distribute \(duration) s")) {
+                    let count = draft.shots.count
+                    guard owner.matchesCurrent(), editing, count > 0, count <= duration else { return }
+                    var next = draft
+                    for i in next.shots.indices {
+                        next.shots[i].seconds = duration / count + (i < duration % count ? 1 : 0)
+                    }
+                    guard next != draft else { return }
+                    priorTiming = draft
+                    appliedTiming = next
+                    draft = next
+                    checkpoint()
+                }
+                .buttonStyle(.borderless)
+                .disabled(draft.shots.count > duration || !editing)
+            }
+            if let priorTiming, appliedTiming == draft {
+                Button(tr("Annuler la répartition", "Undo timing change")) {
+                    guard editing, owner.matchesCurrent(), appliedTiming == draft else { return }
+                    draft = priorTiming
+                    self.priorTiming = nil
+                    appliedTiming = nil
+                    checkpoint()
+                }.buttonStyle(.borderless)
+            }
+        }
+    }
+
     private var shootingPlan: String {
         var offset = 0
         var lines = [draft.title, tr("Durée : \(draft.totalSeconds) s", "Duration: \(draft.totalSeconds) s")]
@@ -309,6 +345,7 @@ private struct NativeStoryboardEditor: View {
                     }
                 }
                 TextField(tr("Titre du projet", "Project title"), text: $draft.title)
+                if recoveryKey == "new" { timingTools }
                 Text(tr("Durée totale : \(draft.totalSeconds) s", "Total duration: \(draft.totalSeconds) s")).font(.headline.monospacedDigit())
                 if !notice.isEmpty { Text(notice).font(.footnote) }
             }
