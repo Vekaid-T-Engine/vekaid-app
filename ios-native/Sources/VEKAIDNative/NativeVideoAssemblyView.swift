@@ -135,6 +135,7 @@ struct NativeVideoAssemblyView: View {
         Section(tr("Narration du montage", "Assembly narration")) {
             if let voiceTrack {
                 Label(voiceTrack.lastPathComponent, systemImage: "waveform")
+                Text(tr("La piste reste fixe. Après une modification de texte ou d’ordre, réécoute-la et recrée-la si nécessaire.", "This track stays fixed. After text edits or reordering, listen again and recreate it if needed.")).font(.footnote)
                 Text(tr("La voix commence à zéro et s’arrête au plus tard à la fin du montage. Coupe le son des clips si nécessaire.", "Voice starts at zero and stops by the end of the timeline. Mute clip sound if needed.")).font(.footnote)
                 Button(tr("Retirer la narration", "Remove narration"), role: .destructive) {
                     guard owner.matchesCurrent(), !busy, let folder, voiceTrack.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path else { return }
@@ -252,7 +253,7 @@ struct NativeVideoAssemblyView: View {
             voiceTrack = Self.voiceTypes.map { directory.appendingPathComponent("narration." + $0) }.first { FileManager.default.fileExists(atPath: $0.path) }
             guard let data = try manifest(directory) else { return }
             let items = try JSONDecoder().decode([Entry].self, from: data)
-            guard items.count <= 6, Set(items.map(\.id)).count == items.count,
+            guard items.count <= clipLimit, Set(items.map(\.id)).count == items.count,
                   Set(items.map(\.filename)).count == items.count,
                   Set(items.compactMap(\.shot)).count == items.count else { throw CocoaError(.fileReadCorruptFile) }
             let restored = try items.map { item -> Clip in
@@ -316,10 +317,41 @@ struct NativeVideoAssemblyView: View {
         }
     }
 
+    private var clipLimit: Int { projectID == nil ? 6 : 40 }
+    @State private var confirmPartial = false
+    private var missingShots: Int {
+        let linked = Set(clips.compactMap(\.shot))
+        return plan.filter { !linked.contains($0.id) }.count
+    }
+    private var orphanedClips: Int {
+        let ids = Set(plan.map(\.id))
+        return clips.filter { clip in clip.shot.map { !ids.contains($0) } ?? false }.count
+    }
+    private var storyboardOrder: [Clip] {
+        let known = plan.compactMap { shot in clips.first { $0.shot == shot.id } }
+        let included = Set(known.map(\.id))
+        return known + clips.filter { !included.contains($0.id) }
+    }
+    private var planSummary: String {
+        tr("Plans sans vidéo : \(missingShots) · Clips hors plan : \(orphanedClips)",
+           "Shots without video: \(missingShots) · Unlinked clips: \(orphanedClips)")
+    }
+
     private var scenePicker: some View {
         Section(tr("Plans du storyboard", "Storyboard shots")) {
             Text(tr("Associe une vidéo à chaque plan choisi. La durée prévue ajuste la coupe initiale. La narration devient un sous-titre modifiable. Le montage conserve son propre ordre.", "Attach a video to each chosen shot. Planned duration sets the initial trim. Narration becomes an editable subtitle. The timeline keeps its own order."))
                 .font(.footnote)
+            Text(planSummary).font(.footnote.weight(.medium))
+            if storyboardOrder != clips {
+                Button(tr("Suivre l’ordre du storyboard", "Use storyboard order")) {
+                    let before = clips
+                    clips = storyboardOrder
+                    if persist() { discardOutput() } else { clips = before }
+                }.disabled(busy || failedLoad)
+                if orphanedClips > 0 {
+                    Text(tr("Les clips hors plan resteront à la fin, dans leur ordre actuel.", "Unlinked clips will stay at the end in their current order.")).font(.footnote)
+                }
+            }
             ForEach(Array(plan.enumerated()), id: \.element.id) { index, shot in
                 let linked = clips.contains { $0.shot == shot.id }
                 Button {
@@ -331,7 +363,7 @@ struct NativeVideoAssemblyView: View {
                         Label("\(index + 1) · \(shot.seconds) s · " + shot.visual, systemImage: linked ? "checkmark.circle" : "film")
                         if !shot.sound.isEmpty { Text(shot.sound).font(.caption) }
                     }
-                }.disabled(linked || busy || failedLoad || clips.count >= 6 || folder == nil)
+                }.disabled(linked || busy || failedLoad || clips.count >= clipLimit || folder == nil)
             }
         }
     }
@@ -395,10 +427,10 @@ struct NativeVideoAssemblyView: View {
         VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(tr("Montage local", "Local assembly")).font(.title2.bold())
-                Text(tr("Importe jusqu’à six clips de mêmes dimensions et orientation. Découpe-les, réorganise-les et choisis le son de chaque clip avant d’exporter un MP4. Les fichiers restent sur l’appareil.", "Import up to six clips with matching dimensions and orientation. Trim, reorder and choose audio for each clip before exporting an MP4. Files stay on this device.")).font(.footnote).foregroundStyle(.secondary)
+                Text(tr("Jusqu’à \(clipLimit) vidéos de même résolution et orientation. 200 Mo par clip, 500 Mo et 10 min au total avant découpe. Les fichiers restent sur l’appareil.", "Up to \(clipLimit) videos at matching resolution and orientation. 200 MB each, 500 MB and 10 minutes total before trimming. Files stay on this device.")).font(.footnote).foregroundStyle(.secondary)
                 if projectID == nil {
                     Button { selectedShot = nil; choosingVoice = false; chooseSource = true } label: { Label(tr("Ajouter un clip", "Add clip"), systemImage: "plus.circle") }
-                        .disabled(busy || clips.count >= 6)
+                        .disabled(busy || clips.count >= clipLimit)
                 } else if !failedLoad && !clips.isEmpty {
                     Button(tr("Enregistrer le montage", "Save assembly")) {
                         if persist() { notice = tr("Montage enregistré sur cet appareil.", "Assembly saved on this device.") }
@@ -481,7 +513,10 @@ struct NativeVideoAssemblyView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Button(tr("Prévisualiser le montage", "Preview assembly")) { assemble(preview: true) }.disabled(busy || clips.isEmpty)
-                Button(tr("Assembler et exporter", "Assemble and export")) { assemble() }.disabled(busy || clips.isEmpty)
+                Button(tr("Assembler et exporter", "Assemble and export")) {
+                    if projectID != nil && (missingShots > 0 || orphanedClips > 0) { confirmPartial = true }
+                    else { assemble() }
+                }.disabled(busy || clips.isEmpty)
                 if !cues.isEmpty {
                     Text(tr("Sous-titres séparés au format SRT, sans incrustation dans le MP4.", "Separate SRT captions, not burned into the MP4.")).font(.footnote)
                 }
@@ -507,6 +542,10 @@ struct NativeVideoAssemblyView: View {
             if let player, phase == .active { playback(player) }
         }
         .navigationTitle(tr("Assembler", "Assemble"))
+        .confirmationDialog(tr("Exporter ce montage en l’état ?", "Export the current timeline?"), isPresented: $confirmPartial, titleVisibility: .visible) {
+            Button(tr("Exporter les clips présents", "Export current clips")) { assemble() }
+            Button(tr("Revenir au montage", "Return to editing"), role: .cancel) {}
+        } message: { Text(planSummary) }
         .confirmationDialog(tr("Ajouter une vidéo", "Add video"), isPresented: $chooseSource, titleVisibility: .visible) {
             Button("Photos") { showingPhotos = true }
             Button(tr("Fichiers", "Files")) { picking = true }
@@ -545,7 +584,7 @@ struct NativeVideoAssemblyView: View {
     }
 
     @MainActor private func add(_ original: URL, temporary: Bool = false) {
-        guard !busy, clips.count < 6, owner.matchesCurrent(), !failedLoad else { return }
+        guard !busy, clips.count < clipLimit, owner.matchesCurrent(), !failedLoad else { return }
         let shot = plan.first { $0.id == selectedShot }
         if projectID != nil && (shot == nil || folder == nil || clips.contains(where: { $0.shot == selectedShot })) { return }
         let clipID = UUID()
