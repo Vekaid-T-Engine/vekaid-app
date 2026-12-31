@@ -327,6 +327,8 @@ struct NativeVideoAssemblyView: View {
 
     private var clipLimit: Int { projectID == nil ? 6 : 40 }
     @State private var confirmPartial = false
+    @State private var confirmVoiceCut = false
+    @State private var voiceOverrun = 0.0
     @State private var captionTarget: UUID?
 
     @ViewBuilder private func shotDetail(_ clip: Clip, id: UUID) -> some View {
@@ -596,6 +598,14 @@ struct NativeVideoAssemblyView: View {
             Button(tr("Exporter les clips présents", "Export current clips")) { assemble() }
             Button(tr("Revenir au montage", "Return to editing"), role: .cancel) {}
         } message: { Text(planSummary) }
+        .confirmationDialog(tr("La narration dépasse le montage", "Narration exceeds the timeline"), isPresented: $confirmVoiceCut, titleVisibility: .visible) {
+            Button(tr("Exporter avec la voix coupée", "Export with trimmed narration")) {
+                assemble(approvedOverrun: voiceOverrun)
+            }
+            Button(tr("Revenir au montage", "Return to editing"), role: .cancel) {}
+        } message: {
+            Text(String(format: tr("Les %.2f dernières secondes de voix seront coupées dans le MP4. Pour les garder, allonge le montage ou raccourcis la narration. Le fichier voix reste intact.", "The last %.2f seconds of narration will be omitted from the MP4. Extend the timeline or shorten the narration to keep the ending. The voice file stays intact."), voiceOverrun))
+        }
         .confirmationDialog(tr("Ajouter une vidéo", "Add video"), isPresented: $chooseSource, titleVisibility: .visible) {
             Button("Photos") { showingPhotos = true }
             Button(tr("Fichiers", "Files")) { picking = true }
@@ -711,7 +721,7 @@ struct NativeVideoAssemblyView: View {
         output = nil
     }
 
-    @MainActor private func assemble(preview: Bool = false) {
+    @MainActor private func assemble(preview: Bool = false, approvedOverrun: Double? = nil) {
         guard !busy, !clips.isEmpty, owner.matchesCurrent(), persist() else { return }
         busy = true; discardOutput(); notice = ""
         let token = UUID(); operation = token
@@ -785,7 +795,21 @@ struct NativeVideoAssemblyView: View {
                           let layer = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
                     else { throw CocoaError(.fileReadCorruptFile) }
                     let range = try await track.load(.timeRange)
-                    guard visible, operation == token, owner.matchesCurrent() else { return }
+                    guard visible, operation == token else { return }
+                    guard owner.matchesCurrent(), range.duration.seconds.isFinite, cursor.seconds.isFinite else {
+                        throw CocoaError(.fileReadCorruptFile)
+                    }
+                    let excess = range.duration.seconds - cursor.seconds
+                    if excess > 0.01 {
+                        if preview {
+                            notice = String(format: tr("Fin de voix coupée dans l’aperçu · %.2f s. Allonge le montage pour la conserver.", "Narration trimmed in preview by %.2f s. Extend the timeline to keep it."), excess)
+                        } else if approvedOverrun != excess {
+                            busy = false
+                            voiceOverrun = excess
+                            confirmVoiceCut = true
+                            return
+                        }
+                    }
                     let length = CMTimeMinimum(cursor, range.duration)
                     guard CMTimeCompare(length, .zero) > 0 else { throw CocoaError(.fileReadCorruptFile) }
                     try layer.insertTimeRange(CMTimeRange(start: range.start, duration: length), of: track, at: .zero)
