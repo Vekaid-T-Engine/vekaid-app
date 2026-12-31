@@ -252,6 +252,15 @@ struct NativeLiveView: View {
     @State private var showCameraScanner = false
     @State private var showManualPairing = false
     @State private var showReplacement = false
+    @State private var scanRevision = UUID()
+    private func clearPendingInvitation() {
+        scanRevision = UUID()
+        invitation = ""
+        photo = nil
+        qrStatus = nil
+        showManualPairing = false
+        showCameraScanner = false
+    }
     @AppStorage(NativeShellLocale.preferenceKey) private var languageSelection = ""
     @Environment(\.locale) private var locale
     private var language: NativeShellLocale { NativeShellLocale.resolve(languageSelection, systemIdentifier: locale.identifier) }
@@ -364,8 +373,8 @@ struct NativeLiveView: View {
                             Button(copy(.refresh)) { device.manualRefresh() }.disabled(!device.canRefresh)
                         }
                     }
-                    Button(copy(.disconnect), role: .destructive) { device.disconnect(); showReplacement = false }.disabled(device.busy)
-                    Button(setupLabels[0]) { showReplacement.toggle() }.disabled(device.busy)
+                    Button(copy(.disconnect), role: .destructive) { clearPendingInvitation(); device.disconnect(); showReplacement = false }.disabled(device.busy)
+                    Button(showReplacement ? NativeReleaseCopy.text(.close, language: language) : setupLabels[0]) { clearPendingInvitation(); showReplacement.toggle() }.disabled(device.busy)
                 }
                 if device.credential == nil || showReplacement {
                     VStack(alignment: .leading, spacing: 10) {
@@ -405,7 +414,7 @@ struct NativeLiveView: View {
                     .accessibilityIdentifier("native-live-connection-help")
                 }
                 if device.credential == nil || showReplacement {
-                    Button { showCameraScanner = true } label: {
+                    Button { clearPendingInvitation(); showCameraScanner = true } label: {
                         NativeEditorialFeature(title: copy(.scanCamera), asset: "ApprovedServers",
                                                icon: "qrcode.viewfinder", height: 108)
                     }
@@ -520,11 +529,7 @@ struct NativeLiveView: View {
         .onDisappear { onScreen = false; device.setVisible(false) }
         .onChange(of: phase) { next in
             device.setVisible(onScreen && next == .active)
-            if next == .background {
-                invitation = ""
-                qrStatus = nil
-                photo = nil
-            }
+            if next == .background { clearPendingInvitation() }
         }
         .task(id: phase == .active && device.shouldPoll) {
             guard !Task.isCancelled else { return }
@@ -545,24 +550,28 @@ struct NativeLiveView: View {
         }
         .sheet(isPresented: $showCameraScanner) {
             NativeInvitationScanner(language: language) { value in
+                guard showCameraScanner, phase == .active, !device.busy,
+                      device.credential == nil || showReplacement else { return }
                 invitation = value
                 qrStatus = true
                 showCameraScanner = false
             }
         }
         .onChange(of: device.pairingRevision) { _ in
-            showReplacement = false; showManualPairing = false
-            invitation = ""; qrStatus = nil; photo = nil
+            showReplacement = false
+            clearPendingInvitation()
         }
         .onChange(of: photo) { item in
             guard let item else { return }
+            let ticket = UUID()
+            scanRevision = ticket
             // Do not reuse a previous invitation if the newly selected photo fails to decode.
             invitation = ""
             qrStatus = nil
             Task {
-                defer { if photo == item { photo = nil } }
+                defer { if scanRevision == ticket, photo == item { photo = nil } }
                 guard let data = try? await item.loadTransferable(type: Data.self), data.count <= 15_000_000 else {
-                    if photo == item, phase != .background { qrStatus = false }
+                    if scanRevision == ticket, photo == item, phase != .background { qrStatus = false }
                     return
                 }
                 let value = await Task.detached(priority: .userInitiated) { () -> String? in
@@ -571,7 +580,8 @@ struct NativeLiveView: View {
                           let results = request.results, results.count == 1 else { return nil }
                     return NativeInvitationCandidate.accepted(results.first?.payloadStringValue)
                 }.value
-                guard photo == item, phase != .background else { return }
+                guard scanRevision == ticket, photo == item, phase != .background,
+                      device.credential == nil || showReplacement else { return }
                 guard let value else { qrStatus = false; return }
                 invitation = value; qrStatus = true
             }
