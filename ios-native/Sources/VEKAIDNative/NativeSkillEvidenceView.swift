@@ -683,8 +683,47 @@ struct NativeInterviewPracticeView: View {
         }.onChange(of: key + exercise) { _ in exerciseStatus = "" }
     }
 
+    // Local wording cues only. Never infer proficiency or change checked criteria.
+    private var wordingFeedback: [String] {
+        let drafts = answers
+        func words(_ value: String) -> [String] {
+            value.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        }
+        let current = words(drafts[key] ?? "")
+        guard !current.isEmpty else { return [] }
+        let prefix = (profile?.rawValue ?? "general") + "-"
+        var tips: [String] = []
+        if current.count >= 8, let other = prompts.indices.first(where: {
+            $0 != selected && words(drafts[prefix + String($0)] ?? "") == current
+        }) {
+            tips.append(fr ? "Même formulation qu’à la question \(other + 1). Quel détail répond spécifiquement à cette question ?"
+                           : "Same wording as question \(other + 1). Which detail answers this particular question?")
+        }
+        let terms = Set(current)
+        if !terms.isDisjoint(with: ["nous", "we", "our", "notre", "équipe", "team"]),
+           terms.isDisjoint(with: ["je", "j", "mon", "ma", "i", "my"]) {
+            tips.append(fr ? "Tu évoques une équipe. Précise une décision que tu as prise et ce qu’un collègue a fait ensuite."
+                           : "You mention a team. Describe a decision you made and what a teammate did next.")
+        }
+        if current.count < 25 {
+            tips.append(fr ? "Développe un point avec un exemple réel. Quel signe t’a permis de vérifier le résultat ?"
+                           : "Expand one point with a real example. What did you observe to verify the result?")
+        } else if current.count > 180 {
+            tips.append(fr ? "Pour l’oral, garde une seule difficulté, ton action et sa conséquence. Réserve les détails à la relance."
+                           : "For a spoken answer, keep one challenge, your action and its outcome. Save details for the follow-up.")
+        }
+        if let prior = drafts[key + ".previous"], words(prior) == current {
+            tips.append(fr ? "Le texte reprend la version précédente. Essaie une autre explication de ton choix technique."
+                           : "This repeats the previous version. Try explaining your technical choice another way.")
+        }
+        return tips
+    }
+
     private var review: some View {
         Section(fr ? "Bilan personnel" : "Self-review") {
+            ForEach(wordingFeedback, id: \.self) { tip in
+                Label(tip, systemImage: "text.bubble").font(.subheadline)
+            }
             Text(fr ? "Relis ta réponse et coche uniquement ce que tu peux montrer dans le texte. Toute modification réinitialise ces trois critères." : "Check only what you can point to in the answer. Editing resets these three criteria.")
                 .font(.footnote)
             ForEach(criteria.indices, id: \.self) { i in
