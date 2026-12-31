@@ -50,6 +50,7 @@ struct NativeWindowsConnectionGuide: View {
                     }.buttonStyle(.borderedProminent)
                 }
                 #endif
+                Text(tr("La détection locale ne prouve pas l’identité du PC. Vérifie que le QR ou le lien privé provient de ton ordinateur.", "Local discovery cannot verify the PC’s identity. Check that the QR or private link comes from your computer.")).font(.footnote)
                 Text(tr("Une fois le QR lu, confirme Associer cet appareil dans Live Intelligence. Si la caméra est indisponible, utilise le lien privé dans Autres méthodes de connexion.", "After scanning, confirm Pair this device in Live Intelligence. If the camera is unavailable, use the private link under Other pairing methods."))
                 Text(tr("Invitation à usage unique, valable cinq minutes. Ne l’envoie à personne. Les statistiques s’actualisent quand Live Intelligence est ouvert et le PC accessible.", "Single-use invitation, valid for five minutes. Do not send it to anyone. Statistics refresh while Live Intelligence is open and the PC is reachable."))
                     .font(.footnote).foregroundStyle(.secondary)
