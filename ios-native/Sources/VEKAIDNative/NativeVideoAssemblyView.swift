@@ -83,6 +83,54 @@ struct NativeVideoAssemblyView: View {
     @State private var voiceTrack: URL?
     private static let voiceTypes = ["caf", "m4a", "wav", "mp3", "aiff"]
 
+    @State private var voiceWriter = NativeStudioVoiceWriter()
+    @State private var renderingVoice = false
+
+    @MainActor private func stopNarrationRender() {
+        guard renderingVoice else { return }
+        operation = UUID()
+        voiceWriter.cancel()
+        renderingVoice = false
+        busy = false
+    }
+
+    @MainActor private func renderNarration() {
+        guard !busy, visible, phase == .active, voiceTrack == nil, !cues.isEmpty,
+              owner.matchesCurrent(), persist() else { return }
+        let preferences = NativeBriefingSpeechPlayer()
+        preferences.configure(language: language.identifier)
+        guard let voice = preferences.availableVoice(for: language.identifier) else {
+            notice = tr("Aucune voix installée pour cette langue. Importe une piste audio.", "No installed voice for this language. Import an audio track.")
+            return
+        }
+        let words = cues.map { cue in
+            cue.text + (".!?…。！？؟".contains(cue.text.last ?? ".") ? "" : ".")
+        }.joined(separator: "\n")
+        let phrase = AVSpeechUtterance(string: words)
+        phrase.voice = voice
+        phrase.rate = AVSpeechUtteranceDefaultSpeechRate * Float(preferences.rateMultiplier)
+        player?.pause()
+        let token = UUID()
+        operation = token
+        busy = true
+        renderingVoice = true
+        notice = ""
+        voiceWriter.write(phrase) { result in
+            guard operation == token, visible, phase == .active, owner.matchesCurrent() else {
+                if case .success(let url) = result { try? FileManager.default.removeItem(at: url) }
+                if operation == token { renderingVoice = false; busy = false }
+                return
+            }
+            renderingVoice = false
+            busy = false
+            switch result {
+            case .success(let url): addVoice(url, generated: true)
+            case .failure:
+                notice = tr("La voix choisie ne permet pas cet export. Essaie une autre voix ou importe une piste.", "This voice could not be exported. Try another voice or import a track.")
+            }
+        }
+    }
+
     private var voiceControls: some View {
         Section(tr("Narration du montage", "Assembly narration")) {
             if let voiceTrack {
@@ -97,6 +145,15 @@ struct NativeVideoAssemblyView: View {
                     } catch { notice = tr("Impossible de retirer la piste.", "Cannot remove track.") }
                 }.disabled(busy)
             } else {
+                if renderingVoice {
+                    ProgressView(tr("Création de la voix…", "Rendering narration…"))
+                    Button(tr("Annuler la voix", "Cancel narration"), role: .cancel) { stopNarrationRender() }
+                } else if !cues.isEmpty {
+                    Button { renderNarration() } label: {
+                        Label(tr("Lire les sous-titres en voix off", "Create voiceover from captions"), systemImage: "waveform")
+                    }.disabled(busy || failedLoad || folder == nil)
+                    Text(tr("Lecture continue dans l’ordre du montage avec la voix et le débit de la veille. Les pauses entre clips ne sont pas reproduites.", "Continuous reading in timeline order using your briefing voice and speed. Gaps between clips are not reproduced.")).font(.footnote)
+                }
                 Button { choosingVoice = true; picking = true } label: {
                     Label(tr("Ajouter une voix depuis Fichiers", "Add voice from Files"), systemImage: "mic")
                 }.disabled(busy || failedLoad || folder == nil)
@@ -105,7 +162,7 @@ struct NativeVideoAssemblyView: View {
         }
     }
 
-    @MainActor private func addVoice(_ url: URL) {
+    @MainActor private func addVoice(_ url: URL, generated: Bool = false) {
         let ext = url.pathExtension.lowercased()
         guard !busy, owner.matchesCurrent(), let folder, voiceTrack == nil, !failedLoad else { return }
         guard Self.voiceTypes.contains(ext) else {
@@ -118,6 +175,7 @@ struct NativeVideoAssemblyView: View {
         let staging = folder.appendingPathComponent(UUID().uuidString + "." + ext)
         Task { @MainActor in
             defer {
+                if generated { try? FileManager.default.removeItem(at: url) }
                 try? FileManager.default.removeItem(at: staging)
                 if operation == token { busy = false }
             }
@@ -137,9 +195,15 @@ struct NativeVideoAssemblyView: View {
                 let range = try await track.load(.timeRange)
                 guard range.duration.seconds.isFinite, range.duration.seconds > 0 else { throw CocoaError(.fileReadCorruptFile) }
                 guard operation == token, visible, owner.matchesCurrent() else { return }
+                guard persist(), !Self.voiceTypes.contains(where: {
+                    FileManager.default.fileExists(atPath: folder.appendingPathComponent("narration." + $0).path)
+                }) else { throw CocoaError(.fileWriteFileExists) }
                 try FileManager.default.moveItem(at: staging, to: destination)
                 voiceTrack = destination
                 discardOutput()
+                if !clips.isEmpty && range.duration.seconds > clips.reduce(0.0, { $0 + $1.selectedSeconds }) {
+                    notice = tr("La voix dépasse la vidéo. La fin sera coupée à l’export.", "Voiceover exceeds the video. Its end will be trimmed on export.")
+                }
             } catch {
                 if operation == token { notice = tr("Piste illisible, trop volumineuse ou déjà présente.", "Track unreadable, too large or already present.") }
             }
@@ -465,9 +529,10 @@ struct NativeVideoAssemblyView: View {
             if !Task.isCancelled { persist() }
         }
         .onChange(of: phase) { value in
-            if value != .active { player?.pause(); persist() }
+            if value != .active { stopNarrationRender(); player?.pause(); persist() }
         }
         .onDisappear {
+            stopNarrationRender()
             photoMovie = nil
             visible = false; operation = UUID(); session?.cancelExport(); session = nil; busy = false
             discardOutput()
