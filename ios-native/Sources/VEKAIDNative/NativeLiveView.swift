@@ -81,8 +81,9 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     private var operation: Task<Void, Never>?
 
     func setVisible(_ value: Bool) {
-        guard visible != value else { return }
-        visible = value && owner.matchesCurrent()
+        let active = value && owner.matchesCurrent()
+        guard visible != active else { return }
+        visible = active
         if visible && credential == nil && !observations.requiresNewInvitation,
            let saved = DeviceVault.load(), DeviceInvitation.validHost(saved.host.absoluteString) != nil {
             credential = saved
@@ -107,8 +108,12 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     }
 
     func manualRefresh() {
-        guard canRefresh else { return }
-        operation = Task { await self.refresh() }
+        guard canRefresh, owner.matchesCurrent() else { return }
+        let ticket = generation.value
+        operation = Task {
+            guard !Task.isCancelled, self.generation.isCurrent(ticket), self.canRefresh else { return }
+            await self.refresh()
+        }
     }
 
     func submit(_ raw: String) {
@@ -221,6 +226,26 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
 struct NativeLiveView: View {
     @StateObject private var device = LiveDevice()
     @State private var onScreen = false
+    @State private var pollDeadline: Date?
+    @State private var pollSession = UUID()
+    private static let nextRetry = [
+        "fr": "Prochaine tentative automatique",
+        "en": "Next automatic retry",
+        "de": "Nächster automatischer Versuch",
+        "es": "Próximo reintento automático",
+        "it": "Prossimo tentativo automatico",
+        "pt": "Próxima tentativa automática",
+        "nl": "Volgende automatische poging",
+        "ar": "المحاولة التلقائية التالية",
+        "hi": "अगला स्वचालित प्रयास",
+        "ru": "Следующая автоматическая попытка",
+        "ja": "次の自動再試行",
+        "ko": "다음 자동 재시도",
+        "tr": "Sonraki otomatik deneme",
+        "vi": "Lần tự động thử lại tiếp theo",
+        "id": "Percobaan otomatis berikutnya",
+        "zh-Hans": "下次自动重试",
+    ]
     @State private var invitation = ""
     @State private var qrStatus: Bool?
     @State private var photo: PhotosPickerItem?
@@ -330,6 +355,11 @@ struct NativeLiveView: View {
                             if device.status == .unavailable || device.status == .timedOut {
                                 Text(setupLabels[3])
                                     .font(.footnote).foregroundStyle(.secondary)
+                                if let deadline = pollDeadline, deadline > Date(), device.shouldPoll, !device.busy {
+                                    LabeledContent(Self.nextRetry[language.identifier] ?? Self.nextRetry["en"]!) {
+                                        Text(deadline, style: .timer).monospacedDigit()
+                                    }.font(.footnote)
+                                }
                             }
                             Button(copy(.refresh)) { device.manualRefresh() }.disabled(!device.canRefresh)
                         }
@@ -497,10 +527,19 @@ struct NativeLiveView: View {
             }
         }
         .task(id: phase == .active && device.shouldPoll) {
+            guard !Task.isCancelled else { return }
+            let run = UUID()
+            pollSession = run
+            pollDeadline = nil
+            defer { if pollSession == run { pollDeadline = nil } }
             guard phase == .active, device.shouldPoll else { return }
-            while !Task.isCancelled && device.shouldPoll {
+            while !Task.isCancelled && device.shouldPoll && pollSession == run {
+                pollDeadline = nil
                 await device.refresh()
-                do { try await Task.sleep(nanoseconds: device.refreshDelay) }
+                guard !Task.isCancelled, device.shouldPoll, pollSession == run else { return }
+                let delay = device.refreshDelay
+                pollDeadline = Date().addingTimeInterval(Double(delay) / 1_000_000_000)
+                do { try await Task.sleep(nanoseconds: delay) }
                 catch { return }
             }
         }
