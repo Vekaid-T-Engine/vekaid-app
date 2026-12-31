@@ -69,7 +69,7 @@ struct NativeStudioStoryboardView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 if loaded {
                     NavigationLink {
-                        NativeStoryboardEditor(language: language, initial: newPlan, creating: true) { value in
+                        NativeStoryboardEditor(language: language, initial: newPlan, creating: true, saveCopy: { save($0, replacing: nil) }) { value in
                             save(value, replacing: nil)
                         }
                     } label: {
@@ -89,7 +89,7 @@ struct NativeStudioStoryboardView: View {
                 ForEach(projects) { project in
                     HStack {
                         NavigationLink {
-                            NativeStoryboardEditor(language: language, initial: project, creating: false) { value in
+                            NativeStoryboardEditor(language: language, initial: project, creating: false, saveCopy: { save($0, replacing: nil) }) { value in
                                 save(value, replacing: project)
                             }
                         } label: {
@@ -166,6 +166,7 @@ struct NativeStudioStoryboardView: View {
 
 private struct NativeStoryboardEditor: View {
     let language: NativeShellLocale
+    let saveCopy: (NativeStoryboard) -> Bool
     let save: (NativeStoryboard) -> Bool
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.shortDraft.v1")) private var script = ""
     @AppStorage(NativeAccounts.storageKey("vekaid.native.studio.suggestion.v1")) private var suggestion = ""
@@ -246,9 +247,10 @@ private struct NativeStoryboardEditor: View {
         recoverySnapshot = data
     }
 
-    init(language: NativeShellLocale, initial: NativeStoryboard, creating: Bool, save: @escaping (NativeStoryboard) -> Bool) {
+    init(language: NativeShellLocale, initial: NativeStoryboard, creating: Bool, saveCopy: @escaping (NativeStoryboard) -> Bool, save: @escaping (NativeStoryboard) -> Bool) {
         baseline = initial
         recoveryKey = creating ? "new" : initial.id.uuidString
+        self.saveCopy = saveCopy
         self.language = language; self.save = save; _draft = State(initialValue: initial)
     }
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
@@ -339,6 +341,26 @@ private struct NativeStoryboardEditor: View {
                     Label(tr("Ajouter un plan", "Add shot"), systemImage: "plus")
                 }.disabled(draft.shots.count >= 40)
                 if draft.valid {
+                    if openedDraft && !editing && owner.matchesCurrent() {
+                        Text(tr("La copie conserve le brouillon en conflit et crée un projet indépendant.", "A copy keeps the conflicting draft and creates an independent project."))
+                            .font(.footnote)
+                        Button {
+                            guard !committed, owner.matchesCurrent() else { return }
+                            var copy = draft
+                            copy.id = UUID()
+                            let prefix = tr("Copie · ", "Copy · ")
+                            copy.title = prefix + draft.title
+                            while copy.title.utf16.count > 120 { copy.title.removeLast() }
+                            guard saveCopy(copy) else {
+                                notice = tr("Copie impossible. Partage le plan avant de quitter puis vérifie la limite de 20 projets.", "Cannot save a copy. Share the plan before leaving and check the 20-project limit.")
+                                return
+                            }
+                            committed = true
+                            dismiss()
+                        } label: {
+                            Label(tr("Enregistrer une copie", "Save a copy"), systemImage: "doc.on.doc")
+                        }
+                    }
                     ShareLink(item: shootingPlan) { Label(tr("Partager le plan de tournage", "Share shooting plan"), systemImage: "square.and.arrow.up") }
                 } else {
                     Text(tr("Renseigne un titre (120 caractères maximum) et limite les descriptions à 1 000 caractères, le son à 500.", "Enter a title (120 characters maximum), descriptions up to 1,000 characters and sound up to 500.")).font(.caption).foregroundStyle(.secondary)
