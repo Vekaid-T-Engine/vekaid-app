@@ -28,7 +28,7 @@ struct DeviceInvitation {
         return u.url
     }
 }
-enum DeviceError: Error { case invalid, refused, unavailable, storage }
+enum DeviceError: Error { case invalid, refused, unavailable, timedOut, storage }
 struct DeviceCredential: Codable { let host: URL; let token: String }
 enum DeviceVault {
     /// Per account (NativeAccounts): the guest keeps today's item.
@@ -71,7 +71,7 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         config.timeoutIntervalForResource = 20
         return URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
     }()
-    private var generation = 0
+    private var generation = NativeLiveRequestEpoch()
     @Published private var refreshingGeneration: Int?
     private var retry = NativeBridgeRetry()
     @Published private(set) var paused = false
@@ -82,7 +82,7 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         guard visible != value else { return }
         visible = value
         if !value {
-            generation += 1
+            generation.advance()
             operation?.cancel()
             operation = nil
             busy = false
@@ -91,7 +91,7 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
 
     func togglePolling() {
         guard visible, !busy, credential != nil, !observations.requiresNewInvitation else { return }
-        generation += 1
+        generation.advance()
         operation?.cancel()
         operation = nil
         paused.toggle()
@@ -109,11 +109,14 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         operation = Task { await self.pair(raw) }
     }
 
-    var canRefresh: Bool {
-        !busy && shouldPoll && refreshingGeneration != generation
+    private var pollingPolicy: NativeLivePollingPolicy {
+        NativeLivePollingPolicy(visible: visible, paused: paused, hasCredential: credential != nil,
+                                requiresNewInvitation: observations.requiresNewInvitation, busy: busy,
+                                refreshing: generation.isCurrent(refreshingGeneration))
     }
-    var canToggle: Bool { credential != nil && !observations.requiresNewInvitation }
-    var shouldPoll: Bool { visible && !paused && canToggle }
+    var canRefresh: Bool { pollingPolicy.canRefresh }
+    var canToggle: Bool { pollingPolicy.canToggle }
+    var shouldPoll: Bool { pollingPolicy.shouldPoll }
     var refreshDelay: UInt64 { retry.delayNanoseconds }
     private nonisolated func request(host: URL, path: String, token: String? = nil, code: String? = nil) async throws -> Data {
         guard let base = DeviceInvitation.validHost(host.absoluteString), let url = URL(string: path, relativeTo: base)?.absoluteURL else { throw DeviceError.invalid }
@@ -121,51 +124,59 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         r.setValue("https://vekaid-t-engine.github.io", forHTTPHeaderField: "Origin")
         if let token { r.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
         if let code { r.httpMethod = "POST"; r.setValue("application/json", forHTTPHeaderField: "Content-Type"); r.httpBody = try JSONEncoder().encode(["code":code]) }
-        let (bytes, response) = try await session.bytes(for: r)
-        guard let http = response as? HTTPURLResponse else { throw DeviceError.unavailable }
-        if http.statusCode == 401 { throw DeviceError.refused }
-        guard http.statusCode == 200 else { throw DeviceError.unavailable }
-        var data = Data()
-        for try await byte in bytes { guard data.count < 65536 else { throw DeviceError.invalid }; data.append(byte) }
-        return data
+        do {
+            let (bytes, response) = try await session.bytes(for: r)
+            guard let http = response as? HTTPURLResponse else { throw DeviceError.unavailable }
+            if http.statusCode == 401 { throw DeviceError.refused }
+            guard http.statusCode == 200 else { throw DeviceError.unavailable }
+            var data = Data()
+            for try await byte in bytes { guard data.count < 65536 else { throw DeviceError.invalid }; data.append(byte) }
+            return data
+        } catch let error as URLError where error.code == .timedOut {
+            throw DeviceError.timedOut
+        }
     }
     func pair(_ raw: String) async {
         guard visible, !busy, !Task.isCancelled else { return }
-        let pairingGeneration = generation
+        let ticket = generation.value
+        var paired = false
         busy = true
-        defer { if !Task.isCancelled { busy = false } }
+        defer { if !Task.isCancelled, paired || generation.isCurrent(ticket) { busy = false } }
         do {
             let invite = try DeviceInvitation(raw)
             let data = try await request(host: invite.host, path: "/v1/pair", code: invite.code)
-            guard visible, generation == pairingGeneration, !Task.isCancelled else { return }
+            guard generation.isCurrent(ticket), visible, !Task.isCancelled else { return }
             let response = try JSONDecoder().decode([String:String].self, from: data)
             guard let token = response["credential"], token.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil else { throw DeviceError.invalid }
             let next = DeviceCredential(host: invite.host, token: token)
-            try DeviceVault.save(next); paused = false; generation += 1; credential = next; observations.reset(); retry.recovered()
+            try DeviceVault.save(next); paired = true; paused = false; generation.advance()
+            credential = next; observations.reset(); retry.recovered()
             status = .paired; await refresh(whenPairing: true)
         } catch {
-            guard visible, generation == pairingGeneration, !Task.isCancelled else { return }
-            status = (error as? URLError)?.code == .timedOut ? .timedOut : .pairFailed
+            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
+            if case DeviceError.timedOut = error { status = .timedOut }
+            else if (error as? URLError)?.code == .timedOut { status = .timedOut }
+            else { status = .pairFailed }
         }
     }
     func refresh(whenPairing: Bool = false) async {
         guard shouldPoll, !Task.isCancelled, (!busy || whenPairing), let c = credential,
-              !observations.requiresNewInvitation, refreshingGeneration != generation else { return }
-        let ticket = generation
+              !observations.requiresNewInvitation, !generation.isCurrent(refreshingGeneration) else { return }
+        let ticket = generation.value
         refreshingGeneration = ticket
         defer { if refreshingGeneration == ticket { refreshingGeneration = nil } }
         do {
             let data = try await request(host: c.host, path: "/v1/snapshot", token: c.token)
-            guard ticket == generation, !Task.isCancelled else { return }
+            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
             try observations.receive(data)
             retry.recovered()
             status = .received
         } catch DeviceError.refused {
-            guard ticket == generation, !Task.isCancelled else { return }
+            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
             // A definitive 401 invalidates the displayed data and stops retries of that key.
             // If Keychain is temporarily unavailable, retain the removal control, never retry it in memory.
             observations.invalidateCredential()
-            generation += 1
+            generation.advance()
             do {
                 try DeviceVault.clear()
                 credential = nil
@@ -173,17 +184,21 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
             } catch {
                 status = .keyRemovalFailed
             }
-        } catch {
-            guard ticket == generation, !Task.isCancelled else { return }
+        } catch DeviceError.timedOut {
+            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
             retry.failed()
-            status = (error as? URLError)?.code == .timedOut ? .timedOut : .unavailable
+            status = .timedOut
+        } catch {
+            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
+            retry.failed()
+            status = .unavailable
         }
     }
     func disconnect() {
-        busy = false
-        generation += 1
+        generation.advance()
         operation?.cancel()
         operation = nil
+        busy = false
         paused = false
         observations.invalidateCredential()
         retry.recovered()
@@ -217,10 +232,7 @@ struct NativeLiveView: View {
         case .paired: return copy(.connecting)
         case .received: return copy(.received)
         case .unavailable: return copy(.unavailable)
-        case .timedOut:
-            return language.identifier == "fr"
-                ? "Délai dépassé. Vérifie que le PC est éveillé, que Connect est ouvert et que Tailscale est connecté sur les deux appareils. Réessaie avec un nouveau QR si nécessaire."
-                : "Request timed out. Check that the PC is awake, Connect is running and Tailscale is connected on both devices. Retry with a fresh QR if needed."
+        case .timedOut: return copy(.timedOut)
         case .keyRejected: return copy(.keyRejected)
         case .keyRemovalFailed: return copy(.keyRemovalFailed)
         case .pairFailed: return copy(.pairFailed)
