@@ -1,5 +1,37 @@
-#if os(iOS) && canImport(CryptoKit) && canImport(PDFKit) && canImport(Vision)
 import Foundation
+
+/// Platform-neutral input rules so empty/oversize handling and stale OCR results are testable off-device.
+enum NativeAttachmentInputPolicy {
+    enum Issue: Error, Equatable { case empty, limit }
+
+    static func issue(byteCount: Int, max: Int) -> Issue? {
+        if byteCount == 0 { return .empty }
+        return byteCount < 0 || byteCount > max ? .limit : nil
+    }
+}
+
+/// Tracks which attachment produced the current OCR result. Any file-list change clears the source.
+struct NativeAttachmentSelection: Equatable {
+    private(set) var epoch = 0
+    private(set) var sourceID: UUID?
+
+    mutating func clear() {
+        epoch &+= 1
+        sourceID = nil
+    }
+
+    mutating func start(_ id: UUID) -> Int {
+        epoch &+= 1
+        sourceID = id
+        return epoch
+    }
+
+    func accepts(_ ticket: Int, source id: UUID, available: Set<UUID>) -> Bool {
+        ticket == epoch && sourceID == id && available.contains(id)
+    }
+}
+
+#if os(iOS) && canImport(CryptoKit) && canImport(PDFKit) && canImport(Vision)
 import CryptoKit
 import UniformTypeIdentifiers
 import ImageIO
@@ -20,7 +52,7 @@ struct NativeEvidenceAttachment: Codable, Equatable, Identifiable, Sendable {
     let sha256: String
 
     static let maxBytes = 5 * 1024 * 1024
-    enum Failure: Error, Equatable { case invalid, limit, integrity, conflict, unavailable }
+    enum Failure: Error, Equatable { case invalid, empty, limit, integrity, conflict, unavailable }
 
     static func digest(_ bytes: Data) -> String {
         SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
@@ -45,7 +77,9 @@ struct NativeEvidenceAttachment: Codable, Equatable, Identifiable, Sendable {
 
     /// Check actual decoded media rather than trusting file names or content-type hints.
     private static func inspect(_ data: Data) throws -> Kind {
-        guard !data.isEmpty, data.count <= maxBytes else { throw Failure.limit }
+        if let issue = NativeAttachmentInputPolicy.issue(byteCount: data.count, max: maxBytes) {
+            throw issue == .empty ? Failure.empty : Failure.limit
+        }
         if data.starts(with: Data("%PDF-".utf8)) {
             guard let pdf = PDFDocument(data: data), !pdf.isLocked, (1...40).contains(pdf.pageCount)
             else { throw Failure.invalid }
@@ -195,8 +229,10 @@ struct NativeEvidenceAttachmentStore: Sendable {
     static func read(_ url: URL, max: Int) throws -> Data {
         let attr = try FileManager.default.attributesOfItem(atPath: url.path)
         guard attr[.type] as? FileAttributeType == .typeRegular,
-              let size = (attr[.size] as? NSNumber)?.intValue,
-              (1...max).contains(size) else { throw NativeEvidenceAttachment.Failure.limit }
+              let size = (attr[.size] as? NSNumber)?.intValue else { throw NativeEvidenceAttachment.Failure.limit }
+        if let issue = NativeAttachmentInputPolicy.issue(byteCount: size, max: max) {
+            throw issue == .empty ? NativeEvidenceAttachment.Failure.empty : NativeEvidenceAttachment.Failure.limit
+        }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var result = Data()
@@ -205,7 +241,8 @@ struct NativeEvidenceAttachmentStore: Sendable {
                   !piece.isEmpty else { break }
             result.append(piece)
         }
-        guard !result.isEmpty, result.count <= max else { throw NativeEvidenceAttachment.Failure.limit }
+        guard !result.isEmpty else { throw NativeEvidenceAttachment.Failure.empty }
+        guard result.count <= max else { throw NativeEvidenceAttachment.Failure.limit }
         return result
     }
 

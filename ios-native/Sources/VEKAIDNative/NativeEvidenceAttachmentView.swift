@@ -21,6 +21,8 @@ struct NativeEvidenceAttachmentView: View {
     @State private var preview: Preview?
     @State private var previewDirectory: URL?
     @State private var recognizedText: String?
+    @State private var selection = NativeAttachmentSelection()
+    @State private var recognitionTask: Task<Void, Never>?
 
     private struct Preview: Identifiable {
         let url: URL
@@ -29,6 +31,22 @@ struct NativeEvidenceAttachmentView: View {
 
     private func tr(_ key: NativeAttachmentCopy.Key) -> String {
         NativeAttachmentCopy.text(key, language.identifier)
+    }
+
+    private func message(for error: Error) -> String {
+        guard let failure = error as? NativeEvidenceAttachment.Failure else { return tr(.failed) }
+        switch failure {
+        case .empty: return tr(.empty)
+        case .invalid: return tr(.unsupported)
+        default: return tr(.failed)
+        }
+    }
+
+    private func clearRecognition() {
+        recognitionTask?.cancel()
+        recognitionTask = nil
+        recognizedText = nil
+        selection.clear()
     }
 
     var body: some View {
@@ -89,7 +107,7 @@ struct NativeEvidenceAttachmentView: View {
                             saveExtract(recognizedText)
                         }.disabled(busy || (archive?.items.count ?? NativeEvidenceAttachmentArchive.maxCount) >= NativeEvidenceAttachmentArchive.maxCount)
                     }
-                    Button(tr(.closeText)) { self.recognizedText = nil }
+                    Button(tr(.closeText)) { clearRecognition() }
                 } header: { Text(tr(.ocr)) }
             }
         }
@@ -126,6 +144,7 @@ struct NativeEvidenceAttachmentView: View {
     }
 
     private func load() {
+        clearRecognition()
         // Clear only our abandoned preview files, never unrelated temporary content.
         let temp = FileManager.default.temporaryDirectory
         let old = Date().addingTimeInterval(-86_400)
@@ -143,7 +162,7 @@ struct NativeEvidenceAttachmentView: View {
             archive = try target.load()
             store = target
             notice = nil
-        } catch { store = nil; archive = nil; notice = tr(.failed) }
+        } catch { store = nil; archive = nil; notice = message(for: error) }
     }
 
     private func checkSpace(_ target: NativeEvidenceAttachmentStore) throws {
@@ -172,9 +191,13 @@ struct NativeEvidenceAttachmentView: View {
                 }.value
                 try checkSpace(store)
                 let updated = try baseline.merging(incoming)
-                if updated != baseline { try store.save(updated, replacing: baseline); archive = updated }
+                if updated != baseline {
+                    try store.save(updated, replacing: baseline)
+                    clearRecognition()
+                    archive = updated
+                }
                 notice = tr(updated == baseline ? .duplicate : .saved)
-            } catch { notice = tr(.failed) }
+            } catch { notice = message(for: error) }
         }
     }
 
@@ -191,9 +214,13 @@ struct NativeEvidenceAttachmentView: View {
                 try checkSpace(store)
                 let incoming = NativeEvidenceAttachmentArchive(evidenceID: expectedID, items: [photo.item])
                 let updated = try baseline.merging(incoming)
-                if updated != baseline { try store.save(updated, replacing: baseline); archive = updated }
+                if updated != baseline {
+                    try store.save(updated, replacing: baseline)
+                    clearRecognition()
+                    archive = updated
+                }
                 notice = tr(updated == baseline ? .duplicate : .saved)
-            } catch { notice = tr(.failed) }
+            } catch { notice = message(for: error) }
         }
     }
 
@@ -205,10 +232,10 @@ struct NativeEvidenceAttachmentView: View {
             var next = baseline
             next.items.removeAll { $0.id == item.id }
             try store.save(next, replacing: baseline)
+            clearRecognition()
             archive = next
-            recognizedText = nil
             notice = nil
-        } catch { notice = tr(.failed) }
+        } catch { notice = message(for: error) }
     }
 
     private func prepareExport() {
@@ -218,11 +245,12 @@ struct NativeEvidenceAttachmentView: View {
             guard try store.load() == archive else { throw NativeEvidenceAttachment.Failure.conflict }
             exportDocument = AttachmentExportDocument(bytes: try archive.encoded())
             exporting = true
-        } catch { notice = tr(.failed) }
+        } catch { notice = message(for: error) }
     }
 
     private func open(_ item: NativeEvidenceAttachment) {
         clearPreview()
+        if let source = selection.sourceID, source != item.id { clearRecognition() }
         do {
             guard let store else { throw NativeEvidenceAttachment.Failure.unavailable }
             try checkSpace(store)
@@ -233,7 +261,7 @@ struct NativeEvidenceAttachmentView: View {
             let url = folder.appendingPathComponent("document." + item.kind.fileExtension)
             try item.bytes.write(to: url, options: [.atomic, .completeFileProtection])
             preview = Preview(url: url)
-        } catch { clearPreview(); notice = tr(.failed) }
+        } catch { clearPreview(); notice = message(for: error) }
     }
 
     private func clearPreview() {
@@ -251,21 +279,28 @@ struct NativeEvidenceAttachmentView: View {
             try next.add(item)
             if next != baseline { try store.save(next, replacing: baseline); archive = next }
             notice = tr(next == baseline ? .duplicate : .saved)
-        } catch { notice = tr(.failed) }
+        } catch { notice = message(for: error) }
     }
 
     private func recognize(_ item: NativeEvidenceAttachment) {
         guard !busy, let store else { return }
         busy = true
-        recognizedText = nil
+        clearRecognition()
         notice = nil
-        Task { @MainActor in
+        let ticket = selection.start(item.id)
+        recognitionTask = Task { @MainActor in
             defer { busy = false }
             do {
                 let result = try await Task.detached(priority: .userInitiated) { try item.extractedText() }.value
+                guard !Task.isCancelled else { return }
+                let available = Set((archive?.items ?? []).map(\.id))
+                guard selection.accepts(ticket, source: item.id, available: available) else { return }
                 try checkSpace(store)
                 recognizedText = result
-            } catch { notice = tr(.failed) }
+            } catch {
+                guard !Task.isCancelled else { return }
+                notice = message(for: error)
+            }
         }
     }
 }
