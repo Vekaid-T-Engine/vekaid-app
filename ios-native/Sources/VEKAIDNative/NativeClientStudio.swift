@@ -646,7 +646,20 @@ private struct NativeStudioToolkit: View {
 
     private func adjustment(_ name: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
         VStack {
-            HStack { Text(name); Spacer(); Text(value.wrappedValue.formatted(.number.precision(.fractionLength(2)))).monospacedDigit() }
+            HStack {
+                Text(name)
+                Spacer()
+                Text(value.wrappedValue.formatted(.number.precision(.fractionLength(2)))).monospacedDigit()
+                let neutral = (range.lowerBound + range.upperBound) / 2
+                Button {
+                    rememberEdit()
+                    value.wrappedValue = neutral
+                } label: {
+                    Image(systemName: "arrow.counterclockwise").frame(width: 44, height: 44)
+                }.buttonStyle(.borderless)
+                    .disabled(abs(value.wrappedValue - neutral) < 0.0001)
+                    .accessibilityLabel(t("Réinitialiser ", "Reset ") + name)
+            }
             Slider(value: value, in: range, step: 0.01, onEditingChanged: { editing in if editing { rememberEdit() } })
                 .accessibilityLabel(name)
         }
@@ -852,6 +865,29 @@ private struct NativeStudioToolkit: View {
         }
     }
 
+    @State private var keyPhrase = ""
+    private var requiredPhrase: String { keyPhrase.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var suggestionReview: some View {
+        let rows = generatedDraft.split(whereSeparator: { $0.isNewline })
+            .map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let fits = (1...40).contains(rows.count) && rows.allSatisfy { $0.utf16.count <= 1000 }
+        let marked = rows.contains { row in
+            ["# ", "## ", "- ", "* ", "```", "> "].contains(where: { row.hasPrefix($0) }) || row.contains("**")
+        }
+        let repeated = Set(rows.map { $0.lowercased() }).count < rows.count
+        return VStack(alignment: .leading, spacing: 6) {
+            Label(t("\(rows.count) lignes de narration", "\(rows.count) narration lines"), systemImage: "text.alignleft")
+            if !fits {
+                Text(t("Avant le storyboard, répartis la narration sur 1 à 40 lignes de 1 000 caractères maximum.", "Before storyboarding, use 1–40 lines of up to 1,000 characters each."))
+            }
+            if marked { Text(t("Mise en forme détectée. Retire les balises avant la lecture vocale.", "Formatting detected. Remove markup before narration.")) }
+            if repeated { Text(t("Des lignes sont répétées. Vérifie le rythme et le contenu.", "Repeated lines detected. Review the pacing and wording.")) }
+            if !requiredPhrase.isEmpty && !generatedDraft.contains(requiredPhrase) {
+                Label(t("Expression absente de la proposition", "Requested phrase missing from suggestion"), systemImage: "exclamationmark.triangle")
+            }
+        }.font(.footnote)
+    }
+
     @ViewBuilder private var shortformTool: some View {
         NavigationLink {
             NativeStudioStoryboardView(language: language)
@@ -872,6 +908,9 @@ private struct NativeStudioToolkit: View {
         }
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
+            TextField(t("Expression à conserver (facultatif)", "Phrase to preserve (optional)"), text: Binding(
+                get: { keyPhrase }, set: { keyPhrase = String($0.prefix(100)) }
+            )).disabled(generatingDraft).autocorrectionDisabled()
             Button(t("Proposer un scénario avec l’IA locale", "Suggest a script with on-device AI")) {
                 generateScript()
             }.disabled(generatingDraft || !generatedDraft.isEmpty || script.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -888,7 +927,8 @@ private struct NativeStudioToolkit: View {
         // A saved response remains readable even when the device model is unavailable.
         if !generatedDraft.isEmpty {
             Text(t("Proposition enregistrée · à vérifier", "Saved suggestion · review before use")).font(.headline)
-            Text(generatedDraft).textSelection(.enabled)
+            suggestionReview
+            Text(verbatim: generatedDraft).textSelection(.enabled)
             ShareLink(item: generatedDraft) { Label(t("Partager la proposition", "Share suggestion"), systemImage: "square.and.arrow.up") }
             let combined = script.isEmpty ? generatedDraft : script + "\n\n" + generatedDraft
             if combined.count <= 20_000 {
@@ -1054,8 +1094,9 @@ private struct NativeStudioToolkit: View {
             error = t("Réduis le scénario à 6 500 caractères pour que le modèle reçoive le brief complet.", "Shorten the script to 6,500 characters so the model receives the full brief.")
             return
         }
-        let brief = original
-        guard !brief.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard !original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let brief = requiredPhrase.isEmpty ? original : original + "\n\n" +
+            t("Expression à reprendre exactement dans la narration : ", "Include this exact phrase in the narration: ") + requiredPhrase
         let origin = NativeAccountLoadToken()
         let token = UUID()
         draftGenerationToken = token
@@ -1080,6 +1121,7 @@ private struct NativeStudioToolkit: View {
                     error = t("Réponse vide ou trop longue. Précise le nombre de plans.", "Empty or oversized response. Specify the number of shots.")
                     return
                 }
+                guard generatedDraft.isEmpty else { return }
                 generatedDraft = candidate
             } catch {
                 guard !Task.isCancelled, draftGenerationToken == token,
