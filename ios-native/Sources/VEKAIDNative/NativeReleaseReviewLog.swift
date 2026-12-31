@@ -79,9 +79,49 @@ struct NativeReleaseReviewLog: View {
     @Binding private var stage: Int
     @Binding private var appProject: Bool
     @State private var captureMessage = ""
-    private var stages: [String] {
-        language.identifier == "fr" ? ["Vue générale", "Construire", "Tester", "Sécuriser", "Déployer", "Faire découvrir", "Prouver"] :
-            ["Overview", "Build", "Test", "Secure", "Deploy", "Discover", "Prove"]
+    private static let deliveryLabels: [String: [String]] = [
+        "fr": ["Vue générale","Construire","Tester","Sécuriser","Déployer","Faire découvrir","Prouver","Prochaine étape","Étapes acceptées manuellement","Sans fiche"],
+        "en": ["Overview","Build","Test","Secure","Deploy","Discover","Prove","Next step","Manually accepted stages","No record"],
+        "de": ["Übersicht","Erstellen","Testen","Absichern","Bereitstellen","Bekannt machen","Nachweisen","Nächster Schritt","Manuell bestätigte Schritte","Kein Eintrag"],
+        "es": ["Resumen","Crear","Probar","Proteger","Desplegar","Dar a conocer","Documentar","Siguiente paso","Etapas aceptadas manualmente","Sin registro"],
+        "it": ["Panoramica","Creare","Testare","Proteggere","Distribuire","Promuovere","Documentare","Prossimo passo","Fasi accettate manualmente","Nessun dato"],
+        "pt": ["Visão geral","Criar","Testar","Proteger","Implantar","Divulgar","Comprovar","Próxima etapa","Etapas aceitas manualmente","Sem registro"],
+        "nl": ["Overzicht","Bouwen","Testen","Beveiligen","Uitrollen","Promoten","Aantonen","Volgende stap","Handmatig geaccepteerde stappen","Geen gegevens"],
+        "ar": ["نظرة عامة","الإنشاء","الاختبار","الحماية","النشر","التعريف بالمشروع","التوثيق","الخطوة التالية","المراحل المقبولة يدويًا","لا يوجد سجل"],
+        "hi": ["अवलोकन","बनाएँ","जाँचें","सुरक्षित करें","तैनात करें","प्रचार करें","प्रमाण दें","अगला चरण","मैन्युअल रूप से स्वीकृत चरण","कोई रिकॉर्ड नहीं"],
+        "ru": ["Обзор","Сборка","Проверка","Защита","Развёртывание","Продвижение","Подтверждение","Следующий шаг","Этапы, принятые вручную","Нет записи"],
+        "ja": ["概要","作成","テスト","保護","配信","紹介","証明","次のステップ","手動で承認したステップ","記録なし"],
+        "ko": ["개요","빌드","테스트","보안","배포","홍보","증빙","다음 단계","수동으로 승인한 단계","기록 없음"],
+        "tr": ["Genel bakış","Oluştur","Test et","Güvenliği sağla","Dağıt","Tanıt","Belgele","Sonraki adım","Elle onaylanan aşamalar","Kayıt yok"],
+        "vi": ["Tổng quan","Xây dựng","Kiểm thử","Bảo mật","Triển khai","Giới thiệu","Minh chứng","Bước tiếp theo","Các bước được chấp nhận thủ công","Chưa có bản ghi"],
+        "id": ["Ringkasan","Bangun","Uji","Amankan","Terapkan","Promosikan","Buktikan","Langkah berikutnya","Tahap yang diterima secara manual","Belum ada data"],
+        "zh-Hans": ["概览","构建","测试","安全防护","部署","推广","提供证明","下一步","手动验收的阶段","暂无记录"],
+    ]
+    private var labels: [String] { Self.deliveryLabels[language.identifier] ?? Self.deliveryLabels["en"]! }
+    private var stages: [String] { Array(labels.prefix(7)) }
+    private var latestStages: [NativeReleaseReviewRecord] {
+        let history = scopedRecords
+        return (1...6).compactMap { number in history.first { $0.stage == number } }
+    }
+    private var stageSummary: some View {
+        let latest = latestStages
+        let accepted = latest.filter { $0.result == "accepted" }.compactMap(\.stage)
+        let next = latest.first { $0.result == "anomaly" }?.stage ?? (1...6).first { !accepted.contains($0) }
+        return VStack(alignment: .leading, spacing: 10) {
+            ProgressView(value: Double(accepted.count), total: 6) {
+                Text(labels[8])
+            } currentValueLabel: {
+                Text(NativeLocalizedCount.isolated(accepted.count, locale: language.locale) + " / " +
+                     NativeLocalizedCount.isolated(6, locale: language.locale)).monospacedDigit()
+            }
+            if let next, next != stage {
+                Button {
+                    stage = next
+                } label: {
+                    Label(labels[7] + " · " + stageName(next), systemImage: "arrow.forward.circle")
+                }.disabled(!notes.isEmpty || result != "pending")
+            }
+        }
     }
     private func stageName(_ value: Int?) -> String {
         guard let value, stages.indices.contains(value) else { return stages[0] }
@@ -117,9 +157,10 @@ struct NativeReleaseReviewLog: View {
             }
             Text(guidance).font(.subheadline)
             if !scopedRecords.isEmpty {
+                stageSummary
                 ForEach(1..<7, id: \.self) { i in
                     let latest = scopedRecords.first { $0.stage == i }
-                    LabeledContent(stageName(i), value: latest.map { resultLabel($0.result) } ?? tr("Sans fiche", "No record"))
+                    LabeledContent(stageName(i), value: latest.map { resultLabel($0.result) } ?? labels[9])
                 }
                 ShareLink(item: scopedRecords.map(report).joined(separator: "\n\n——\n\n")) {
                     Label(tr("Partager le dossier de cette version", "Share this release dossier"), systemImage: "square.and.arrow.up")
@@ -176,7 +217,7 @@ struct NativeReleaseReviewLog: View {
                                 Button(name + " · " + stageName(record.stage)) {
                                     project = name; version = record.version; appProject = record.isApp ?? true
                                     stage = stages.indices.contains(record.stage ?? 0) ? (record.stage ?? 0) : 0
-                                }.buttonStyle(.borderless).disabled(!notes.isEmpty)
+                                }.buttonStyle(.borderless).disabled(!notes.isEmpty || result != "pending")
                             }
                             Button(tr("Conserver dans Second Brain", "Save to Second Brain")) {
                                 do {
