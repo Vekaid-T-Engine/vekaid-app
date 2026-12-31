@@ -226,7 +226,17 @@ def translation_engine(code):
     return langs['fr'].get_translation(langs[target])
 
 
-def translate_row(item, code, translate):
+@lru_cache(maxsize=1)
+def english_to_vietnamese():
+    # The normal FR -> EN -> VI pipeline already installs this model.
+    import argostranslate.translate as tr
+    langs = {lang.code: lang for lang in tr.get_installed_languages()}
+    if not {'en', 'vi'} <= langs.keys():
+        raise ValueError('Direct English to Vietnamese model unavailable')
+    return langs['en'].get_translation(langs['vi'])
+
+
+def translate_row(item, code, translate, translate_english=None):
     old = item.get('translations', {}).get(code, {})
     if not isinstance(old, dict):
         old = {}
@@ -248,7 +258,7 @@ def translate_row(item, code, translate):
         missing, extra = token_delta(tokens, original, translated)
         return not missing and not extra
 
-    def render(text):
+    def render(text, engine=translate):
         stripped = text.strip()
         if tokens.fullmatch(stripped) or not any(ch.isalpha() for ch in text):
             return text
@@ -261,7 +271,7 @@ def translate_row(item, code, translate):
 
         protected = tokens.findall(text)
         if not protected:
-            result = checked(translate(stripped))
+            result = checked(engine(stripped))
         else:
             mapping = []
             def substitute(match):
@@ -274,7 +284,7 @@ def translate_row(item, code, translate):
                 return int(re.sub(r'\s+', '', match.group(1)))
             result = None
             try:
-                translated = checked(translate(masked))
+                translated = checked(engine(masked))
                 seen = sorted(marker_index(m) for m in marker.finditer(translated))
                 if seen == list(range(len(mapping))):
                     repaired = marker.sub(lambda m: mapping[marker_index(m)], translated)
@@ -284,7 +294,7 @@ def translate_row(item, code, translate):
                 pass
             if result is None:
                 try:
-                    direct = checked(translate(stripped))
+                    direct = checked(engine(stripped))
                     if preserves(stripped, direct):
                         result = direct
                 except ValueError:
@@ -302,7 +312,7 @@ def translate_row(item, code, translate):
                         chunks.append((part, False))
                     else:
                         chunks.append((part[:len(part)-len(part.lstrip())]
-                                       + checked(translate(part.strip()))
+                                       + checked(engine(part.strip()))
                                        + part[len(part.rstrip()):], False))
                 result = join_protected_chunks(chunks).strip()
             if not preserves(stripped, result):
@@ -329,18 +339,18 @@ def translate_row(item, code, translate):
         cut = min(clauses or options, key=lambda match: abs(match.start() - middle))
         return text[:cut.start()], text[cut.end():]
 
-    def render_phrases(text, depth=0):
+    def render_phrases(text, depth=0, engine=translate):
         # A bounded final retry on only the failed source segment. Preserve each
         # clause and recheck the complete field; never accept bad output or source fallback.
         try:
-            return render(text)
+            return render(text, engine)
         except ValueError:
             if depth >= 3 or len(text.strip()) < 80:
                 raise
             halves = split_phrase(text)
             if halves is None:
                 raise
-            result = ' '.join(render_phrases(part, depth + 1) for part in halves)
+            result = ' '.join(render_phrases(part, depth + 1, engine) for part in halves)
             if not valid_value(result, 6000):
                 raise ValueError('Invalid phrase translation for ' + code + ': ' + value_rejection(result, 6000))
             if not preserves(text, result):
@@ -352,6 +362,25 @@ def translate_row(item, code, translate):
         if valid_value(previous, limit) and preserves(original, previous):
             return previous
         reason = "invalid output"
+        # The briefing generator labels the original English excerpt explicitly.
+        # Avoid running it through the French source model. Never strip rejected tags.
+        marker = "Résumé officiel (en anglais) : "
+        if (code == "vi" and kind == "GHSA" and label == "section 0 body"
+                and translate_english is not None and original.count(marker) == 1):
+            intro, quote = original.split(marker)
+            if intro.strip() and quote.strip():
+                try:
+                    prefix = render_phrases(intro.strip())
+                    excerpt = render_phrases(quote.strip(), engine=translate_english)
+                except ValueError as exc:
+                    raise ValueError(f'Invalid bilingual translation: {code}, {item.get("ids")}, {label}: {exc}') from exc
+                combined = prefix + " Tóm tắt chính thức (bản gốc tiếng Anh): " + excerpt
+                if not valid_value(combined, limit):
+                    raise ValueError("Invalid bilingual segment: " + value_rejection(combined, limit))
+                if not preserves(original, combined):
+                    raise ValueError("Technical identifiers lost in bilingual segment: " +
+                                     token_diagnostic(tokens, original, combined))
+                return combined
         try:
             result = render(original)
             if valid_value(result, limit) and preserves(original, result):
@@ -448,8 +477,12 @@ if __name__ == '__main__':
     def translate(text):
         return translation_engine(code).translate(text)
 
+    @lru_cache(maxsize=128)
+    def translate_english(text):
+        return english_to_vietnamese().translate(text)
+
     rows = [translate_row(with_recovery(item, code, existing[i] if existing is not None else None),
-                          code, translate)
+                          code, translate, translate_english)
             for i, item in enumerate(data['items'])]
     path.write_text(json.dumps({'generatedAt': data['generatedAt'], 'rows': rows},
                                ensure_ascii=False), encoding='utf-8')
