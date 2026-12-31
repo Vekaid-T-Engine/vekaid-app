@@ -176,6 +176,8 @@ private struct NativeStoryboardEditor: View {
     @Environment(\.scenePhase) private var phase
     @State private var committed = false
     @State private var editing = false
+    @State private var recoverySnapshot: Data?
+    @State private var openedDraft = false
     private let baseline: NativeStoryboard
     private let recoveryKey: String
     @State private var owner = NativeAccountLoadToken()
@@ -194,7 +196,8 @@ private struct NativeStoryboardEditor: View {
     }
 
     private func restore() {
-        guard !editing, owner.matchesCurrent() else { return }
+        guard !openedDraft, owner.matchesCurrent() else { return }
+        openedDraft = true
         editing = true
         let name = NativeAccounts.storageKey(Self.key)
         guard let data = UserDefaults.standard.dictionary(forKey: name)?[recoveryKey] as? Data else { return }
@@ -204,13 +207,33 @@ private struct NativeStoryboardEditor: View {
             notice = tr("Brouillon incompatible. Copie automatique suspendue.", "Conflicting draft. Autosave paused.")
             return
         }
+        recoverySnapshot = data
         draft = item.draft
         notice = tr("Brouillon récupéré. Enregistre pour valider.", "Draft restored. Save to confirm.")
     }
 
+    private func unchangedRecovery() -> Bool {
+        guard editing, owner.matchesCurrent() else { return false }
+        let name = NativeAccounts.storageKey(Self.key)
+        let raw = UserDefaults.standard.object(forKey: name)
+        let entries = raw as? [String: Any]
+        let current = entries?[recoveryKey]
+        guard (raw == nil || entries != nil),
+              (current == nil || current is Data), current as? Data == recoverySnapshot else {
+            editing = false
+            notice = tr("Une autre fenêtre a modifié ce brouillon. Partage ton plan avant de le rouvrir. La copie récente est conservée.",
+                        "Another window edited this draft. Share your plan before reopening. The newer draft is preserved.")
+            return false
+        }
+        return true
+    }
+
     private func checkpoint() {
-        guard editing, !committed, owner.matchesCurrent() else { return }
-        if draft == baseline { Self.clearRecovery(recoveryKey); return }
+        guard !committed, unchangedRecovery() else { return }
+        if draft == baseline {
+            if recoverySnapshot != nil { Self.clearRecovery(recoveryKey); recoverySnapshot = nil }
+            return
+        }
         let record = Recovery(baseline: recoveryKey == "new" ? nil : baseline, draft: draft)
         let name = NativeAccounts.storageKey(Self.key)
         var entries = UserDefaults.standard.dictionary(forKey: name) ?? [:]
@@ -220,6 +243,7 @@ private struct NativeStoryboardEditor: View {
         }
         entries[recoveryKey] = data
         UserDefaults.standard.set(entries, forKey: name)
+        recoverySnapshot = data
     }
 
     init(language: NativeShellLocale, initial: NativeStoryboard, creating: Bool, save: @escaping (NativeStoryboard) -> Bool) {
@@ -332,13 +356,14 @@ private struct NativeStoryboardEditor: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(tr("Enregistrer", "Save")) {
-                    if owner.matchesCurrent(), save(draft) {
+                    guard unchangedRecovery() else { return }
+                    if save(draft) {
                         committed = true
                         if editing { Self.clearRecovery(recoveryKey) }
                         dismiss()
                     }
                     else { notice = tr("Enregistrement impossible : données modifiées ou limite atteinte.", "Unable to save: data changed or limit reached.") }
-                }.buttonStyle(.borderedProminent).disabled(!draft.valid)
+                }.buttonStyle(.borderedProminent).disabled(!draft.valid || !editing)
             }
         }
     }
