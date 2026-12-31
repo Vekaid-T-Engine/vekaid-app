@@ -1444,7 +1444,7 @@ struct NativeStudioCaption: Identifiable {
     }
 }
 /// AVSpeechSynthesizer's documented buffer stream ends with an empty PCM buffer.
-private final class NativeStudioVoiceWriter {
+final class NativeStudioVoiceWriter {
     private let synthesizer = AVSpeechSynthesizer()
     private let lock = NSLock()
     private var active: UUID?
