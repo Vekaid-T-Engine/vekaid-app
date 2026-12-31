@@ -551,6 +551,8 @@ struct NativeWorkspaceView: View {
 
 
 private struct WorkspaceEntryEditor: View {
+    @Environment(\.threadMissionAccess) private var missionAccess
+    @State private var noteSpace = NativeAccountLoadToken()
     @Environment(\.dismiss) private var dismiss
     let section: String
     let group: NativeWorkspace.Group
@@ -582,6 +584,52 @@ private struct WorkspaceEntryEditor: View {
         _title = State(initialValue: entry?.title ?? initialTitle)
         _content = State(initialValue: entry?.body ?? initialBody)
     }
+
+    #if canImport(CryptoKit)
+    // A stable, domain-specific UUID keeps one mission per note without recording
+    // the note contents or a second mapping in UserDefaults.
+    private func missionID(for entry: NativeWorkspace.Entry) -> UUID {
+        var bytes = Array(SHA256.hash(data: Data(("vekaid.note.mission.v1/" + entry.id).utf8)).prefix(16))
+        bytes[6] = (bytes[6] & 0x0f) | 0x80
+        bytes[8] = (bytes[8] & 0x3f) | 0x80
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
+    }
+
+    @ViewBuilder private func noteMission(_ entry: NativeWorkspace.Entry) -> some View {
+        if group == .notes, !entry.id.hasPrefix("mission-"), let access = missionAccess {
+            let id = missionID(for: entry)
+            let fr = language.identifier == "fr"
+            if let existing = access.missions.first(where: { $0.id == id }) {
+                NavigationLink {
+                    NativeMissionEditor(mission: existing, language: language) { updated in
+                        noteSpace.matchesCurrent() && access.update(existing, updated)
+                    }
+                } label: {
+                    Label(existing.title, systemImage: existing.completed ? "checkmark.circle" : "checklist")
+                }
+            } else {
+                let fits = entry.body.utf16.count <= NativeMissionChanges.maxNote
+                NavigationLink {
+                    NativeMissionEditor(mission: Mission(id: id, title: entry.title, context: fits ? entry.body : nil),
+                                        language: language, creating: true) { draft in
+                        guard noteSpace.matchesCurrent(), draft.id == id,
+                              let current = try? NativeWorkspaceStore.defaultStore().load(),
+                              current[.notes].contains(entry) else { return false }
+                        return access.create(draft)
+                    }
+                } label: {
+                    Label(fr ? "Créer une mission à partir de la note" : "Create a mission from this note", systemImage: "checklist")
+                }
+                .disabled(title != entry.title || content != entry.body)
+                Text(fits
+                     ? (fr ? "Vérifie le contexte copié avant d’enregistrer. Les modifications futures de la note resteront séparées." : "Review the copied context before saving. Later note edits stay separate.")
+                     : (fr ? "Note trop longue pour le contexte. Seul le titre sera repris. Ajoute un résumé dans la mission." : "The note exceeds the context limit. Only its title will be copied. Add a summary in the mission."))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+    #endif
 
     @ViewBuilder private func sourceLink(_ entry: NativeWorkspace.Entry) -> some View {
         let label = NativeExpansionCopy.text(.sources, language.identifier)
@@ -627,6 +675,9 @@ private struct WorkspaceEntryEditor: View {
             }
             if let entry {
                 sourceLink(entry)
+                #if canImport(CryptoKit)
+                noteMission(entry)
+                #endif
                 if group == .audit {
                     NavigationLink { NativeLessonEvidenceView(audit: entry, language: language) } label: {
                         Label(language.identifier == "fr" ? "Preuves liées à la fiche" : "Linked evidence", systemImage: "doc.text")
