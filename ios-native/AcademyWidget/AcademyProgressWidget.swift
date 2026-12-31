@@ -4,6 +4,8 @@ import WidgetKit
 
 @available(iOS 16.2, *)
 struct AcademyProgressWidget: Widget {
+    private let destination = URL(string: "vekaid-academy://session")
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AcademyLiveAttributes.self) { context in
             VStack(alignment: .leading, spacing: 8) {
@@ -18,6 +20,8 @@ struct AcademyProgressWidget: Widget {
                      : (context.attributes.french ? "Questions traitées" : "Questions answered"))
                     .font(.caption)
             }.padding()
+            .tint(Color(red: 0.35, green: 0.68, blue: 1.0))
+            .widgetURL(destination)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Text("VEKAID Academy").font(.caption) }
@@ -33,7 +37,10 @@ struct AcademyProgressWidget: Widget {
                 Text("\(context.state.answered)/\(context.state.total)").font(.caption2).monospacedDigit()
             } minimal: {
                 Image(systemName: "graduationcap.fill")
+                    .accessibilityLabel("VEKAID Academy")
+                    .accessibilityValue("\(context.state.answered) / \(context.state.total)")
             }
+            .widgetURL(destination)
         }
     }
 }
