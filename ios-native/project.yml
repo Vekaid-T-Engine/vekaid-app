@@ -46,6 +46,8 @@ targets:
         excludes: [Info.plist]
       - path: Sources/VEKAIDNative/AcademyResources/Academy-practice-v1.json
         buildPhase: resources
+      - path: Sources/VEKAIDNative/AcademyResources/Academy-practice-v2.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.vekaid.app.academy
