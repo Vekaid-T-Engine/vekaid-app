@@ -10,25 +10,29 @@ struct AssemblyPhotoMovie: Transferable, Sendable {
     let url: URL
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(importedContentType: .movie) { received in
-            let source = received.file
-            let info = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
-            guard info.isRegularFile == true, info.isSymbolicLink != true,
-                  let bytes = info.fileSize, (1...209_715_200).contains(bytes) else { throw CocoaError(.fileReadTooLarge) }
-            let ext = source.pathExtension.lowercased()
-            let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension(["mov", "mp4", "m4v"].contains(ext) ? ext : "mov")
-            do {
-                try FileManager.default.copyItem(at: source, to: temporary)
-                try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: temporary.path)
-                guard try temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize == bytes else {
-                    throw CocoaError(.fileReadCorruptFile)
-                }
-                try Task.checkCancellation()
-                return Self(url: temporary)
-            } catch {
-                try? FileManager.default.removeItem(at: temporary)
-                throw error
+            try Self.protectedCopy(of: received.file)
+        }
+    }
+
+    nonisolated static func protectedCopy(of source: URL) throws -> Self {
+        try Task.checkCancellation()
+        let info = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
+        guard info.isRegularFile == true, info.isSymbolicLink != true,
+              let bytes = info.fileSize, (1...209_715_200).contains(bytes) else { throw CocoaError(.fileReadTooLarge) }
+        let ext = source.pathExtension.lowercased()
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension(["mov", "mp4", "m4v"].contains(ext) ? ext : "mov")
+        do {
+            try FileManager.default.copyItem(at: source, to: temporary)
+            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: temporary.path)
+            guard try temporary.resourceValues(forKeys: [.fileSizeKey]).fileSize == bytes else {
+                throw CocoaError(.fileReadCorruptFile)
             }
+            try Task.checkCancellation()
+            return Self(url: temporary)
+        } catch {
+            try? FileManager.default.removeItem(at: temporary)
+            throw error
         }
     }
 }
