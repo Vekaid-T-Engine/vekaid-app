@@ -111,7 +111,7 @@ struct NativeSignInView: View {
                 .padding(.vertical, 8)
                 .frame(maxWidth: 520)
                 .frame(maxWidth: .infinity)
-                .opacity(appeared ? 1 : 0)
+                .opacity(appeared || systemReduceMotion || appReduceMotion ? 1 : 0)
                 .offset(y: appeared || systemReduceMotion || appReduceMotion ? 0 : 16)
             }
             // A sheet floats above the app: the top elevation, opaque, so the system's
@@ -277,7 +277,8 @@ struct NativeSignInView: View {
         .frame(height: 52)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .disabled(!enabled || session.phase == .working)
-        .opacity(enabled ? 1 : 0.26)
+        .opacity(enabled ? 1 : (appContrast || systemContrast == .increased ? 0.85 : 0.60))
+        .accessibilityHint(Text(enabled ? "" : text(.appleInactive)))
         .accessibilityIdentifier("native-signin-apple")
     }
 
@@ -432,7 +433,8 @@ struct NativeSignInView: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .opacity(session.isAvailable(.google) ? 1 : 0.42)
+        .opacity(session.isAvailable(.google) ? 1 : (appContrast || systemContrast == .increased ? 0.85 : 0.60))
+        .accessibilityHint(Text(session.isAvailable(.google) ? "" : text(.googleInactive)))
         .accessibilityIdentifier("native-signin-google")
     }
 
@@ -482,24 +484,12 @@ enum NativeProviderPrivacyCopy {
 
 
 
-/// A distinct graphite/silver welcome surface; no bitmap scaling or reused tab background.
+/// Use the same graphite, titanium and silver rendering and accessibility settings as Home.
 struct NativeWelcomeBackdrop: View {
     let animated: Bool
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: !animated)) { timeline in
-            let phase = animated ? sin(timeline.date.timeIntervalSinceReferenceDate / 9) : 0
-            GeometryReader { geo in
-                ZStack {
-                    Color(red: 0.045, green: 0.048, blue: 0.06)
-                    Ellipse()
-                        .fill(LinearGradient(colors: [.clear, Color(red: 0.23, green: 0.26, blue: 0.30), .clear], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: geo.size.width * 1.3, height: geo.size.height * 0.48)
-                        .rotationEffect(.degrees(-36 + phase * 9))
-                        .offset(x: geo.size.width * 0.25, y: -geo.size.height * 0.29)
-                        .opacity(0.6)
-                    LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom)
-                }
-            }
-        }.ignoresSafeArea().accessibilityHidden(true)
+        VEKAIDAtmosphere(animated: animated)
+            .environment(\.vekaidOpticsSection, nil)
+            .environment(\.vekaidOpticsActive, animated)
     }
 }
