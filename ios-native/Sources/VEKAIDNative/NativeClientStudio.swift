@@ -171,6 +171,8 @@ private struct NativeStudioToolkit: View {
     @State private var brightness = 0.0
     @State private var contrast = 1.0
     @State private var cropRatio = "original"
+    @State private var cropPosition = 0.5
+    @State private var imageExportInfo = ""
     @State private var quarterTurns = 0
     @State private var showOriginal = false
     @State private var imageFormat = "jpg"
@@ -328,7 +330,7 @@ private struct NativeStudioToolkit: View {
         }.disabled(recording || recognizing || exporting)
     }
     private var imageRevision: String {
-        "\(saturation)|\(brightness)|\(contrast)|\(cropRatio)|\(quarterTurns)|\(imageFormat)|\(jpegQuality)"
+        "\(saturation)|\(brightness)|\(contrast)|\(cropRatio)|\(cropPosition)|\(quarterTurns)|\(imageFormat)|\(jpegQuality)"
     }
     private var allowed: [UTType] {
         switch kind { case .image: return [.image]; case .video: return [.movie]; case .voice: return [.audio]; case .shortform: return [.plainText] }
@@ -348,6 +350,11 @@ private struct NativeStudioToolkit: View {
             if let output {
                 Section(t("Résultat", "Output")) {
                     ShareLink(item: output) { Label(t("Exporter le fichier", "Export file"), systemImage: "square.and.arrow.up") }
+                    if kind == .image && !imageExportInfo.isEmpty {
+                        Text(imageExportInfo).font(.subheadline.monospacedDigit())
+                    }
+                    Text(t("Fichier temporaire. Choisis Exporter le fichier puis Enregistrer dans Fichiers pour le conserver.", "Temporary file. Choose Export file, then Save to Files to keep a copy."))
+                        .font(.footnote).foregroundStyle(.secondary)
                     Text(output.lastPathComponent).font(.footnote)
                 }
             }
@@ -522,11 +529,12 @@ private struct NativeStudioToolkit: View {
         let saturation, brightness, contrast: Double
         let ratio: String
         let turns: Int
+        let position: Double
     }
     @State private var previousEdits: [Edit] = []
     @State private var undoneEdits: [Edit] = []
     private var currentEdit: Edit {
-        Edit(saturation: saturation, brightness: brightness, contrast: contrast, ratio: cropRatio, turns: quarterTurns)
+        Edit(saturation: saturation, brightness: brightness, contrast: contrast, ratio: cropRatio, turns: quarterTurns, position: cropPosition)
     }
     private func rememberEdit() {
         previousEdits = Array(previousEdits.suffix(19)) + [currentEdit]
@@ -546,6 +554,7 @@ private struct NativeStudioToolkit: View {
         setImageLook(edit.saturation, edit.brightness, edit.contrast)
         cropRatio = edit.ratio
         quarterTurns = edit.turns
+        cropPosition = edit.position
     }
 
     private func imagePreview(_ original: UIImage) -> some View {
@@ -605,11 +614,17 @@ private struct NativeStudioToolkit: View {
             case 1: adjustment(tools[1], $contrast, 0.5...1.5)
             case 2: adjustment(tools[2], $saturation, 0...2)
             case 3:
-                Picker(t("Format du recadrage", "Crop aspect ratio"), selection: Binding(get: { cropRatio }, set: { rememberEdit(); cropRatio = $0 })) {
+                Picker(t("Format du recadrage", "Crop aspect ratio"), selection: Binding(get: { cropRatio }, set: { rememberEdit(); cropRatio = $0; cropPosition = 0.5 })) {
                     Text("Original").tag("original")
                     ForEach(["1:1", "4:5", "9:16", "16:9"], id: \.self) { Text($0).tag($0) }
                 }
-                Button { rememberEdit(); quarterTurns = (quarterTurns + 1) % 4 } label: {
+                if cropRatio != "original" {
+                    adjustment(t("Position du cadre", "Crop position"), $cropPosition, 0...1)
+                    Text(t("Déplace le cadre de gauche à droite ou de haut en bas selon le format. 0,50 centre le sujet. Le zoom sert uniquement à inspecter l’image.",
+                           "Move the crop left to right or top to bottom depending on the format. 0.50 centers it. Zoom only changes the preview."))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button { rememberEdit(); quarterTurns = (quarterTurns + 1) % 4; cropPosition = 0.5 } label: {
                     Label(t("Pivoter de 90°", "Rotate 90°"), systemImage: "rotate.right")
                 }
             case 4:
@@ -634,12 +649,16 @@ private struct NativeStudioToolkit: View {
                     guard let result = rendered(image) else { error = t("Retouche impossible.", "Edit failed."); return }
                     let bytes = imageFormat == "png" ? result.pngData() : result.jpegData(compressionQuality: CGFloat(jpegQuality))
                     guard let bytes else { error = t("Encodage impossible.", "Encoding failed."); return }
+                    if let pixels = result.cgImage {
+                        imageExportInfo = "\(imageFormat.uppercased()) · \(pixels.width) × \(pixels.height) px · " +
+                            ByteCountFormatter.string(fromByteCount: Int64(bytes.count), countStyle: .file)
+                    }
                     save(bytes, ext: imageFormat)
                 }
             }
             Button(t("Réinitialiser", "Reset")) {
                 rememberEdit()
-                setImageLook(1, 0, 1); cropRatio = "original"; quarterTurns = 0; showOriginal = false
+                setImageLook(1, 0, 1); cropRatio = "original"; cropPosition = 0.5; quarterTurns = 0; showOriginal = false
             }
         }
         importButton
@@ -660,7 +679,10 @@ private struct NativeStudioToolkit: View {
             let extent = ci.extent
             let width = min(extent.width, extent.height * ratio)
             let height = min(extent.height, extent.width / ratio)
-            ci = ci.cropped(to: CGRect(x: extent.midX - width / 2, y: extent.midY - height / 2, width: width, height: height).integral.intersection(extent))
+            let fraction = CGFloat(min(1, max(0, cropPosition)))
+            let left = extent.minX + (extent.width - width) * fraction
+            let bottom = extent.minY + (extent.height - height) * (1 - fraction)
+            ci = ci.cropped(to: CGRect(x: left, y: bottom, width: width, height: height).integral.intersection(extent))
         }
         if preview {
             let longest = max(ci.extent.width, ci.extent.height)
@@ -1132,6 +1154,9 @@ private struct NativeStudioToolkit: View {
             if let input = CGImageSourceCreateWithURL(destination as CFURL, nil),
                let cg = CGImageSourceCreateThumbnailAtIndex(input, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 3072] as CFDictionary) {
                 zoom = 1; pan = .zero
+                setImageLook(1, 0, 1)
+                cropRatio = "original"; cropPosition = 0.5; quarterTurns = 0
+                output = nil; imageExportInfo = ""
                 previousEdits.removeAll()
                 undoneEdits.removeAll()
                 imagePanel = 0
