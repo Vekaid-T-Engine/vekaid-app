@@ -58,7 +58,9 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
 }
 @MainActor final class LiveDevice: ObservableObject {
+    private let owner = NativeAccountLoadToken()
     @Published private(set) var credential = DeviceVault.load()
+    @Published private(set) var pairingRevision = 0
     @Published private var observations = NativeBridgeReading()
     var reading: NativeLocalLiveReport? { observations.current }
     enum Status {
@@ -80,8 +82,14 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
 
     func setVisible(_ value: Bool) {
         guard visible != value else { return }
-        visible = value
-        if !value {
+        visible = value && owner.matchesCurrent()
+        if visible && credential == nil && !observations.requiresNewInvitation,
+           let saved = DeviceVault.load(), DeviceInvitation.validHost(saved.host.absoluteString) != nil {
+            credential = saved
+            retry.recovered()
+            status = .idle
+        }
+        if !visible {
             generation.advance()
             operation?.cancel()
             operation = nil
@@ -137,7 +145,9 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         }
     }
     func pair(_ raw: String) async {
-        guard visible, !busy, !Task.isCancelled else { return }
+        guard visible, owner.matchesCurrent(), !busy, !Task.isCancelled else { return }
+        // Ignore an outstanding snapshot from the previous PC, including a late 401.
+        generation.advance()
         let ticket = generation.value
         var paired = false
         busy = true
@@ -145,34 +155,35 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
         do {
             let invite = try DeviceInvitation(raw)
             let data = try await request(host: invite.host, path: "/v1/pair", code: invite.code)
-            guard generation.isCurrent(ticket), visible, !Task.isCancelled else { return }
+            guard owner.matchesCurrent(), generation.isCurrent(ticket), visible, !Task.isCancelled else { return }
             let response = try JSONDecoder().decode([String:String].self, from: data)
             guard let token = response["credential"], token.range(of: "^[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil else { throw DeviceError.invalid }
             let next = DeviceCredential(host: invite.host, token: token)
             try DeviceVault.save(next); paired = true; paused = false; generation.advance()
             credential = next; observations.reset(); retry.recovered()
+            pairingRevision += 1
             status = .paired; await refresh(whenPairing: true)
         } catch {
-            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
+            guard owner.matchesCurrent(), generation.isCurrent(ticket), !Task.isCancelled else { return }
             if case DeviceError.timedOut = error { status = .timedOut }
             else if (error as? URLError)?.code == .timedOut { status = .timedOut }
             else { status = .pairFailed }
         }
     }
     func refresh(whenPairing: Bool = false) async {
-        guard shouldPoll, !Task.isCancelled, (!busy || whenPairing), let c = credential,
+        guard owner.matchesCurrent(), shouldPoll, !Task.isCancelled, (!busy || whenPairing), let c = credential,
               !observations.requiresNewInvitation, !generation.isCurrent(refreshingGeneration) else { return }
         let ticket = generation.value
         refreshingGeneration = ticket
         defer { if refreshingGeneration == ticket { refreshingGeneration = nil } }
         do {
             let data = try await request(host: c.host, path: "/v1/snapshot", token: c.token)
-            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
+            guard owner.matchesCurrent(), generation.isCurrent(ticket), !Task.isCancelled else { return }
             try observations.receive(data)
             retry.recovered()
             status = .received
         } catch DeviceError.refused {
-            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
+            guard owner.matchesCurrent(), generation.isCurrent(ticket), !Task.isCancelled else { return }
             // A definitive 401 invalidates the displayed data and stops retries of that key.
             // If Keychain is temporarily unavailable, retain the removal control, never retry it in memory.
             observations.invalidateCredential()
@@ -185,16 +196,17 @@ final class NoRedirect: NSObject, URLSessionTaskDelegate {
                 status = .keyRemovalFailed
             }
         } catch DeviceError.timedOut {
-            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
+            guard owner.matchesCurrent(), generation.isCurrent(ticket), !Task.isCancelled else { return }
             retry.failed()
             status = .timedOut
         } catch {
-            guard generation.isCurrent(ticket), !Task.isCancelled else { return }
+            guard owner.matchesCurrent(), generation.isCurrent(ticket), !Task.isCancelled else { return }
             retry.failed()
             status = .unavailable
         }
     }
     func disconnect() {
+        guard owner.matchesCurrent() else { return }
         generation.advance()
         operation?.cancel()
         operation = nil
@@ -293,6 +305,12 @@ struct NativeLiveView: View {
                         .disabled(device.busy)
                         .accessibilityIdentifier("native-live-toggle")
                         if !device.paused {
+                            if device.status == .unavailable || device.status == .timedOut {
+                                Text(language.identifier == "fr"
+                                     ? "L’association est conservée. Rouvre VEKAID Connect sur le PC et vérifie Tailscale. Cet écran réessaie automatiquement. Tu peux aussi actualiser maintenant sans nouveau QR."
+                                     : "Pairing is saved. Reopen VEKAID Connect on your PC and check Tailscale. This screen retries automatically. You can also refresh now without another QR.")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
                             Button(copy(.refresh)) { device.manualRefresh() }.disabled(!device.canRefresh)
                         }
                     }
@@ -347,6 +365,11 @@ struct NativeLiveView: View {
                     if let qrStatus {
                         Text(qrStatus ? copy(.found) : copy(.invalidQR))
                             .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if let target = try? DeviceInvitation(invitation), let host = target.host.host {
+                        Label(host, systemImage: "desktopcomputer")
+                            .font(.subheadline.weight(.medium)).privacySensitive()
+                            .accessibilityIdentifier("native-live-confirm-host")
                     }
                     Button(copy(.pair)) {
                         let value = invitation
@@ -468,8 +491,9 @@ struct NativeLiveView: View {
                 showCameraScanner = false
             }
         }
-        .onChange(of: device.credential != nil) { connected in
-            if connected { showReplacement = false; showManualPairing = false }
+        .onChange(of: device.pairingRevision) { _ in
+            showReplacement = false; showManualPairing = false
+            invitation = ""; qrStatus = nil; photo = nil
         }
         .onChange(of: photo) { item in
             guard let item else { return }
