@@ -15,15 +15,36 @@ private struct NativeReleaseReviewRecord: Codable, Identifiable {
     var isApp: Bool? = nil
 }
 
+struct NativeReleaseReviewDraft: Equatable {
+    var version = ""
+    var result = "pending"
+    var notes = ""
+    var project = ""
+    var appProject = true
+    var stage = 0
+}
+
 struct NativeReleaseReviewLog: View {
+    init(language: NativeShellLocale, checked: Int, total: Int, draft: Binding<NativeReleaseReviewDraft>) {
+        self.language = language
+        self.checked = checked
+        self.total = total
+        self._version = draft.version
+        self._result = draft.result
+        self._notes = draft.notes
+        self._project = draft.project
+        self._appProject = draft.appProject
+        self._stage = draft.stage
+    }
+
     let language: NativeShellLocale
     let checked: Int
     let total: Int
     @AppStorage(NativeAccounts.storageKey("vekaid.native.releaseReview.v1")) private var data = Data()
-    @State private var version = ""
-    @State private var project = ""
-    @State private var stage = 0
-    @State private var appProject = true
+    @Binding private var version: String
+    @Binding private var project: String
+    @Binding private var stage: Int
+    @Binding private var appProject: Bool
     @State private var captureMessage = ""
     private var stages: [String] {
         language.identifier == "fr" ? ["Vue générale", "Construire", "Tester", "Sécuriser", "Déployer", "Faire découvrir", "Prouver"] :
@@ -73,8 +94,8 @@ struct NativeReleaseReviewLog: View {
             }
         }
     }
-    @State private var result = "pending"
-    @State private var notes = ""
+    @Binding private var result: String
+    @Binding private var notes: String
     @State private var status = ""
     @State private var deleting: UUID?
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
