@@ -19,6 +19,7 @@ struct NativeReleaseView: View {
     @State private var preview: NativeReleaseChecklist.Preview?
     @State private var reading = false
     @State private var notice: String?
+    @State private var reviewDraft = NativeReleaseReviewDraft()
     @State private var pendingOnly = false
     @Namespace private var releaseGlassNamespace
     @State private var lastCompleted: NativeReleaseCheck?
@@ -33,7 +34,7 @@ struct NativeReleaseView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 if store != nil {
                     NavigationLink {
-                        NativeReleaseReviewLog(language: language, checked: records.filter { $0.status == .done }.count, total: NativeReleaseCheck.allCases.count)
+                        NativeReleaseReviewLog(language: language, checked: records.filter { $0.status == .done }.count, total: NativeReleaseCheck.allCases.count, draft: $reviewDraft)
                     } label: {
                         NativeProductRoute(title: language.identifier == "fr" ? "Préparer une livraison" : "Prepare a release", icon: "list.clipboard", detail: language.identifier == "fr" ? "Projet, étapes, preuves et historique des versions" : "Project, stages, evidence and release history")
                     }.buttonStyle(NativeEditorialPressStyle())
@@ -141,6 +142,8 @@ struct NativeReleaseView: View {
                     .vekaidSystemAction(emphasis: .secondary)
                     .disabled(store == nil || reading)
                     .accessibilityIdentifier("release-backup-export")
+                    Text(NativeCodeRuleBook.text("La sauvegarde exportée ne contient que la checklist et ses dates, jamais les notes de recette.", "The exported backup contains only the checklist and its dates, never review notes.", locale: language.identifier))
+                        .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                     if reading { ProgressView() }
                     if let notice { Text(notice).foregroundStyle(VEKAIDTheme.muted) }
                 }
