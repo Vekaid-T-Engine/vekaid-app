@@ -71,6 +71,20 @@ enum NativeBriefingSpeech {
         return result
     }
 
+    static func sectionLabel(_ language: String) -> String {
+        let labels = [
+            "fr": "Écouter à partir d’une section", "en": "Listen from a section",
+            "es": "Escuchar desde una sección", "de": "Ab einem Abschnitt anhören",
+            "pt": "Ouvir a partir de uma seção", "it": "Ascolta da una sezione",
+            "nl": "Luisteren vanaf een onderdeel", "ru": "Слушать с раздела",
+            "ar": "استمع بدءًا من قسم", "zh-Hans": "从指定章节开始收听",
+            "hi": "किसी अनुभाग से सुनें", "ja": "セクションから再生",
+            "ko": "선택한 섹션부터 듣기", "tr": "Bir bölümden itibaren dinle",
+            "id": "Dengarkan mulai dari bagian", "vi": "Nghe từ một mục"
+        ]
+        return labels[language] ?? "Listen from a section"
+    }
+
     static func voiceLabel(_ language: String, index: Int) -> String {
         (voiceCopy[language] ?? voiceCopy[String(language.split(separator: "-").first ?? "")] ?? voiceCopy["en"]!)[index]
     }
@@ -367,11 +381,11 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         }
     }
 
-    func play(_ content: NativeBriefingContent, background: Bool = false) {
+    func play(_ content: NativeBriefingContent, background: Bool = false, startingAt blockID: Int = 0) {
         guard !isPlaying, let voice = availableVoice(for: content.language) else { return }
         if isPreviewing { stop() }
-        let blocks = NativeBriefingSpeech.blocks(for: content)
-        guard let last = blocks.last else { return }
+        let blocks = NativeBriefingSpeech.blocks(for: content).filter { $0.id >= blockID }
+        guard let first = blocks.first, let last = blocks.last else { return }
         totalLength = max(1, last.offset + (last.text as NSString).length)
         segments = [:]
         retainedUtterances = []
@@ -387,13 +401,13 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
             utterance.rate = AVSpeechUtteranceDefaultSpeechRate * Float(rateMultiplier * (block.heading ? 0.96 : 1.0))
             utterance.pitchMultiplier = 1.0
             utterance.volume = 0.9
-            utterance.preUtteranceDelay = block.id == 0 ? 0.10 : 0
+            utterance.preUtteranceDelay = block.id == first.id ? 0.10 : 0
             utterance.postUtteranceDelay = block.heading ? 0.22 : 0.32
             segments[ObjectIdentifier(utterance)] = Segment(block: block, sentences: sentenceRanges)
             retainedUtterances.append(utterance)
         }
         lastProgressUpdate = 0
-        progress = 0
+        progress = Double(first.offset) / Double(totalLength)
         spokenWord = ""
         isPaused = false
         activeBlock = nil
