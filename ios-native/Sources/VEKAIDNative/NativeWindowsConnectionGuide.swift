@@ -34,6 +34,8 @@ struct NativeWindowsConnectionGuide: View {
             }
             NativeUXPanel(title: tr("3. Scanner et associer", "3. Scan and pair"), icon: "qrcode.viewfinder", emphasized: false) {
                 Text(tr("Reviens à Live Intelligence, touche Scanner un QR, vise le code affiché sur ton PC et confirme Associer cet appareil. Si la caméra est indisponible, colle le lien privé dans VEKAID.", "Return to Live Intelligence, tap Scan a QR, point at the code on your PC and confirm Pair this device. If the camera is unavailable, paste the private link in VEKAID."))
+                Text(tr("Le QR reste nécessaire même si une annonce locale est détectée ; l’annonce ne prouve pas l’identité du PC.", "The QR code is still required even if a local announcement is detected; the announcement does not prove the PC’s identity."))
+                    .font(.footnote).foregroundStyle(.secondary)
                 Text(tr("Invitation à usage unique, valable cinq minutes. Ne l’envoie à personne. Les statistiques s’actualisent quand Live Intelligence est ouvert et le PC accessible.", "Single-use invitation, valid for five minutes. Do not send it to anyone. Statistics refresh while Live Intelligence is open and the PC is reachable."))
                     .font(.footnote).foregroundStyle(.secondary)
             }

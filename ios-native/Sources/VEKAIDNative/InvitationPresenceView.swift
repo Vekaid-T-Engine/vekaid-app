@@ -27,7 +27,7 @@ struct InvitationPresenceView: View {
             let expected = generation
             do { try await Task.sleep(nanoseconds: 15_000_000_000) } catch { return }
             guard expected == generation else { return }
-            stop(french ? "Aucune annonce détectée. Utilise le QR." : "No announcement found. Use the QR code.")
+            stop(NativeInvitationPresence.message(.timedOut, french: french))
         }
     }
 
@@ -36,20 +36,24 @@ struct InvitationPresenceView: View {
         let service = NWBrowser(for: .bonjour(type: "_vekaid-pair._tcp", domain: "local."), using: .tcp)
         generation = expected
         browser = service
-        status = french ? "Recherche sur le réseau local…" : "Searching the local network…"
+        status = NativeInvitationPresence.message(.searching, french: french)
         service.browseResultsChangedHandler = { results, _ in
             guard !results.isEmpty else { return }
             Task { @MainActor in
                 guard expected == generation else { return }
-                stop(french ? "Annonce détectée. Scanne le QR de ton propre PC pour confirmer." : "Announcement detected. Scan your own PC’s QR code to confirm.")
+                // Presence is informational only: never feed results into pairing or credentials.
+                stop(NativeInvitationPresence.message(.detected, french: french))
             }
         }
         service.stateUpdateHandler = { state in
-            if case .failed = state {
+            switch state {
+            case .failed, .waiting:
                 Task { @MainActor in
                     guard expected == generation else { return }
-                    stop(french ? "Recherche indisponible. Utilise le QR." : "Search unavailable. Use the QR code.")
+                    stop(NativeInvitationPresence.message(.unavailable, french: french))
                 }
+            default:
+                break
             }
         }
         service.start(queue: .main)
