@@ -236,6 +236,28 @@ struct NativeLiveView: View {
     @Environment(\.accessibilityReduceMotion) private var metricSystemMotion
     @Environment(\.vekaidReduceMotion) private var metricAppMotion
     private var sessionLabels: NativeLiveSessionLabels { .localized(language.identifier) }
+    private static let setupCopy: [String: [String]] = [
+        "fr": ["Associer un autre PC","Installer et connecter un PC Windows","Autres méthodes de connexion","Association conservée. Vérifie Connect et Tailscale. L’écran réessaie automatiquement, sans nouveau QR."],
+        "en": ["Pair another PC","Set up and connect a Windows PC","Other pairing methods","Pairing saved. Check Connect and Tailscale. This screen retries automatically without another QR code."],
+        "de": ["Anderen PC koppeln","Windows-PC einrichten und verbinden","Andere Kopplungsmethoden","Kopplung gespeichert. Prüfe Connect und Tailscale. Die Verbindung wird automatisch ohne neuen QR-Code erneut versucht."],
+        "es": ["Vincular otro PC","Configurar y conectar un PC Windows","Otros métodos de vinculación","Vinculación guardada. Comprueba Connect y Tailscale. Se volverá a intentar automáticamente sin otro código QR."],
+        "pt": ["Emparelhar outro PC","Configurar e conectar um PC Windows","Outras formas de conexão","Emparelhamento salvo. Verifique o Connect e o Tailscale. Uma nova tentativa será feita automaticamente sem outro código QR."],
+        "it": ["Abbina un altro PC","Configura e collega un PC Windows","Altri metodi di abbinamento","Abbinamento salvato. Controlla Connect e Tailscale. Nuovo tentativo automatico senza un altro codice QR."],
+        "nl": ["Andere pc koppelen","Een Windows-pc instellen en verbinden","Andere koppelmethoden","Koppeling bewaard. Controleer Connect en Tailscale. Er volgt automatisch een nieuwe poging zonder nieuwe QR-code."],
+        "ru": ["Подключить другой ПК","Настроить и подключить ПК с Windows","Другие способы подключения","Сопряжение сохранено. Проверьте Connect и Tailscale. Повторная попытка выполняется автоматически без нового QR-кода."],
+        "ar": ["إقران حاسوب آخر","إعداد حاسوب Windows وتوصيله","طرق إقران أخرى","حُفظ الاقتران. تحقق من Connect وTailscale. ستُعاد المحاولة تلقائيًا دون رمز QR جديد."],
+        "hi": ["दूसरा पीसी जोड़ें","Windows पीसी सेट अप करें और जोड़ें","जोड़ने के अन्य तरीके","पेयरिंग सहेजी गई है। Connect और Tailscale जाँचें। नए QR कोड के बिना अपने आप फिर से प्रयास होगा।"],
+        "ja": ["別の PC とペアリング","Windows PC を設定して接続","その他のペアリング方法","ペアリングは保存済みです。Connect と Tailscale を確認してください。新しい QR コードなしで自動的に再試行します。"],
+        "ko": ["다른 PC 페어링","Windows PC 설정 및 연결","다른 페어링 방법","페어링이 저장되었습니다. Connect와 Tailscale을 확인하세요. 새 QR 코드 없이 자동으로 다시 시도합니다."],
+        "tr": ["Başka bir bilgisayarı eşleştir","Windows bilgisayarı kur ve bağla","Diğer eşleştirme yöntemleri","Eşleştirme kaydedildi. Connect ve Tailscale’i kontrol edin. Yeni bir QR kodu olmadan otomatik olarak tekrar denenecek."],
+        "vi": ["Ghép nối PC khác","Thiết lập và kết nối PC Windows","Cách ghép nối khác","Đã lưu ghép nối. Hãy kiểm tra Connect và Tailscale. Ứng dụng sẽ tự thử lại mà không cần mã QR mới."],
+        "id": ["Pasangkan PC lain","Siapkan dan hubungkan PC Windows","Metode penyandingan lain","Penyandingan tersimpan. Periksa Connect dan Tailscale. Koneksi akan dicoba lagi secara otomatis tanpa kode QR baru."],
+        "zh-Hans": ["配对另一台电脑","设置并连接 Windows 电脑","其他配对方式","配对已保存。请检查 Connect 和 Tailscale。系统会自动重试，无需新的二维码。"],
+    ]
+    private var setupLabels: [String] {
+        Self.setupCopy[language.identifier] ?? Self.setupCopy["en"]!
+    }
+
     private var connectionStatus: String {
         if device.busy { return copy(.connecting) }
         if device.paused && device.canToggle { return sessionLabels.paused }
@@ -306,16 +328,14 @@ struct NativeLiveView: View {
                         .accessibilityIdentifier("native-live-toggle")
                         if !device.paused {
                             if device.status == .unavailable || device.status == .timedOut {
-                                Text(language.identifier == "fr"
-                                     ? "L’association est conservée. Rouvre VEKAID Connect sur le PC et vérifie Tailscale. Cet écran réessaie automatiquement. Tu peux aussi actualiser maintenant sans nouveau QR."
-                                     : "Pairing is saved. Reopen VEKAID Connect on your PC and check Tailscale. This screen retries automatically. You can also refresh now without another QR.")
+                                Text(setupLabels[3])
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
                             Button(copy(.refresh)) { device.manualRefresh() }.disabled(!device.canRefresh)
                         }
                     }
                     Button(copy(.disconnect), role: .destructive) { device.disconnect(); showReplacement = false }.disabled(device.busy)
-                    Button(language.identifier == "fr" ? "Associer un autre PC" : "Pair another PC") { showReplacement.toggle() }.disabled(device.busy)
+                    Button(setupLabels[0]) { showReplacement.toggle() }.disabled(device.busy)
                 }
                 if device.credential == nil || showReplacement {
                     VStack(alignment: .leading, spacing: 10) {
@@ -334,7 +354,7 @@ struct NativeLiveView: View {
                                 Image(systemName: "desktopcomputer")
                                     .font(.title2).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 5) {
-                                    Text(language.identifier == "fr" ? "Installer et connecter un PC Windows" : "Set up and connect a Windows PC")
+                                    Text(setupLabels[1])
                                         .font(.headline).fixedSize(horizontal: false, vertical: true)
                                     Text(language.identifier == "fr" ? "Téléchargement, connexion et QR en trois étapes." : "Download, connect and scan in three steps.")
                                         .font(.subheadline).fixedSize(horizontal: false, vertical: true)
@@ -380,7 +400,7 @@ struct NativeLiveView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(NativeInvitationCandidate.accepted(invitation) == nil || device.busy || photo != nil)
                     .accessibilityIdentifier("native-live-pair")
-                    DisclosureGroup(language.identifier == "fr" ? "Autres méthodes de connexion" : "Other pairing methods", isExpanded: $showManualPairing) {
+                    DisclosureGroup(setupLabels[2], isExpanded: $showManualPairing) {
                         SecureField(copy(.invitation), text: Binding(get: { invitation }, set: { invitation = $0; qrStatus = nil }))
                             .autocorrectionDisabled().textInputAutocapitalization(.never).privacySensitive()
                             .disabled(device.busy || photo != nil)
