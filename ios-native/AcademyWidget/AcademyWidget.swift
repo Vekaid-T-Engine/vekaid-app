@@ -7,10 +7,13 @@ private struct DailyQuestion: Decodable {
     let title: String
     let question: String
     let correct: String
+    let explanation: String?
+    let practice: String?
 }
 
 private struct PracticePack: Decodable {
     struct Domain: Decodable { let questions: [DailyQuestion] }
+    let schema: Int
     let languages: [String: [Domain]]
 }
 
@@ -26,13 +29,17 @@ private struct DailyProvider: TimelineProvider {
     private func entries(at now: Date) -> [DailyEntry] {
         let calendar = Calendar.autoupdatingCurrent
         let today = calendar.startOfDay(for: now)
-        guard let url = Bundle.main.url(forResource: "Academy-practice-v1", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let pack = try? JSONDecoder().decode(PracticePack.self, from: data),
-              let domains = pack.languages[Self.french ? "fr" : "en"] else {
-            return [DailyEntry(date: now, item: nil, reveal: false)]
+        func questions(_ resource: String) -> [DailyQuestion] {
+            guard let url = Bundle.main.url(forResource: resource, withExtension: "json"),
+                  let data = try? Data(contentsOf: url),
+                  let pack = try? JSONDecoder().decode(PracticePack.self, from: data),
+                  pack.schema == 1, let domains = pack.languages[Self.french ? "fr" : "en"] else { return [] }
+            return domains.flatMap { $0.questions }
         }
-        let items = domains.flatMap { $0.questions }
+        let base = questions("Academy-practice-v1")
+        let combined = base + questions("Academy-practice-v2")
+        let items = combined.count <= 951 && Set(combined.map(\.id)).count == combined.count &&
+            combined.allSatisfy({ (1000..<10000).contains($0.id) }) ? combined : base
         guard !items.isEmpty else { return [DailyEntry(date: now, item: nil, reveal: false)] }
         var result: [DailyEntry] = []
         for offset in 0..<3 {
@@ -47,7 +54,7 @@ private struct DailyProvider: TimelineProvider {
     }
 
     func placeholder(in context: Context) -> DailyEntry {
-        DailyEntry(date: Date(), item: DailyQuestion(id: 0, title: "DNS", question: Self.french ? "À quoi sert le DNS ?" : "What does DNS do?", correct: ""), reveal: false)
+        DailyEntry(date: Date(), item: DailyQuestion(id: 0, title: "DNS", question: Self.french ? "À quoi sert le DNS ?" : "What does DNS do?", correct: "", explanation: nil, practice: nil), reveal: false)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (DailyEntry) -> Void) {
@@ -63,27 +70,35 @@ private struct DailyProvider: TimelineProvider {
 }
 
 private struct LessonCard: View {
+    @Environment(\.widgetFamily) private var family
     let entry: DailyEntry
     private var fr: Bool { DailyProvider.french }
     var body: some View {
         if #available(iOS 17.0, *) {
-            content.containerBackground(for: .widget) { Color(uiColor: .secondarySystemBackground) }
+            content.containerBackground(for: .widget) { Color(red: 0.075, green: 0.09, blue: 0.115) }
         } else {
-            content.padding()
+            content.padding().background(Color(red: 0.075, green: 0.09, blue: 0.115))
         }
     }
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 5) {
             if let item = entry.item {
-                Text(verbatim: "VEKAID · " + item.title).font(.caption.bold()).lineLimit(1)
+                Text(verbatim: "VEKAID · " + item.title).font(.caption.bold()).foregroundStyle(Color(red: 0.63, green: 0.78, blue: 0.92)).lineLimit(1)
                 Text(verbatim: item.question).font(.subheadline).lineLimit(4)
                 Text(verbatim: entry.reveal ? item.correct : (fr ? "Réponse à 18 h" : "Answer at 6 PM"))
-                    .font(.caption.bold()).foregroundStyle(.secondary).lineLimit(3)
+                    .font(.caption.bold()).foregroundStyle(Color.white.opacity(0.86)).lineLimit(3)
+                if family == .systemLarge, let detail = entry.reveal ? item.explanation : item.practice {
+                    Divider().overlay(Color.white.opacity(0.22))
+                    Text(entry.reveal ? (fr ? "Pourquoi ?" : "Why?") : (fr ? "Mise en pratique" : "Try it"))
+                        .font(.caption.bold())
+                    Text(verbatim: detail).font(.caption).lineLimit(5)
+                }
             } else {
                 Text(fr ? "Exercice indisponible" : "Exercise unavailable")
             }
         }
+        .foregroundStyle(Color.white)
         .minimumScaleFactor(0.85)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
