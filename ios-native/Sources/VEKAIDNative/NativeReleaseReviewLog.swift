@@ -79,6 +79,13 @@ struct NativeReleaseReviewLog: View {
     @Binding private var stage: Int
     @Binding private var appProject: Bool
     @State private var captureMessage = ""
+    @State private var reviewOwner = NativeAccountLoadToken()
+    private let reviewKey = NativeAccounts.storageKey("vekaid.native.releaseReview.v1")
+    private func matchesReview(_ expected: Data) -> Bool {
+        guard reviewOwner.matchesCurrent(), reviewKey == NativeAccounts.storageKey("vekaid.native.releaseReview.v1") else { return false }
+        guard let raw = UserDefaults.standard.object(forKey: reviewKey) else { return expected.isEmpty }
+        return (raw as? Data) == expected
+    }
     private static let deliveryLabels: [String: [String]] = [
         "fr": ["Vue générale","Construire","Tester","Sécuriser","Déployer","Faire découvrir","Prouver","Prochaine étape","Étapes acceptées manuellement","Sans fiche"],
         "en": ["Overview","Build","Test","Secure","Deploy","Discover","Prove","Next step","Manually accepted stages","No record"],
@@ -140,6 +147,19 @@ struct NativeReleaseReviewLog: View {
         default: return tr("Choisis une étape pour préparer une vérification. La fiche conserve tes observations pour ce projet et cette version.", "Choose a stage to prepare a check. The record keeps your observations for this project and version.")
         }
     }
+    private var currentStageReport: String {
+        let latest = latestStages
+        let rows = (1...6).map { number -> String in
+            guard let record = latest.first(where: { $0.stage == number }) else {
+                return stageName(number) + " · " + labels[9]
+            }
+            return report(record)
+        }
+        let count = latest.filter { $0.result == "accepted" }.count
+        let heading = tr("Dernier bilan déclaré par étape", "Latest self-reported outcome per stage")
+        return ([heading + " · \(count)/6"] + rows).joined(separator: "\n\n")
+    }
+
     private var scopedRecords: [NativeReleaseReviewRecord] {
         let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
         let build = version.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -158,6 +178,12 @@ struct NativeReleaseReviewLog: View {
             Text(guidance).font(.subheadline)
             if !scopedRecords.isEmpty {
                 stageSummary
+                if !latestStages.isEmpty {
+                    ShareLink(item: currentStageReport) {
+                        Label(tr("Partager le dernier bilan des six étapes", "Share latest six-stage summary"), systemImage: "list.bullet.clipboard")
+                    }
+                    Text(tr("Une seule révision par étape. Les anciennes anomalies restent dans le dossier complet.", "One review per stage. Earlier issues remain in the full dossier.")).font(.footnote)
+                }
                 ForEach(1..<7, id: \.self) { i in
                     let latest = scopedRecords.first { $0.stage == i }
                     LabeledContent(stageName(i), value: latest.map { resultLabel($0.result) } ?? labels[9])
@@ -174,8 +200,11 @@ struct NativeReleaseReviewLog: View {
     @State private var deleting: UUID?
     private func tr(_ fr: String, _ en: String) -> String { language.identifier == "fr" ? fr : en }
     private var records: [NativeReleaseReviewRecord]? {
+        guard matchesReview(data) else { return nil }
         if data.isEmpty { return [] }
-        return try? JSONDecoder().decode([NativeReleaseReviewRecord].self, from: data)
+        guard let rows = try? JSONDecoder().decode([NativeReleaseReviewRecord].self, from: data),
+              Set(rows.map(\.id)).count == rows.count else { return nil }
+        return rows
     }
     private func resultLabel(_ value: String) -> String {
         NativeReleaseReviewReport.resultLabel(value, french: language.identifier == "fr")
@@ -247,6 +276,7 @@ struct NativeReleaseReviewLog: View {
         }
     }
     private func save() {
+        let baseline = data
         guard var current = records, current.count < 100 else {
             status = tr("Historique plein ou illisible. Supprime une ancienne révision si nécessaire.", "History full or unreadable. Delete an old revision if needed."); return
         }
@@ -256,17 +286,22 @@ struct NativeReleaseReviewLog: View {
         let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
         guard name.count <= 120, stage == 0 || !name.isEmpty else { return }
         current.insert(.init(id: UUID(), version: v, date: Date(), result: result, notes: n, checked: checked, total: total, project: name.isEmpty ? nil : name, stage: stage, isApp: appProject), at: 0)
-        if persist(current) { if name.isEmpty { version = "" }; notes = ""; result = "pending"; status = tr("Révision enregistrée.", "Revision saved.") }
+        if persist(current, expected: baseline) { if name.isEmpty { version = "" }; notes = ""; result = "pending"; status = tr("Révision enregistrée.", "Revision saved.") }
     }
     private func remove(_ id: UUID) {
+        let baseline = data
         guard let current = records else { return }
-        _ = persist(current.filter { $0.id != id })
+        _ = persist(current.filter { $0.id != id }, expected: baseline)
     }
-    private func persist(_ records: [NativeReleaseReviewRecord]) -> Bool {
-        guard let encoded = try? JSONEncoder().encode(records), encoded.count <= 2_000_000 else {
+    private func persist(_ records: [NativeReleaseReviewRecord], expected: Data) -> Bool {
+        guard matchesReview(expected), let encoded = try? JSONEncoder().encode(records), encoded.count <= 2_000_000 else {
             status = tr("Enregistrement impossible.", "Unable to save."); return false
         }
         data = encoded
+        guard matchesReview(encoded) else {
+            status = tr("Écriture non confirmée. Rouvre le journal avant de réessayer.", "Write not confirmed. Reopen the log before retrying.")
+            return false
+        }
         return true
     }
     private func report(_ record: NativeReleaseReviewRecord) -> String {
