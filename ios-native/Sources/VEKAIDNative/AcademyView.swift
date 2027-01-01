@@ -480,7 +480,10 @@ struct AcademyView: View {
         let completed = AcademyRoadmap.count(all, in: progress)
         return NavigationLink {
             AcademyRoadmapView(language: language, progress: $progress,
-                               disabled: persistenceFailed || storeURL == nil, save: save)
+                               disabled: persistenceFailed || storeURL == nil, save: save,
+                               practice: practiceDomains.flatMap(\.questions)) { first, pair in
+                detail(first, language, sequence: pair)
+            }
                 .vekaidZoomDestination("academy-roadmap", in: academyMotion)
         } label: {
             NativeProductRoute(title: guide("Support IT · parcours 12 semaines", "IT support · 12-week programme", language),
@@ -1630,7 +1633,7 @@ private struct AcademyCertificationView<LessonDestination: View>: View {
     }
 }
 
-private struct AcademyRoadmapView: View {
+private struct AcademyRoadmapView<PracticeDestination: View>: View {
     let language: AcademyLanguage
     @Binding var progress: AcademyProgress
     let disabled: Bool
@@ -1639,6 +1642,24 @@ private struct AcademyRoadmapView: View {
     @State private var expanded: Int?
     @State private var remaining = false
     @State private var showOriginalDates = false
+    let practice: [AcademyLesson]
+    let destination: (AcademyLesson, [AcademyLesson]) -> PracticeDestination
+
+    // Only expose complete weekly pairs supplied by the installed question pack.
+    @ViewBuilder private func scenarios(for week: AcademyRoadmap.Week) -> some View {
+        let start = 7000 + (week.id - 1) * 2
+        let pair = [start, start + 1].compactMap { id in practice.first(where: { $0.id == id }) }
+        if (1...12).contains(week.id), pair.count == 2, let first = pair.first {
+            let passed = pair.filter { progress.reviews[$0.id]?.correct == true }.count
+            NavigationLink {
+                destination(first, pair)
+            } label: {
+                NativeProductRoute(title: tr("Mises en situation", "Practice scenarios") + " · \(passed)/2",
+                                   icon: "person.2", detail: pair.map(\.title).joined(separator: " · "))
+            }
+            .accessibilityIdentifier("academy-week-scenarios-\(week.id)")
+        }
+    }
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
@@ -1731,6 +1752,7 @@ private struct AcademyRoadmapView: View {
                         }
                         rows(tr("Formations", "Courses"), week.courses)
                         rows(tr("Pratique et bilan", "Practice and review"), week.practice)
+                        scenarios(for: week)
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(tr("Semaine", "Week") + " \(week.id)" + (showOriginalDates ? " · " + week.dates : ""))
