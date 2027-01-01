@@ -102,6 +102,13 @@ struct NativeVideoAssemblyView: View {
         busy = false
     }
 
+    @State private var speedFactor = 1.0
+    private var narrationScript: String {
+        cues.map { cue in
+            cue.text + (".!?…。！？؟".contains(cue.text.last ?? ".") ? "" : ".")
+        }.joined(separator: "\n")
+    }
+
     @MainActor private func renderNarration() {
         guard !busy, visible, phase == .active, voiceTrack == nil, !cues.isEmpty,
               owner.matchesCurrent(), persist() else { return }
@@ -111,12 +118,10 @@ struct NativeVideoAssemblyView: View {
             notice = tr("Aucune voix installée pour cette langue. Importe une piste audio.", "No installed voice for this language. Import an audio track.")
             return
         }
-        let words = cues.map { cue in
-            cue.text + (".!?…。！？؟".contains(cue.text.last ?? ".") ? "" : ".")
-        }.joined(separator: "\n")
-        let phrase = AVSpeechUtterance(string: words)
+        let phrase = AVSpeechUtterance(string: narrationScript)
         phrase.voice = voice
-        phrase.rate = AVSpeechUtteranceDefaultSpeechRate * Float(preferences.rateMultiplier)
+        let requestedRate = AVSpeechUtteranceDefaultSpeechRate * Float(preferences.rateMultiplier) * Float(speedFactor)
+        phrase.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, requestedRate))
         player?.pause()
         let token = UUID()
         operation = token
@@ -158,10 +163,21 @@ struct NativeVideoAssemblyView: View {
                     ProgressView(tr("Création de la voix…", "Rendering narration…"))
                     Button(tr("Annuler la voix", "Cancel narration"), role: .cancel) { stopNarrationRender() }
                 } else if !cues.isEmpty {
+                    DisclosureGroup(tr("Texte de la voix off", "Voiceover script")) {
+                        Text(verbatim: narrationScript).textSelection(.enabled).privacySensitive()
+                        ShareLink(item: narrationScript) {
+                            Label(tr("Partager le texte", "Share script"), systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    Picker(tr("Débit relatif à la veille", "Speed relative to briefing"), selection: $speedFactor) {
+                        ForEach([0.85, 1.0, 1.15, 1.3], id: \.self) { factor in
+                            Text(factor.formatted(.percent)).tag(factor)
+                        }
+                    }.disabled(busy)
                     Button { renderNarration() } label: {
                         Label(tr("Lire les sous-titres en voix off", "Create voiceover from captions"), systemImage: "waveform")
                     }.disabled(busy || failedLoad || folder == nil)
-                    Text(tr("Lecture continue dans l’ordre du montage avec la voix et le débit de la veille. Les pauses entre clips ne sont pas reproduites.", "Continuous reading in timeline order using your briefing voice and speed. Gaps between clips are not reproduced.")).font(.footnote)
+                    Text(tr("Lecture continue dans l’ordre du montage avec la voix de la veille et le débit choisi. Les pauses entre clips ne sont pas reproduites.", "Continuous reading in timeline order using your briefing voice and the selected speed. Gaps between clips are not reproduced.")).font(.footnote)
                 }
                 Button { choosingVoice = true; picking = true } label: {
                     Label(tr("Ajouter une voix depuis Fichiers", "Add voice from Files"), systemImage: "mic")
