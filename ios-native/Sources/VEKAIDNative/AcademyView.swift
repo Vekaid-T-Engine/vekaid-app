@@ -1644,6 +1644,22 @@ private struct AcademyRoadmapView: View {
 
     private func tr(_ fr: String, _ en: String) -> String { language.locale == "fr" ? fr : en }
 
+    private func weekPlan(_ week: AcademyRoadmap.Week) -> String {
+        var lines = ["VEKAID Academy · " + tr("Semaine", "Week") + " \(week.id) · " + week.title]
+        for (heading, items) in [(tr("Formations", "Courses"), week.courses),
+                                 (tr("Pratique et bilan", "Practice and review"), week.practice)] {
+            let selected = items.filter { !remaining || progress.certifications[$0.id] != .done }
+            guard !selected.isEmpty else { continue }
+            lines.append("\n" + heading)
+            for item in selected {
+                let mark = progress.certifications[item.id] == .done ? "[x] " : "[ ] "
+                lines.append(mark + item.title)
+                if let url = item.url { lines.append(url.absoluteString) }
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
     private var nextAction: (week: AcademyRoadmap.Week, item: AcademyRoadmap.Item)? {
         for week in AcademyRoadmap.weeks {
             if let item = (week.courses + week.practice).first(where: { progress.certifications[$0.id] != .done }) {
@@ -1703,6 +1719,16 @@ private struct AcademyRoadmapView: View {
                         get: { expanded == week.id },
                         set: { expanded = $0 ? week.id : nil }
                     )) {
+                        let items = week.courses + week.practice
+                        if remaining && AcademyRoadmap.count(items, in: progress) == items.count {
+                            Label(tr("Tous les éléments sont cochés", "All items checked"), systemImage: "checkmark.circle")
+                        } else {
+                            ShareLink(item: weekPlan(week)) {
+                                Label(remaining ? tr("Partager les tâches restantes", "Share remaining tasks") :
+                                      tr("Partager la semaine et sa progression", "Share week and progress"),
+                                      systemImage: "square.and.arrow.up")
+                            }.buttonStyle(.borderless)
+                        }
                         rows(tr("Formations", "Courses"), week.courses)
                         rows(tr("Pratique et bilan", "Practice and review"), week.practice)
                     } label: {
