@@ -8,6 +8,38 @@ import AVFoundation
 #endif
 
 struct NativeBriefingView: View {
+    @State private var historyOwner = NativeAccountLoadToken()
+    private static let readingActions: [String: (String, String)] = [
+        "fr": ("Marquer comme lu", "Marquer comme non lu"),
+        "en": ("Mark as read", "Mark as unread"),
+        "de": ("Als gelesen markieren", "Als ungelesen markieren"),
+        "es": ("Marcar como leído", "Marcar como no leído"),
+        "it": ("Segna come letto", "Segna come non letto"),
+        "pt": ("Marcar como lido", "Marcar como não lido"),
+        "nl": ("Markeren als gelezen", "Markeren als ongelezen"),
+        "ar": ("تحديد كمقروء", "تحديد كغير مقروء"),
+        "hi": ("पढ़ा हुआ चिह्नित करें", "अपठित चिह्नित करें"),
+        "ru": ("Отметить как прочитанное", "Отметить как непрочитанное"),
+        "ja": ("既読にする", "未読にする"),
+        "ko": ("읽음으로 표시", "읽지 않음으로 표시"),
+        "tr": ("Okundu olarak işaretle", "Okunmadı olarak işaretle"),
+        "vi": ("Đánh dấu đã đọc", "Đánh dấu chưa đọc"),
+        "id": ("Tandai sudah dibaca", "Tandai belum dibaca"),
+        "zh-Hans": ("标为已读", "标为未读"),
+    ]
+
+    private func readingAction(_ url: URL) -> String {
+        let labels = Self.readingActions[language] ?? Self.readingActions["en"]!
+        return NativeBriefingReadHistory.contains(url, in: readHistory) ? labels.1 : labels.0
+    }
+
+    private func toggleReading(_ url: URL) {
+        guard historyOwner.matchesCurrent() else { return }
+        let value = NativeBriefingReadHistory.contains(url, in: readHistory)
+            ? NativeBriefingReadHistory.unmark(url, in: readHistory)
+            : NativeBriefingReadHistory.mark(url, in: readHistory)
+        if let value { readHistory = value }
+    }
     enum Focus: String, CaseIterable { case all, dot, ai, technology }
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var briefingScenePhase
@@ -385,6 +417,11 @@ struct NativeBriefingView: View {
                                 .vekaidZoomSource(position, in: articleMotion)
                             }
                             .buttonStyle(NativeEditorialPressStyle())
+                            .contextMenu {
+                                Button(readingAction(article.url)) { toggleReading(article.url) }
+                                ShareLink(item: article.url)
+                            }
+                            .accessibilityAction(named: Text(readingAction(article.url))) { toggleReading(article.url) }
                             if position != lead { Divider().opacity(0.35).padding(.horizontal, 12) }
                         }
                     }
@@ -585,7 +622,14 @@ enum NativeBriefingReadHistory {
         (try? JSONDecoder().decode([String].self, from: data)) ?? []
     }
     static func contains(_ url: URL, in data: Data) -> Bool { values(data).contains(digest(url)) }
+    static func unmark(_ url: URL, in data: Data) -> Data? {
+        let entries = values(data)
+        let id = digest(url)
+        guard entries.contains(id) else { return nil }
+        return try? JSONEncoder().encode(entries.filter { $0 != id })
+    }
     static func mark(_ url: URL, in data: Data) -> Data? {
+        guard data.isEmpty || (try? JSONDecoder().decode([String].self, from: data)) != nil else { return nil }
         var entries = values(data)
         let id = digest(url)
         if entries.contains(id) { return nil }
