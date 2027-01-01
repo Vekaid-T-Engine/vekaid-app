@@ -685,7 +685,7 @@ private struct NativeStudioToolkit: View {
             canvas(original)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(showOriginal ? t("Image originale", "Original image") : t("Aperçu retouché", "Edited preview"))
-                .accessibilityValue(zoom.formatted(.number.precision(.fractionLength(1))) + "×")
+                .accessibilityValue(Double(zoom).formatted(.number.precision(.fractionLength(1))) + "×")
                 .accessibilityAdjustableAction { direction in
                     switch direction {
                     case .increment: zoom = min(5, zoom + 0.5)
