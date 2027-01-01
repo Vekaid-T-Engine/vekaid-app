@@ -678,8 +678,8 @@ struct NativeBriefingDetail: View {
                         }
                         .disabled(installedVoices.isEmpty)
                         .accessibilityIdentifier("briefing-play-section")
+                        .listRowBackground(articleSurface)
                     }
-                    .listRowBackground(articleSurface)
                     Menu {
                         Button {
                             speech.chooseVoice("", language: content.language)
