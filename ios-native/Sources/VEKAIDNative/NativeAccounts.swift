@@ -85,10 +85,18 @@ enum NativeAccounts {
 
     enum Failure: Error, Equatable { case alreadyLinked, lastLink, targetNotEmpty, verificationFailed }
 
+    /// Presentation order is separate from availability and persisted provider identifiers.
+    /// This keeps the private/native route first, then Google, email and GitHub.
+    static func signInPresentationOrder(_ available: [Provider]) -> [Provider] {
+        [Provider.apple, .google, .email, .github].filter { available.contains($0) }
+    }
+
     /// Providers this build can really offer: only those whose configuration is present.
     static func availableProviders(_ info: [String: Any]) -> [Provider] {
         Provider.allCases.filter { provider in
             if provider == .email { return NativeEmailAuth(info: info) != nil }
+            // An arbitrary string such as "false" must not activate Apple's native button.
+            if provider == .apple { return (info[provider.configurationKey] as? Bool) == true }
             if provider == .google {
                 guard let raw = info[provider.configurationKey] as? String,
                       let google = try? NativeGoogleOAuth(clientID: raw),

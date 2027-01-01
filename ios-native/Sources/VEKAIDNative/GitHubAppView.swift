@@ -12,7 +12,7 @@ struct GitHubAppView: View {
     let addMission: (Mission) -> Bool
 
     private enum Phase: Equatable {
-        case checking, signedOut, requesting, challenge(code: String), loading
+        case checking, signedOut, requesting, challenge(code: String), loading, paused
         case ready([GitHubApp.Repository]), failed(String)
     }
 
@@ -41,13 +41,26 @@ struct GitHubAppView: View {
         }
         .navigationTitle(t(.title))
         .task { if phase == .checking { resume() } }
-        .onDisappear { task?.cancel(); task = nil }
+        .onDisappear {
+            switch phase {
+            case .checking, .loading, .requesting, .challenge: cancelLoading()
+            default: break
+            }
+        }
     }
 
     @ViewBuilder private var content: some View {
         switch phase {
         case .checking, .loading, .requesting:
             ProgressView()
+            Button(t(.cancel), role: .cancel, action: cancelLoading)
+                .accessibilityIdentifier("github-app-cancel-loading")
+        case .paused:
+            if (try? keychain.read()) != nil {
+                Button(t(.refresh)) { load() }
+                    .accessibilityIdentifier("github-app-retry-loading")
+            }
+            Button(t(.connect)) { connect() }
         case .signedOut:
             Button(t(.connect)) { connect() }
                 .accessibilityIdentifier("github-app-connect")
@@ -57,7 +70,7 @@ struct GitHubAppView: View {
                 .textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
             Button(t(.openGitHub)) { openURL(GitHubAuthProtocol.verificationURL) }
             Text(t(.waiting)).foregroundStyle(.secondary)
-            Button(t(.cancel), role: .cancel) { task?.cancel(); task = nil; phase = .signedOut }
+            Button(t(.cancel), role: .cancel, action: cancelLoading)
         case .ready(let repositories):
             if repositories.isEmpty {
                 Text(t(.noRepos)).foregroundStyle(.secondary)
@@ -83,6 +96,10 @@ struct GitHubAppView: View {
             Button(t(.refresh)) { load() }
         case .failed(let message):
             Text(message)
+            if (try? keychain.read()) != nil {
+                Button(t(.refresh)) { load() }
+                    .accessibilityIdentifier("github-app-retry-loading")
+            }
             Button(t(.connect)) { connect() }
         }
     }
@@ -97,10 +114,17 @@ struct GitHubAppView: View {
     }
 
     /// A valid credential, refreshed first when the 8-hour token has expired.
-    private func credential(_ transport: GitHubAuthTransport) async throws -> GitHubApp.Credential {
+    private func credential(_ transport: GitHubAuthTransport,
+                            timeout: TimeInterval) async throws -> GitHubApp.Credential {
         guard let stored = try keychain.read() else { throw GitHubApp.Failure.expired }
         if stored.valid(at: Date()) { return stored }
-        let response = try await transport.send(try GitHubApp.refreshRequest(config, stored, now: Date()), maxBytes: GitHubApp.maxBytes)
+        let response = try await transport.send(try GitHubApp.refreshRequest(config, stored, now: Date()),
+                                                maxBytes: GitHubApp.maxBytes, resourceTimeout: timeout)
+        try Task.checkCancellation()
+        // A temporary network error is not proof of an expired credential.
+        if response.status != 200 && response.status != 400 && response.status != 401 {
+            throw GitHubAuthError.network
+        }
         guard response.status == 200, case .credential(let fresh) = try GitHubApp.parseToken(response.data, now: Date())
         else { throw GitHubApp.Failure.expired }
         try keychain.store(fresh)
@@ -114,6 +138,7 @@ struct GitHubAppView: View {
             do {
                 let transport = GitHubAuthTransport()
                 let first = try await transport.send(GitHubApp.challengeRequest(config))
+                try Task.checkCancellation()
                 guard first.status == 200 else { throw GitHubApp.Failure.invalidResponse }
                 let challenge = try GitHubAuthProtocol.parseChallenge(first.data)
                 phase = .challenge(code: challenge.user_code)
@@ -121,9 +146,11 @@ struct GitHubAppView: View {
                 let deadline = clock.now.advanced(by: .seconds(challenge.expires_in))
                 var schedule = GitHubAuthSchedule(minimum: challenge.interval)
                 while clock.now < deadline {
-                    try await clock.sleep(until: clock.now.advanced(by: .seconds(schedule.seconds)))
+                    try await clock.sleep(until: min(deadline, clock.now.advanced(by: .seconds(schedule.seconds))))
                     try Task.checkCancellation()
+                    guard clock.now < deadline else { break }
                     let polled = try await transport.send(GitHubApp.pollRequest(config, deviceCode: challenge.device_code))
+                    try Task.checkCancellation()
                     if [429, 502, 503, 504].contains(polled.status) { schedule.backOff(retryAfter: polled.retryAfter); continue }
                     guard polled.status == 200 || polled.status == 400 else { throw GitHubApp.Failure.invalidResponse }
                     switch try GitHubApp.parseToken(polled.data, now: Date()) {
@@ -137,8 +164,14 @@ struct GitHubAppView: View {
                 }
                 throw GitHubApp.Failure.expired
             } catch is CancellationError {
-            } catch { fail(error) }
+            } catch { if !Task.isCancelled { fail(error) } }
         }
+    }
+
+    private func cancelLoading() {
+        task?.cancel()
+        task = nil
+        phase = .paused
     }
 
     private func load() {
@@ -147,15 +180,24 @@ struct GitHubAppView: View {
         task = Task {
             do {
                 let transport = GitHubAuthTransport()
-                let token = try await credential(transport)
-                let installs = try await transport.send(try GitHubApp.installationsRequest(token, now: Date()), maxBytes: GitHubApp.maxBytes)
+                let clock = ContinuousClock()
+                let deadline = clock.now.advanced(by: GitHubApp.discoveryBudget)
+                func remainingTimeout() throws -> TimeInterval {
+                    try Task.checkCancellation()
+                    return try GitHubApp.requestTimeout(remaining: clock.now.duration(to: deadline))
+                }
+                let token = try await credential(transport, timeout: remainingTimeout())
+                let installs = try await transport.send(try GitHubApp.installationsRequest(token, now: Date()),
+                                                        maxBytes: GitHubApp.maxBytes,
+                                                        resourceTimeout: remainingTimeout())
                 try check(installs.status)
                 var repositories: [GitHubApp.Repository] = []
                 for installation in try GitHubApp.parseInstallations(installs.data, config: config) {
                     for page in 1...5 {
                         let response = try await transport.send(
                             try GitHubApp.repositoriesRequest(token, installation: installation.id, page: page, now: Date()),
-                            maxBytes: GitHubApp.maxBytes)
+                            maxBytes: GitHubApp.maxBytes, resourceTimeout: remainingTimeout())
+                        try Task.checkCancellation()
                         try check(response.status)
                         let batch = try GitHubApp.parseRepositories(response.data)
                         repositories += batch.filter { candidate in !repositories.contains { $0.id == candidate.id } }
@@ -163,9 +205,10 @@ struct GitHubAppView: View {
                     }
                 }
                 try Task.checkCancellation()
+                _ = try remainingTimeout()
                 phase = .ready(repositories.sorted { $0.fullName.lowercased() < $1.fullName.lowercased() })
             } catch is CancellationError {
-            } catch { fail(error) }
+            } catch { if !Task.isCancelled { fail(error) } }
         }
     }
 
@@ -205,6 +248,7 @@ struct GitHubAppRepositoryView: View {
     @State private var pulls: [GitHubApp.Item]?
     @State private var issues: [GitHubApp.Item]?
     @State private var failed = false
+    @State private var retryID = 0
     @State private var created: Set<Int> = []
 
     private func t(_ key: GitHubAppCopy.Key) -> String { GitHubAppCopy.text(key, language.identifier) }
@@ -216,11 +260,17 @@ struct GitHubAppRepositoryView: View {
             }
             section(t(.pulls), pulls)
             section(t(.issues), issues)
-            if failed { Section { Text(t(.errNetwork)) } }
+            if failed {
+                Section {
+                    Text(t(.errNetwork))
+                    Button(t(.refresh)) { retryID += 1 }
+                        .accessibilityIdentifier("github-app-retry-items")
+                }
+            }
             Section { Link("GitHub", destination: repository.url) }
         }
         .navigationTitle(Text(verbatim: repository.fullName))
-        .task { await load() }
+        .task(id: retryID) { await load() }
     }
 
     @ViewBuilder private func section(_ title: String, _ items: [GitHubApp.Item]?) -> some View {
@@ -251,6 +301,7 @@ struct GitHubAppRepositoryView: View {
     }
 
     private func load() async {
+        failed = false
         let keychain = GitHubAppKeychain(clientID: config.clientID)
         do {
             guard let token = try keychain.read(), token.valid(at: Date()) else { throw GitHubApp.Failure.expired }
@@ -258,8 +309,9 @@ struct GitHubAppRepositoryView: View {
                 try GitHubApp.itemsRequest(repository: repository, credential: token, now: Date()), maxBytes: GitHubApp.maxBytes)
             guard response.status == 200 else { throw GitHubAuthError.unavailable }
             let items = try GitHubApp.parseItems(response.data, repository: repository)
+            try Task.checkCancellation()
             pulls = items.filter { $0.kind == .pullRequest }
             issues = items.filter { $0.kind == .issue }
-        } catch { failed = true }
+        } catch { if !Task.isCancelled { failed = true } }
     }
 }

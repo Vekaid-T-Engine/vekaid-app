@@ -43,3 +43,7 @@ Reuse the existing V4 creative template and its verifier; never reuse outdated n
 5. Keep TestFlight and real Apple provider/production StoreKit blocked until owner account resolution. Real paid subscriptions are out of scope of the free release.
 
 No green result is asserted by this file. Source-level implementation is distinct from compilation, functional verification, distribution and review.
+
+## Optional editorial opportunity — video 12
+
+After the exact candidate has been validated, reuse its evidence and approved store metadata to finalize the [App Store Featuring nomination draft](APP-STORE-FEATURING-VIDEO-12.md). This is a separate, optional marketing procedure, not a 21st release acceptance condition. No submission, selection or downloads are claimed; owner access and decision remain prerequisites.

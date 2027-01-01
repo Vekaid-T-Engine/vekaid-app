@@ -283,6 +283,17 @@ final class NativeAccountSession: ObservableObject {
     /// An email sign-up waiting for the address to be verified; nothing is opened before that.
     @Published private(set) var pendingVerification: NativeEmailAuth.Session?
     @Published private(set) var emailFailure: NativeEmailAuth.Failure?
+    @Published private(set) var verificationAddress: String?
+    @Published private(set) var verificationResendAfter: Date?
+    private static let verificationResendInterval: TimeInterval = 60
+
+    func discardPendingVerification() {
+        guard phase != .working else { return }
+        pendingVerification = nil
+        verificationAddress = nil
+        verificationResendAfter = nil
+        emailFailure = nil
+    }
 
     /// Tests replace the network with recorded answers; the app always uses URLSession.
     var testingTransport: NativeEmailAuth.Transport?
@@ -294,11 +305,14 @@ final class NativeAccountSession: ObservableObject {
 
     func signUpWithEmail(_ email: String, password: String) async {
         guard let auth = emailAuth else { emailFailure = .notConfigured; return }
-        pendingVerification = nil
+        guard phase != .working else { return }
+        discardPendingVerification()
         phase = .working
         defer { if phase == .working { phase = .idle } }
         do {
             pendingVerification = try await auth.signUp(email: email, password: password)
+            verificationAddress = email
+            verificationResendAfter = Date().addingTimeInterval(Self.verificationResendInterval)
             emailFailure = nil
         } catch let failure as NativeEmailAuth.Failure {
             emailFailure = failure
@@ -307,12 +321,15 @@ final class NativeAccountSession: ObservableObject {
 
     func signInWithEmail(_ email: String, password: String, attachGuestData: Bool) async -> Bool {
         guard let auth = emailAuth else { emailFailure = .notConfigured; return false }
-        pendingVerification = nil
+        guard phase != .working else { return false }
+        discardPendingVerification()
         phase = .working
         defer { if phase == .working { phase = .idle } }
         do {
             let session = try await auth.signIn(email: email, password: password)
-            return await openVerified(session, auth: auth, attachGuestData: attachGuestData)
+            let opened = await openVerified(session, auth: auth, attachGuestData: attachGuestData)
+            if pendingVerification != nil { verificationAddress = email }
+            return opened
         } catch let failure as NativeEmailAuth.Failure {
             emailFailure = failure
             return false
@@ -327,11 +344,16 @@ final class NativeAccountSession: ObservableObject {
         return await openVerified(session, auth: auth, attachGuestData: attachGuestData)
     }
 
-    func resendVerification() async {
-        guard phase != .working, let auth = emailAuth, let session = pendingVerification else { return }
+    func resendVerification(now: Date = .now) async {
+        guard phase != .working, let auth = emailAuth, let session = pendingVerification,
+              verificationResendAfter.map({ now >= $0 }) ?? true else { return }
         phase = .working
         defer { phase = .idle }
-        do { try await auth.resendVerification(session); emailFailure = nil }
+        do {
+            try await auth.resendVerification(session)
+            verificationResendAfter = now.addingTimeInterval(Self.verificationResendInterval)
+            emailFailure = nil
+        }
         catch let failure as NativeEmailAuth.Failure { emailFailure = failure }
         catch { emailFailure = .network }
     }
@@ -350,6 +372,8 @@ final class NativeAccountSession: ObservableObject {
             guard open(.email, subject: uid, attachGuestData: attachGuestData), let id = account?.id else { return false }
             _ = NativeEmailSessionStore.save(session.refreshToken, account: id)
             pendingVerification = nil
+            verificationAddress = nil
+            verificationResendAfter = nil
             emailFailure = nil
             return true
         } catch let failure as NativeEmailAuth.Failure {
@@ -369,6 +393,8 @@ final class NativeAccountSession: ObservableObject {
     func signOut() {
         if let id = account?.id { NativeEmailSessionStore.remove(account: id) }
         pendingVerification = nil
+        verificationAddress = nil
+        verificationResendAfter = nil
         emailFailure = nil
         NativeAccountRegistry.signOut(defaults)
         account = nil

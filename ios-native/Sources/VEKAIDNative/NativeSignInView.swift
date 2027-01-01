@@ -31,13 +31,11 @@ struct NativeSignInView: View {
 
     // Respect official provider controls. Only one available provider receives the strong
     // treatment; if none can authenticate, the real working guest path is the primary CTA.
-    private var primaryProvider: NativeAccounts.Provider? {
-        if session.isAvailable(.apple) { return .apple }
-        if session.isAvailable(.google) { return .google }
-        if session.isAvailable(.email) { return .email }
-        if session.isAvailable(.github) { return .github }
-        return nil
+    private var orderedProviders: [NativeAccounts.Provider] {
+        NativeAccounts.signInPresentationOrder(session.available)
     }
+
+    private var primaryProvider: NativeAccounts.Provider? { orderedProviders.first }
 
     private var guestButton: some View {
         Button {
@@ -45,7 +43,7 @@ struct NativeSignInView: View {
         } label: {
             Text(text(.guestContinue)).frame(maxWidth: .infinity)
         }
-        .buttonStyle(VEKAIDActionStyle(emphasis: primaryProvider == nil ? .primary : .quiet))
+        .vekaidSystemAction(emphasis: primaryProvider == nil ? .primary : .quiet)
         .accessibilityIdentifier("native-signin-guest")
     }
 
@@ -57,12 +55,21 @@ struct NativeSignInView: View {
                     if primaryProvider == nil {
                         guestButton.padding(.bottom, 8)
                     }
-                    providers
-                    Toggle(text(.attachData), isOn: $attachGuestData)
-                        .font(.subheadline)
-                        .tint(VEKAIDTheme.accent)
-                        .accessibilityIdentifier("native-signin-attach")
                     if primaryProvider != nil {
+                        // Choose whether to copy local guest data before invoking any provider.
+                        Toggle(text(.attachData), isOn: $attachGuestData)
+                            .font(.subheadline)
+                            .tint(VEKAIDTheme.accent)
+                            .disabled(session.phase == .working)
+                            .accessibilityIdentifier("native-signin-attach")
+                        providers
+                        if session.isAvailable(.apple) || session.isAvailable(.google) {
+                            Text(verbatim: NativeProviderPrivacyCopy.text(language.identifier))
+                                .font(.footnote)
+                                .foregroundStyle(VEKAIDTheme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("native-signin-provider-privacy")
+                        }
                         divider
                         guestButton
                     }
@@ -72,9 +79,12 @@ struct NativeSignInView: View {
                             .foregroundStyle(VEKAIDTheme.ink)
                             .accessibilityIdentifier("native-signin-failed")
                     }
-                    Text(text(.signInPrivacy))
-                        .font(.footnote)
-                        .foregroundStyle(VEKAIDTheme.muted)
+                    if session.isAvailable(.email) {
+                        Text(text(.signInPrivacy))
+                            .font(.footnote)
+                            .foregroundStyle(VEKAIDTheme.muted)
+                    }
+                    inactiveProviders
                 }
                 .padding(VEKAIDTheme.pageInset)
                 .padding(.vertical, 8)
@@ -107,23 +117,38 @@ struct NativeSignInView: View {
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
             Text(mode == .createAccount ? text(.createAccount) : text(.signInTitle))
-                .font(.largeTitle.weight(.semibold))
+                .font(.largeTitle.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("native-signin-title")
             Text(text(.signInSubtitle))
                 .font(.body)
                 .foregroundStyle(VEKAIDTheme.muted)
+            Divider()
         }
     }
 
     private var providers: some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Available routes first; inactive providers stay visible with their real reason.
-            if session.isAvailable(.apple) { appleButton }
-            if session.isAvailable(.google) { googleButton }
-            if primaryProvider == .email { emailButton }
-            if session.isAvailable(.github) { githubButton }
-            if primaryProvider != .email { emailButton }
+            ForEach(orderedProviders, id: \.self) { provider in
+                switch provider {
+                case .apple: appleButton
+                case .google: googleButton
+                case .email: emailButton
+                case .github: githubButton
+                }
+            }
+        }
+        .disabled(session.phase == .working)
+    }
+
+    private var inactiveProviders: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Guest is above all unavailable controls. Preserve the existing
+            // informational email screen and honest disabled-provider explanations.
+            if !session.isAvailable(.email) {
+                emailButton
+                inactive(text(.emailServiceInactive), id: "native-signin-email-inactive")
+            }
             if !session.isAvailable(.apple) {
                 appleButton
                 inactive(text(.appleInactive), id: "native-signin-apple-inactive")
@@ -137,6 +162,7 @@ struct NativeSignInView: View {
                 inactive(text(.githubInactive), id: "native-signin-github-inactive")
             }
         }
+        .disabled(session.phase == .working)
     }
 
     /// GitHub's Device Flow (GitHubAuthView); the identity GitHub's API confirms becomes the
@@ -179,12 +205,12 @@ struct NativeSignInView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, primary ? 12 : 8)
         .frame(maxWidth: .infinity, minHeight: primary ? 56 : 48)
-        .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+        .foregroundStyle(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .fill(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction)
                           : VEKAIDTheme.Elevation.primary.color))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-            .strokeBorder(primary ? VEKAIDTheme.onPaper.opacity(0.16) : Color.white.opacity(0.22)))
+            .strokeBorder(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent).opacity(0.65) : Color.white.opacity(0.22)))
     }
 
     static func providerName(_ provider: NativeAccounts.Provider, _ language: NativeShellLocale) -> String {
@@ -200,7 +226,7 @@ struct NativeSignInView: View {
     /// Program) it is visible for orientation but disabled, with the reason under it.
     private var appleButton: some View {
         let enabled = session.isAvailable(.apple)
-        return SignInWithAppleButton(.continue) { request in
+        return SignInWithAppleButton(mode == .createAccount ? .signUp : .signIn) { request in
             request.requestedScopes = []   // only the stable user identifier
         } onCompletion: { result in
             if session.completeApple(result, attachGuestData: attachGuestData) { done(true) }
@@ -208,7 +234,7 @@ struct NativeSignInView: View {
         .signInWithAppleButtonStyle(.white)
         .frame(height: 52)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .disabled(!enabled)
+        .disabled(!enabled || session.phase == .working)
         .opacity(enabled ? 1 : 0.26)
         .accessibilityIdentifier("native-signin-apple")
     }
@@ -221,18 +247,18 @@ struct NativeSignInView: View {
         } label: {
             HStack(spacing: 10) {
                 if session.phase == .working {
-                    ProgressView().tint(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+                    ProgressView().tint(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
                 }
                 Text(text(.googleContinue)).font(primary ? .body.weight(.semibold) : .subheadline.weight(.semibold))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: primary ? 56 : 48)
-            .foregroundStyle(primary ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
+            .foregroundStyle(primary && (appContrast || systemContrast == .increased) ? VEKAIDTheme.onPaper : VEKAIDTheme.ink)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(primary ? VEKAIDTheme.paper : VEKAIDTheme.surfaceRaised))
+                .fill(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.paper : VEKAIDTheme.primaryAction) : VEKAIDTheme.surfaceRaised))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(primary ? VEKAIDTheme.onPaper.opacity(0.16) : Color.white.opacity(0.22)))
+                .strokeBorder(primary ? (appContrast || systemContrast == .increased ? VEKAIDTheme.onPaper : VEKAIDTheme.accessibleAccent).opacity(0.65) : Color.white.opacity(0.22)))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -259,3 +285,27 @@ struct NativeSignInView: View {
     }
 }
 
+
+/// Avoid encouraging relay email collection or implying accounts merge across providers.
+enum NativeProviderPrivacyCopy {
+    static func text(_ locale: String) -> String { labels[locale] ?? labels["en"]! }
+    static func hasCopy(_ locale: String) -> Bool { !(labels[locale] ?? "").isEmpty }
+    private static let labels: [String: String] = [
+        "fr": "Avec Apple ou Google, VEKAID ne demande ni votre nom ni votre adresse e-mail. Pour rouvrir votre compte local, utilisez la même méthode de connexion.",
+        "en": "With Apple or Google, VEKAID does not ask for your name or email address. Use the same sign-in method to reopen your local account.",
+        "ar": "عند استخدام Apple أو Google، لا يطلب VEKAID اسمك أو بريدك الإلكتروني. استخدم طريقة تسجيل الدخول نفسها لفتح حسابك المحلي مجددًا.",
+        "de": "Bei Apple oder Google fragt VEKAID weder deinen Namen noch deine E-Mail-Adresse ab. Nutze dieselbe Anmeldemethode, um dein lokales Konto erneut zu öffnen.",
+        "es": "Con Apple o Google, VEKAID no solicita tu nombre ni tu correo electrónico. Usa el mismo método de acceso para volver a abrir tu cuenta local.",
+        "hi": "Apple या Google के साथ VEKAID आपका नाम या ईमेल नहीं माँगता। अपना स्थानीय खाता फिर खोलने के लिए वही साइन-इन तरीका इस्तेमाल करें।",
+        "id": "Dengan Apple atau Google, VEKAID tidak meminta nama atau alamat email Anda. Gunakan metode masuk yang sama untuk membuka kembali akun lokal.",
+        "it": "Con Apple o Google, VEKAID non chiede il tuo nome né il tuo indirizzo email. Usa lo stesso metodo di accesso per riaprire il tuo account locale.",
+        "ja": "Apple または Google の利用時、VEKAID は氏名やメールアドレスを求めません。ローカルアカウントを再び開くには同じ方法でサインインしてください。",
+        "ko": "Apple 또는 Google을 이용할 때 VEKAID는 이름이나 이메일 주소를 요청하지 않습니다. 로컬 계정을 다시 열려면 같은 로그인 방법을 사용하세요.",
+        "nl": "Met Apple of Google vraagt VEKAID niet om je naam of e-mailadres. Gebruik dezelfde inlogmethode om je lokale account opnieuw te openen.",
+        "pt": "Com Apple ou Google, o VEKAID não pede seu nome nem endereço de e-mail. Use o mesmo método de login para abrir novamente sua conta local.",
+        "ru": "При входе через Apple или Google VEKAID не запрашивает имя или электронную почту. Для повторного открытия локального аккаунта используйте тот же способ входа.",
+        "tr": "Apple veya Google ile VEKAID adınızı ya da e-posta adresinizi istemez. Yerel hesabınızı yeniden açmak için aynı giriş yöntemini kullanın.",
+        "vi": "Với Apple hoặc Google, VEKAID không yêu cầu tên hay địa chỉ email của bạn. Dùng cùng phương thức đăng nhập để mở lại tài khoản cục bộ.",
+        "zh-Hans": "使用 Apple 或 Google 时，VEKAID 不会要求提供姓名或电子邮件地址。请使用相同的登录方式重新打开本地账户。"
+    ]
+}

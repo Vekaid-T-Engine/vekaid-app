@@ -9,7 +9,7 @@ struct NativeCrashSummary: Codable, Equatable {
     let receivedAt: Date
 
     static func make(counts: [Int], receivedAt: Date) -> Self? {
-        guard !counts.isEmpty else { return nil }
+        guard !counts.isEmpty, receivedAt.timeIntervalSince1970.isFinite else { return nil }
         var total = 0
         for count in counts {
             guard count >= 0 else { return nil }
@@ -23,8 +23,26 @@ struct NativeCrashSummary: Codable, Equatable {
 
     static func decode(_ data: Data?) -> Self? {
         guard let data, let value = try? JSONDecoder().decode(Self.self, from: data),
-              value.crashReportCount > 0 else { return nil }
+              value.crashReportCount > 0, value.receivedAt.timeIntervalSince1970.isFinite else { return nil }
         return value
+    }
+
+    /// User-initiated export of the existing aggregate only. The day is the receipt
+    /// day (UTC), not the crash day; no stack, identity, device, account or app version.
+    var shareReport: String? {
+        guard crashReportCount > 0, receivedAt.timeIntervalSince1970.isFinite else { return nil }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withFullDate]
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return [
+            "VEKAID diagnostic summary v1",
+            "reports_in_last_received_crash_batch: \(crashReportCount)",
+            "receipt_day_utc: \(formatter.string(from: receivedAt))"
+        ].joined(separator: "\n")
+    }
+
+    func canReplace(_ existing: Self?) -> Bool {
+        existing.map { receivedAt >= $0.receivedAt } ?? true
     }
 }
 
@@ -50,7 +68,9 @@ public final class NativeReleaseDiagnostics: NSObject, ObservableObject, MXMetri
         let counts = payloads.map { $0.crashDiagnostics?.count ?? 0 }
         guard let result = NativeCrashSummary.make(counts: counts, receivedAt: .now) else { return }
         Task { @MainActor [weak self] in
-            guard let self, let data = try? JSONEncoder().encode(result) else { return }
+            // Main-actor tasks may arrive out of order; keep the most recently received batch.
+            guard let self, result.canReplace(self.summary),
+                  let data = try? JSONEncoder().encode(result) else { return }
             UserDefaults.standard.set(data, forKey: Self.key)
             self.summary = result
         }

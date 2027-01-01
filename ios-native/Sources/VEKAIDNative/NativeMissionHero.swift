@@ -20,7 +20,7 @@ struct NativeMissionHero<Status: View>: View {
     private var contrast: Bool { systemContrast == .increased || appContrast }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 7) {
             if type.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 6) {
                     brand
@@ -42,34 +42,15 @@ struct NativeMissionHero<Status: View>: View {
                     .font(.subheadline)
                     .foregroundStyle(VEKAIDTheme.muted)
             }
-            VStack(alignment: .leading, spacing: 10) {
-                if !opaque && !type.isAccessibilitySize { Spacer(minLength: 118) }
-                Text(title)
-                    .font(.largeTitle.weight(.bold))
-                    .foregroundStyle(VEKAIDTheme.paper)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("native-product-home")
-                status()
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack {
-                    VEKAIDTheme.Palette.graphite.color
-                    if !opaque && !type.isAccessibilitySize {
-                        GeometryReader { proxy in
-                            Image("ApprovedSpiral", bundle: .module).resizable().scaledToFill()
-                                .frame(width: proxy.size.width, height: proxy.size.height).clipped()
-                        }
-                        LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .top, endPoint: .bottom)
-                    }
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("native-home-brand-card")
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(VEKAIDTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("native-product-home")
+            status()
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("native-home-brand-card")
     }
 
     private var brand: some View {
@@ -108,7 +89,7 @@ struct NativeMissionHero<Status: View>: View {
                        minHeight: NativeTouchTargets.minimum(44, enlarged: enlarged))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NativeEditorialPressStyle())
         .accessibilityLabel(Text(title))
     }
 
@@ -136,12 +117,9 @@ struct NativeEditorialPhoto: View {
     var body: some View {
         if !reduceTransparency && contrast != .increased && !appContrast && !type.isAccessibilitySize {
             GeometryReader { proxy in
-                Image(asset, bundle: .module)
-                    .resizable()
-                    .scaledToFill()
+                NativeImmersiveImage(asset: asset)
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
-                    .saturation(0.82)
             }
             .frame(height: height)
             .clipped()
@@ -151,46 +129,112 @@ struct NativeEditorialPhoto: View {
     }
 }
 
-/// One photographic entry point; text always has its own opaque, readable surface.
+/// Native photographic motion is local to the image. No timers, video or network.
+/// The scroll effect is bounded; older devices retain the finite entrance only.
+private struct NativeImmersiveImage: View {
+    let asset: String
+    var animates = true
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    @State private var settled = false
+    private var reduceMotion: Bool { !animates || systemReduceMotion || appReduceMotion }
+
+    var body: some View {
+        GeometryReader { proxy in
+            movingImage
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
+        }
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.85)) { settled = true }
+        }
+        .onDisappear { settled = false }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private var image: some View {
+        Image(asset, bundle: .module)
+            .resizable()
+            .scaledToFill()
+            .saturation(0.82)
+            .scaleEffect(reduceMotion || settled ? 1 : 1.18)
+            .opacity(reduceMotion || settled ? 1 : 0.65)
+    }
+
+    @ViewBuilder private var movingImage: some View {
+        if #available(iOS 17.0, *), !reduceMotion {
+            image.visualEffect { effect, geometry in
+                let limit = min(24, geometry.size.height * 0.08)
+                let travel = min(limit, max(-limit, geometry.frame(in: .scrollView).minY * 0.13))
+                return effect.scaleEffect(1.20).offset(y: travel)
+            }
+        } else {
+            image
+        }
+    }
+}
+
+/// A photographic route with an integrated scrim, rather than a thumbnail glued to a flat row.
 struct NativeEditorialFeature: View {
     let title: String
     let asset: String
     var subtitle: String? = nil
+    var icon: String = "arrow.up.forward"
+    var height: CGFloat = 128
+    var showsArrow = true
+    var hero = false
     @Environment(\.dynamicTypeSize) private var type
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.vekaidIncreasedContrast) private var appContrast
     @Environment(\.vekaidLargerTouchTargets) private var enlarged
 
+    private var photographic: Bool {
+        !type.isAccessibilitySize && !reduceTransparency && contrast != .increased && !appContrast
+    }
+
     var body: some View {
-        HStack(spacing: 0) {
-            if !type.isAccessibilitySize && !reduceTransparency && contrast != .increased && !appContrast {
-                NativeEditorialPhoto(asset: asset, height: 100)
-                    .frame(width: 104)
+        VStack(alignment: .leading, spacing: 8) {
+            if !type.isAccessibilitySize {
+                HStack {
+                    Image(systemName: icon)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(photographic ? Color.white : VEKAIDTheme.accessibleAccent)
+                    Spacer(minLength: 0)
+                    if showsArrow && icon != "arrow.up.forward" {
+                        Image(systemName: "arrow.up.forward")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(photographic ? Color.white : VEKAIDTheme.accessibleAccent)
+                    }
+                }
+                .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.headline.weight(.semibold))
-                    .foregroundStyle(VEKAIDTheme.ink)
+            Text(title)
+                .font(hero ? .largeTitle.weight(.bold) : .headline.weight(.semibold))
+                .foregroundStyle(photographic ? Color.white : VEKAIDTheme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let subtitle {
+                Text(subtitle).font(.subheadline)
+                    .foregroundStyle(photographic ? Color.white.opacity(0.94) : VEKAIDTheme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                if let subtitle {
-                    Text(subtitle).font(.caption)
-                        .foregroundStyle(VEKAIDTheme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(hero ? 22 : 14)
+        .frame(minHeight: NativeTouchTargets.minimum(photographic ? height : 56, enlarged: enlarged), alignment: .bottom)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            ZStack {
+                VEKAIDTheme.surfaceRaised
+                if photographic {
+                    NativeImmersiveImage(asset: asset, animates: false)
+                    LinearGradient(colors: [.black.opacity(hero ? 0.12 : 0.38), .black.opacity(0.92)],
+                                   startPoint: .top, endPoint: .bottom)
                 }
             }
-            .padding(14)
-            Spacer(minLength: 0)
-            Image(systemName: "arrow.forward")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(VEKAIDTheme.accessibleAccent)
-                .padding(.trailing, 14)
-                .accessibilityHidden(true)
         }
-        .frame(minHeight: NativeTouchTargets.minimum(56, enlarged: enlarged))
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(VEKAIDTheme.surfaceRaised)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .contentShape(RoundedRectangle(cornerRadius: 18))
+        .clipShape(RoundedRectangle(cornerRadius: hero ? 28 : 18, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: hero ? 28 : 18, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -289,13 +333,15 @@ struct NativeEditorialTile: View {
 }
 
 struct NativeEditorialPressStyle: ButtonStyle {
+    var dimsDisabled = true
+    @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.vekaidReduceMotion) private var appReduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? 0.8 : 1)
-            .scaleEffect(configuration.isPressed && !systemReduceMotion && !appReduceMotion ? 0.97 : 1)
+            .opacity(!enabled && dimsDisabled ? 0.55 : configuration.isPressed ? 0.8 : 1)
+            .scaleEffect(enabled && configuration.isPressed && !systemReduceMotion && !appReduceMotion ? 0.97 : 1)
             .animation(systemReduceMotion || appReduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.78),
                        value: configuration.isPressed)
     }

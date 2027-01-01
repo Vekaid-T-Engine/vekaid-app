@@ -9,6 +9,8 @@ struct NativeCodeIntelligenceView: View {
     @State private var result: NativeCodeIntelligence.Analysis?
     @State private var notice: String?
     @State private var confirmCopy = false
+    @State private var analysisRevision = 0
+    @FocusState private var editingCode: Bool
 
     private func tr(_ fr: String, _ en: String) -> String {
         NativeCodeRuleBook.text(fr, en, locale: language.identifier)
@@ -17,12 +19,24 @@ struct NativeCodeIntelligenceView: View {
     private var codeLabel: String { tr("Code à comprendre", "Code to understand") }
 
     var body: some View {
-        VEKAIDSignatureList {
+        ScrollViewReader { reader in
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(tr("Analyse locale par règles, sans IA ni exécution. Les résultats sont partiels et ne prouvent pas que le code est sûr.",
                         "Local rule-based analysis, no AI or execution. Results are partial and do not prove code is safe."))
                     .foregroundStyle(.secondary)
+                Text(tr("Colle le texte d’un exercice ou d’une capture. Vérifie les caractères copiés (indentation, =, ==), sélectionne le langage si nécessaire, puis analyse. Ton code reste local.", "Paste text from an exercise or screenshot. Check copied characters (indentation, =, ==), select the language if needed, then analyze. Your code stays local."))
+                    .font(.subheadline).foregroundStyle(.secondary)
+                if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button(tr("Essayer un exemple", "Try an example")) {
+                        input = "for number in range(3):\n    print(number)"
+                        selection = .auto
+                        editingCode = false
+                    }
+                    .accessibilityIdentifier("native-code-example")
+                }
                 TextEditor(text: $input)
+                    .focused($editingCode)
                     .font(.body.monospaced())
                     .environment(\.layoutDirection, .leftToRight)
                     .textInputAutocapitalization(.never)
@@ -44,18 +58,49 @@ struct NativeCodeIntelligenceView: View {
                 }
                 .onChange(of: selection) { _ in result = nil; notice = nil }
                 Button {
+                    editingCode = false
                     analyze()
                 } label: {
                     Label(tr("Analyser le code", "Analyze code"), systemImage: "chevron.left.forwardslash.chevron.right")
                         .frame(maxWidth: .infinity)
                 }
-                    .buttonStyle(VEKAIDActionStyle(emphasis: .primary))
+                    .vekaidSystemAction(emphasis: .primary)
                     .accessibilityIdentifier("native-code-analyze")
                 if let notice { Text(notice).accessibilityAddTraits(.updatesFrequently) }
             } header: {
                 Text(codeLabel)
             }
             if let result {
+                Section {
+                    Text(tr("Explication ligne par ligne", "Line-by-line explanation"))
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("native-code-results")
+                        .id("native-code-results")
+                    ForEach(result.lines) { line in
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(verbatim: "\(line.id) · \(line.text)")
+                                .font(.body.monospaced())
+                                .environment(\.layoutDirection, .leftToRight)
+                            Text(line.explanation).font(.subheadline)
+                                .accessibilityIdentifier("native-code-result-line-\(line.id)")
+                        }
+                    }
+                }
+                Section {
+                    Text(tr("Ces indices montrent la structure possible du programme, pas son objectif garanti ni sa validité. Pour comprendre un algorithme, compare ses entrées, ses étapes et son résultat attendu.",
+                            "These clues show the possible program structure, not its guaranteed purpose or validity. To understand an algorithm, compare its inputs, steps and expected result."))
+                    if result.structure.isEmpty {
+                        Text(tr("La structure ne peut pas être déduite avec les règles actuelles.", "Structure cannot be inferred with the current rules.")).foregroundStyle(.secondary)
+                    }
+                    ForEach(result.structure, id: \.self) { Text($0) }
+                    ForEach(result.syntaxNotes, id: \.self) {
+                        Label($0, systemImage: "exclamationmark.triangle")
+                    }
+                    Text(tr("Vérifie les lignes inconnues ou incomplètes ; les règles ne remplacent pas un analyseur syntaxique.", "Check unknown or incomplete lines; the rules do not replace a parser.")).font(.footnote).foregroundStyle(.secondary)
+                } header: {
+                    Text(tr("Comprendre le programme", "Understand the program"))
+                }
                 Section {
                     Text(tr("Langage : ", "Language: ") + (result.language?.rawValue
                           ?? tr("Indéterminé ou mixte", "Unknown or mixed")))
@@ -78,18 +123,14 @@ struct NativeCodeIntelligenceView: View {
                 } header: {
                     Text(tr("Points de vigilance", "Risk indicators"))
                 }
-                VEKAIDSection(tr("Explication ligne par ligne", "Line-by-line explanation")) {
-                    ForEach(result.lines) { line in
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(verbatim: "\(line.id) · \(line.text)")
-                                .font(.body.monospaced())
-                                .environment(\.layoutDirection, .leftToRight)
-                            Text(line.explanation).font(.subheadline)
-                        }
-                    }
-                }
+
             }
         }
+        .onChange(of: analysisRevision) { _ in
+            reader.scrollTo("native-code-results", anchor: .top)
+        }
+        }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Code Intelligence")
         .confirmationDialog(tr("Copier une demande pour ChatGPT", "Copy request for ChatGPT"),
                             isPresented: $confirmCopy, titleVisibility: .visible) {
@@ -101,6 +142,7 @@ struct NativeCodeIntelligenceView: View {
         do {
             result = try NativeCodeIntelligence.analysis(input, selection: selection, locale: language.identifier)
             notice = nil
+            analysisRevision += 1
         } catch NativeCodeIntelligence.Rejection.empty {
             notice = tr("Colle un extrait de code.", "Paste a code snippet.")
         } catch {

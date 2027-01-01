@@ -26,6 +26,11 @@ VEKAID is a client-side PWA hosted on GitHub Pages. It has no application backen
 - `briefing-refresh.yml` runs only for issues opened by the repository owner (`author_association == OWNER`) titled `[veille]`. Issue text is never interpolated into commands. Permissions are per job (contents: write only to publish to the `briefing-live` data branch; issues: write only to comment and close).
 - Concurrency 1, a 20-minute cooldown, validation before publication, and the last valid edition kept on failure. See docs/BRIEFING-ON-DEMAND.md.
 
+## External model cost guard (video 10, candidate branch)
+- The NVIDIA candidate-only briefing pilot is manual, main-only, initial-attempt-only and disabled unless both a repository verification flag and a per-run confirmation are present. No automatic push trigger. The flag is not billing evidence by itself.
+- Never enable a metered provider without verifying a provider-side guarantee of no charge. If none exists or verification is stale, leave the flag unset. A request cap does not guarantee a monetary cap.
+- The ordinary briefing and local Ollama pathways stay independent. See [API cost guard](docs/API-COST-GUARD-VIDEO-10.md).
+
 ## Security rules
 
 Never commit:

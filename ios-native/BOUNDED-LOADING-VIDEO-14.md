@@ -1,0 +1,15 @@
+# Video 14 — bounded loading and recovery
+
+26 December 2026. @GUHMP4, 7acef24a7247428dbc1a77f0711bd368.mp4, 51.37 s, SHA-256 `12577efc476c42347037f97c91f564d49c5cad3f2d79de27cc676805f66cae07`. Visual/caption sampling, audio not transcribed; historical duplicate status unverified.
+
+- 00:00–00:17: negative review after screen got stuck. 00:22–00:26: survey figures shown are inconsistent (14.8% graphic, 15.4% excerpt). No statistic or projected VEKAID retention effect accepted.
+- 00:31–00:36: Sentry crash reporting does not automatically diagnose every waiting spinner. Reuse local MetricKit and explicit sharing from [video 11](INCIDENT-DIAGNOSTICS-VIDEO-11.md); do not add Sentry, telemetry, paid services or raw uploads.
+- 00:41: stop indefinitely loading requests, allow cancellation/recovery. Apple distinguishes inactivity timeout (resets when data arrives) and whole-resource deadline: https://developer.apple.com/documentation/foundation/urlsessionconfiguration/timeoutintervalforresource and https://developer.apple.com/documentation/foundation/urlsessionconfiguration/timeoutintervalforrequest.
+
+## Source-level improvements
+Existing briefing has 8 s inactivity/10 s resource limits, cancellation and last validated cache. Existing GitHub transport has 12/15 s limits; StoreKit already has bounded product loading. Do not duplicate those controls.
+Email authentication: 20 s inactivity, 30 s absolute resource timeout per request, fail without waiting for connectivity. Existing error mapping and retry by user remain; multi-request signup/verification flow can last longer than one request, and there is no automated retry of mutations or assumption of failure if a server acted before timeout. Redirect denial remains.
+GitHub App repository discovery: 60 s monotonic budget across token refresh and pagination; each request capped at remaining budget or 15 s, whichever is smaller. No partial data represented as complete after deadline. User can cancel loading and retry with stored credentials; cancellation guards prevent canceled flows installing late results. Device authorization retains its legitimate server-defined user approval window, but no polling after sleeping beyond expiry. Transient refresh status does not erase stored credentials. Repository items expose explicit retry after failure. Large or slow listings may hit the budget; no new calls, auto-retry, or permission expansion added.
+
+## Evidence required
+Two focused unit tests check resource configuration and deadline math. Final native recipe: simulated slow drip response/timeout, no connection, cancellation during pagination, cancel and retry, repeated failure, large listing, expired authorization, revoked credentials, failure does not mutate local data or remove valid token, no duplicate signup, recheck validated briefing fallback and free store loading using previous evidence where applicable. Native Swift/Xcode absent in this execution environment; tests not executed. No general claim that all network flows are covered, no IPA, merge, or new paid SDK.

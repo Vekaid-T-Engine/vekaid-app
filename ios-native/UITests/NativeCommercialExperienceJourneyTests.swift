@@ -10,7 +10,17 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
         let app = launch(onboardingDone: false)
         let welcome = app.staticTexts["native-onboarding-welcome"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 12))
-        XCTAssertTrue(app.descendants(matching: .any)["native-onboarding-values"].firstMatch.exists)
+        let overview = app.descendants(matching: .any)["native-onboarding-optional-overview"].firstMatch
+        app.reveal(overview, attempts: 6)
+        XCTAssertTrue(overview.isHittable)
+        overview.tap()
+        let values = app.descendants(matching: .any)["native-onboarding-values"].firstMatch
+        app.reveal(values, attempts: 6)
+        XCTAssertTrue(values.waitForExistence(timeout: 8))
+        app.reveal(overview, attempts: 6)
+        XCTAssertTrue(overview.isHittable)
+        overview.tap()
+        XCTAssertFalse(values.exists)
         let choose = app.buttons["native-onboarding-choose"]
         let exploreChoice = app.buttons["native-onboarding-explore"]
         app.reveal(choose, attempts: 4)
@@ -109,8 +119,12 @@ final class NativeCommercialExperienceJourneyTests: XCTestCase {
             // No purchase in the UI journey.
         }
         let restore = app.buttons["native-paywall-restore"]
-        app.reveal(restore, attempts: 4)
-        XCTAssertTrue(restore.exists)
+        if settled.identifier == "native-paywall-test-environment" {
+            app.reveal(restore, attempts: 4)
+            XCTAssertTrue(restore.exists, "Restore stays available when purchases are offered")
+        } else {
+            XCTAssertFalse(restore.exists, "No misleading restoration action in the free guest release")
+        }
         capture(app, "43-Premium-Offres")
 
         app.navigationBars.buttons.element(boundBy: 0).tap()

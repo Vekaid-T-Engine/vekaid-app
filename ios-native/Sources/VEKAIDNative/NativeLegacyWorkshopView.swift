@@ -35,7 +35,7 @@ struct NativeLegacyWorkshopView: View {
     }
 
     var body: some View {
-        VEKAIDSignatureList {
+        VEKAIDSignatureList(editorial: true) {
             Section {
                 Text(tr("Mini-lab, revues et journaux de la version Web. Les données restent sur cet appareil.",
                         "The Web edition’s mini-lab, reviews and journals. Data stays on this device."))

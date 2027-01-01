@@ -64,6 +64,8 @@ import Combine
 @MainActor
 final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     @Published private(set) var isPlaying = false
+    @Published private(set) var progress: Double = 0
+    @Published private(set) var spokenWord = ""
     private let synthesizer = AVSpeechSynthesizer()
     private var current: ObjectIdentifier?
 
@@ -87,6 +89,8 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
         current = ObjectIdentifier(utterance)
+        progress = 0
+        spokenWord = ""
         isPlaying = true
         synthesizer.speak(utterance)
     }
@@ -94,7 +98,25 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
     func stop() {
         current = nil
         _ = synthesizer.stopSpeaking(at: .immediate)
+        progress = 0
+        spokenWord = ""
         isPlaying = false
+    }
+
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
+                                       willSpeakRangeOfSpeechString characterRange: NSRange,
+                                       utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
+        let text = utterance.speechString as NSString
+        guard characterRange.location != NSNotFound, characterRange.location < text.length,
+              characterRange.length <= text.length - characterRange.location else { return }
+        let word = text.substring(with: characterRange)
+        let position = Double(NSMaxRange(characterRange)) / Double(max(1, text.length))
+        Task { @MainActor [weak self] in
+            guard let self, self.current == id else { return }
+            self.progress = position
+            self.spokenWord = word
+        }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
@@ -111,6 +133,8 @@ final class NativeBriefingSpeechPlayer: NSObject, ObservableObject, AVSpeechSynt
         Task { @MainActor [weak self] in
             guard let self, self.current == id else { return }
             self.current = nil
+            self.progress = 0
+            self.spokenWord = ""
             self.isPlaying = false
         }
     }

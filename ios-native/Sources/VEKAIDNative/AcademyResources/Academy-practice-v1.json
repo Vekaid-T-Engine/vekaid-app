@@ -1,0 +1,1491 @@
+{
+  "schema": 1,
+  "languages": {
+    "fr": [
+      {
+        "id": "networking",
+        "labelKey": "Systèmes et réseaux",
+        "questions": [
+          {
+            "id": 1000,
+            "topic": "Réseaux professionnels",
+            "title": "CIDR",
+            "question": "Un sous-réseau /27 doit accueillir 29 postes et une passerelle. Est-il assez grand ?",
+            "correct": "Oui : 30 adresses d'hôtes utilisables.",
+            "incorrect": "Non : /27 ne fournit que 29 hôtes.",
+            "explanation": "Le bloc contient 32 adresses ; réseau et broadcast en consomment deux.",
+            "practice": "Calcule les limites du bloc 192.0.2.64/27.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CIDR"
+            ]
+          },
+          {
+            "id": 1001,
+            "topic": "Réseaux professionnels",
+            "title": "Choix de masque",
+            "question": "Combien de bits hôtes faut-il pour 61 postes et leur passerelle IPv4 ?",
+            "correct": "6, car 2^6 - 2 = 62.",
+            "incorrect": "5, car 2^5 adresses suffisent.",
+            "explanation": "Un /26 est le plus petit bloc traditionnel avec 62 adresses utilisables.",
+            "practice": "Justifie le masque décimal du /26.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Choix de masque"
+            ]
+          },
+          {
+            "id": 1002,
+            "topic": "Réseaux professionnels",
+            "title": "Préfixe de route",
+            "question": "Deux routes 10.0.0.0/8 et 10.10.0.0/16 existent. Quel chemin prend 10.10.2.4 ?",
+            "correct": "La route /16.",
+            "incorrect": "La route /8 si elle a une métrique plus basse.",
+            "explanation": "Le préfixe le plus spécifique est choisi avant la comparaison des métriques entre routes équivalentes.",
+            "practice": "Vérifie une table de routage de laboratoire.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Préfixe de route"
+            ]
+          },
+          {
+            "id": 1003,
+            "topic": "Réseaux professionnels",
+            "title": "Passerelle",
+            "question": "Un hôte envoie vers un réseau distant. À quelle MAC adresse-t-il la trame ?",
+            "correct": "À celle du prochain saut local.",
+            "incorrect": "À celle du serveur distant.",
+            "explanation": "Les routeurs réencapsulent la trame à chaque lien, tandis que la destination IP reste distante hors NAT.",
+            "practice": "Dessine le trajet d'un paquet entre deux sous-réseaux.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Passerelle"
+            ]
+          },
+          {
+            "id": 1004,
+            "topic": "Réseaux professionnels",
+            "title": "ARP",
+            "question": "Deux machines semblent utiliser la même IPv4. Quel indice est pertinent ?",
+            "correct": "Une même IPv4 alterne entre deux MAC dans le cache ARP.",
+            "incorrect": "Le TTL DNS varie d'une requête à l'autre.",
+            "explanation": "Le cache ARP associe IPv4 et MAC sur le lien. Une alternance peut révéler un conflit, à corroborer.",
+            "practice": "Inspecte le cache ARP après une connexion locale.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "ARP"
+            ]
+          },
+          {
+            "id": 1005,
+            "topic": "Réseaux professionnels",
+            "title": "VLAN",
+            "question": "Deux réseaux de gestion doivent partager un commutateur sans partager les diffusions. Quelle mesure ?",
+            "correct": "Affecter des VLAN distincts.",
+            "incorrect": "Attribuer des noms DNS différents.",
+            "explanation": "Les VLAN séparent les domaines de diffusion de niveau 2 ; le routage inter-VLAN reste à contrôler.",
+            "practice": "Dessine deux VLAN et leurs ports d'accès.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "VLAN"
+            ]
+          },
+          {
+            "id": 1006,
+            "topic": "Réseaux professionnels",
+            "title": "Trunk 802.1Q",
+            "question": "Un lien entre deux commutateurs doit transporter plusieurs VLAN. Quelle configuration usuelle ?",
+            "correct": "Un trunk avec les VLAN autorisés des deux côtés.",
+            "incorrect": "Un port d'accès affecté à un seul VLAN.",
+            "explanation": "Les trames taguées permettent d'identifier le VLAN sur un lien partagé.",
+            "practice": "Compare les VLAN autorisés aux deux extrémités d'un lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Trunk 802.1Q"
+            ]
+          },
+          {
+            "id": 1007,
+            "topic": "Réseaux professionnels",
+            "title": "Boucle L2",
+            "question": "Après raccordement redondant, le réseau se sature et les MAC changent de port. Que vérifier ?",
+            "correct": "L'état STP et les boucles physiques.",
+            "incorrect": "Le DNS récursif des clients.",
+            "explanation": "Une boucle de couche 2 peut amplifier les diffusions ; STP bloque les chemins redondants pour éviter les boucles.",
+            "practice": "Identifie un chemin bloqué dans une topologie de labo.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Boucle L2"
+            ]
+          },
+          {
+            "id": 1008,
+            "topic": "Réseaux professionnels",
+            "title": "LACP",
+            "question": "Deux liens agrégés de 1 Gbit/s transportent une seule connexion TCP. Attendre 2 Gbit/s garantis ?",
+            "correct": "Non : la distribution usuelle maintient un flux sur un membre.",
+            "incorrect": "Oui : chaque paquet est nécessairement réparti à égalité.",
+            "explanation": "LACP coordonne l'agrégation ; la répartition des flux dépend de l'algorithme de hachage du matériel.",
+            "practice": "Compare un flux et plusieurs flux dans tes mesures.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "LACP"
+            ]
+          },
+          {
+            "id": 1009,
+            "topic": "Réseaux professionnels",
+            "title": "DHCP initial",
+            "question": "Un client sans adresse recherche une configuration IPv4. Quel échange initial ?",
+            "correct": "Discover, Offer, Request, Acknowledge.",
+            "incorrect": "SYN, SYN-ACK, ACK.",
+            "explanation": "Le dialogue DORA permet au client de découvrir et accepter les paramètres du bail DHCP.",
+            "practice": "Identifie les quatre messages dans une capture de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "DHCP initial"
+            ]
+          },
+          {
+            "id": 1010,
+            "topic": "Réseaux professionnels",
+            "title": "Relais DHCP",
+            "question": "Les clients d'un VLAN distant n'obtiennent aucun bail, mais le serveur fonctionne localement. Vérifier quoi ?",
+            "correct": "Le relais DHCP, le chemin IP et le bon scope.",
+            "incorrect": "Seulement la durée du bail.",
+            "explanation": "Les diffusions DHCP ne traversent pas normalement les routeurs : un relais achemine les demandes vers le serveur.",
+            "practice": "Repère le relais et le pool associés à chaque sous-réseau.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Relais DHCP"
+            ]
+          },
+          {
+            "id": 1011,
+            "topic": "Réseaux professionnels",
+            "title": "Épuisement de pool",
+            "question": "Des postes existants fonctionnent mais aucun nouveau poste ne reçoit d'adresse. Hypothèse prioritaire ?",
+            "correct": "Pool épuisé ou baux indisponibles, à confirmer dans le serveur.",
+            "incorrect": "Une panne certaine du DNS public.",
+            "explanation": "L'état des baux et des réservations permet de distinguer saturation du pool et défaut de connectivité.",
+            "practice": "Calcule les adresses disponibles après les réservations.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Épuisement de pool"
+            ]
+          },
+          {
+            "id": 1012,
+            "topic": "Réseaux professionnels",
+            "title": "Réservation",
+            "question": "Une imprimante doit garder une adresse stable sans configuration manuelle sur l'appareil. Solution ?",
+            "correct": "Créer une réservation DHCP associée à son identifiant.",
+            "incorrect": "Fixer un bail extrêmement long pour tous les clients.",
+            "explanation": "Une réservation associe un client à une adresse choisie ; un bail long reste un bail dynamique.",
+            "practice": "Documente les exclusions et réservations du lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Réservation"
+            ]
+          },
+          {
+            "id": 1013,
+            "topic": "Réseaux professionnels",
+            "title": "Cache DNS",
+            "question": "Une IP DNS a été changée récemment et un client reçoit encore l'ancienne. Pourquoi ?",
+            "correct": "Un cache conserve la réponse jusqu'à expiration du TTL.",
+            "incorrect": "Le protocole DNS impose une propagation de 24 h.",
+            "explanation": "Le délai dépend des TTL et des différents caches, pas d'un délai universel.",
+            "practice": "Compare la réponse autoritaire et celle du résolveur.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Cache DNS"
+            ]
+          },
+          {
+            "id": 1014,
+            "topic": "Réseaux professionnels",
+            "title": "DNS autoritaire",
+            "question": "Quel serveur fait foi pour le contenu d'une zone DNS ?",
+            "correct": "Le serveur autoritaire de cette zone.",
+            "incorrect": "Le premier résolveur récursif accessible.",
+            "explanation": "Un résolveur interroge la chaîne ou répond depuis son cache ; l'autoritaire publie la zone.",
+            "practice": "Repère les serveurs NS d'un domaine de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "DNS autoritaire"
+            ]
+          },
+          {
+            "id": 1015,
+            "topic": "Réseaux professionnels",
+            "title": "CNAME",
+            "question": "Un alias www doit suivre un nom cible dont l'IP change. Quel enregistrement convient ?",
+            "correct": "Un CNAME, si le nom n'a pas d'autres enregistrements incompatibles.",
+            "incorrect": "Un PTR pointant vers le serveur web.",
+            "explanation": "CNAME délègue le nom à un autre nom ; PTR sert notamment à la résolution inverse.",
+            "practice": "Trace les étapes de résolution d'un alias.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CNAME"
+            ]
+          },
+          {
+            "id": 1016,
+            "topic": "Réseaux professionnels",
+            "title": "MX",
+            "question": "Deux MX ont des préférences 10 et 20. Lequel est essayé en priorité par convention ?",
+            "correct": "Le MX de préférence 10.",
+            "incorrect": "Le MX de préférence 20.",
+            "explanation": "Une valeur MX plus faible signifie préférée ; la disponibilité peut conduire vers le suivant.",
+            "practice": "Lis les MX d'une zone de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MX"
+            ]
+          },
+          {
+            "id": 1017,
+            "topic": "Réseaux professionnels",
+            "title": "Résolution inverse",
+            "question": "Pour retrouver le nom correspondant à une adresse avec DNS inverse, quel enregistrement est interrogé ?",
+            "correct": "PTR.",
+            "incorrect": "AAAA.",
+            "explanation": "Un PTR associe un nom à une adresse via une zone inverse ; il ne garantit pas l'identité de son propriétaire.",
+            "practice": "Teste la résolution directe et inverse d'un hôte local.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Résolution inverse"
+            ]
+          },
+          {
+            "id": 1018,
+            "topic": "Réseaux professionnels",
+            "title": "TCP retransmission",
+            "question": "Un fichier transféré par TCP subit des pertes de paquets. Pourquoi peut-il rester intact ?",
+            "correct": "TCP assure la livraison ordonnée des octets via ACK et retransmissions.",
+            "incorrect": "Chaque routeur conserve une copie intégrale du fichier.",
+            "explanation": "TCP gère la fiabilité du flux entre extrémités ; l'application peut aussi contrôler l'intégrité.",
+            "practice": "Observe les retransmissions dans une capture d'un lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "TCP retransmission"
+            ]
+          },
+          {
+            "id": 1019,
+            "topic": "Réseaux professionnels",
+            "title": "Fenêtre TCP",
+            "question": "Le récepteur traite les données lentement et annonce une fenêtre réduite. Pourquoi ?",
+            "correct": "Contrôler le débit de l'émetteur pour éviter de déborder le tampon.",
+            "incorrect": "Indiquer directement la taille maximale des trames Ethernet.",
+            "explanation": "La fenêtre de réception correspond au contrôle de flux ; elle diffère du MSS et de la congestion.",
+            "practice": "Compare fenêtre, MSS et RTT dans une capture.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Fenêtre TCP"
+            ]
+          },
+          {
+            "id": 1020,
+            "topic": "Réseaux professionnels",
+            "title": "UDP",
+            "question": "Une application voix privilégie la latence et tolère certaines pertes. Quel choix de transport est courant ?",
+            "correct": "UDP avec mécanismes applicatifs adaptés.",
+            "incorrect": "TCP obligatoire pour toute transmission multimédia.",
+            "explanation": "UDP n'impose pas de retransmission ou d'ordre ; l'application décide des mécanismes nécessaires.",
+            "practice": "Explique comment un tampon de gigue affecte la voix.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "UDP"
+            ]
+          },
+          {
+            "id": 1021,
+            "topic": "Réseaux professionnels",
+            "title": "MTU",
+            "question": "De petits échanges passent mais les gros paquets d'un tunnel échouent. Quel paramètre vérifier ?",
+            "correct": "MTU et découverte de la MTU de chemin.",
+            "incorrect": "Le nombre de serveurs DNS configurés.",
+            "explanation": "L'encapsulation augmente la taille ; une MTU inadaptée ou des messages ICMP bloqués peuvent perturber le chemin.",
+            "practice": "Calcule une MTU utile après encapsulation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MTU"
+            ]
+          },
+          {
+            "id": 1022,
+            "topic": "Réseaux professionnels",
+            "title": "Ping",
+            "question": "Un serveur répond à HTTPS mais pas au ping. Conclusion correcte ?",
+            "correct": "ICMP peut être filtré ; vérifier le service recherché.",
+            "incorrect": "Le serveur HTTPS est nécessairement indisponible.",
+            "explanation": "Un refus d'ICMP ne prouve pas une panne des couches supérieures.",
+            "practice": "Compare ping et un test TCP sur un service autorisé.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Ping"
+            ]
+          },
+          {
+            "id": 1023,
+            "topic": "Réseaux professionnels",
+            "title": "Traceroute",
+            "question": "Un saut intermédiaire ne répond pas, mais les suivants répondent. Que conclure ?",
+            "correct": "Il peut transmettre sans répondre aux messages de diagnostic.",
+            "incorrect": "Tous les paquets sont forcément perdus à ce saut.",
+            "explanation": "Les réponses ICMP des routeurs peuvent être filtrées ou limitées ; la destination reste l'indicateur principal.",
+            "practice": "Compare les résultats de plusieurs traces autorisées.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Traceroute"
+            ]
+          },
+          {
+            "id": 1024,
+            "topic": "Réseaux professionnels",
+            "title": "NAT",
+            "question": "Plusieurs clients privés utilisent une IP publique pour sortir. Comment les retours sont-ils associés ?",
+            "correct": "Par l'état de traduction, souvent avec les ports.",
+            "incorrect": "En ajoutant automatiquement tous les clients à la zone DNS publique.",
+            "explanation": "La traduction NAPT mémorise les correspondances des flux, notamment les ports distincts.",
+            "practice": "Dessine deux flux TCP utilisant une seule IP publique.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "NAT"
+            ]
+          },
+          {
+            "id": 1025,
+            "topic": "Réseaux professionnels",
+            "title": "Pare-feu stateful",
+            "question": "Une règle permet une connexion sortante TCP. Pourquoi les réponses peuvent revenir sans règle inverse large ?",
+            "correct": "Le pare-feu stateful suit les connexions établies.",
+            "incorrect": "Les paquets sortants contiennent une autorisation universelle.",
+            "explanation": "Les états de flux autorisent les retours compatibles avec les connexions suivies, selon la politique.",
+            "practice": "Compare politique stateful et règles stateless.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Pare-feu stateful"
+            ]
+          },
+          {
+            "id": 1026,
+            "topic": "Réseaux professionnels",
+            "title": "ACL ordre",
+            "question": "Une ACL traite les règles dans l'ordre et s'arrête au premier match. Une règle allow any précède deny admin. Effet ?",
+            "correct": "Le deny spécifique est masqué par l'autorisation précédente.",
+            "incorrect": "Le deny gagne systématiquement, quelle que soit sa position.",
+            "explanation": "Dans ce modèle, l'ordre des règles fait partie de la politique ; les règles générales doivent être maîtrisées.",
+            "practice": "Écris une ACL ordonnée pour deux zones de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "ACL ordre"
+            ]
+          },
+          {
+            "id": 1027,
+            "topic": "Réseaux professionnels",
+            "title": "Segmentation",
+            "question": "Un serveur applicatif parle à une base de données. Le VLAN utilisateur n'a pas besoin de la base. Bonne politique ?",
+            "correct": "Autoriser uniquement les flux applicatifs nécessaires entre zones.",
+            "incorrect": "Ouvrir tout l'accès inter-VLAN et compter sur le nom d'hôte.",
+            "explanation": "Les zones et listes d'accès limitent les déplacements latéraux et doivent être testées avec des flux autorisés et refusés.",
+            "practice": "Construis une matrice source-destination-port.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Segmentation"
+            ]
+          },
+          {
+            "id": 1028,
+            "topic": "Réseaux professionnels",
+            "title": "IPv6 link-local",
+            "question": "Deux hôtes IPv6 échangent des données sur un lien avec des adresses fe80::. Ces adresses sont-elles routables sur Internet ?",
+            "correct": "Non : elles ont une portée locale au lien.",
+            "incorrect": "Oui, à condition d'utiliser un résolveur IPv6.",
+            "explanation": "Les adresses link-local sont nécessaires à plusieurs fonctions IPv6 mais ne sont pas transmises au-delà du lien par les routeurs.",
+            "practice": "Repère l'adresse link-local d'une interface de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "IPv6 link-local"
+            ]
+          },
+          {
+            "id": 1029,
+            "topic": "Réseaux professionnels",
+            "title": "IPv6 NDP",
+            "question": "Quel mécanisme IPv6 découvre les voisins au niveau du lien au lieu d'ARP ?",
+            "correct": "Neighbor Discovery (ICMPv6).",
+            "incorrect": "DNS inverse uniquement.",
+            "explanation": "NDP utilise notamment Neighbor Solicitation et Advertisement pour la découverte des voisins.",
+            "practice": "Observe des messages NDP dans ton lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "IPv6 NDP"
+            ]
+          },
+          {
+            "id": 1030,
+            "topic": "Réseaux professionnels",
+            "title": "SLAAC",
+            "question": "Un routeur IPv6 doit annoncer le préfixe et les paramètres de route par défaut. Quel message ?",
+            "correct": "Router Advertisement.",
+            "incorrect": "DHCPv4 Offer.",
+            "explanation": "Les Router Advertisements aident les hôtes à configurer les adresses et routes IPv6 selon les indicateurs annoncés.",
+            "practice": "Représente le rôle d'un routeur dans SLAAC.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "SLAAC"
+            ]
+          },
+          {
+            "id": 1031,
+            "topic": "Réseaux professionnels",
+            "title": "Dual stack",
+            "question": "Un service fonctionne en IPv4, échoue en IPv6. Quel diagnostic ?",
+            "correct": "Tester AAAA, route, écoute et politique IPv6 séparément.",
+            "incorrect": "Supposer que NAT IPv4 couvre automatiquement IPv6.",
+            "explanation": "Les deux familles d'adresses ont des chemins, politiques et enregistrements distincts.",
+            "practice": "Compare l'écoute du service sur les deux familles.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Dual stack"
+            ]
+          },
+          {
+            "id": 1032,
+            "topic": "Réseaux professionnels",
+            "title": "Wi-Fi signal",
+            "question": "Le RSSI est bon mais les débits chutent aux heures chargées. Quelle hypothèse ?",
+            "correct": "Congestion du canal, contention ou interférences.",
+            "incorrect": "Le signal reçu prouve que le canal est libre.",
+            "explanation": "La puissance reçue n'indique ni la concurrence ni les retransmissions sur le médium partagé.",
+            "practice": "Compare occupation du canal et débit à deux horaires.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Wi-Fi signal"
+            ]
+          },
+          {
+            "id": 1033,
+            "topic": "Réseaux professionnels",
+            "title": "Wi-Fi roaming",
+            "question": "Un client reste connecté à un point d'accès faible malgré un AP voisin. Quel acteur décide généralement du roaming ?",
+            "correct": "Le client, éventuellement assisté par les fonctions réseau.",
+            "incorrect": "Le serveur DHCP impose toujours l'AP choisi.",
+            "explanation": "Le client décide habituellement de l'association ; des mécanismes peuvent aider la transition.",
+            "practice": "Compare RSSI, BSSID et interruptions en déplacement.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Wi-Fi roaming"
+            ]
+          },
+          {
+            "id": 1034,
+            "topic": "Réseaux professionnels",
+            "title": "PoE",
+            "question": "Un nouveau point d'accès démarre puis s'éteint sur un commutateur PoE très chargé. Vérifier quoi ?",
+            "correct": "Budget PoE et classe de puissance, plus câblage.",
+            "incorrect": "Uniquement la configuration MX DNS.",
+            "explanation": "La puissance disponible au port et au total peut limiter l'alimentation simultanée des équipements.",
+            "practice": "Additionne les consommations maximales pour un budget de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "PoE"
+            ]
+          },
+          {
+            "id": 1035,
+            "topic": "Réseaux professionnels",
+            "title": "NTP",
+            "question": "Les journaux de deux serveurs ont des heures incohérentes malgré des fuseaux identiques. Quelle vérification ?",
+            "correct": "Synchronisation NTP et décalage d'horloge.",
+            "incorrect": "Le type de câble Ethernet seulement.",
+            "explanation": "Des horloges synchronisées facilitent corrélation des événements et authentification ; le fuseau est une présentation distincte.",
+            "practice": "Compare l'heure de deux hôtes à une source de confiance.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "NTP"
+            ]
+          },
+          {
+            "id": 1036,
+            "topic": "Réseaux professionnels",
+            "title": "TLS et DNS",
+            "question": "Un site résout correctement son nom mais le client rejette le certificat. Quel diagnostic ?",
+            "correct": "Vérifier identité du certificat, chaîne de confiance et dates.",
+            "incorrect": "Changer l'adresse DNS jusqu'à supprimer l'alerte.",
+            "explanation": "La résolution DNS ne valide pas l'identité TLS. Le client vérifie nom, validité et chaîne.",
+            "practice": "Inspecte un certificat d'un service de test autorisé.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "TLS et DNS"
+            ]
+          },
+          {
+            "id": 1037,
+            "topic": "Réseaux professionnels",
+            "title": "Proxy HTTP",
+            "question": "Un navigateur fonctionne via proxy, mais un outil CLI échoue à sortir. Quelle raison ?",
+            "correct": "Les logiciels peuvent lire des paramètres proxy différents.",
+            "incorrect": "Le proxy transporte automatiquement tous les protocoles IP.",
+            "explanation": "Un proxy applicatif est distinct du routage et peut nécessiter une configuration propre à l'outil.",
+            "practice": "Compare les paramètres proxy navigateur et CLI dans le lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Proxy HTTP"
+            ]
+          },
+          {
+            "id": 1038,
+            "topic": "Réseaux professionnels",
+            "title": "VPN route",
+            "question": "Le VPN connecte mais les noms internes résolvent mal. Que vérifier en plus des routes ?",
+            "correct": "Les serveurs et domaines de résolution internes.",
+            "incorrect": "Uniquement l'indicateur connecté de l'interface.",
+            "explanation": "Un tunnel peut fonctionner sans appliquer le DNS interne ou les domaines de résolution attendus.",
+            "practice": "Compare les résolveurs avant et après connexion de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "VPN route"
+            ]
+          },
+          {
+            "id": 1039,
+            "topic": "Réseaux professionnels",
+            "title": "Routage asymétrique",
+            "question": "Les paquets aller traversent un pare-feu stateful, les retours un autre. Quelle conséquence possible ?",
+            "correct": "Les retours peuvent être rejetés faute d'état correspondant.",
+            "incorrect": "Les retours sont toujours acceptés parce que le protocole est TCP.",
+            "explanation": "Sans synchronisation d'état ou politique adaptée, les chemins asymétriques compliquent le suivi des flux.",
+            "practice": "Dessine les chemins aller-retour et identifie les équipements stateful.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Routage asymétrique"
+            ]
+          },
+          {
+            "id": 1040,
+            "topic": "Réseaux professionnels",
+            "title": "Basculement gateway",
+            "question": "Deux routeurs partagent une passerelle virtuelle pour un VLAN. Quel test de recette est utile ?",
+            "correct": "Couper le routeur actif en lab et mesurer reprise et pertes.",
+            "incorrect": "Vérifier seulement que les deux routeurs répondent au ping avant panne.",
+            "explanation": "La redondance doit être validée en situation de basculement, y compris les flux réellement utilisés.",
+            "practice": "Définis le temps de reprise acceptable et vérifie-le.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Basculement gateway"
+            ]
+          },
+          {
+            "id": 1041,
+            "topic": "Réseaux professionnels",
+            "title": "QoS",
+            "question": "Un lien est saturé et les appels voix se dégradent. Que peut améliorer une politique QoS adaptée ?",
+            "correct": "La priorité et la gestion de files selon les classes de trafic.",
+            "incorrect": "La capacité physique du lien sans modification de débit.",
+            "explanation": "QoS gère l'utilisation des ressources existantes ; elle ne crée pas de bande passante.",
+            "practice": "Conçois des classes de trafic sans affamer les autres flux.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "QoS"
+            ]
+          },
+          {
+            "id": 1042,
+            "topic": "Réseaux professionnels",
+            "title": "Latence et débit",
+            "question": "Un lien affiche 1 Gbit/s mais la connexion interactive reste lente. Deux mesures utiles ?",
+            "correct": "RTT et perte de paquets, en plus du débit utile.",
+            "incorrect": "Le débit nominal suffit à identifier le problème.",
+            "explanation": "Le débit nominal, la latence, les pertes et les congestions répondent à des questions différentes.",
+            "practice": "Mesure le RTT et le débit entre deux hôtes locaux.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Latence et débit"
+            ]
+          },
+          {
+            "id": 1043,
+            "topic": "Réseaux professionnels",
+            "title": "HTTP 502",
+            "question": "Un reverse proxy renvoie 502 et son propre service répond. Quel contrôle prioritaire ?",
+            "correct": "La communication et les réponses du service amont.",
+            "incorrect": "Changer le masque de tous les clients sans autre diagnostic.",
+            "explanation": "Un 502 indique un problème de réponse reçue par la passerelle ou le proxy de son amont.",
+            "practice": "Consulte les logs du proxy et du service amont de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "HTTP 502"
+            ]
+          },
+          {
+            "id": 1044,
+            "topic": "Réseaux professionnels",
+            "title": "Port en écoute",
+            "question": "La machine répond au ping mais le service TCP refuse immédiatement la connexion. Que vérifier ?",
+            "correct": "Processus à l'écoute, adresse de bind et règles de rejet.",
+            "incorrect": "Uniquement les baux DHCP des autres appareils.",
+            "explanation": "Une réponse RST peut venir d'un port sans écoute ou d'un équipement qui rejette ; la capture aide à localiser.",
+            "practice": "Vérifie les sockets d'écoute de ton serveur de test.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Port en écoute"
+            ]
+          },
+          {
+            "id": 1045,
+            "topic": "Réseaux professionnels",
+            "title": "Erreur CRC",
+            "question": "Les compteurs CRC d'un port augmentent sous charge. Où orienter le diagnostic ?",
+            "correct": "Câblage, transceiver et qualité du lien physique.",
+            "incorrect": "En priorité le cache DNS des applications.",
+            "explanation": "Des erreurs de trame suggèrent un problème de transmission ; isoler les composants avant remplacement.",
+            "practice": "Compare les compteurs avant et après changement de câble de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Erreur CRC"
+            ]
+          },
+          {
+            "id": 1046,
+            "topic": "Réseaux professionnels",
+            "title": "Duplex",
+            "question": "Sur un ancien lien Ethernet, une extrémité est full duplex forcé, l'autre half duplex. Quel risque ?",
+            "correct": "Erreurs et performances faibles dues au désaccord duplex.",
+            "incorrect": "Augmentation garantie de débit par compensation.",
+            "explanation": "Les modes incohérents affectent l'accès au médium et peuvent provoquer erreurs ou retransmissions.",
+            "practice": "Vérifie l'accord vitesse et duplex aux deux extrémités.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Duplex"
+            ]
+          },
+          {
+            "id": 1047,
+            "topic": "Réseaux professionnels",
+            "title": "Journal de changement",
+            "question": "Après modification réseau, une application tombe en panne. Quel artefact accélère le rollback ?",
+            "correct": "Configuration précédente versionnée et test de validation planifié.",
+            "incorrect": "Une capture du fond d'écran du poste administrateur.",
+            "explanation": "La référence avant changement et les critères de réussite permettent de revenir à un état connu avec preuves.",
+            "practice": "Rédige un plan rollback pour un changement de lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Journal de changement"
+            ]
+          },
+          {
+            "id": 1048,
+            "topic": "Réseaux professionnels",
+            "title": "Supervision",
+            "question": "Une sonde réseau dit UP mais les utilisateurs ne peuvent pas se connecter. Que manque-t-il ?",
+            "correct": "Un contrôle de disponibilité du service et du parcours utilisateur.",
+            "incorrect": "Un deuxième ping identique à la première sonde.",
+            "explanation": "La disponibilité d'un hôte n'est pas celle de l'application ; des mesures à plusieurs niveaux évitent ce faux positif.",
+            "practice": "Définis trois sondes couvrant réseau, service et fonction.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Supervision"
+            ]
+          }
+        ]
+      }
+    ],
+    "en": [
+      {
+        "id": "networking",
+        "labelKey": "Systèmes et réseaux",
+        "questions": [
+          {
+            "id": 1000,
+            "topic": "Professional networking",
+            "title": "CIDR",
+            "question": "A /27 subnet must host 29 devices plus a gateway. Is it large enough?",
+            "correct": "Yes: 30 usable host addresses.",
+            "incorrect": "No: /27 provides only 29 hosts.",
+            "explanation": "The block contains 32 addresses; network and broadcast consume two.",
+            "practice": "Calculate the boundaries of 192.0.2.64/27.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CIDR"
+            ]
+          },
+          {
+            "id": 1001,
+            "topic": "Professional networking",
+            "title": "Subnet mask selection",
+            "question": "How many host bits are needed for 61 devices and their IPv4 gateway?",
+            "correct": "6, because 2^6 - 2 = 62.",
+            "incorrect": "5, because 2^5 addresses are enough.",
+            "explanation": "A /26 is the smallest traditional block with 62 usable addresses.",
+            "practice": "Derive the dotted-decimal mask of /26.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Subnet mask selection"
+            ]
+          },
+          {
+            "id": 1002,
+            "topic": "Professional networking",
+            "title": "Route prefix",
+            "question": "Routes 10.0.0.0/8 and 10.10.0.0/16 exist. Which path matches 10.10.2.4?",
+            "correct": "The /16 route.",
+            "incorrect": "The /8 route if its metric is lower.",
+            "explanation": "The longest prefix match takes precedence over metrics for equivalent routes.",
+            "practice": "Inspect a lab routing table.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Route prefix"
+            ]
+          },
+          {
+            "id": 1003,
+            "topic": "Professional networking",
+            "title": "Gateway selection",
+            "question": "A host sends to a remote network. Which MAC address is used in the frame?",
+            "correct": "The local next hop's MAC.",
+            "incorrect": "The remote server's MAC.",
+            "explanation": "Routers re-encapsulate frames at each link while the IP destination remains remote unless translated.",
+            "practice": "Sketch a packet path across two subnets.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Gateway selection"
+            ]
+          },
+          {
+            "id": 1004,
+            "topic": "Professional networking",
+            "title": "ARP",
+            "question": "Two machines appear to use the same IPv4 address. Which clue is useful?",
+            "correct": "The same IPv4 alternates between two MACs in ARP cache.",
+            "incorrect": "The DNS TTL varies between requests.",
+            "explanation": "ARP maps IPv4 to MAC on a link. Alternating entries may indicate a conflict and need corroboration.",
+            "practice": "Inspect ARP cache after a local connection.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "ARP"
+            ]
+          },
+          {
+            "id": 1005,
+            "topic": "Professional networking",
+            "title": "VLAN",
+            "question": "Two management networks must share a switch without sharing broadcasts. What measure helps?",
+            "correct": "Assign distinct VLANs.",
+            "incorrect": "Assign different DNS names.",
+            "explanation": "VLANs separate Layer 2 broadcast domains; inter-VLAN routing must still be controlled.",
+            "practice": "Sketch two VLANs and their access ports.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "VLAN"
+            ]
+          },
+          {
+            "id": 1006,
+            "topic": "Professional networking",
+            "title": "802.1Q trunk",
+            "question": "A link between two switches must carry multiple VLANs. Which standard configuration?",
+            "correct": "A trunk with permitted VLANs at both ends.",
+            "incorrect": "An access port assigned to one VLAN.",
+            "explanation": "Tagged frames identify VLAN membership on a shared link.",
+            "practice": "Compare allowed VLAN lists at both ends of a lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "802.1Q trunk"
+            ]
+          },
+          {
+            "id": 1007,
+            "topic": "Professional networking",
+            "title": "L2 loop",
+            "question": "After a redundant link is connected, the network floods and MAC addresses keep moving. Check what?",
+            "correct": "STP state and physical loops.",
+            "incorrect": "Clients' recursive DNS.",
+            "explanation": "A Layer 2 loop can amplify broadcasts; STP blocks redundant paths to prevent loops.",
+            "practice": "Identify a blocked path in a lab topology.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "L2 loop"
+            ]
+          },
+          {
+            "id": 1008,
+            "topic": "Professional networking",
+            "title": "LACP",
+            "question": "Two aggregated 1 Gbit/s links carry a single TCP connection. Is 2 Gbit/s guaranteed?",
+            "correct": "No: typical distribution keeps a flow on one member.",
+            "incorrect": "Yes: each packet must be distributed equally.",
+            "explanation": "LACP coordinates aggregation; flow distribution depends on the device's hashing algorithm.",
+            "practice": "Compare one flow and several flows in measurements.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "LACP"
+            ]
+          },
+          {
+            "id": 1009,
+            "topic": "Professional networking",
+            "title": "Initial DHCP",
+            "question": "A client without an address seeks IPv4 configuration. What initial exchange?",
+            "correct": "Discover, Offer, Request, Acknowledge.",
+            "incorrect": "SYN, SYN-ACK, ACK.",
+            "explanation": "DORA lets a client discover and accept DHCP lease parameters.",
+            "practice": "Identify the four messages in a lab capture.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Initial DHCP"
+            ]
+          },
+          {
+            "id": 1010,
+            "topic": "Professional networking",
+            "title": "DHCP relay",
+            "question": "Clients in a remote VLAN get no leases, but the server works locally. Check what?",
+            "correct": "DHCP relay, IP path and the correct scope.",
+            "incorrect": "Only the lease duration.",
+            "explanation": "DHCP broadcasts normally do not cross routers: a relay forwards requests to the server.",
+            "practice": "Identify relay and pool for each subnet.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "DHCP relay"
+            ]
+          },
+          {
+            "id": 1011,
+            "topic": "Professional networking",
+            "title": "Pool exhaustion",
+            "question": "Existing devices work but no new device gets an address. What hypothesis is useful first?",
+            "correct": "Pool exhaustion or unavailable leases, confirmed on the server.",
+            "incorrect": "A definite public DNS outage.",
+            "explanation": "Lease and reservation state helps distinguish pool exhaustion from connectivity faults.",
+            "practice": "Calculate available addresses after reservations.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Pool exhaustion"
+            ]
+          },
+          {
+            "id": 1012,
+            "topic": "Professional networking",
+            "title": "Reservation",
+            "question": "A printer needs a stable address without manual device configuration. Solution?",
+            "correct": "Create a DHCP reservation tied to its identifier.",
+            "incorrect": "Set an extremely long lease for all clients.",
+            "explanation": "A reservation associates a client with a chosen address; a long lease remains dynamic.",
+            "practice": "Document lab exclusions and reservations.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Reservation"
+            ]
+          },
+          {
+            "id": 1013,
+            "topic": "Professional networking",
+            "title": "DNS cache",
+            "question": "A DNS address recently changed but one client still receives the old value. Why?",
+            "correct": "A cache retains the response until its TTL expires.",
+            "incorrect": "DNS enforces a 24-hour propagation period.",
+            "explanation": "Delay depends on TTLs and various caches, not a universal period.",
+            "practice": "Compare authoritative and resolver answers.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "DNS cache"
+            ]
+          },
+          {
+            "id": 1014,
+            "topic": "Professional networking",
+            "title": "Authoritative DNS",
+            "question": "Which server is authoritative for the contents of a DNS zone?",
+            "correct": "The authoritative server for that zone.",
+            "incorrect": "The first reachable recursive resolver.",
+            "explanation": "A resolver queries the chain or answers from cache; the authoritative server publishes the zone.",
+            "practice": "Identify NS servers for a test domain.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Authoritative DNS"
+            ]
+          },
+          {
+            "id": 1015,
+            "topic": "Professional networking",
+            "title": "CNAME",
+            "question": "A www alias should follow a target name whose IP changes. Which record fits?",
+            "correct": "A CNAME, if the name has no conflicting records.",
+            "incorrect": "A PTR pointing towards the web server.",
+            "explanation": "CNAME aliases one name to another; PTR is used for reverse resolution.",
+            "practice": "Trace resolution steps of an alias.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CNAME"
+            ]
+          },
+          {
+            "id": 1016,
+            "topic": "Professional networking",
+            "title": "MX",
+            "question": "Two MX records have preferences 10 and 20. Which is tried first by convention?",
+            "correct": "The MX with preference 10.",
+            "incorrect": "The MX with preference 20.",
+            "explanation": "A lower MX preference means preferred; availability can lead to the next.",
+            "practice": "Inspect MX records of a test zone.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MX"
+            ]
+          },
+          {
+            "id": 1017,
+            "topic": "Professional networking",
+            "title": "Reverse resolution",
+            "question": "To look up a name corresponding to an IP using reverse DNS, which record is queried?",
+            "correct": "PTR.",
+            "incorrect": "AAAA.",
+            "explanation": "A PTR maps an address through a reverse zone; it does not prove the owner's identity.",
+            "practice": "Test forward and reverse resolution of a local host.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Reverse resolution"
+            ]
+          },
+          {
+            "id": 1018,
+            "topic": "Professional networking",
+            "title": "TCP retransmission",
+            "question": "A file transferred over TCP experiences packet loss. Why can it still arrive intact?",
+            "correct": "TCP provides ordered byte delivery using acknowledgments and retransmissions.",
+            "incorrect": "Every router keeps a full file copy.",
+            "explanation": "TCP manages end-to-end stream reliability; the application may also verify integrity.",
+            "practice": "Observe retransmissions in a lab capture.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "TCP retransmission"
+            ]
+          },
+          {
+            "id": 1019,
+            "topic": "Professional networking",
+            "title": "TCP window",
+            "question": "The receiver processes data slowly and advertises a small window. Why?",
+            "correct": "Control sender rate to avoid overflowing the buffer.",
+            "incorrect": "Directly advertise the maximum Ethernet frame size.",
+            "explanation": "The receive window handles flow control; it differs from MSS and congestion control.",
+            "practice": "Compare receive window, MSS and RTT in a capture.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "TCP window"
+            ]
+          },
+          {
+            "id": 1020,
+            "topic": "Professional networking",
+            "title": "UDP",
+            "question": "A voice application favors latency and tolerates some loss. What transport is common?",
+            "correct": "UDP with suitable application mechanisms.",
+            "incorrect": "TCP mandatory for all multimedia.",
+            "explanation": "UDP imposes no retransmission or ordering; the application chooses needed mechanisms.",
+            "practice": "Explain how a jitter buffer affects voice.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "UDP"
+            ]
+          },
+          {
+            "id": 1021,
+            "topic": "Professional networking",
+            "title": "MTU",
+            "question": "Small exchanges work but large packets in a tunnel fail. Which parameter should be checked?",
+            "correct": "MTU and path MTU discovery.",
+            "incorrect": "The number of configured DNS servers.",
+            "explanation": "Encapsulation adds overhead; an unsuitable MTU or blocked ICMP messages can disrupt the path.",
+            "practice": "Calculate effective MTU after encapsulation.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "MTU"
+            ]
+          },
+          {
+            "id": 1022,
+            "topic": "Professional networking",
+            "title": "Ping",
+            "question": "A server responds to HTTPS but not ping. What is the correct conclusion?",
+            "correct": "ICMP may be filtered; test the intended service.",
+            "incorrect": "The HTTPS server must be unavailable.",
+            "explanation": "Failure to respond to ICMP does not prove failure of higher layers.",
+            "practice": "Compare ping with a TCP test against an authorized service.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Ping"
+            ]
+          },
+          {
+            "id": 1023,
+            "topic": "Professional networking",
+            "title": "Traceroute",
+            "question": "An intermediate hop does not reply but later hops do. What conclusion follows?",
+            "correct": "It may forward traffic without replying to diagnostic probes.",
+            "incorrect": "All packets are necessarily lost at that hop.",
+            "explanation": "Router ICMP replies may be filtered or rate-limited; destination behavior is the key indicator.",
+            "practice": "Compare results of several authorized traces.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Traceroute"
+            ]
+          },
+          {
+            "id": 1024,
+            "topic": "Professional networking",
+            "title": "NAT",
+            "question": "Multiple private clients use one public IP for outbound access. How are replies associated?",
+            "correct": "Through translation state, often using ports.",
+            "incorrect": "By automatically adding every client to public DNS.",
+            "explanation": "NAPT maintains flow mappings, including distinct ports.",
+            "practice": "Sketch two TCP flows sharing one public IP.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "NAT"
+            ]
+          },
+          {
+            "id": 1025,
+            "topic": "Professional networking",
+            "title": "Stateful firewall",
+            "question": "A rule permits an outbound TCP connection. Why may replies return without a broad reverse rule?",
+            "correct": "The stateful firewall tracks established connections.",
+            "incorrect": "Outbound packets carry a universal authorization.",
+            "explanation": "Flow states allow compatible return traffic according to policy.",
+            "practice": "Compare stateful policy and stateless rules.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Stateful firewall"
+            ]
+          },
+          {
+            "id": 1026,
+            "topic": "Professional networking",
+            "title": "ACL order",
+            "question": "An ACL uses first-match evaluation. An allow-any rule precedes deny-admin. Effect?",
+            "correct": "The specific deny is shadowed by the prior allow.",
+            "incorrect": "The deny always wins regardless of position.",
+            "explanation": "With this model, rule order is part of policy; broad rules must be controlled.",
+            "practice": "Write an ordered ACL for two lab zones.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "ACL order"
+            ]
+          },
+          {
+            "id": 1027,
+            "topic": "Professional networking",
+            "title": "Segmentation",
+            "question": "An application server talks to a database. User VLAN does not need the database. Good policy?",
+            "correct": "Permit only required application flows between zones.",
+            "incorrect": "Open all inter-VLAN traffic and rely on hostname.",
+            "explanation": "Zones and access rules limit lateral movement and should be tested for allowed and denied flows.",
+            "practice": "Build a source-destination-port matrix.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Segmentation"
+            ]
+          },
+          {
+            "id": 1028,
+            "topic": "Professional networking",
+            "title": "IPv6 link-local",
+            "question": "Two IPv6 hosts exchange data on a link with fe80:: addresses. Are those addresses Internet-routable?",
+            "correct": "No: they have link-local scope.",
+            "incorrect": "Yes, as long as an IPv6 resolver is used.",
+            "explanation": "Link-local addresses support multiple IPv6 functions but routers do not forward them beyond the link.",
+            "practice": "Identify a lab interface's link-local address.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "IPv6 link-local"
+            ]
+          },
+          {
+            "id": 1029,
+            "topic": "Professional networking",
+            "title": "IPv6 NDP",
+            "question": "Which IPv6 mechanism discovers neighbors on the link instead of ARP?",
+            "correct": "Neighbor Discovery (ICMPv6).",
+            "incorrect": "Reverse DNS only.",
+            "explanation": "NDP uses Neighbor Solicitation and Advertisement among other messages for neighbor discovery.",
+            "practice": "Observe NDP messages in your lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "IPv6 NDP"
+            ]
+          },
+          {
+            "id": 1030,
+            "topic": "Professional networking",
+            "title": "SLAAC",
+            "question": "An IPv6 router needs to announce the prefix and default route. Which message?",
+            "correct": "Router Advertisement.",
+            "incorrect": "DHCPv4 Offer.",
+            "explanation": "Router advertisements help hosts configure IPv6 addresses and routes according to advertised flags.",
+            "practice": "Diagram a router's role in SLAAC.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "SLAAC"
+            ]
+          },
+          {
+            "id": 1031,
+            "topic": "Professional networking",
+            "title": "Dual stack",
+            "question": "A service works over IPv4 but fails over IPv6. What diagnosis is useful?",
+            "correct": "Test AAAA, routing, listener and IPv6 policy separately.",
+            "incorrect": "Assume IPv4 NAT automatically covers IPv6.",
+            "explanation": "The two address families have distinct paths, policies and records.",
+            "practice": "Compare the service listener for both families.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Dual stack"
+            ]
+          },
+          {
+            "id": 1032,
+            "topic": "Professional networking",
+            "title": "Wi-Fi signal",
+            "question": "RSSI is good but throughput drops during busy hours. Which hypothesis fits?",
+            "correct": "Channel congestion, contention or interference.",
+            "incorrect": "Received signal strength proves the channel is free.",
+            "explanation": "Signal strength indicates neither contention nor retransmissions on the shared medium.",
+            "practice": "Compare channel utilization and throughput at two times.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Wi-Fi signal"
+            ]
+          },
+          {
+            "id": 1033,
+            "topic": "Professional networking",
+            "title": "Wi-Fi roaming",
+            "question": "A client stays connected to a weak AP despite a nearby AP. Who generally decides roaming?",
+            "correct": "The client, possibly assisted by network features.",
+            "incorrect": "The DHCP server always enforces the chosen AP.",
+            "explanation": "Clients usually decide association; mechanisms may assist transitions.",
+            "practice": "Compare RSSI, BSSID and interruptions while moving.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Wi-Fi roaming"
+            ]
+          },
+          {
+            "id": 1034,
+            "topic": "Professional networking",
+            "title": "PoE",
+            "question": "A new AP boots then shuts down on a heavily loaded PoE switch. Check what?",
+            "correct": "PoE budget and power class, plus cabling.",
+            "incorrect": "Only the DNS MX configuration.",
+            "explanation": "Available per-port and aggregate power can limit simultaneous operation.",
+            "practice": "Sum maximum consumption for a lab power budget.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "PoE"
+            ]
+          },
+          {
+            "id": 1035,
+            "topic": "Professional networking",
+            "title": "NTP",
+            "question": "Logs from two servers show inconsistent times despite identical time zones. What check?",
+            "correct": "NTP synchronization and clock offset.",
+            "incorrect": "Only the Ethernet cable type.",
+            "explanation": "Synchronized clocks help event correlation and authentication; time zones are distinct presentation settings.",
+            "practice": "Compare two hosts' clocks against a trusted source.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "NTP"
+            ]
+          },
+          {
+            "id": 1036,
+            "topic": "Professional networking",
+            "title": "TLS and DNS",
+            "question": "A site resolves its name correctly but the client rejects its certificate. What diagnosis?",
+            "correct": "Check certificate identity, trust chain and dates.",
+            "incorrect": "Change DNS address until the warning disappears.",
+            "explanation": "DNS resolution does not validate TLS identity. The client checks hostname, validity and trust chain.",
+            "practice": "Inspect a certificate from an authorized test service.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "TLS and DNS"
+            ]
+          },
+          {
+            "id": 1037,
+            "topic": "Professional networking",
+            "title": "HTTP proxy",
+            "question": "A browser works through a proxy but a CLI tool cannot reach outside. Why?",
+            "correct": "Software may use different proxy settings.",
+            "incorrect": "The proxy automatically transports every IP protocol.",
+            "explanation": "An application proxy differs from routing and may require tool-specific settings.",
+            "practice": "Compare browser and CLI proxy settings in the lab.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "HTTP proxy"
+            ]
+          },
+          {
+            "id": 1038,
+            "topic": "Professional networking",
+            "title": "VPN routing",
+            "question": "The VPN connects but internal names resolve incorrectly. What should be checked besides routes?",
+            "correct": "Internal DNS servers and search domains.",
+            "incorrect": "Only the interface's connected indicator.",
+            "explanation": "A tunnel may work without applying the expected internal DNS or search domains.",
+            "practice": "Compare resolvers before and after a lab connection.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "VPN routing"
+            ]
+          },
+          {
+            "id": 1039,
+            "topic": "Professional networking",
+            "title": "Asymmetric routing",
+            "question": "Forward packets traverse one stateful firewall, replies another. Possible consequence?",
+            "correct": "Replies may be dropped because corresponding state is absent.",
+            "incorrect": "Replies are always accepted because TCP is used.",
+            "explanation": "Without state synchronization or suitable policy, asymmetric paths complicate tracking.",
+            "practice": "Sketch paths in both directions and identify stateful devices.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Asymmetric routing"
+            ]
+          },
+          {
+            "id": 1040,
+            "topic": "Professional networking",
+            "title": "Gateway failover",
+            "question": "Two routers share a virtual gateway for one VLAN. What acceptance test is useful?",
+            "correct": "Disconnect the active router in a lab and measure recovery and loss.",
+            "incorrect": "Only verify both routers respond to ping before failure.",
+            "explanation": "Redundancy must be verified during failover, including actual application flows.",
+            "practice": "Define acceptable recovery time and verify it.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Gateway failover"
+            ]
+          },
+          {
+            "id": 1041,
+            "topic": "Professional networking",
+            "title": "QoS",
+            "question": "A saturated link causes voice calls to degrade. What can suitable QoS improve?",
+            "correct": "Priority and queue handling by traffic class.",
+            "incorrect": "Physical link capacity without any bitrate change.",
+            "explanation": "QoS manages existing resources; it does not create bandwidth.",
+            "practice": "Design traffic classes without starving other flows.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "QoS"
+            ]
+          },
+          {
+            "id": 1042,
+            "topic": "Professional networking",
+            "title": "Latency and throughput",
+            "question": "A link reports 1 Gbit/s but interactive connections remain slow. Useful measurements?",
+            "correct": "RTT and packet loss, in addition to useful throughput.",
+            "incorrect": "Nominal bitrate is enough to identify the problem.",
+            "explanation": "Nominal rate, latency, loss and congestion answer different questions.",
+            "practice": "Measure RTT and throughput between two local hosts.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Latency and throughput"
+            ]
+          },
+          {
+            "id": 1043,
+            "topic": "Professional networking",
+            "title": "HTTP 502",
+            "question": "A reverse proxy returns 502 but its service itself responds. What first check?",
+            "correct": "Communication with and responses from the upstream service.",
+            "incorrect": "Change every client's subnet mask without diagnosing.",
+            "explanation": "A 502 indicates a problem with the gateway or proxy's upstream response.",
+            "practice": "Inspect lab proxy and upstream service logs.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "HTTP 502"
+            ]
+          },
+          {
+            "id": 1044,
+            "topic": "Professional networking",
+            "title": "Listening port",
+            "question": "A machine answers ping but its TCP service immediately refuses a connection. What should be checked?",
+            "correct": "Listening process, bind address and rejection rules.",
+            "incorrect": "Only DHCP leases on other devices.",
+            "explanation": "A reset can come from an unlistened port or a rejecting device; capture helps locate it.",
+            "practice": "Inspect listening sockets on your test server.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Listening port"
+            ]
+          },
+          {
+            "id": 1045,
+            "topic": "Professional networking",
+            "title": "CRC errors",
+            "question": "A port's CRC error counter increases under load. Where should diagnosis focus?",
+            "correct": "Cabling, transceiver and physical link quality.",
+            "incorrect": "Primarily the apps' DNS cache.",
+            "explanation": "Frame errors suggest transmission issues; isolate components before replacement.",
+            "practice": "Compare counters before and after changing a lab cable.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "CRC errors"
+            ]
+          },
+          {
+            "id": 1046,
+            "topic": "Professional networking",
+            "title": "Duplex",
+            "question": "On an older Ethernet link one end is forced full duplex and the other half duplex. Risk?",
+            "correct": "Errors and poor performance due to duplex mismatch.",
+            "incorrect": "Guaranteed rate increase through compensation.",
+            "explanation": "Inconsistent modes affect medium access and may cause errors or retransmissions.",
+            "practice": "Check speed and duplex agreement at both ends.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Duplex"
+            ]
+          },
+          {
+            "id": 1047,
+            "topic": "Professional networking",
+            "title": "Change record",
+            "question": "After a network change an application fails. Which artifact speeds rollback?",
+            "correct": "Versioned previous configuration and a planned validation test.",
+            "incorrect": "A screenshot of the administrator's wallpaper.",
+            "explanation": "A pre-change baseline and success criteria allow evidence-backed recovery to a known state.",
+            "practice": "Write a rollback plan for a lab change.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Change record"
+            ]
+          },
+          {
+            "id": 1048,
+            "topic": "Professional networking",
+            "title": "Monitoring",
+            "question": "A network probe reports UP but users cannot connect. What is missing?",
+            "correct": "A check of service availability and the user journey.",
+            "incorrect": "A second ping identical to the first probe.",
+            "explanation": "Host availability is not application availability; multi-layer checks avoid this false positive.",
+            "practice": "Define three probes covering network, service and function.",
+            "reference": null,
+            "source": "native-practice",
+            "searchTerms": [
+              "Monitoring"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

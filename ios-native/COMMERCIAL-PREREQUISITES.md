@@ -52,7 +52,7 @@ Ces étapes ont un coût ou demandent une décision : rien n'est fait sans accor
    - créer un client OAuth « iOS » dans Google Cloud Console pour `com.vekaid.app` ;
    - renseigner `VEKAIDGoogleClientID` (forme `…apps.googleusercontent.com`) dans l'Info.plist de la build ;
    - ajouter le logo officiel « G » selon les règles de marque de Google, fichier fourni par Google : l'app n'en dessine pas d'approximatif ;
-   - sur l'App Store, la règle 4.8 impose Sign in with Apple dès que Google est proposé, donc Apple et Google partent ensemble.
+   - la règle 4.8 exige, pour les connexions tierces au compte principal, une option équivalente respectueuse de la confidentialité (avec exceptions précises). Pour VEKAID, retenir Sign in with Apple comme cette option ; Google et GitHub lorsqu'ils servent à l'identification du compte principal ne doivent pas être soumis avec cette option inactive. Un connecteur GitHub distinct pour consulter des dépôts n'est pas à lui seul un compte principal. Voir le [dossier vidéo 16](SIGN-IN-VIDEO-16.md).
 4. **Abonnements dans App Store Connect** (après le point 1) :
    - créer le groupe et les deux produits avec les mêmes identifiants ;
    - décider des prix réels, du contenu Premium et de l'essai éventuel ;

@@ -1,0 +1,72 @@
+name: Native UX candidate review
+on:
+  push:
+    branches:
+      - fix/native-ux-interaction-2026
+      - fix/native-45-screen-review
+    paths:
+      - 'ios-native/**'
+      - '.github/workflows/native-ux-review.yml'
+permissions:
+  contents: read
+jobs:
+  visual:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios-native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate project before simulator boot
+        run: |
+          set -euo pipefail
+          XCODE=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          # Match the successful unsigned IPA setup; do not disable Homebrew sandboxing.
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+          xcodegen generate
+          test -d VEKAID.xcodeproj
+      - name: Choose iPhone simulator after tool setup
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-26" in k for x in v if x["name"].startswith("iPhone")))')
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$DEVICE" -b
+      - name: Build native app and UI tests
+        run: |
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath ux-build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- build-for-testing
+      # Reuse reversible mission evidence (51473190397). Review the changed onboarding-independent Home composer and unresolved workspace journey.
+      - name: Record actual native interaction journeys
+        run: |
+          set -euo pipefail
+          mkdir -p ux-evidence
+          git rev-parse HEAD > ux-evidence/source-sha.txt
+          xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force ux-evidence/native-interactions.mp4 &
+          REC=$!
+          trap 'kill -INT "$REC" 2>/dev/null || true; wait "$REC" || true' EXIT
+          xcodebuild -project VEKAID.xcodeproj -scheme VEKAID -destination "platform=iOS Simulator,id=$DEVICE" -parallel-testing-enabled NO -derivedDataPath ux-build -resultBundlePath NativeUX.xcresult CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 -only-testing:VEKAIDUITests/ProductJourneyTests/testHomeMissionComposerCancelsAndSavesWithoutLeavingHome -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeAppleGlassTabBarAndFilters -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeNavigationAndMissionSurvivesRelaunch -only-testing:VEKAIDUITests/ProductJourneyTests/testCertificationCenterOpensRelatedLessonWithoutEmptySearch -only-testing:VEKAIDUITests/ProductJourneyTests/testAcademyFindsDP700AndExposesOfficialPreparation -only-testing:VEKAIDUITests/ProductJourneyTests/testAcademyCloudCareerOpensARealLesson -only-testing:VEKAIDUITests/ProductJourneyTests/testAcademyOpensTheLocalSkillsEvidenceRegister -only-testing:VEKAIDUITests/ProductJourneyTests/testNativeGlobalSearchOpensReleaseChecklist -only-testing:VEKAIDUITests/ProductJourneyTests/testLiveOpensOfflineWindowsReportWithoutPairing -only-testing:VEKAIDUITests/ProductJourneyTests/testProfileGuideReopensIntroductionWithoutResettingOnboarding -only-testing:VEKAIDUITests/AcademySessionJourneyTests/testNetworkingPracticeContinuesAfterCorrectAndIncorrectAnswers -only-testing:VEKAIDUITests/ProductJourneyTests/testAcademyCertificationEmptySearchCanReset -only-testing:VEKAIDUITests/ProductJourneyTests/testOptionalReminderAndFeedbackWithoutAutomaticPermissionOrSend -only-testing:VEKAIDUITests/ProductJourneyTests/testLocalMetricsAreOffByDefaultAndCanBeDisabled test-without-building
+      - name: Export actual simulator screenshots
+        if: always()
+        run: |
+          if [ -d NativeUX.xcresult ]; then
+            xcrun xcresulttool export attachments --path NativeUX.xcresult --output-path ux-attachments
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: VEKAID-native-UX-evidence
+          path: |
+            ios-native/ux-evidence/
+            ios-native/ux-attachments/
+            ios-native/NativeUX.xcresult/
+          if-no-files-found: warn
+          retention-days: 7

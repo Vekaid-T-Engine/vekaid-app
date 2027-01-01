@@ -22,6 +22,8 @@ struct NativeMissionImportView: View {
         VEKAIDSignatureForm {
             Section {
                 Text(copy.text(.importHint))
+                Text(NativeCodeRuleBook.text("Depuis VEKAID Web, exporte tes missions au format JSON dans Fichiers. Sélectionne ce fichier ici, lis l’aperçu puis confirme uniquement les ajouts que tu souhaites. Ce transfert est manuel, pas une synchronisation.", "From VEKAID Web, export your missions as a JSON file in Files. Select that file here, review the preview and confirm only the additions you want. This is a manual transfer, not synchronization.", locale: language.identifier))
+                    .font(.subheadline).foregroundStyle(.secondary)
                 Button(copy.text(.choose)) { choosing = true }
                     .disabled(reading)
                     .accessibilityIdentifier("native-mission-select-backup")

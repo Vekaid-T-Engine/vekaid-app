@@ -1,0 +1,13 @@
+# Video 15 — a useful reminder before the weekly review
+
+26 December 2026. @GUHMP4, d33d55eb05e04a8dab42025ba63901c4.mp4, 59.17 s, SHA-256 `0db472e0201aef383f1d444a2e54b7d2ef5dda9e11d6463928a8512d8489337e`. Visual/caption sampling, audio not transcribed; historical duplicate status unverified.
+
+- 00:12–00:25: reminders before genuine milestones, including trial and plan end. VEKAID's first release is free; no trial, billing, plan-expiry claim or trial-expiry notification added.
+- 00:30–00:36: 2017 Airship vendor study shown; correlation is not proof of cause or VEKAID retention. No numeric effect adopted.
+- 00:41–00:46: schedule a useful planning reminder two days before a user-relevant checkpoint; request authorization with context. Apple: https://developer.apple.com/documentation/usernotifications/uncalendarnotificationtrigger
+
+## Decision and implementation
+Reuse video 06 daily and inactivity reminders, not another notification system. Profile > Academy reminders now offers a third mutually exclusive mode: weekly preparation. User chooses a weekly review weekday and reminder clock time, the device schedules a repeating weekday two calendar days earlier (Sunday review → Friday notification). It helps prepare upcoming study without inferring an actual deadline or plan from user data. Weekday labels follow the chosen locale; 16 new copy rows. Generic lock-screen copy, no mission titles, content, identifiers, remote push, tracking, paid service or premium activation. One existing identifier replaces the previous mode; explicit Save only, validate before any permission prompt, clear old delivered reminder after a successful explicit save. Existing daily/inactivity continue. Only inactivity rearms on foreground. Restores weekly review day from scheduled trigger; no implicit weekly schedule for an existing installation. Apple controls delivery, including Focus and local calendar/time changes.
+
+## Acceptance recipe
+Two new unit tests verify all seven weekday wrap cases, invalid inputs, time, repeating trigger, existing modes and localization; existing preference test extended. On physical iPhone verify opt-in/denial, Friday at chosen time for Sunday review, Monday review wraps to Saturday, switching daily/inactivity/weekly retains exactly one identifier, next scheduled date and reopen restoration, disabling pending/delivered alarms, existing preference migration, local time/DST, offline, RTL/Dynamic Type and notification delivery. Reuse video 06 tests and current candidate evidence. No Swift/Xcode in this context; native tests not run. No merge or IPA. No claim of actual improved retention.

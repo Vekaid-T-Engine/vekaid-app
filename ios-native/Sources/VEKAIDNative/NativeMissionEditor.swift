@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct NativeMissionEditor: View {
     @Environment(\.dismiss) private var dismiss
@@ -17,6 +20,10 @@ struct NativeMissionEditor: View {
     @State private var tests: String
     @State private var failed = false
     @State private var verificationExpanded = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.vekaidReduceMotion) private var appReduceMotion
+    private var reduceMotion: Bool { systemReduceMotion || appReduceMotion }
+    @FocusState private var titleFocused: Bool
 
     init(mission: Mission, language: NativeShellLocale, creating: Bool = false, write: @escaping (Mission) -> Bool) {
         self.mission = mission
@@ -40,15 +47,33 @@ struct NativeMissionEditor: View {
     }
 
     var body: some View {
-        VEKAIDSignatureForm {
-            VEKAIDSection(language.text(.missions)) {
+        NativeProductCanvas {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 12) {
+                    Image(systemName: creating ? "square.and.pencil" : (completed ? "checkmark.circle.fill" : "scope"))
+                        .font(.title.weight(.medium))
+                        .foregroundStyle(VEKAIDTheme.accessibleAccent)
+                        .frame(width: 48, height: 48)
+                        .background(VEKAIDTheme.surfaceRaised, in: Circle())
+                        .accessibilityHidden(true)
+                    Text(creating ? language.text(.newMission) : copy.text(.details))
+                        .font(.largeTitle.weight(.bold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 Text(language.text(.missionTitle))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(VEKAIDTheme.muted)
                     .accessibilityHidden(true)
                 TextField(language.text(.missionTitle), text: $title)
+                    .font(.title3.weight(.semibold))
+                    .focused($titleFocused)
+                    .submitLabel(.done)
+                    .onSubmit { titleFocused = false }
                     .accessibilityLabel(Text(language.text(.missionTitle)))
                     .accessibilityIdentifier("native-mission-editor-title")
+                    .padding(14)
+                    .background(VEKAIDTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
                 if !title.isEmpty && NativeMissionChanges.title(title) == nil {
                     limitNotice(id: "title")
                 }
@@ -56,18 +81,20 @@ struct NativeMissionEditor: View {
                     Toggle(language.text(.completedStatus), isOn: $completed)
                 }
             }
-            VEKAIDSection(copy.text(.context)) {
+            NativeUXPanel(title: copy.text(.context), icon: "text.alignleft", concentricFields: true) {
                 notes(copy.text(.contextPrompt), $context)
             }
-            VEKAIDSection(copy.text(.outcome)) {
+            NativeUXPanel(title: copy.text(.outcome), icon: "target", concentricFields: true) {
                 TextField(copy.text(.outcomePrompt), text: $outcome, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.outcomePrompt)))
                     .accessibilityIdentifier("native-mission-outcome")
                     .lineLimit(2...5)
+                    .padding(12)
+                    .vekaidConcentricSurface(VEKAIDTheme.surfaceRaised, fallbackRadius: 12)
                 if outcome.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "outcome") }
             }
             if creating {
-                VStack(alignment: .leading) {
+                NativeUXPanel(title: copy.text(.verification), icon: "checklist", concentricFields: true) {
                     DisclosureGroup(isExpanded: $verificationExpanded) {
                         verificationFields
                     } label: {
@@ -81,14 +108,16 @@ struct NativeMissionEditor: View {
                     }
                 }
             } else {
-                VEKAIDSection(copy.text(.verification)) {
+                NativeUXPanel(title: copy.text(.verification), icon: "checklist", concentricFields: true) {
                     verificationFields
                 }
             }
-            VEKAIDSection(copy.text(.evidence)) {
+            NativeUXPanel(title: copy.text(.evidence), icon: "doc.badge.checkmark", concentricFields: true) {
                 TextField(copy.text(.evidencePrompt), text: $evidence, axis: .vertical)
                     .accessibilityLabel(Text(copy.text(.evidencePrompt)))
                     .lineLimit(2...5)
+                    .padding(12)
+                    .vekaidConcentricSurface(VEKAIDTheme.surfaceRaised, fallbackRadius: 12)
                 if evidence.utf16.count > NativeMissionChanges.maxNote { limitNotice(id: "evidence") }
                 Text(copy.text(.linkPolicy))
                     .font(.footnote).foregroundStyle(.secondary)
@@ -98,12 +127,18 @@ struct NativeMissionEditor: View {
             }
         }
         .onChange(of: updated) { _ in failed = false }
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: verificationExpanded)
         .navigationTitle(creating ? language.text(.newMission) : copy.text(.details))
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(copy.text(.save)) {
                     guard let updated else { return }
-                    if write(updated) { dismiss() } else { failed = true }
+                    if write(updated) {
+                        #if canImport(UIKit)
+                        if !creating { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+                        #endif
+                        dismiss()
+                    } else { failed = true }
                 }.disabled(updated == nil || (!creating && updated == mission))
             }
         }
@@ -119,6 +154,8 @@ struct NativeMissionEditor: View {
             TextField(label, text: value, axis: .vertical)
                 .accessibilityLabel(Text(label))
                 .lineLimit(2...5)
+                .padding(12)
+                .vekaidConcentricSurface(VEKAIDTheme.surfaceRaised, fallbackRadius: 12)
             if value.wrappedValue.utf16.count > NativeMissionChanges.maxNote {
                 limitNotice(id: id)
             }

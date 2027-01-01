@@ -3,7 +3,10 @@ import XCTest
 extension XCUIElement {
     /// The floating VEKAID dock replaced the hidden system tab bar: query its real buttons by label.
     func dockButton(_ title: String) -> XCUIElement {
-        buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "vekaid.dock.", title)).firstMatch
+        if #available(iOS 26.0, *) {
+            return tabBars.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", title, title)).firstMatch
+        }
+        return buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label == %@", "vekaid.dock.", title)).firstMatch
     }
 
     /// Taps a dock button where a finger would. The dock floats over scrolling content and the
@@ -55,6 +58,11 @@ extension XCUIApplication {
     func isClearOfDock(_ element: XCUIElement) -> Bool {
         guard element.exists, element.isHittable else { return false }
         guard element.frame.minY >= topEdge else { return false }
+        if #available(iOS 26.0, *) {
+            let bar = tabBars.firstMatch
+            if !bar.exists { return true }
+            return element.frame.maxY <= bar.frame.minY
+        }
         let dock = buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "vekaid.dock.")).firstMatch
         guard dock.exists else { return true }
         // Dock buttons sit 5 pt inside the dock's rounded panel.
@@ -71,8 +79,11 @@ extension XCUIApplication {
     /// the dock and of the navigation bar. A `swipeUp()` fling can carry a row past the top, under
     /// the navigation bar, where the following tap is lost (run 47754807810, certification lesson).
     func reveal(_ element: XCUIElement, attempts: Int) {
-        for _ in 0..<(attempts * 2) where !isClearOfDock(element) {
-            let above = element.exists && element.frame.maxY > 0 && element.frame.minY < topEdge
+        for index in 0..<(attempts * 2) where !isClearOfDock(element) {
+            // A virtualized row may not exist until scrolled into view. Search both directions.
+            let above = element.exists
+                ? (element.frame.maxY > 0 && element.frame.minY < topEdge)
+                : index >= attempts
             let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.42 : 0.72))
             let end = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.72 : 0.42))
             start.press(forDuration: 0.05, thenDragTo: end)
