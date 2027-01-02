@@ -28,9 +28,38 @@ struct NativeBriefingView: View {
         "zh-Hans": ("标为已读", "标为未读"),
     ]
 
-    private func readingAction(_ url: URL) -> String {
+    @State private var unreadFirst = false
+    private static let listActions: [String: (String, String)] = [
+        "fr": ("Non lus en premier", "Partager les sources affichées"),
+        "en": ("Unread first", "Share visible sources"),
+        "de": ("Ungelesene zuerst", "Angezeigte Quellen teilen"),
+        "es": ("No leídos primero", "Compartir fuentes visibles"),
+        "it": ("Prima i non letti", "Condividi le fonti visualizzate"),
+        "pt": ("Não lidos primeiro", "Partilhar fontes visíveis"),
+        "nl": ("Ongelezen eerst", "Getoonde bronnen delen"),
+        "ar": ("غير المقروء أولًا", "مشاركة المصادر المعروضة"),
+        "hi": ("पहले अपठित लेख", "दिखाए गए स्रोत साझा करें"),
+        "ru": ("Сначала непрочитанные", "Поделиться показанными источниками"),
+        "ja": ("未読を先に表示", "表示中の出典を共有"),
+        "ko": ("읽지 않은 기사 먼저", "표시된 출처 공유"),
+        "tr": ("Önce okunmayanlar", "Görüntülenen kaynakları paylaş"),
+        "vi": ("Ưu tiên bài chưa đọc", "Chia sẻ các nguồn đang hiển thị"),
+        "id": ("Dahulukan yang belum dibaca", "Bagikan sumber yang ditampilkan"),
+        "zh-Hans": ("未读优先", "分享当前显示的来源"),
+    ]
+
+    private func sourceList(_ articles: [NativeBriefingArticle]) -> String {
+        var seen = Set<URL>()
+        return articles.compactMap { article -> String? in
+            guard seen.insert(article.url).inserted else { return nil }
+            return article.localized(language).title + "\n" + article.displaySource + " · " + article.date
+                + "\n" + article.url.absoluteString
+        }.joined(separator: "\n\n")
+    }
+
+    private func readingAction(isRead: Bool) -> String {
         let labels = Self.readingActions[language] ?? Self.readingActions["en"]!
-        return NativeBriefingReadHistory.contains(url, in: readHistory) ? labels.1 : labels.0
+        return isRead ? labels.1 : labels.0
     }
 
     private func toggleReading(_ url: URL) {
@@ -320,7 +349,10 @@ struct NativeBriefingView: View {
                         }
                         .accessibilityIdentifier("native-briefing-category-filter")
                     }
-                    let entries = self.entries(reading.edition)
+                    let matches = self.entries(reading.edition)
+                    let readURLs = NativeBriefingReadHistory.readURLs(matches.map { $0.element.url }, in: readHistory)
+                    let pending = matches.filter { !readURLs.contains($0.element.url) }
+                    let entries = unreadFirst ? pending + matches.filter { readURLs.contains($0.element.url) } : matches
                     if entries.isEmpty {
                         Text(focus == .technology && scoped.isEmpty
                              ? NativeBriefingCopy.text(.emptyWatch, language)
@@ -344,9 +376,17 @@ struct NativeBriefingView: View {
                             .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
                             .accessibilityIdentifier("native-briefing-dot-count")
                     }
-                    let unread = scoped.filter { !NativeBriefingReadHistory.contains($0.url, in: readHistory) }.count
-                    Label(NativeBriefingCopy.unreadStories(unread, language), systemImage: "envelope.badge")
+                    let actions = Self.listActions[language] ?? Self.listActions["en"]!
+                    Label(NativeBriefingCopy.unreadStories(pending.count, language), systemImage: "envelope.badge")
                         .font(.footnote).foregroundStyle(VEKAIDTheme.muted)
+                    if entries.count > 1 {
+                        Toggle(actions.0, isOn: $unreadFirst)
+                            .accessibilityIdentifier("briefing-unread-first")
+                        ShareLink(item: sourceList(entries.map { $0.element })) {
+                            Label(actions.1, systemImage: "square.and.arrow.up")
+                        }
+                        .accessibilityIdentifier("briefing-share-sources")
+                    }
                     let lead = entries.first?.offset
                     if !reading.edition.items.isEmpty {
                         if let first = entries.first {
@@ -371,7 +411,7 @@ struct NativeBriefingView: View {
                             } label: {
                                 VStack(alignment: .leading, spacing: 9) {
                                     HStack {
-                                        if !NativeBriefingReadHistory.contains(article.url, in: readHistory) {
+                                        if !readURLs.contains(article.url) {
                                             Circle().fill(VEKAIDTheme.accessibleAccent).frame(width: 7, height: 7)
                                                 .accessibilityLabel(NativeBriefingCopy.text(.unread, language))
                                         }
@@ -418,10 +458,10 @@ struct NativeBriefingView: View {
                             }
                             .buttonStyle(NativeEditorialPressStyle())
                             .contextMenu {
-                                Button(readingAction(article.url)) { toggleReading(article.url) }
+                                Button(readingAction(isRead: readURLs.contains(article.url))) { toggleReading(article.url) }
                                 ShareLink(item: article.url)
                             }
-                            .accessibilityAction(named: Text(readingAction(article.url))) { toggleReading(article.url) }
+                            .accessibilityAction(named: Text(readingAction(isRead: readURLs.contains(article.url)))) { toggleReading(article.url) }
                             if position != lead { Divider().opacity(0.35).padding(.horizontal, 12) }
                         }
                     }
@@ -620,6 +660,11 @@ enum NativeBriefingReadHistory {
     }
     private static func values(_ data: Data) -> [String] {
         (try? JSONDecoder().decode([String].self, from: data)) ?? []
+    }
+    static func readURLs(_ urls: [URL], in data: Data) -> Set<URL> {
+        let ids = Set(values(data))
+        guard !ids.isEmpty else { return [] }
+        return Set(urls.filter { ids.contains(digest($0)) })
     }
     static func contains(_ url: URL, in data: Data) -> Bool { values(data).contains(digest(url)) }
     static func unmark(_ url: URL, in data: Data) -> Data? {
