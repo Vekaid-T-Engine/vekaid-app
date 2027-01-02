@@ -585,6 +585,24 @@ enum NativeInterviewBank {
 
 /// Private, account-scoped interview practice. Self-assessment, not AI grading or certification.
 private enum InterviewProgress {
+    static let actions: [String: (String, String)] = [
+        "fr": ("Bilan de l’entretien", "Reprendre cette version"),
+        "en": ("Interview summary", "Use this version"),
+        "de": ("Gesprächsauswertung", "Diese Version verwenden"),
+        "es": ("Resumen de la entrevista", "Usar esta versión"),
+        "it": ("Riepilogo del colloquio", "Usa questa versione"),
+        "pt": ("Resumo da entrevista", "Usar esta versão"),
+        "nl": ("Gespreksoverzicht", "Deze versie gebruiken"),
+        "ar": ("ملخص المقابلة", "استخدام هذه النسخة"),
+        "hi": ("इंटरव्यू का सारांश", "इस संस्करण का उपयोग करें"),
+        "ru": ("Итоги собеседования", "Использовать эту версию"),
+        "ja": ("面接の振り返り", "この版を使う"),
+        "ko": ("면접 요약", "이 버전 사용"),
+        "tr": ("Mülakat özeti", "Bu sürümü kullan"),
+        "vi": ("Tổng kết phỏng vấn", "Dùng phiên bản này"),
+        "id": ("Ringkasan wawancara", "Gunakan versi ini"),
+        "zh-Hans": ("面试总结", "使用此版本"),
+    ]
     static func answered(_ drafts: [String: String], profile: NativeLearnerProfile?, questions: [String]) -> Set<Int> {
         let prefix = (profile?.rawValue ?? "general") + "-"
         return Set(questions.indices.filter { index in
@@ -619,11 +637,21 @@ struct NativeInterviewResume: View {
         if !saved.isEmpty, let drafts = try? JSONDecoder().decode([String: String].self, from: Data(saved.utf8)) {
             let questions = NativeInterviewBank.prompts(profile: profile, fr: language.identifier == "fr")
             let answered = InterviewProgress.answered(drafts, profile: profile, questions: questions)
-            if let next = questions.indices.first(where: { !answered.contains($0) }), !answered.isEmpty {
+            let prefix = (profile?.rawValue ?? "general") + "-"
+            let unfinished = questions.indices.first { !answered.contains($0) }
+            let retry = questions.indices.first { drafts[prefix + String($0) + ".previous"] != nil && !answered.contains($0) }
+            let needsReview = questions.indices.first { index in
+                (0..<3).contains { drafts[prefix + String(index) + ".review." + String($0)] != "yes" }
+            }
+            if !answered.isEmpty || retry != nil {
+                let next = retry ?? unfinished ?? needsReview ?? 0
+                let title = unfinished == nil
+                    ? (InterviewProgress.actions[language.identifier]?.0 ?? "Interview summary")
+                    : (Self.titles[language.identifier] ?? Self.titles["en"]!)
                 NavigationLink {
-                    NativeInterviewPracticeView(language: language, profile: profile, startAt: next)
+                    NativeInterviewPracticeView(language: language, profile: profile, startAt: next, showSummary: unfinished == nil)
                 } label: {
-                    NativeProductRoute(title: (Self.titles[language.identifier] ?? Self.titles["en"]!) + " · \(answered.count)/\(questions.count)", icon: "person.wave.2")
+                    NativeProductRoute(title: title + " · \(answered.count)/\(questions.count)", icon: "person.wave.2")
                 }.accessibilityIdentifier("native-home-resume-interview")
             }
         }
@@ -639,7 +667,9 @@ struct NativeInterviewPracticeView: View {
     private let draftKey: String
     @State private var selected = 0
     @State private var showGuide = false
-    init(language: NativeShellLocale, profile: NativeLearnerProfile?, startAt: Int = 0) {
+    @State private var summaryFirst: Bool
+    init(language: NativeShellLocale, profile: NativeLearnerProfile?, startAt: Int = 0, showSummary: Bool = false) {
+        _summaryFirst = State(initialValue: showSummary)
         self.language = language
         _profile = State(initialValue: profile)
         let questions = NativeInterviewBank.prompts(profile: profile, fr: language.identifier == "fr")
@@ -727,6 +757,7 @@ struct NativeInterviewPracticeView: View {
                 AcademyView(preselectingCybersecurity: profile == .cyberSwitch)
             } label: { Label(fr ? "Réviser dans Academy" : "Review in Academy", systemImage: "graduationcap") }
             Button(fr ? "Garder l’exercice sans ma réponse dans Second Brain" : "Save exercise without my answer to Second Brain") {
+                guard draftOwner.matchesCurrent(), decodedDrafts != nil, !saveIssue else { return }
                 let step = criteria.indices.first(where: { !checked($0).wrappedValue }) ?? criteria.count
                 do {
                     let result = try NativeWorkspaceCapture.capture(id: "interview-" + key + "-" + String(step),
@@ -789,7 +820,18 @@ struct NativeInterviewPracticeView: View {
             practiceActions
             if let previous = answers[key + ".previous"] {
                 DisclosureGroup(fr ? "Comparer avec ma réponse précédente" : "Compare with previous answer") {
-                    Text(verbatim: previous).textSelection(.enabled)
+                    Text(verbatim: previous).textSelection(.enabled).privacySensitive()
+                    Button(InterviewProgress.actions[language.identifier]?.1 ?? "Use this version") {
+                        guard draftOwner.matchesCurrent(), !saveIssue, var values = decodedDrafts,
+                              values[key + ".previous"] == previous else { return }
+                        let current = values[key] ?? ""
+                        values[key] = previous
+                        values[key + ".previous"] = current.isEmpty ? nil : current
+                        for i in criteria.indices { values.removeValue(forKey: key + ".review.\(i)") }
+                        persist(values)
+                    }
+                    .disabled(saveIssue || previous == answers[key])
+                    .accessibilityIdentifier("interview-restore-previous")
                 }
             }
             Button(fr ? "Conserver cette version et réessayer" : "Keep this version and retry") {
@@ -889,6 +931,7 @@ struct NativeInterviewPracticeView: View {
     var body: some View {
         ScrollViewReader { reader in
         VEKAIDSignatureList(editorial: true) {
+            if summaryFirst && !completed.isEmpty { summary(reader) }
             Section {
                 if decodedDrafts == nil || saveIssue {
                     Text(fr ? "Enregistrement impossible. Les données existantes sont conservées. Rouvre l’entretien avant de continuer." : "Unable to save. Existing data was preserved. Reopen the interview before continuing.")
@@ -901,7 +944,7 @@ struct NativeInterviewPracticeView: View {
                     ForEach(NativeLearnerProfile.allCases) { role in
                         Text(role.name(language.identifier)).tag(Optional(role))
                     }
-                }.onChange(of: profile) { _ in selected = 0; showGuide = false }
+                }.onChange(of: profile) { _ in selected = 0; showGuide = false; summaryFirst = false }
                 let written = completed
                 Text(fr ? "\(written.count) réponses sur \(prompts.count)" : "\(written.count) of \(prompts.count) answered")
                 Menu(fr ? "Choisir une question" : "Choose a question") {
@@ -932,7 +975,7 @@ struct NativeInterviewPracticeView: View {
             }
             if !completed.isEmpty || answers[key + ".previous"] != nil {
                 review
-                summary(reader)
+                if !summaryFirst || completed.isEmpty { summary(reader) }
             }
         }
         }.navigationTitle(fr ? "Entretiens" : "Interviews")
