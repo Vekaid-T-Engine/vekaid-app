@@ -1646,11 +1646,22 @@ private struct AcademyRoadmapView<PracticeDestination: View>: View {
     let destination: (AcademyLesson, [AcademyLesson]) -> PracticeDestination
 
     // Only expose complete weekly pairs supplied by the installed question pack.
-    @ViewBuilder private func scenarios(for week: AcademyRoadmap.Week) -> some View {
+    private func weeklyPair(_ week: AcademyRoadmap.Week) -> [AcademyLesson] {
+        guard (1...12).contains(week.id) else { return [] }
         let start = 7000 + (week.id - 1) * 2
         let pair = [start, start + 1].compactMap { id in practice.first(where: { $0.id == id }) }
-        if (1...12).contains(week.id), pair.count == 2, let first = pair.first {
-            let passed = pair.filter { progress.reviews[$0.id]?.correct == true }.count
+        return pair.count == 2 ? pair : []
+    }
+
+    private func pendingScenarios(_ week: AcademyRoadmap.Week) -> [AcademyLesson] {
+        weeklyPair(week).filter { progress.reviews[$0.id]?.correct != true }
+    }
+
+    @ViewBuilder private func scenarios(for week: AcademyRoadmap.Week) -> some View {
+        let pending = pendingScenarios(week)
+        let pair = remaining ? pending : weeklyPair(week)
+        if let first = pending.first ?? pair.first {
+            let passed = 2 - pending.count
             NavigationLink {
                 destination(first, pair)
             } label: {
@@ -1678,13 +1689,24 @@ private struct AcademyRoadmapView<PracticeDestination: View>: View {
                 if let url = item.url { lines.append(url.absoluteString) }
             }
         }
+        let exercises = remaining ? pendingScenarios(week) : weeklyPair(week)
+        if !exercises.isEmpty {
+            lines.append("\n" + tr("Mises en situation", "Practice scenarios"))
+            for exercise in exercises {
+                let mark = progress.reviews[exercise.id]?.correct == true ? "[x] " : "[ ] "
+                lines.append(mark + exercise.title)
+            }
+        }
         return lines.joined(separator: "\n")
     }
 
-    private var nextAction: (week: AcademyRoadmap.Week, item: AcademyRoadmap.Item)? {
+    private var nextAction: (week: AcademyRoadmap.Week, title: String, url: URL?)? {
         for week in AcademyRoadmap.weeks {
             if let item = (week.courses + week.practice).first(where: { progress.certifications[$0.id] != .done }) {
-                return (week, item)
+                return (week, item.title, item.url)
+            }
+            if let exercise = pendingScenarios(week).first {
+                return (week, exercise.title, nil)
             }
         }
         return nil
@@ -1708,13 +1730,13 @@ private struct AcademyRoadmapView<PracticeDestination: View>: View {
                 if let nextAction {
                     Text(tr("Semaine", "Week") + " \(nextAction.week.id) · " + nextAction.week.title)
                         .font(.caption).foregroundStyle(.secondary)
-                    if let url = nextAction.item.url {
+                    if let url = nextAction.url {
                         Link(destination: url) {
-                            Label(nextAction.item.title, systemImage: "arrow.up.right")
+                            Label(nextAction.title, systemImage: "arrow.up.right")
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     } else {
-                        Text(nextAction.item.title).fixedSize(horizontal: false, vertical: true)
+                        Text(nextAction.title).fixedSize(horizontal: false, vertical: true)
                     }
                     Button(tr("Ouvrir cette semaine", "Open this week")) {
                         expanded = nextAction.week.id
@@ -1741,7 +1763,7 @@ private struct AcademyRoadmapView<PracticeDestination: View>: View {
                         set: { expanded = $0 ? week.id : nil }
                     )) {
                         let items = week.courses + week.practice
-                        if remaining && AcademyRoadmap.count(items, in: progress) == items.count {
+                        if remaining && AcademyRoadmap.count(items, in: progress) == items.count && pendingScenarios(week).isEmpty {
                             Label(tr("Tous les éléments sont cochés", "All items checked"), systemImage: "checkmark.circle")
                         } else {
                             ShareLink(item: weekPlan(week)) {
