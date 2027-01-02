@@ -1,13 +1,6 @@
 {
-  "outcome": "published",
-  "at": "2027-01-01T14:59:02.788Z",
-  "generatedAt": "2027-01-01T14:53:13.905Z",
-  "items": 15,
-  "dot": {
-    "state": "generatedAt",
-    "verified": 0,
-    "selected": 0
-  },
-  "runId": 53154612380,
-  "runUrl": "https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/53154612380"
+  "outcome": "failed",
+  "at": "2027-01-02T13:38:16.342Z",
+  "runId": 53304391289,
+  "runUrl": "https://github.com/Vekaid-T-Engine/vekaid-app/actions/runs/53304391289"
 }
