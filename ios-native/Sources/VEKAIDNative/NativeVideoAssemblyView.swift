@@ -105,6 +105,8 @@ struct NativeVideoAssemblyView: View {
     }
 
     @State private var speedFactor = 1.0
+    @State private var narrationGain = 1.0
+    private static let narrationRates: [Double] = [0.85, 1, 1.15, 1.3]
     private var narrationScript: String {
         cues.map { cue in
             cue.text + (".!?…。！？؟".contains(cue.text.last ?? ".") ? "" : ".")
@@ -159,6 +161,18 @@ struct NativeVideoAssemblyView: View {
         Section(tr("Narration du montage", "Assembly narration")) {
             if let voiceTrack {
                 Label(voiceTrack.lastPathComponent, systemImage: "waveform")
+                if !clips.isEmpty {
+                    let volume = tr("Volume de la narration", "Narration volume")
+                    Text(volume + " · " + narrationGain.formatted(.percent)).font(.caption.monospacedDigit())
+                    Slider(value: Binding(get: { narrationGain }, set: { value in
+                        guard !busy, owner.matchesCurrent() else { return }
+                        narrationGain = value
+                        discardOutput()
+                    }), in: 0...1, step: 0.05)
+                    .accessibilityLabel(volume)
+                    .accessibilityValue(narrationGain.formatted(.percent))
+                    .disabled(busy || failedLoad)
+                }
                 if canUseNarration(voiceTrack) {
                     Button {
                         guard phase == .active, canUseNarration(voiceTrack) else { return }
@@ -194,7 +208,7 @@ struct NativeVideoAssemblyView: View {
                         }
                     }
                     Picker(tr("Débit relatif à la veille", "Speed relative to briefing"), selection: $speedFactor) {
-                        ForEach([0.85, 1.0, 1.15, 1.3], id: \.self) { factor in
+                        ForEach(Self.narrationRates, id: \.self) { factor in
                             Text(factor.formatted(.percent)).tag(factor)
                         }
                     }.disabled(busy)
@@ -278,6 +292,9 @@ struct NativeVideoAssemblyView: View {
         let gain: Double?
         let shot: UUID?
         let subtitle: String
+        // First entry carries project audio settings. Legacy timelines omit both keys.
+        let narrationGain: Double?
+        let narrationRate: Double?
     }
 
     private func manifest(_ directory: URL) throws -> Data? {
@@ -322,6 +339,10 @@ struct NativeVideoAssemblyView: View {
             }
             guard restored.reduce(0, { $0 + $1.bytes }) <= 524_288_000,
                   restored.reduce(0.0, { $0 + $1.seconds }) <= 600 else { throw CocoaError(.fileReadTooLarge) }
+            narrationGain = min(1, max(0, items.first?.narrationGain ?? 1))
+            if let rate = items.first?.narrationRate, Self.narrationRates.contains(rate) {
+                speedFactor = rate
+            }
             previousManifest = data
             clips = restored
         } catch {
@@ -337,9 +358,10 @@ struct NativeVideoAssemblyView: View {
             guard try Self.projectFolder(projectID) == folder, try manifest(folder) == previousManifest else {
                 throw NativeWorkspace.Rejection.changed
             }
-            let items = clips.map { c in
+            let items = clips.enumerated().map { index, c in
                 Entry(id: c.id, filename: c.url.lastPathComponent, title: c.title, seconds: c.seconds, bytes: c.bytes,
-                      start: c.startFraction, end: c.endFraction, muted: c.muted, gain: c.gain, shot: c.shot, subtitle: c.subtitle)
+                      start: c.startFraction, end: c.endFraction, muted: c.muted, gain: c.gain, shot: c.shot, subtitle: c.subtitle,
+                      narrationGain: index == 0 ? narrationGain : nil, narrationRate: index == 0 ? speedFactor : nil)
             }
             let data = try JSONEncoder().encode(items)
             guard data.count <= 256_000 else { throw CocoaError(.fileWriteUnknown) }
@@ -498,6 +520,7 @@ struct NativeVideoAssemblyView: View {
     private var fr: Bool { language.identifier == "fr" }
     private static let editingLabels: [String: [String: String]] = [
         "de": [
+            "Narration volume": "Lautstärke der Sprachspur",
             "Preview full narration": "Gesamte Sprachspur vorhören",
             "Share full narration": "Gesamte Sprachspur teilen",
             "Voiceover script": "Sprechtext",
@@ -516,6 +539,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Zurück zum Schnitt",
         ],
         "es": [
+            "Narration volume": "Volumen de la narración",
             "Preview full narration": "Escuchar la narración completa",
             "Share full narration": "Compartir la narración completa",
             "Voiceover script": "Guion de voz en off",
@@ -534,6 +558,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Volver a editar",
         ],
         "it": [
+            "Narration volume": "Volume della narrazione",
             "Preview full narration": "Ascolta tutta la narrazione",
             "Share full narration": "Condividi tutta la narrazione",
             "Voiceover script": "Testo della voce fuori campo",
@@ -552,6 +577,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Torna al montaggio",
         ],
         "pt": [
+            "Narration volume": "Volume da narração",
             "Preview full narration": "Ouvir a narração completa",
             "Share full narration": "Partilhar a narração completa",
             "Voiceover script": "Texto da narração",
@@ -570,6 +596,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Voltar à edição",
         ],
         "nl": [
+            "Narration volume": "Volume van de voice-over",
             "Preview full narration": "Volledige voice-over beluisteren",
             "Share full narration": "Volledige voice-over delen",
             "Voiceover script": "Tekst van de voice-over",
@@ -588,6 +615,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Terug naar bewerken",
         ],
         "ar": [
+            "Narration volume": "مستوى صوت التعليق",
             "Preview full narration": "استمع إلى التعليق الصوتي كاملًا",
             "Share full narration": "مشاركة التعليق الصوتي كاملًا",
             "Voiceover script": "نص التعليق الصوتي",
@@ -606,6 +634,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "العودة إلى التحرير",
         ],
         "hi": [
+            "Narration volume": "वॉइसओवर की आवाज़",
             "Preview full narration": "पूरा वॉइसओवर सुनें",
             "Share full narration": "पूरा वॉइसओवर साझा करें",
             "Voiceover script": "वॉइसओवर स्क्रिप्ट",
@@ -624,6 +653,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "संपादन पर लौटें",
         ],
         "ru": [
+            "Narration volume": "Громкость озвучки",
             "Preview full narration": "Прослушать всю озвучку",
             "Share full narration": "Поделиться всей озвучкой",
             "Voiceover script": "Текст озвучки",
@@ -642,6 +672,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Вернуться к монтажу",
         ],
         "ja": [
+            "Narration volume": "ナレーションの音量",
             "Preview full narration": "ナレーション全体を試聴",
             "Share full narration": "ナレーション全体を共有",
             "Voiceover script": "ナレーション原稿",
@@ -660,6 +691,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "編集に戻る",
         ],
         "ko": [
+            "Narration volume": "내레이션 음량",
             "Preview full narration": "전체 내레이션 듣기",
             "Share full narration": "전체 내레이션 공유",
             "Voiceover script": "내레이션 대본",
@@ -678,6 +710,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "편집으로 돌아가기",
         ],
         "tr": [
+            "Narration volume": "Seslendirme düzeyi",
             "Preview full narration": "Seslendirmenin tamamını dinle",
             "Share full narration": "Seslendirmenin tamamını paylaş",
             "Voiceover script": "Seslendirme metni",
@@ -696,6 +729,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Düzenlemeye dön",
         ],
         "vi": [
+            "Narration volume": "Âm lượng lời thuyết minh",
             "Preview full narration": "Nghe toàn bộ lời thuyết minh",
             "Share full narration": "Chia sẻ toàn bộ lời thuyết minh",
             "Voiceover script": "Kịch bản thuyết minh",
@@ -714,6 +748,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Quay lại chỉnh sửa",
         ],
         "id": [
+            "Narration volume": "Volume narasi",
             "Preview full narration": "Dengarkan seluruh narasi",
             "Share full narration": "Bagikan seluruh narasi",
             "Voiceover script": "Naskah narasi",
@@ -732,6 +767,7 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Kembali mengedit",
         ],
         "zh-Hans": [
+            "Narration volume": "旁白音量",
             "Preview full narration": "试听完整旁白",
             "Share full narration": "分享完整旁白",
             "Voiceover script": "旁白文稿",
@@ -928,6 +964,11 @@ struct NativeVideoAssemblyView: View {
             }
         }
         .onAppear { visible = true; restoreProject() }
+        .task(id: [narrationGain, speedFactor]) {
+            guard projectID != nil, opened, !failedLoad, !clips.isEmpty else { return }
+            do { try await Task.sleep(nanoseconds: 450_000_000) } catch { return }
+            if !Task.isCancelled { persist() }
+        }
         .task(id: clips) {
             guard projectID != nil, opened, !failedLoad, !clips.isEmpty else { return }
             do { try await Task.sleep(nanoseconds: 450_000_000) } catch { return }
@@ -1033,6 +1074,7 @@ struct NativeVideoAssemblyView: View {
         busy = true; discardOutput(); notice = ""
         let token = UUID(); operation = token
         let selection = clips
+        let voiceLevel = Float(narrationGain)
         let narration = voiceTrack
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent("VEKAID-assembly-" + UUID().uuidString + ".mp4")
         Task { @MainActor in
@@ -1120,6 +1162,9 @@ struct NativeVideoAssemblyView: View {
                     let length = CMTimeMinimum(cursor, range.duration)
                     guard CMTimeCompare(length, .zero) > 0 else { throw CocoaError(.fileReadCorruptFile) }
                     try layer.insertTimeRange(CMTimeRange(start: range.start, duration: length), of: track, at: .zero)
+                    let voiceMix = AVMutableAudioMixInputParameters(track: layer)
+                    voiceMix.setVolume(voiceLevel, at: .zero)
+                    mix.inputParameters = mix.inputParameters + [voiceMix]
                 }
                 guard owner.matchesCurrent() else { throw CocoaError(.fileReadUnknown) }
                 playbackStarts = starts
