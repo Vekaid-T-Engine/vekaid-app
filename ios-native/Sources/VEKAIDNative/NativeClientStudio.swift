@@ -159,6 +159,34 @@ import Speech
 import FoundationModels
 #endif
 
+// The project contains the working pixels, never the source file's location or EXIF.
+private struct StudioImageDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.data] }
+    let header: Data
+    let pixels: CGImage
+
+    init(header: Data, pixels: CGImage) {
+        self.header = header
+        self.pixels = pixels
+    }
+
+    // Reading goes through the bounded importer before editor state is replaced.
+    init(configuration: ReadConfiguration) throws { throw CocoaError(.fileReadUnsupportedScheme) }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        let png = NSMutableData()
+        guard let writer = CGImageDestinationCreateWithData(png as CFMutableData, UTType.png.identifier as CFString, 1, nil)
+        else { throw CocoaError(.fileWriteUnknown) }
+        CGImageDestinationAddImage(writer, pixels, nil)
+        guard CGImageDestinationFinalize(writer), header.count <= 16_384,
+              png.length > 0, png.length <= 64 * 1024 * 1024 else { throw CocoaError(.fileWriteUnknown) }
+        var result = header
+        result.append(10)
+        result.append(png as Data)
+        return FileWrapper(regularFileWithContents: result)
+    }
+}
+
 /// Local creation: each tool has its own controls, input and tangible result. No account or paid API.
 private struct NativeStudioToolkit: View {
     let kind: NativeStudioKind
@@ -487,6 +515,22 @@ private struct NativeStudioToolkit: View {
             do { try importFile(result.get()) }
             catch { self.error = error.localizedDescription }
         }
+        .fileExporter(isPresented: $writingImageProject, document: imageDocument,
+                      contentType: .data, defaultFilename: "VEKAID-Image.vekaidimage") { result in
+            imageDocument = nil
+            if case .failure(let failure) = result { error = failure.localizedDescription }
+        }
+        .onChange(of: writingImageProject) { presented in
+            if !presented { imageDocument = nil }
+        }
+        .fileImporter(isPresented: $pickingImageProject, allowedContentTypes: [.data]) { result in
+            do { try openImageProject(result.get()) }
+            catch {
+                if (error as NSError).code != NSUserCancelledError {
+                    self.error = t("Projet non lisible. La photo actuelle est conservée.", "Cannot read project. Current photo retained.")
+                }
+            }
+        }
         .sheet(isPresented: $teleprompter) {
             NavigationStack {
                 ScrollView { Text(script).font(.system(size: prompterSize, weight: .medium)).padding(24).frame(maxWidth: .infinity, alignment: .leading) }
@@ -648,12 +692,112 @@ private struct NativeStudioToolkit: View {
         }.buttonStyle(.borderless)
     }
     @Environment(\.verticalSizeClass) private var verticalSize
-    private struct Edit {
+    private struct Edit: Codable {
         let saturation, brightness, contrast: Double
         let ratio: String
         let turns: Int
         let position: Double
     }
+    private struct ImageRecipe: Codable {
+        let version: String
+        let current: Edit
+        let undo, redo: [Edit]
+        let format: String
+        let quality: Double
+
+        var valid: Bool {
+            guard version == "VEKAID-IMAGE-1", undo.count + redo.count <= 20,
+                  ["jpg", "png"].contains(format), (0.6...1).contains(quality) else { return false }
+            return ([current] + undo + redo).allSatisfy { edit in
+                (0...2).contains(edit.saturation) && (-0.5...0.5).contains(edit.brightness)
+                    && (0.5...1.5).contains(edit.contrast) && (0...1).contains(edit.position)
+                    && (0...3).contains(edit.turns)
+                    && ["original", "1:1", "4:5", "9:16", "16:9"].contains(edit.ratio)
+            }
+        }
+    }
+
+    @State private var imageDocument: StudioImageDocument?
+    @State private var writingImageProject = false
+    @State private var pickingImageProject = false
+    @State private var confirmImageReplacement = false
+
+    private func exportProject() {
+        let recipe = ImageRecipe(version: "VEKAID-IMAGE-1", current: currentEdit, undo: previousEdits,
+                                 redo: undoneEdits, format: imageFormat, quality: jpegQuality)
+        guard scriptOwner.matchesCurrent(), let pixels = image?.cgImage, recipe.valid,
+              let header = try? JSONEncoder().encode(recipe) else {
+            error = t("Impossible de préparer le projet.", "Could not prepare project.")
+            return
+        }
+        error = nil
+        imageDocument = StudioImageDocument(header: header, pixels: pixels)
+        writingImageProject = true
+    }
+
+    private func openImageProject(_ file: URL) throws {
+        let access = file.startAccessingSecurityScopedResource()
+        defer { if access { file.stopAccessingSecurityScopedResource() } }
+        let info = try file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        let limit = 64 * 1024 * 1024 + 16_385
+        guard scriptOwner.matchesCurrent(), info.isRegularFile == true, info.isSymbolicLink != true,
+              let size = info.fileSize, (1...limit).contains(size) else { throw CocoaError(.fileReadCorruptFile) }
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        guard let header = try handle.read(upToCount: 16_385), let split = header.firstIndex(of: 10),
+              let recipe = try? JSONDecoder().decode(ImageRecipe.self, from: header.prefix(upTo: split)),
+              recipe.valid else { throw CocoaError(.fileReadCorruptFile) }
+        try handle.seek(toOffset: UInt64(split + 1))
+        guard let raw = try handle.read(upToCount: limit + 1), raw.count == size - split - 1,
+              let input = CGImageSourceCreateWithData(raw as CFData, nil),
+              let type = CGImageSourceGetType(input), (type as String) == UTType.png.identifier,
+              CGImageSourceGetCount(input) == 1,
+              let props = CGImageSourceCopyPropertiesAtIndex(input, 0, nil) as? [CFString: Any],
+              let w = props[kCGImagePropertyPixelWidth] as? Int, (1...3072).contains(w),
+              let h = props[kCGImagePropertyPixelHeight] as? Int, (1...3072).contains(h),
+              let pixels = CGImageSourceCreateImageAtIndex(input, 0, nil),
+              CGImageSourceGetStatusAtIndex(input, 0) == .statusComplete,
+              scriptOwner.matchesCurrent() else { throw CocoaError(.fileReadCorruptFile) }
+        image = UIImage(cgImage: pixels)
+        source = nil
+        output = nil
+        imageExportInfo = ""
+        imagePanel = 0
+        zoom = 1
+        pan = .zero
+        showOriginal = false
+        applyEdit(recipe.current)
+        previousEdits = recipe.undo
+        undoneEdits = recipe.redo
+        imageFormat = recipe.format
+        jpegQuality = recipe.quality
+        error = nil
+    }
+
+    private var imageProjectControls: some View {
+        Group {
+            if image != nil {
+                Button(action: exportProject) {
+                    Label(t("Enregistrer le projet dans Fichiers", "Save project to Files"), systemImage: "square.and.arrow.down")
+                }
+                Text(t("Le projet contient la photo avant retouche (3 072 px maximum) et son historique. Pour partager uniquement le résultat, utilise Export.",
+                       "The project includes the unedited working photo (up to 3,072 px) and edit history. Use Export to share only the result."))
+                    .font(.footnote)
+            }
+            Button {
+                if image == nil { pickingImageProject = true } else { confirmImageReplacement = true }
+            } label: {
+                Label(t("Ouvrir un projet VEKAID Image", "Open a VEKAID Image project"), systemImage: "folder")
+            }
+            .confirmationDialog(t("Remplacer la photo et ses retouches non enregistrées ?", "Replace the photo and unsaved edits?"),
+                                isPresented: $confirmImageReplacement, titleVisibility: .visible) {
+                Button(t("Choisir un projet", "Choose project")) { pickingImageProject = true }
+                Button(t("Annuler", "Cancel"), role: .cancel) {}
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+
     @State private var previousEdits: [Edit] = []
     @State private var undoneEdits: [Edit] = []
     private var currentEdit: Edit {
@@ -798,6 +942,7 @@ private struct NativeStudioToolkit: View {
             }
         }
         importButton
+        imageProjectControls
     }
 
     private func setImageLook(_ newSaturation: Double, _ newBrightness: Double, _ newContrast: Double) {
