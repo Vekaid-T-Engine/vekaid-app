@@ -148,13 +148,45 @@ struct NativeVideoAssemblyView: View {
         }
     }
 
+    // A replacement may reuse narration.m4a while an older editor is still open.
+    private struct TrackIdentity: Equatable {
+        let inode: UInt64
+        let size: Int
+        init?(_ url: URL) {
+            guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+                  attrs[.type] as? FileAttributeType == .typeRegular,
+                  let number = attrs[.systemFileNumber] as? NSNumber,
+                  let bytes = attrs[.size] as? NSNumber, bytes.intValue > 0 else { return nil }
+            inode = number.uint64Value
+            size = bytes.intValue
+        }
+    }
+    @State private var trackIdentity: TrackIdentity?
+
+    private func currentNarration(in directory: URL) throws -> URL? {
+        let names = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
+        let matches = Self.voiceTypes.map { "narration." + $0 }.filter { names.contains($0) }
+        guard matches.count <= 1 else { throw NativeWorkspace.Rejection.changed }
+        return matches.first.map { directory.appendingPathComponent($0) }
+    }
+
+    private func narrationMatchesDisk() -> Bool {
+        guard projectID != nil else { return voiceTrack == nil }
+        guard let folder else { return false }
+        do {
+            guard try currentNarration(in: folder) == voiceTrack else { return false }
+            guard let voiceTrack else { return true }
+            guard let trackIdentity else { return false }
+            return TrackIdentity(voiceTrack) == trackIdentity
+        } catch { return false }
+    }
+
     private func canUseNarration(_ url: URL) -> Bool {
         guard !busy, visible, !failedLoad, owner.matchesCurrent(), let folder,
               url.isFileURL, url == voiceTrack,
               url.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path,
-              let info = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
-        else { return false }
-        return info.isRegularFile == true && info.isSymbolicLink == false
+              let trackIdentity else { return false }
+        return TrackIdentity(url) == trackIdentity
     }
 
     private var voiceControls: some View {
@@ -191,7 +223,13 @@ struct NativeVideoAssemblyView: View {
                 Button(tr("Retirer la narration", "Remove narration"), role: .destructive) {
                     guard owner.matchesCurrent(), !busy, let folder, voiceTrack.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path else { return }
                     do {
+                        guard canUseNarration(voiceTrack), narrationMatchesDisk() else {
+                            notice = narrationConflict
+                            return
+                        }
+                        guard persist() else { return }
                         try FileManager.default.removeItem(at: voiceTrack)
+                        trackIdentity = nil
                         self.voiceTrack = nil
                         discardOutput()
                     } catch { notice = tr("Impossible de retirer la piste.", "Cannot remove track.") }
@@ -261,7 +299,9 @@ struct NativeVideoAssemblyView: View {
                 guard persist(), !Self.voiceTypes.contains(where: {
                     FileManager.default.fileExists(atPath: folder.appendingPathComponent("narration." + $0).path)
                 }) else { throw CocoaError(.fileWriteFileExists) }
+                guard let identity = TrackIdentity(staging), narrationMatchesDisk() else { throw NativeWorkspace.Rejection.changed }
                 try FileManager.default.moveItem(at: staging, to: destination)
+                trackIdentity = identity
                 voiceTrack = destination
                 discardOutput()
                 if !clips.isEmpty && range.duration.seconds > clips.reduce(0.0, { $0 + $1.selectedSeconds }) {
@@ -315,7 +355,11 @@ struct NativeVideoAssemblyView: View {
             let directory = try Self.projectFolder(projectID)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             folder = directory
-            voiceTrack = Self.voiceTypes.map { directory.appendingPathComponent("narration." + $0) }.first { FileManager.default.fileExists(atPath: $0.path) }
+            voiceTrack = try currentNarration(in: directory)
+            if let voiceTrack {
+                guard let identity = TrackIdentity(voiceTrack) else { throw CocoaError(.fileReadCorruptFile) }
+                trackIdentity = identity
+            }
             guard let data = try manifest(directory) else { return }
             let items = try JSONDecoder().decode([Entry].self, from: data)
             guard items.count <= clipLimit, Set(items.map(\.id)).count == items.count,
@@ -1069,8 +1113,13 @@ struct NativeVideoAssemblyView: View {
         output = nil
     }
 
+    private var narrationConflict: String {
+        tr("La piste a changé ou est indisponible. Rouvre le montage avant de continuer.", "The track changed or is unavailable. Reopen the assembly before continuing.")
+    }
+
     @MainActor private func assemble(preview: Bool = false, approvedOverrun: Double? = nil) {
         guard !busy, !clips.isEmpty, owner.matchesCurrent(), persist() else { return }
+        guard narrationMatchesDisk() else { notice = narrationConflict; return }
         busy = true; discardOutput(); notice = ""
         let token = UUID(); operation = token
         let selection = clips
@@ -1167,6 +1216,7 @@ struct NativeVideoAssemblyView: View {
                     mix.inputParameters = mix.inputParameters + [voiceMix]
                 }
                 guard owner.matchesCurrent() else { throw CocoaError(.fileReadUnknown) }
+                guard narrationMatchesDisk() else { busy = false; notice = narrationConflict; return }
                 playbackStarts = starts
                 playbackCaptions = timedCaptions
                 if preview {
@@ -1204,6 +1254,11 @@ struct NativeVideoAssemblyView: View {
                                     }
                                     guard visible, operation == token, owner.matchesCurrent() else {
                                         try? FileManager.default.removeItem(at: destination)
+                                        return
+                                    }
+                                    guard narrationMatchesDisk() else {
+                                        try? FileManager.default.removeItem(at: destination)
+                                        notice = narrationConflict
                                         return
                                     }
                                     outputDetails = String(format: "MP4 · %.2f s · ", duration.seconds)
