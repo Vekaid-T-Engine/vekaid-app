@@ -32,7 +32,7 @@ permissions:
 jobs:
   device:
     # Recette candidate only: unsigned, for personal installation (Sideloadly). Never an App Store build.
-    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || (github.ref == 'refs/heads/candidate/native-personal-experience-20261229' && inputs.reviewed_sha != '') || (github.ref == 'refs/heads/candidate/native-build70-20261229' && inputs.reviewed_sha != '' && github.run_attempt == '1') || (github.ref == 'refs/heads/candidate/native-build71-20261230' && inputs.reviewed_sha != '' && inputs.reviewed_sha == github.sha && vars.VEKAID_REVIEWED_NATIVE_SHA == github.sha && github.run_attempt == '1') || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && ((github.ref == 'refs/heads/candidate/native-apple-material-continuity' && github.event.before == '761e55e7283507a11a8dc2cdd582cd6f274afdd7' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-living-optics-continuity' && github.event.before == '66298296a1a45663950d62797a6d05cc89dcaafb' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-20261228' && github.event.before == '5e5e0b89df0e602a4e4ee9c89f1d220c49846532' && github.run_number == '65' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd1feeeec0933721362ed643468f82ad3333d41a9' && github.run_number == '63' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
+    if: github.event.repository.private == false && ((github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/vekaid-product-rectification' || github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || (github.ref == 'refs/heads/candidate/native-personal-experience-20261229' && inputs.reviewed_sha != '') || (github.ref == 'refs/heads/candidate/native-build70-20261229' && inputs.reviewed_sha != '' && github.run_attempt == '1') || (github.ref == 'refs/heads/candidate/native-build71-20261230' && inputs.reviewed_sha != '' && inputs.reviewed_sha == github.sha && vars.VEKAID_REVIEWED_NATIVE_SHA == github.sha && github.run_attempt == '1') || (github.ref == 'refs/heads/candidate/native-build72-20261231' && inputs.reviewed_sha != '' && inputs.reviewed_sha == github.sha && vars.VEKAID_REVIEWED_NATIVE_SHA == github.sha && github.run_attempt == '1') || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review')) || (github.event_name == 'push' && ((github.ref == 'refs/heads/candidate/native-apple-material-continuity' && github.event.before == '761e55e7283507a11a8dc2cdd582cd6f274afdd7' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-living-optics-continuity' && github.event.before == '66298296a1a45663950d62797a6d05cc89dcaafb' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || (github.ref == 'refs/heads/candidate/native-20261228' && github.event.before == '5e5e0b89df0e602a4e4ee9c89f1d220c49846532' && github.run_number == '65' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha) || github.ref == 'refs/heads/fix/native-immersive-recovery' || github.ref == 'refs/heads/fix/native-ux-interaction-2026' || github.ref == 'refs/heads/fix/native-45-screen-review' || (github.ref == 'refs/heads/fix/native-guided-learning' && github.event.before == 'd1feeeec0933721362ed643468f82ad3333d41a9' && github.run_number == '63' && github.run_attempt == '1' && github.event.forced == false && github.event.after == github.sha))))
     # One owner-authorized Connect candidate push only. Check the entire candidate before building.
     # Free hosted Intel runner with Xcode 26.3 and the iOS 26.2 SDK (verified by run 48181686991);
     # it cross-compiles the iPhone ARM64 binary. macOS arm64 runners were not acquired on 8 December.
@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$GITHUB_REF" in
-            'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn'|'refs/heads/candidate/native-personal-experience-20261229'|'refs/heads/candidate/native-build70-20261229'|'refs/heads/candidate/native-build71-20261230') ;;
+            'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn'|'refs/heads/candidate/native-personal-experience-20261229'|'refs/heads/candidate/native-build70-20261229'|'refs/heads/candidate/native-build71-20261230'|'refs/heads/candidate/native-build72-20261231') ;;
             *) exit 1 ;;
           esac
           test "$GITHUB_SHA" = "$REQUESTED"
@@ -133,7 +133,7 @@ jobs:
           grep -Eq '^Xcode 2[6-9]' xcode-version.txt
           xcodebuild -showsdks | grep -E 'iphoneos2[6-9]'
       - name: Ensure Metal Toolchain for reviewed device build
-        if: github.ref == 'refs/heads/candidate/native-personal-experience-20261229' || github.ref == 'refs/heads/candidate/native-build70-20261229' || github.ref == 'refs/heads/candidate/native-build71-20261230'
+        if: github.ref == 'refs/heads/candidate/native-personal-experience-20261229' || github.ref == 'refs/heads/candidate/native-build70-20261229' || github.ref == 'refs/heads/candidate/native-build71-20261230' || github.ref == 'refs/heads/candidate/native-build72-20261231'
         run: |
           set -euo pipefail
           if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then
@@ -151,6 +151,7 @@ jobs:
           device_version="$GITHUB_RUN_NUMBER"
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-build70-20261229" ]]; then device_version=70; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-build71-20261230" ]]; then device_version=71; fi
+          if [[ "$GITHUB_REF" == "refs/heads/candidate/native-build72-20261231" ]]; then device_version=72; fi
           if [[ "$GITHUB_REF" == "refs/heads/fix/native-guided-learning" ]]; then device_version=61; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-20261228" ]]; then device_version=63; fi
           if [[ "$GITHUB_REF" == "refs/heads/candidate/native-apple-material-continuity" ]]; then device_version=67; fi
@@ -182,7 +183,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
           python3 Tests/configure-ipa-github-auth.py inject "$APP/Info.plist"
       - name: Configure reviewed iPhone authentication
-        if: inputs.reviewed_sha != '' && inputs.reviewed_sha == github.sha && vars.VEKAID_REVIEWED_NATIVE_SHA == github.sha && (github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/candidate/native-personal-experience-20261229' || github.ref == 'refs/heads/candidate/native-build70-20261229' || github.ref == 'refs/heads/candidate/native-build71-20261230')
+        if: inputs.reviewed_sha != '' && inputs.reviewed_sha == github.sha && vars.VEKAID_REVIEWED_NATIVE_SHA == github.sha && (github.ref == 'refs/heads/claude/vekaid-v24-autonomous-engineering-qn3ffn' || github.ref == 'refs/heads/candidate/native-personal-experience-20261229' || github.ref == 'refs/heads/candidate/native-build70-20261229' || github.ref == 'refs/heads/candidate/native-build71-20261230' || github.ref == 'refs/heads/candidate/native-build72-20261231')
         env:
           VEKAID_FIREBASE_API_KEY: ${{ secrets.VEKAID_FIREBASE_API_KEY }}
           VEKAID_GOOGLE_CLIENT_ID: ${{ secrets.VEKAID_GOOGLE_CLIENT_ID }}
@@ -218,7 +219,7 @@ jobs:
           print(json.dumps({
               "workflow_run_number": os.environ["GITHUB_RUN_NUMBER"],
               **({"qualification": "manual iPhone acceptance pending", "simulator_pass_claimed": False}
-                 if os.environ["GITHUB_REF"] in ("refs/heads/fix/native-guided-learning", "refs/heads/candidate/native-20261228", "refs/heads/candidate/native-living-optics-continuity", "refs/heads/candidate/native-apple-material-continuity", "refs/heads/candidate/native-personal-experience-20261229", "refs/heads/candidate/native-build70-20261229", "refs/heads/candidate/native-build71-20261230") else {}),
+                 if os.environ["GITHUB_REF"] in ("refs/heads/fix/native-guided-learning", "refs/heads/candidate/native-20261228", "refs/heads/candidate/native-living-optics-continuity", "refs/heads/candidate/native-apple-material-continuity", "refs/heads/candidate/native-personal-experience-20261229", "refs/heads/candidate/native-build70-20261229", "refs/heads/candidate/native-build71-20261230", "refs/heads/candidate/native-build72-20261231") else {}),
               "source_commit": open("source-commit.txt").read().strip(),
               "xcode": open("xcode-version.txt").read().split(),
               "macho_sdk": macho_sdk, "dt_sdk_name": dtsdk, "dt_xcode": info.get("DTXcode"),
