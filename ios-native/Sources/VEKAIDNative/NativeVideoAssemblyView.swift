@@ -2,6 +2,7 @@
 import SwiftUI
 import AVFoundation
 import AVKit
+import QuickLook
 import UniformTypeIdentifiers
 import PhotosUI
 import CoreTransferable
@@ -89,6 +90,7 @@ struct NativeVideoAssemblyView: View {
     @State private var outputDetails = ""
     @State private var choosingVoice = false
     @State private var voiceTrack: URL?
+    @State private var narrationPreview: URL?
     private static let voiceTypes = ["caf", "m4a", "wav", "mp3", "aiff"]
 
     @State private var voiceWriter = NativeStudioVoiceWriter()
@@ -144,10 +146,32 @@ struct NativeVideoAssemblyView: View {
         }
     }
 
+    private func canUseNarration(_ url: URL) -> Bool {
+        guard !busy, visible, !failedLoad, owner.matchesCurrent(), let folder,
+              url.isFileURL, url == voiceTrack,
+              url.deletingLastPathComponent().standardizedFileURL.path == folder.standardizedFileURL.path,
+              let info = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        else { return false }
+        return info.isRegularFile == true && info.isSymbolicLink == false
+    }
+
     private var voiceControls: some View {
         Section(tr("Narration du montage", "Assembly narration")) {
             if let voiceTrack {
                 Label(voiceTrack.lastPathComponent, systemImage: "waveform")
+                if canUseNarration(voiceTrack) {
+                    Button {
+                        guard phase == .active, canUseNarration(voiceTrack) else { return }
+                        player?.pause()
+                        narrationPreview = voiceTrack
+                    } label: {
+                        Label(tr("Écouter la narration complète", "Preview full narration"), systemImage: "headphones")
+                    }
+                    .disabled(!QLPreviewController.canPreview(voiceTrack as NSURL))
+                    ShareLink(item: voiceTrack) {
+                        Label(tr("Partager la narration complète", "Share full narration"), systemImage: "square.and.arrow.up")
+                    }
+                }
                 Text(tr("La piste reste fixe. Après une modification de texte ou d’ordre, réécoute-la et recrée-la si nécessaire.", "This track stays fixed. After text edits or reordering, listen again and recreate it if needed.")).font(.footnote)
                 Text(tr("La voix commence à zéro et s’arrête au plus tard à la fin du montage. Coupe le son des clips si nécessaire.", "Voice starts at zero and stops by the end of the timeline. Mute clip sound if needed.")).font(.footnote)
                 Button(tr("Retirer la narration", "Remove narration"), role: .destructive) {
@@ -474,6 +498,12 @@ struct NativeVideoAssemblyView: View {
     private var fr: Bool { language.identifier == "fr" }
     private static let editingLabels: [String: [String: String]] = [
         "de": [
+            "Preview full narration": "Gesamte Sprachspur vorhören",
+            "Share full narration": "Gesamte Sprachspur teilen",
+            "Voiceover script": "Sprechtext",
+            "Share script": "Text teilen",
+            "Speed relative to briefing": "Sprechtempo relativ zum Briefing",
+            "Remove narration": "Sprachspur entfernen",
             "Add video": "Video hinzufügen",
             "Files": "Dateien",
             "Cancel": "Abbrechen",
@@ -486,6 +516,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Zurück zum Schnitt",
         ],
         "es": [
+            "Preview full narration": "Escuchar la narración completa",
+            "Share full narration": "Compartir la narración completa",
+            "Voiceover script": "Guion de voz en off",
+            "Share script": "Compartir guion",
+            "Speed relative to briefing": "Velocidad respecto al resumen",
+            "Remove narration": "Eliminar narración",
             "Add video": "Añadir vídeo",
             "Files": "Archivos",
             "Cancel": "Cancelar",
@@ -498,6 +534,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Volver a editar",
         ],
         "it": [
+            "Preview full narration": "Ascolta tutta la narrazione",
+            "Share full narration": "Condividi tutta la narrazione",
+            "Voiceover script": "Testo della voce fuori campo",
+            "Share script": "Condividi testo",
+            "Speed relative to briefing": "Velocità rispetto al riepilogo",
+            "Remove narration": "Rimuovi narrazione",
             "Add video": "Aggiungi video",
             "Files": "File",
             "Cancel": "Annulla",
@@ -510,6 +552,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Torna al montaggio",
         ],
         "pt": [
+            "Preview full narration": "Ouvir a narração completa",
+            "Share full narration": "Partilhar a narração completa",
+            "Voiceover script": "Texto da narração",
+            "Share script": "Partilhar texto",
+            "Speed relative to briefing": "Velocidade em relação ao resumo",
+            "Remove narration": "Remover narração",
             "Add video": "Adicionar vídeo",
             "Files": "Arquivos",
             "Cancel": "Cancelar",
@@ -522,6 +570,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Voltar à edição",
         ],
         "nl": [
+            "Preview full narration": "Volledige voice-over beluisteren",
+            "Share full narration": "Volledige voice-over delen",
+            "Voiceover script": "Tekst van de voice-over",
+            "Share script": "Tekst delen",
+            "Speed relative to briefing": "Snelheid ten opzichte van de briefing",
+            "Remove narration": "Voice-over verwijderen",
             "Add video": "Video toevoegen",
             "Files": "Bestanden",
             "Cancel": "Annuleren",
@@ -534,6 +588,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Terug naar bewerken",
         ],
         "ar": [
+            "Preview full narration": "استمع إلى التعليق الصوتي كاملًا",
+            "Share full narration": "مشاركة التعليق الصوتي كاملًا",
+            "Voiceover script": "نص التعليق الصوتي",
+            "Share script": "مشاركة النص",
+            "Speed relative to briefing": "السرعة مقارنة بالموجز",
+            "Remove narration": "إزالة التعليق الصوتي",
             "Add video": "إضافة فيديو",
             "Files": "الملفات",
             "Cancel": "إلغاء",
@@ -546,6 +606,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "العودة إلى التحرير",
         ],
         "hi": [
+            "Preview full narration": "पूरा वॉइसओवर सुनें",
+            "Share full narration": "पूरा वॉइसओवर साझा करें",
+            "Voiceover script": "वॉइसओवर स्क्रिप्ट",
+            "Share script": "स्क्रिप्ट साझा करें",
+            "Speed relative to briefing": "ब्रीफ़िंग की तुलना में गति",
+            "Remove narration": "वॉइसओवर हटाएँ",
             "Add video": "वीडियो जोड़ें",
             "Files": "फ़ाइलें",
             "Cancel": "रद्द करें",
@@ -558,6 +624,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "संपादन पर लौटें",
         ],
         "ru": [
+            "Preview full narration": "Прослушать всю озвучку",
+            "Share full narration": "Поделиться всей озвучкой",
+            "Voiceover script": "Текст озвучки",
+            "Share script": "Поделиться текстом",
+            "Speed relative to briefing": "Скорость относительно сводки",
+            "Remove narration": "Удалить озвучку",
             "Add video": "Добавить видео",
             "Files": "Файлы",
             "Cancel": "Отмена",
@@ -570,6 +642,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Вернуться к монтажу",
         ],
         "ja": [
+            "Preview full narration": "ナレーション全体を試聴",
+            "Share full narration": "ナレーション全体を共有",
+            "Voiceover script": "ナレーション原稿",
+            "Share script": "原稿を共有",
+            "Speed relative to briefing": "ニュース要約に対する読み上げ速度",
+            "Remove narration": "ナレーションを削除",
             "Add video": "動画を追加",
             "Files": "ファイル",
             "Cancel": "キャンセル",
@@ -582,6 +660,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "編集に戻る",
         ],
         "ko": [
+            "Preview full narration": "전체 내레이션 듣기",
+            "Share full narration": "전체 내레이션 공유",
+            "Voiceover script": "내레이션 대본",
+            "Share script": "대본 공유",
+            "Speed relative to briefing": "브리핑 대비 재생 속도",
+            "Remove narration": "내레이션 삭제",
             "Add video": "동영상 추가",
             "Files": "파일",
             "Cancel": "취소",
@@ -594,6 +678,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "편집으로 돌아가기",
         ],
         "tr": [
+            "Preview full narration": "Seslendirmenin tamamını dinle",
+            "Share full narration": "Seslendirmenin tamamını paylaş",
+            "Voiceover script": "Seslendirme metni",
+            "Share script": "Metni paylaş",
+            "Speed relative to briefing": "Bültene göre okuma hızı",
+            "Remove narration": "Seslendirmeyi kaldır",
             "Add video": "Video ekle",
             "Files": "Dosyalar",
             "Cancel": "İptal",
@@ -606,6 +696,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Düzenlemeye dön",
         ],
         "vi": [
+            "Preview full narration": "Nghe toàn bộ lời thuyết minh",
+            "Share full narration": "Chia sẻ toàn bộ lời thuyết minh",
+            "Voiceover script": "Kịch bản thuyết minh",
+            "Share script": "Chia sẻ kịch bản",
+            "Speed relative to briefing": "Tốc độ so với bản tin",
+            "Remove narration": "Xóa lời thuyết minh",
             "Add video": "Thêm video",
             "Files": "Tệp",
             "Cancel": "Hủy",
@@ -618,6 +714,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Quay lại chỉnh sửa",
         ],
         "id": [
+            "Preview full narration": "Dengarkan seluruh narasi",
+            "Share full narration": "Bagikan seluruh narasi",
+            "Voiceover script": "Naskah narasi",
+            "Share script": "Bagikan naskah",
+            "Speed relative to briefing": "Kecepatan relatif terhadap ringkasan berita",
+            "Remove narration": "Hapus narasi",
             "Add video": "Tambahkan video",
             "Files": "File",
             "Cancel": "Batal",
@@ -630,6 +732,12 @@ struct NativeVideoAssemblyView: View {
             "Return to editing": "Kembali mengedit",
         ],
         "zh-Hans": [
+            "Preview full narration": "试听完整旁白",
+            "Share full narration": "分享完整旁白",
+            "Voiceover script": "旁白文稿",
+            "Share script": "分享文稿",
+            "Speed relative to briefing": "相对于简报的语速",
+            "Remove narration": "移除旁白",
             "Add video": "添加视频",
             "Files": "文件",
             "Cancel": "取消",
@@ -789,6 +897,8 @@ struct NativeVideoAssemblyView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if let player, phase == .active { playback(player) }
         }
+        .quickLookPreview($narrationPreview)
+        .onChange(of: voiceTrack) { _ in narrationPreview = nil }
         .navigationTitle(tr("Assembler", "Assemble"))
         .confirmationDialog(tr("Exporter ce montage en l’état ?", "Export the current timeline?"), isPresented: $confirmPartial, titleVisibility: .visible) {
             Button(tr("Exporter les clips présents", "Export current clips")) { assemble() }
@@ -824,6 +934,7 @@ struct NativeVideoAssemblyView: View {
             if !Task.isCancelled { persist() }
         }
         .onChange(of: phase) { value in
+            if value == .background { narrationPreview = nil }
             if value != .active { stopNarrationRender(); player?.pause(); persist() }
         }
         .onDisappear {
