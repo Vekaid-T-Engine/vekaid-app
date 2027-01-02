@@ -5,6 +5,7 @@ struct AcademyPracticeBrowser<Destination: View>: View {
     let language: AcademyLanguage
     let domains: [AcademyPracticeDomain]
     @Binding var progress: AcademyProgress
+    var preferredDomainIDs: [String] = []
     let destination: (AcademyLesson, [AcademyLesson]) -> Destination
     @State private var query = ""
     @State private var size = 20
@@ -45,6 +46,36 @@ struct AcademyPracticeBrowser<Destination: View>: View {
         .navigationTitle(title(.choose))
     }
 
+    /// One explainable next step, derived from saved reviews only. It never
+    /// changes grading, progress storage, or certification status.
+    @ViewBuilder
+    private var masteryRecommendation: some View {
+        if let recommendation = AcademyMastery.recommendation(
+            domains: domains, progress: progress, preferredDomainIDs: preferredDomainIDs),
+           let domain = domains.first(where: { $0.id == recommendation.snapshot.domainID }) {
+            let queue = AcademySession.daily(lessons: domain.questions, progress: progress)
+            Section(AcademyMasteryCopy.section(locale: language.locale)) {
+                if let first = queue.first {
+                    NavigationLink { destination(first, queue) } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(domain.title(language), systemImage: "scope")
+                                .font(.headline)
+                            Text(AcademyMasteryCopy.reason(recommendation.reason, locale: language.locale))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                            Text(AcademyMasteryCopy.level(recommendation.snapshot.level, locale: language.locale)
+                                 + " · \(number(recommendation.snapshot.studied)) / \(number(recommendation.snapshot.total))")
+                                .font(.caption).foregroundStyle(.secondary)
+                            ProgressView(value: recommendation.snapshot.coverage)
+                                .tint(VEKAIDTheme.accessibleAccent)
+                        }
+                        .frame(minHeight: 48)
+                    }
+                    .accessibilityIdentifier("academy-mastery-next-\(domain.id)")
+                }
+            }
+        }
+    }
+
     private var mixedQuiz: some View {
         let pool = AcademyPracticeBank.quizPool(core: language.lessons, domains: domains, selected: selected)
         let mix = AcademyPracticeBank.mixed(lessons: pool, progress: progress, limit: size)
@@ -73,6 +104,7 @@ struct AcademyPracticeBrowser<Destination: View>: View {
     var body: some View {
         let results = filtered
         return VEKAIDSignatureList(editorial: true) {
+            masteryRecommendation
             mixedQuiz
             Section(title(.topics)) {
                 if results.isEmpty { Text(language.text("Aucun résultat")) }
